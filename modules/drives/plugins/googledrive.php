@@ -23,110 +23,92 @@ require_once 'oauthdrive.php';
 
 final class GoogleDrive extends OAuthDrive {
 
-    private $client = null;
+    private ?Google_Client $client = null;
 
-    private function init() {
+    private function init(): void {
         if ($this->client == null) {
             $client = new Google_Client();
             $client->setClientId($this->getClientID());
             $client->setClientSecret($this->getSecret());
             $client->setRedirectUri($this->getRedirect());
-//            $client->setApplicationName("Open eClass");
             $client->addScope(Google_Service_Drive::DRIVE);
             $this->client = $client;
         }
     }
 
-    public function getDisplayName() {
+    private function mayRefreshToken(array $token): void {
+        $this->client->setAccessToken($token);
+        if ($this->client->isAccessTokenExpired()) {
+            if ($this->client->getRefreshToken()) {
+                $token = $this->client->fetchAccessTokenWithRefreshToken($this->client->getRefreshToken());
+                $this->client->setAccessToken($token);
+            }
+        }
+        $this->setAuthorizeToken($token);
+    }
+
+    public function getDisplayName(): string {
         return "GoogleDrive";
     }
 
-    public function getAuthURL() {
+    public function getAuthURL(): string {
         $this->init();
         return $this->client->createAuthUrl();
     }
 
-    public function authorize($callbackToken) {
+    public function authorize($callbackToken): bool {
         $this->init();
-        $this->setAuthorizeToken($this->client->authenticate($callbackToken));
+        $token = $this->client->fetchAccessTokenWithAuthCode($callbackToken);
+        $this->mayRefreshToken($token);
         return $this->isAuthorized();
     }
 
-    public function isAuthorized() {
+    public function isAuthorized(): bool {
         $authToken = $this->getAuthorizeToken();
         if (!$authToken)
             return false;
         $this->init();
-        $this->client->setAccessToken($this->getAuthorizeToken());
+        $this->mayRefreshToken($authToken);
         return !$this->client->isAccessTokenExpired();
     }
 
-    public function getFiles($dir) {
+    /**
+     * @throws \Google\Service\Exception
+     */
+    public function getFiles($dir): array {
         $files = array();
         if ($this->isAuthorized()) {
-            $drive_service = new Google_Service_Drive($this->client);
-            $files_list = $drive_service->files->listFiles(array())->getItems();
-            $wantsRoot = strcmp($dir, "") == 0;
+            $service = new Google_Service_Drive($this->client);
+            $folderId = strcmp($dir, "") == 0 ? "root" : $dir;
+            $files_list = $service->files->listFiles([
+                'q' => "'" . $folderId . "' in parents and trashed = false",
+                'fields' => 'files(id, name, mimeType, size)'
+            ]);
             foreach ($files_list as $file) {
-                if ($wantsRoot) {
-                    foreach ($file['modelData']['parents'] as $item) {
-                        if ($item['isRoot']) {
-                            $files[] = $this->getCloudFile($file);
-                            break;
-                        }
-                    }
-                } else {
-                    foreach ($file['modelData']['parents'] as $item) {
-                        if (strcmp($dir, $item['parentLink']) == 0) {
-                            $files[] = $this->getCloudFile($file);
-                            break;
-                        }
-                    }
-                }
+                /** @var Google\Service\Drive\DriveFile $file */
+                $files[] = new CloudFile($file->getName(), $file->getId(), ($file->getMimeType() === 'application/vnd.google-apps.folder'), $file->getSize(), $this->getName());
             }
         }
         return $files;
     }
 
-    private function getCloudFile($file) {
-        $name = $file['title'];
-        if (strpos($file['mimeType'], '.folder') !== false) {
-            return new CloudFile($name, $file['selfLink'], true, null, $this->getName());
-        } else {
-            return new CloudFile($name, $file->getDownloadURL(), false, null, $this->getName());
-        }
-    }
-
     /**
      *
      * @param CloudFile $cloudfile
-     * @param type $path
-     * @return type
+     * @param string $path
+     * @return int
      */
-    public function store($cloudfile, $path) {
+    public function store($cloudfile, $path): int {
         if (!$this->isAuthorized())
             return CloudDriveResponse::AUTHORIZATION_ERROR;
-        $key = file_get_contents(realpath(dirname(__FILE__)) . "/googledrive_key.p12");
-        if (!$key)
-            return CloudDriveResponse::AUTHORIZATION_ERROR;
-        $email = $this->getExtApp()->getParam(GoogleDriveApp::EMAIL)->value();
-        $cred = new Google_Auth_AssertionCredentials($email, array(Google_Service_Drive::DRIVE), $key);
-        $this->client->setAssertionCredentials($cred);
-        $cred->sub = $email;
-
-        $request = new Google_Http_Request($cloudfile->id(), 'GET', null, null);
-        $httpRequest = $this->client->getAuth()->authenticatedRequest($request);
-        if ($httpRequest->getResponseHttpCode() == 200) {
-            try {
-                $fout = fopen($path, "w+b");
-                file_put_contents($path, $httpRequest->getResponseBody());
-                fclose($fout);
-                return CloudDriveResponse::OK;
-            } catch (Exception $ex) {
-                return CloudDriveResponse::FILE_NOT_SAVED;
-            }
-        } else {
-            return CloudDriveResponse::FILE_NOT_FOUND;
+        $service = new Google_Service_Drive($this->client);
+        try {
+            $response = $service->files->get($cloudfile->id(), ['alt' => 'media']);
+            $body = $response->getBody();
+            file_put_contents($path, $body);
+            return CloudDriveResponse::OK;
+        } catch (\Google\Service\Exception $e) {
+            return CloudDriveResponse::FILE_NOT_SAVED;
         }
     }
 

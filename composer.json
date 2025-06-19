@@ -6,7 +6,7 @@
         "pragmarx/google2fa":"^8.0",
         "swiftmailer/swiftmailer": "^6.3.0",
         "sabre/dav": "~3.2.0",
-        "google/apiclient": "1.0.*@beta",
+        "google/apiclient": "^2.0",
         "guzzlehttp/guzzle": "^6.2",
         "guzzlehttp/oauth-subscriber": "^0.3.0",
         "hybridauth/hybridauth": "~3.0",

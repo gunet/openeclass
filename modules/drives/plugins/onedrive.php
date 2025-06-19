@@ -109,7 +109,6 @@ final class OneDrive extends OAuthDrive {
         ]);
         $body = json_decode($response->getBody(), true);
         foreach ($body['value'] as $item) {
-            /** @var Kunnu\Dropbox\Models\FolderMetadata $item */
             $files[] = new CloudFile($item['name'], $item['id'], isset($item['folder']), $item['size'], $this->getName());
         }
         return $files;
