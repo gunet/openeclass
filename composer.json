@@ -22,7 +22,10 @@
         "snapappointments/bootstrap-select": "^1.13.18",
         "jenssegers/blade": "^1.4",
         "firebase/php-jwt": "^6.10",
-        "symfony/polyfill-php72": "^1.31"
+        "symfony/polyfill-php72": "^1.31",
+        "slim/slim": "^4.14.0",
+        "slim/psr7": "^1.7.0",
+        "zircote/swagger-php": "^4.10.0"
     },
     "repositories": [
         {
@@ -36,7 +39,8 @@
             "install\\Installer": ""
         },
         "psr-4": {
-            "Widgets\\": "Widgets"
+            "Widgets\\": "Widgets",
+            "OpenEclass\\Api\\": "api/v2/src/"
         }
     },
     "scripts": {

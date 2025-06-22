@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OpenEclass API v2 Documentation</title>
+    <link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@4.15.5/swagger-ui.css" />
+    <link rel="icon" type="image/png" href="/favicon.ico" />
+    <style>
+        html { 
+            box-sizing: border-box; 
+            overflow: -moz-scrollbars-vertical; 
+            overflow-y: scroll; 
+        }
+        *, *:before, *:after { 
+            box-sizing: inherit; 
+        }
+        body { 
+            margin: 0; 
+            background: #f8f9fa; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .swagger-ui .topbar {
+            background: linear-gradient(135deg, #1f4e79 0%, #2c5aa0 100%);
+            border-bottom: 3px solid #ffc107;
+        }
+        .swagger-ui .topbar .link {
+            color: white;
+            font-weight: 600;
+        }
+        .swagger-ui .info .title {
+            color: #1f4e79;
+        }
+        .swagger-ui .scheme-container {
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .swagger-ui .opblock-tag {
+            border-bottom: 1px solid #dee2e6;
+        }
+        .swagger-ui .opblock .opblock-summary-method {
+            background: #1f4e79;
+        }
+        .swagger-ui .btn.authorize {
+            background: #1f4e79;
+            border-color: #1f4e79;
+            color: white;
+        }
+        .swagger-ui .btn.authorize:hover {
+            background: #2c5aa0;
+            border-color: #2c5aa0;
+        }
+        /* Hide the download URL form */
+        .swagger-ui .download-url-wrapper {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="swagger-ui"></div>
+    <script src="https://unpkg.com/swagger-ui-dist@4.15.5/swagger-ui-bundle.js"></script>
+    <script src="https://unpkg.com/swagger-ui-dist@4.15.5/swagger-ui-standalone-preset.js"></script>
+    <script>
+        window.onload = function() {
+            const ui = SwaggerUIBundle({
+                url: './openapi.json',
+                dom_id: '#swagger-ui',
+                deepLinking: true,
+                presets: [
+                    SwaggerUIBundle.presets.apis,
+                    SwaggerUIStandalonePreset
+                ],
+                plugins: [
+                    SwaggerUIBundle.plugins.DownloadUrl
+                ],
+                layout: "StandaloneLayout",
+                defaultModelsExpandDepth: 1,
+                defaultModelExpandDepth: 1,
+                docExpansion: 'list',
+                tryItOutEnabled: true,
+                displayOperationId: false,
+                filter: true,
+                showExtensions: true,
+                showCommonExtensions: true,
+                supportedSubmitMethods: ['get', 'post', 'put', 'delete', 'patch'],
+                validatorUrl: null,
+                oauth2RedirectUrl: window.location.origin + '/oauth2-redirect.html',
+                persistAuthorization: true,
+                preauthorizeBasic: false,
+                preauthorizeApiKey: false,
+                initOAuth: {
+                    clientId: "swagger-ui",
+                    appName: "OpenEclass API v2 Docs",
+                    scopeSeparator: " ",
+                    additionalQueryStringParams: {},
+                    useBasicAuthenticationWithAccessCodeGrant: false,
+                    usePkceWithAuthorizationCodeGrant: false
+                },
+                onComplete: function() {
+                    // Create modal styles
+                    const modalStyles = `
+                        <style>
+                            .auth-modal {
+                                display: none;
+                                position: fixed;
+                                z-index: 10000;
+                                left: 0;
+                                top: 0;
+                                width: 100%;
+                                height: 100%;
+                                background-color: rgba(0,0,0,0.5);
+                            }
+                            .auth-modal-content {
+                                background-color: #fefefe;
+                                margin: 10% auto;
+                                padding: 20px;
+                                border: none;
+                                border-radius: 8px;
+                                width: 400px;
+                                max-width: 90%;
+                                box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+                            }
+                            .auth-modal h3 {
+                                margin-top: 0;
+                                color: #1f4e79;
+                                border-bottom: 2px solid #ffc107;
+                                padding-bottom: 10px;
+                            }
+                            .auth-modal label {
+                                color: #1f4e79;
+                                font-weight: 600;
+                                margin-bottom: 5px;
+                                display: block;
+                            }
+                            .auth-modal input {
+                                width: 100%;
+                                padding: 12px;
+                                margin: 8px 0 16px 0;
+                                border: 2px solid #dee2e6;
+                                border-radius: 6px;
+                                box-sizing: border-box;
+                                font-size: 14px;
+                                transition: border-color 0.2s;
+                            }
+                            .auth-modal input:focus {
+                                border-color: #ffc107;
+                                outline: none;
+                                box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.1);
+                            }
+                            .auth-modal button {
+                                background-color: #1f4e79;
+                                color: white;
+                                padding: 12px 20px;
+                                border: none;
+                                border-radius: 6px;
+                                cursor: pointer;
+                                font-size: 14px;
+                                font-weight: 600;
+                                margin-right: 10px;
+                                transition: all 0.2s;
+                            }
+                            .auth-modal button:hover {
+                                background-color: #2c5aa0;
+                                transform: translateY(-1px);
+                                box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+                            }
+                            .auth-modal .cancel-btn {
+                                background-color: #6c757d;
+                            }
+                            .auth-modal .cancel-btn:hover {
+                                background-color: #5a6268;
+                            }
+                            .auth-modal .loading {
+                                opacity: 0.6;
+                                pointer-events: none;
+                            }
+                            .auth-modal .error {
+                                color: #dc3545;
+                                margin-bottom: 10px;
+                                font-size: 14px;
+                            }
+                            .auth-modal .success {
+                                color: #28a745;
+                                margin-bottom: 10px;
+                                font-size: 14px;
+                            }
+                        </style>
+                    `;
+                    
+                    // Add modal HTML and styles
+                    document.head.insertAdjacentHTML('beforeend', modalStyles);
+                    document.body.insertAdjacentHTML('beforeend', `
+                        <div id="authModal" class="auth-modal">
+                            <div class="auth-modal-content">
+                                <h3>🔑 Quick Login</h3>
+                                <p>Enter your OpenEclass credentials to generate an access token and test as an authenticated user:</p>
+                                <div id="authError" class="error" style="display: none;"></div>
+                                <div id="authSuccess" class="success" style="display: none;"></div>
+                                
+                                <label for="authUsername">Username or Email:</label>
+                                <input type="text" id="authUsername" placeholder="Enter your username or email" autocomplete="username">
+                                
+                                <label for="authPassword">Password:</label>
+                                <input type="password" id="authPassword" placeholder="Enter your password" autocomplete="current-password">
+                                
+                                <div>
+                                    <button id="authSubmit">🔓 Login & Authorize</button>
+                                    <button id="authCancel" class="cancel-btn">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    `);
+                    
+                    // Modal functionality
+                    const modal = document.getElementById('authModal');
+                    const submitBtn = document.getElementById('authSubmit');
+                    const cancelBtn = document.getElementById('authCancel');
+                    const usernameInput = document.getElementById('authUsername');
+                    const passwordInput = document.getElementById('authPassword');
+                    const errorDiv = document.getElementById('authError');
+                    const successDiv = document.getElementById('authSuccess');
+                    
+                    window.showAuthModal = function() {
+                        modal.style.display = 'block';
+                        usernameInput.focus();
+                        errorDiv.style.display = 'none';
+                        successDiv.style.display = 'none';
+                    };
+                    
+                    window.hideAuthModal = function() {
+                        modal.style.display = 'none';
+                        usernameInput.value = '';
+                        passwordInput.value = '';
+                        errorDiv.style.display = 'none';
+                        successDiv.style.display = 'none';
+                        modal.classList.remove('loading');
+                    };
+                    
+                    // Handle form submission
+                    submitBtn.onclick = function() {
+                        const username = usernameInput.value.trim();
+                        const password = passwordInput.value;
+                        
+                        if (!username || !password) {
+                            errorDiv.textContent = 'Please enter both username and password.';
+                            errorDiv.style.display = 'block';
+                            return;
+                        }
+                        
+                        // Show loading state
+                        modal.classList.add('loading');
+                        errorDiv.style.display = 'none';
+                        submitBtn.textContent = '🔄 Authenticating...';
+                        
+                        fetch('../oauth/token', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                grant_type: 'password',
+                                username: username,
+                                password: password
+                            })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.access_token) {
+                                // Set the authorization header (preauthorizeApiKey expects just the token)
+                                ui.preauthorizeApiKey('bearerAuth', data.access_token);
+                                
+                                // Show success
+                                successDiv.innerHTML = '✅ Authentication successful! You can now test protected endpoints.<br><small>Token expires in 1 hour.</small>';
+                                successDiv.style.display = 'block';
+                                
+                                // Close modal after 2 seconds
+                                setTimeout(() => {
+                                    window.hideAuthModal();
+                                }, 2000);
+                            } else {
+                                errorDiv.textContent = data.error_description || data.error || 'Authentication failed. Please check your credentials.';
+                                errorDiv.style.display = 'block';
+                            }
+                        })
+                        .catch(error => {
+                            errorDiv.textContent = 'Network error: ' + error.message;
+                            errorDiv.style.display = 'block';
+                        })
+                        .finally(() => {
+                            modal.classList.remove('loading');
+                            submitBtn.textContent = '🔓 Login & Authorize';
+                        });
+                    };
+                    
+                    // Handle Enter key
+                    passwordInput.addEventListener('keypress', function(e) {
+                        if (e.key === 'Enter') {
+                            submitBtn.click();
+                        }
+                    });
+                    
+                    cancelBtn.onclick = window.hideAuthModal;
+                    
+                    // Close modal when clicking outside
+                    modal.onclick = function(e) {
+                        if (e.target === modal) {
+                            window.hideAuthModal();
+                        }
+                    };
+                    
+                    // Add button next to Authorize
+                    setTimeout(() => {
+                        const authWrapper = document.querySelector('.auth-wrapper');
+                        if (authWrapper) {
+                            const button = document.createElement('button');
+                            button.innerHTML = '🔑 Quick Login';
+                            button.className = 'btn authorize';
+                            button.style.cssText = 'margin-left: 8px; background: #ffc107; border-color: #ffc107; color: #1f4e79; font-weight: 600;';
+                            button.onclick = window.showAuthModal;
+                            authWrapper.appendChild(button);
+                        } else {
+                            // Fallback: look for authorize button and insert after it
+                            const authorizeBtn = document.querySelector('.authorize.unlocked') || document.querySelector('.authorize');
+                            if (authorizeBtn) {
+                                const button = document.createElement('button');
+                                button.innerHTML = '🔑 Quick Login';
+                                button.className = 'btn authorize';
+                                button.style.cssText = 'margin-left: 8px; background: #ffc107; border-color: #ffc107; color: #1f4e79; font-weight: 600;';
+                                button.onclick = window.showAuthModal;
+                                authorizeBtn.parentNode.insertBefore(button, authorizeBtn.nextSibling);
+                            }
+                        }
+                    }, 1500);
+                }
+            });
+        };
+    </script>
+</body>
+</html>
