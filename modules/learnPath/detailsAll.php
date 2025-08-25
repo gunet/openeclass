@@ -35,7 +35,7 @@ require_once '../../include/baseTheme.php';
 require_once 'include/lib/learnPathLib.inc.php';
 
 $navigation[] = array("url" => "index.php?course=$course_code", "name" => $langLearningPaths);
-$pageName = $langTrackAllPathExplanation;
+$toolName = $langTrackAllPathExplanation;
 
 load_js('datatables');
 
@@ -72,7 +72,7 @@ $head_content .= "<script type='text/javascript'>
         </script>";
 
 if (!isset($_GET['pdf'])) {
-    $tool_content .= action_bar(array(
+    $action_bar = action_bar(array(
         array('title' => $langBack,
             'url' => "index.php",
             'icon' => 'fa-reply',
@@ -89,6 +89,7 @@ if (!isset($_GET['pdf'])) {
         false);
 }
 
+$tool_content .= $action_bar;
 
 $course_title = course_code_to_title($_GET['course']);
 
@@ -125,8 +126,8 @@ $usersList = Database::get()->queryArray("SELECT U.`surname`, U.`givenname`, U.`
 
 $tool_content .= "<tbody>";
 foreach ($usersList as $user) {
-    // list available learning paths
-    $learningPathList = Database::get()->queryArray("SELECT learnPath_id FROM lp_learnPath WHERE course_id = ?d", $course_id);
+    // list available visible learning paths
+    $learningPathList = Database::get()->queryArray("SELECT learnPath_id FROM lp_learnPath WHERE course_id = ?d AND visible = 1", $course_id);
     $iterator = 1;
     $globalprog = 0;
     $globaltime = "00:00:00";
@@ -218,6 +219,7 @@ if (isset($_GET['xls'])) {
         <h2> " . q($langTrackAllPathExplanation) . "</h2>";
 
     $pdf_content .= $tool_content;
+    $pdf_content .= get_platform_logo('','footer');
     $pdf_content .= "</body></html>";
 
     $defaultConfig = (new Mpdf\Config\ConfigVariables())->getDefaults();
