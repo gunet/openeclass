@@ -1,9 +1,8 @@
 @extends('layouts.default')
 
 @push('head_scripts')
-<script src="{{ $urlServer }}/js/datatables/media/js/jquery.dataTables.min.js"></script>
-<script src="{{ $urlServer }}/js/trunk8.js"></script>
-<script type='text/javascript'>
+    <script src="{{ $urlServer }}/js/trunk8.js"></script>
+    <script type='text/javascript'>
 
     function act_confirm() {
         $('.confirmAction').on('click', function (e) {
@@ -73,19 +72,28 @@
 
     }
 
+    /*
+        Ref: https://datatables.net/forums/discussion/77095/bootstrap-5-tooltips-stay-on-screen-when-datatable-reloads
+     */
     function tooltip_init() {
-        $('[data-bs-toggle="tooltip"]').tooltip({container: 'body'});
+        let tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        let tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl, {
+                boundary: document.body,
+                container: 'body',
+                trigger: 'hover'
+            }
+        ));
+        tooltipList.forEach((tooltip) => { $('.tooltip').hide(); });
     }
 
     let checkboxStates = [];
 
     $(document).ready(function(){
-
-
         $('li.bulk-processing a').on('click', function(event) {
             event.preventDefault();
             $('.table-responsive').toggleClass('checkboxes-on');
-            $('.td-bulk-select').toggleClass('d-none');
+            $('.bulk_select').toggleClass('d-none');
+            $('.show-announcement-id').toggleClass('d-none');
             $('.bulk-processing-box').toggleClass('d-none');
 
             if ($(this).find('span.fa-solid.fa-check').length) {
@@ -125,7 +133,8 @@
 
         function checkCheckboxes() {
             if ($('.table-responsive').hasClass('checkboxes-on')) {
-                $('.td-bulk-select').removeClass('d-none');
+                $('.bulk_select').removeClass('d-none');
+                $('.show-announcement-id').removeClass('d-block');
             }
         }
 
@@ -133,11 +142,11 @@
 
         var oTable = $('#ann_table{{ $course_id }}').DataTable ({
             @if ($is_editor)
-            'aoColumnDefs':[
-                {'sClass':'option-btn-cell text-end','aTargets':[-1]},
-                {'sClass':'d-none td-bulk-select','aTargets':[0]},
-            ],
-            'autoWidth': false,
+                'aoColumnDefs':[
+                    {'sClass':'option-btn-cell text-end','aTargets':[-1]},
+                    {'sClass':'td-bulk-select','aTargets':[0]},
+                ],
+                'autoWidth': false,
             @endif
             bStateSave: true,
             bProcessing: true,
@@ -146,11 +155,11 @@
             fixedHeader: true,
             responsive: true,
             searchDelay: 1000,
-            sAjaxSource: '{{ $_SERVER['REQUEST_URI'] }}',
-            aLengthMenu: [
-                [10, 15, 20 , -1],
-                [10, 15, 20, '{{ trans('langAllOfThem') }}'] // change per page values here
-            ],
+            ajax: {
+                url: '{{ $_SERVER['REQUEST_URI'] }}',
+                type: 'POST'
+            },
+            lengthMenu: [10, 15, 20 , -1],
             fnDrawCallback: function( oSettings ) {
                 popover_init();
                 tooltip_init();
@@ -162,23 +171,25 @@
                 });
                 restoreCheckboxStates();
                 checkCheckboxes();
-                $('#ann_table{{ $course_id }}_filter label input').attr({
+                $('#ann_table{{ $course_id }}_wrapper .dt-search input').attr({
                     class : 'form-control input-sm mb-3 ms-0',
                     placeholder : '{{ trans('langSearch') }}...'
                 });
-                $('#ann_table{{ $course_id }}_filter label').attr('aria-label', '{{ trans('langSearch') }}');
+                $('#ann_table{{ $course_id }}_wrapper .dt-search label').attr('aria-label', '{{ trans('langSearch') }}');
             },
             sPaginationType: 'full_numbers',
             bSortable: true,
             oLanguage: {
+                lengthLabels: {
+                    '-1': '{{ trans('langAllOfThem') }}'
+                },
                 sLengthMenu:   '{{ trans('langDisplay') }} _MENU_ {{ trans('langResults2') }}',
                 sZeroRecords:  '{{ trans('langNoResult') }}',
                 sInfo:         '{{ trans('langDisplayed') }} _START_ {{ trans('langTill') }} _END_ {{ trans('langFrom2') }} _TOTAL_ {{ trans('langTotalResults') }}',
-                sInfoEmpty:    '{{ trans('langDisplayed') }} 0 {{ trans('langTill') }} 0 {{ trans('langFrom2') }} 0 {{ trans('langResults2') }}',
+                sInfoEmpty:    '',
                 sInfoFiltered: '',
                 sInfoPostFix:  '',
                 sSearch:       '',
-                sUrl:          '',
                 oPaginate: {
                     sFirst:    '&laquo;',
                     sPrevious: '&lsaquo;',
@@ -200,7 +211,6 @@
                     pin_announce: 1
                 },
                 beforeSend: function(){
-                    console.log(tr_affected);
                     tr_affected.css('backgroundColor','rgba(100,100,100,0.3)');
                 },
                 success: function(data){
@@ -211,35 +221,7 @@
 
         $(document).on( 'click','.delete_btn', function (e) {
             e.preventDefault();
-            //var row_id = $(this).data('id');
             var row_id = (this.id);
-            // bootbox.confirm('{{ js_escape(trans('langSureToDelAnnounce')) }}', function(result) {
-            //     if(result) {
-            //         $.ajax({
-            //             type: 'POST',
-            //             url: '',
-            //             datatype: 'json',
-            //             data: {
-            //                 action: 'delete',
-            //                 value: row_id
-            //             },
-            //             success: function(data){
-            //                 var info = oTable.page.info();
-            //                 var page_number = info.page;
-            //                 oTable.draw(false);
-            //             },
-            //             error: function(xhr, textStatus, error){
-            //                 console.log(xhr.statusText);
-            //                 console.log(textStatus);
-            //                 console.log(error);
-            //             }
-            //         });
-            //         $.ajax({
-            //             type: 'POST',
-            //             url: '{{$urlAppend}}modules/search/idxasync.php'
-            //         });
-            //     }
-            // });
             bootbox.confirm({
                 closeButton: false,
                 title: "<div class='icon-modal-default'><i class='fa-regular fa-trash-can fa-xl Accent-200-cl'></i></div><div class='modal-title-default text-center mb-0'>{{ js_escape(trans('langConfirmDelete')) }}</div>",
@@ -285,11 +267,7 @@
         });
 
         $(document).on( 'click','.vis_btn', function (g) {
-
             g.preventDefault();
-            // var vis = $(this).data('vis');
-            // var row_id = $(this).data('id');
-
             var temp_id = this.id;
             var row_id = temp_id.split("|")[0];
             var vis = temp_id.split("|")[1];
@@ -318,9 +296,6 @@
             });
         });
         $('.success').delay(3000).fadeOut(1500);
-
-
-
     });
 
 
@@ -347,14 +322,10 @@
 </script>
 @endpush
 
-@push('head_styles')
-<link rel='stylesheet' type='text/css' href="{{ $urlServer }}/js/datatables/media/css/jquery.dataTables.css" />
-@endpush
-
 @section('content')
 
 <div class="col-12 main-section">
-<div class='{{ $container }} module-container announcement-index py-lg-0'>
+    <div class='{{ $container }} module-container announcement-index py-lg-0'>
         <div class="course-wrapper d-lg-flex align-items-lg-strech w-100">
 
             @include('layouts.partials.left_menu')
@@ -362,7 +333,6 @@
             <div class="col_maincontent_active">
 
                 <div class="row">
-
 
                     @include('layouts.common.breadcrumbs', ['breadcrumbs' => $breadcrumbs])
 
@@ -454,7 +424,6 @@
             </div>
 
         </div>
-
-</div>
+    </div>
 </div>
 @endsection

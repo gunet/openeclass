@@ -72,6 +72,7 @@
                     file_copyrighted: fileCopyrighted,
                     replace: replace,
                     uncompress: uncompress,
+                    token: '{{ $_SESSION['csrf_token'] }}'
                 });
 
                 uppy.use(XHRUpload, {
@@ -89,6 +90,7 @@
                         'file_copyrighted',
                         'replace',
                         'uncompress',
+                        'token'
                     ],
                     shouldRetry: () => false,
                 })
@@ -588,7 +590,7 @@
         e.preventDefault();
         var fileURL = $(this).attr('href');
         var downloadURL = $(this).closest('tr').find('input[type=hidden]').first().val();
-        var fileTitle = $(this).attr('title');
+        var fileTitle = q($(this).attr('title'));
 
         // BUTTONS declare
         var bts = {

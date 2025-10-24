@@ -212,6 +212,9 @@ if (isset($_POST['submit'])) {
             if (isset($_POST['c_radio'])) {
                 setting_set(SETTING_COURSE_COMMENT_ENABLE, $_POST['c_radio'], $course_id);
             }
+            if (isset($_POST['h5p_radio'])) {
+                setting_set(SETTING_COURSE_H5P_USERS_UPLOADING_ENABLE, $_POST['h5p_radio'], $course_id);
+            }
             if (isset($_POST['ar_radio'])) {
                 setting_set(SETTING_COURSE_ABUSE_REPORT_ENABLE, $_POST['ar_radio'], $course_id);
             }
@@ -238,6 +241,25 @@ if (isset($_POST['submit'])) {
             } else {
                 setting_set(SETTING_FACULTY_USERS_REGISTRATION, 0, $course_id);
             }
+            if (isset($_POST['choose_print_header_from_list'])) {
+                setting_set(SETTING_COUSE_IMAGE_PRINT_HEADER, $_POST['choose_print_header_from_list'], $course_id);
+            }
+            if (isset($_POST['choose_print_footer_from_list'])) {
+                setting_set(SETTING_COUSE_IMAGE_PRINT_FOOTER, $_POST['choose_print_footer_from_list'], $course_id);
+            }
+            if (isset($_POST['header_image_alignment'])) {
+                setting_set(SETTING_COUSE_IMAGE_PRINT_HEADER_ALIGNMENT, $_POST['header_image_alignment'], $course_id);
+            }
+            if (isset($_POST['footer_image_alignment'])) {
+                setting_set(SETTING_COUSE_IMAGE_PRINT_FOOTER_ALIGNMENT, $_POST['footer_image_alignment'], $course_id);
+            }
+            if (isset($_POST['header_image_width'])) {
+                setting_set(SETTING_COUSE_IMAGE_PRINT_HEADER_WIDTH, $_POST['header_image_width'], $course_id);
+            }
+            if (isset($_POST['footer_image_width'])) {
+                setting_set(SETTING_COUSE_IMAGE_PRINT_FOOTER_WIDTH, $_POST['footer_image_width'], $course_id);
+            }
+
             // Course settings modified, will get success message after redirect in current course language
             Session::flash('course-modify-success', true);
             redirect_to_home_page("modules/course_info/index.php?course=$course_code");
@@ -247,7 +269,7 @@ if (isset($_POST['submit'])) {
     warnCourseInvalidDepartment();
 
     $data['action_bar'] = action_bar([
-        ['title' => $langCourseDescription,
+        ['title' => $langSyllabus,
             'url' => "../course_description/index.php?course=$course_code&" . generate_csrf_token_link_parameter(),
             'icon' => 'fa-info-circle'],
         ['title' => $langBackupCourse,
@@ -448,6 +470,17 @@ if (isset($_POST['submit'])) {
     }
     $data['checkCommentDis'] = $checkCommentDis;
     $data['checkCommentEn'] = $checkCommentEn;
+
+    // H5P users uploading
+    if (setting_get(SETTING_COURSE_H5P_USERS_UPLOADING_ENABLE, $course_id) == 1) {
+        $checkH5PDis = '';
+        $checkH5PEn = 'checked ';
+    } else {
+        $checkH5PDis = 'checked ';
+        $checkH5PEn = '';
+    }
+    $data['checkH5PDis'] = $checkH5PDis;
+    $data['checkH5PEn'] = $checkH5PEn;
 
     // Abuse report
     if (setting_get(SETTING_COURSE_ABUSE_REPORT_ENABLE, $course_id) == 1) {
