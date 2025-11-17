@@ -208,12 +208,14 @@ function restore_table($basedir, $table, $options, $url_prefix_map, $backupData,
         }
         if (isset($options['map'])) {
             foreach ($options['map'] as $field => &$map) {
+                // Should we keep records where a mapped field is missing from the map?
+                $map_missing_keep = in_array($field, $options['map_missing_keep'] ?? []);
                 $newField = $restoreHelper->getField($table, $field);
                 // Don't pass null data through mapping
                 if (!is_null($data[$newField])) {
                     if (isset($data[$newField]) && isset($map[$data[$newField]])) { // map needs reverse resolution
                         $data[$newField] = $map[$data[$newField]];
-                    } else {
+                    } elseif (!$map_missing_keep) {
                         continue 2;
                     }
                 }
@@ -924,8 +926,12 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
         }
 
         // Polls
-        $poll_map = restore_table($restoreThis, 'poll', array('set' => array('course_id' => $new_course_id),
-            'map' => array('creator_id' => $userid_map), 'return_mapping' => 'pid', 'delete' => array('type')),
+        $poll_map = restore_table($restoreThis, 'poll', [
+            'set' => ['course_id' => $new_course_id],
+            'map' => ['creator_id' => $userid_map],
+            'map_missing_keep' => ['creator_id'],
+            'return_mapping' => 'pid',
+            'delete' => ['type']],
              $url_prefix_map, $backupData, $restoreHelper);
         $poll_to_specific_map = restore_table($restoreThis, 'poll_to_specific', array('map' => array('poll_id' => $poll_map),
             'return_mapping' => 'id'), $url_prefix_map, $backupData, $restoreHelper);
@@ -1191,6 +1197,7 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
                     'delete' => array('id'),
                 ), $url_prefix_map, $backupData, $restoreHelper);
         }
+        $unit_map[0] = 0;
 
         // Certificate
         $certificate_map = restore_table($restoreThis, 'certificate', array(
@@ -1217,9 +1224,6 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
         ), $url_prefix_map, $backupData, $restoreHelper);
 
         // Badge
-        if (!isset($unit_map)) {
-            $unit_map = 0;
-        }
         $badge_map = restore_table($restoreThis, 'badge', array(
             'set' => array('course_id' => $new_course_id),
             'map' => array('unit_id' => $unit_map),
@@ -1367,9 +1371,11 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
         removeDir($restoreThis);
 
         // index course after restoring
-        require_once 'modules/search/indexer.class.php';
-        Indexer::queueAsync(Indexer::REQUEST_REMOVEALLBYCOURSE, Indexer::RESOURCE_IDX, $new_course_id);
-        Indexer::queueAsync(Indexer::REQUEST_STOREALLBYCOURSE, Indexer::RESOURCE_IDX, $new_course_id);
+        require_once 'modules/search/classes/ConstantsUtil.php';
+        require_once 'modules/search/classes/SearchEngineFactory.php';
+        $searchEngine = SearchEngineFactory::create();
+        $searchEngine->indexResource(ConstantsUtil::REQUEST_REMOVEALLBYCOURSE, ConstantsUtil::RESOURCE_IDX, $new_course_id);
+        $searchEngine->indexResource(ConstantsUtil::REQUEST_STOREALLBYCOURSE, ConstantsUtil::RESOURCE_IDX, $new_course_id);
     });
 
     // check/cleanup video files after restore transaction
@@ -2045,6 +2051,7 @@ function certificate_criterion_map_function(&$data, $maps) {
         case 'wiki': $data['resource'] = $wiki_map[$data['resource']];
                     $data['module'] = MODULE_ID_WIKI;
                     break;
+        case 'assignment-submit':
         case 'assignment': $data['resource'] = $assignments_map[$data['resource']];
                     $data['module'] = MODULE_ID_ASSIGN;
                     break;
@@ -2102,6 +2109,7 @@ function badge_criterion_map_function(&$data, $maps) {
         case 'wiki': $data['resource'] = $wiki_map[$data['resource']];
                     $data['module'] = MODULE_ID_WIKI;
                     break;
+        case 'assignment-submit':
         case 'assignment': $data['resource'] = $assignments_map[$data['resource']];
                     $data['module'] = MODULE_ID_ASSIGN;
                     break;

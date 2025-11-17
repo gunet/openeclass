@@ -263,7 +263,7 @@ if ($is_editor) {
                                     <input name='newComment' placeholder='$langDescription' type='text' class='form-control' id='newComment'>
                                     </div>
                                 </div>
-                                                   
+
                                 <div class='form-group mt-5'>
                                     <div class='col-12 d-flex justify-content-end align-items-center'>
                                     <input type='hidden' name='cmd' value='create'>
