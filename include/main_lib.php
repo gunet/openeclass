@@ -1002,7 +1002,7 @@ function my_basename($path) {
 
  */
 
-function format_locale_date($datetime_stamp, $format = null, $display_time = true) {
+function format_locale_date($datetime_stamp, $format = null, $display_time = true, $pattern = null) {
 
     global $language;
 
@@ -1030,9 +1030,13 @@ function format_locale_date($datetime_stamp, $format = null, $display_time = tru
         https://www.php.net/manual/en/intldateformatter.create.php
         https://www.php.net/manual/en/class.intldateformatter.php#intl.intldateformatter-constants
     */
-    $fmt = datefmt_create($locale, $format_date_style, $format_time_style, 'Europe/Athens', IntlDateFormatter::TRADITIONAL);
+    if ($pattern) {
+        $fmt = datefmt_create($locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'Europe/Athens', IntlDateFormatter::TRADITIONAL, $pattern);
+    } else {
+        $fmt = datefmt_create($locale, $format_date_style, $format_time_style, 'Europe/Athens', IntlDateFormatter::TRADITIONAL);
+    }
 
-    return (datefmt_format($fmt, $datetime_stamp));
+    return datefmt_format($fmt, $datetime_stamp);
 }
 
 
@@ -2038,8 +2042,10 @@ function delete_course($cid): void
     removeDir("$webDir/courses/$course_code");
     removeDir("$webDir/video/$course_code");
     // refresh index
-    require_once 'modules/search/indexer.class.php';
-    Indexer::queueAsync(Indexer::REQUEST_REMOVEALLBYCOURSE, Indexer::RESOURCE_IDX, $cid);
+    require_once 'modules/search/classes/ConstantsUtil.php';
+    require_once 'modules/search/classes/SearchEngineFactory.php';
+    $searchEngine = SearchEngineFactory::create();
+    $searchEngine->indexResource(ConstantsUtil::REQUEST_REMOVEALLBYCOURSE, ConstantsUtil::RESOURCE_IDX, $cid);
 
     Database::get()->query("UPDATE oai_record SET deleted = 1, datestamp = ?t WHERE course_id = ?d", gmdate('Y-m-d H:i:s'), $cid);
 }
