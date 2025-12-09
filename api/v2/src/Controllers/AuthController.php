@@ -248,9 +248,10 @@ class AuthController
     
     private function generateAccessToken($user): string
     {
-        global $secret_key;
-        
-        $secretKey = isset($secret_key) ? $secret_key : 'openeclass_default_secret';
+        $secretKey = base64_decode(get_config('code_key'));
+        if (empty($secretKey)) {
+            throw new \Exception('JWT secret key (code_key) not configured');
+        }
         $issuedAt = time();
         $expirationTime = $issuedAt + 3600; // 1 hour
         
@@ -269,9 +270,10 @@ class AuthController
     
     private function generateRefreshToken($user): string
     {
-        global $secret_key;
-        
-        $secretKey = isset($secret_key) ? $secret_key : 'openeclass_default_secret';
+        $secretKey = base64_decode(get_config('code_key'));
+        if (empty($secretKey)) {
+            throw new \Exception('JWT secret key (code_key) not configured');
+        }
         $issuedAt = time();
         $expirationTime = $issuedAt + (7 * 24 * 3600); // 7 days
         
@@ -290,10 +292,11 @@ class AuthController
     
     private function validateRefreshToken($refreshToken)
     {
-        global $secret_key;
-        
-        $secretKey = isset($secret_key) ? $secret_key : 'openeclass_default_secret';
-        
+        $secretKey = base64_decode(get_config('code_key'));
+        if (empty($secretKey)) {
+            throw new \Exception('JWT secret key (code_key) not configured');
+        }
+
         try {
             $decoded = JWT::decode($refreshToken, new Key($secretKey, 'HS256'));
             

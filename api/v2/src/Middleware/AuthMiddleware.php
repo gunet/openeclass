@@ -62,24 +62,22 @@ class AuthMiddleware implements MiddlewareInterface
     
     private function validateJWT($jwt)
     {
-        global $secret_key;
-        
+        $secret_key = base64_decode(get_config('code_key'));
+        if (empty($secret_key)) {
+            throw new Exception('JWT secret key (code_key) not configured');
+        }
+
         // Input validation for JWT token
         if (!is_string($jwt) || strlen($jwt) < 10) {
             throw new Exception('Invalid JWT token format');
         }
-        
+
         // Check for basic JWT structure (3 parts separated by dots)
         $jwtParts = explode('.', $jwt);
         if (count($jwtParts) !== 3) {
             throw new Exception('JWT token must contain exactly 3 parts');
         }
-        
-        // Require proper secret key configuration
-        if (!isset($secret_key) || empty($secret_key)) {
-            throw new Exception('JWT secret key not configured');
-        }
-        
+
         try {
             $decoded = JWT::decode($jwt, new Key($secret_key, 'HS256'));
             
