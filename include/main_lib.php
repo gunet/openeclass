@@ -25,7 +25,7 @@
  * Defines standard functions and validates variables
  */
 
-define('ECLASS_VERSION', '4.2-dev');
+define('ECLASS_VERSION', '4.2');
 
 // mPDF library temporary file path and font path
 if (isset($webDir)) { // needed for avoiding 'notices' in some files
@@ -2323,6 +2323,38 @@ function rich_text_editor($name, $rows, $cols, $text, $onFocus = false, $options
                     parent.find('.mce-toolbar-grp, .mce-statusbar').attr('style','border:0px');
                     if (typeof tinyMceCallback !== 'undefined') {
                         tinyMceCallback(editor);
+
+                        let focusTimer;
+                        let unfocusTimer;
+                        let stopWritingTimer;
+                        const activityDelay = 2000;
+                        localStorage.setItem('isTinyMCEFocused', 'false');
+
+                        // When editor gains focus
+                        editor.on('focus', () => {
+                            // Clear unfocus timer if active
+                            clearTimeout(unfocusTimer);
+                            // Set focused state
+                            localStorage.setItem('isTinyMCEFocused', 'true');
+                        });
+
+                        // When editor loses focus
+                        editor.on('blur', function () {
+                            localStorage.setItem('isTinyMCEFocused', 'false');
+                        });
+
+                        // When user presses a key (writing)
+                        editor.on('keydown', () => {
+                            // Mark editor as focused
+                            localStorage.setItem('isTinyMCEFocused', 'true');
+                            // Reset the stop writing timer
+                            clearTimeout(stopWritingTimer);
+                            stopWritingTimer = setTimeout(() => {
+                                // User stopped writing for 2 seconds
+                                localStorage.setItem('isTinyMCEFocused', 'false');
+                            }, activityDelay);
+                        });
+
                     }";
         if ($onFocus) {
             $focus_init .= "parent.find('.mce-toolbar-grp').hide();";
@@ -3958,7 +3990,7 @@ function action_button($options, $secondary_menu_options = array(), $fc=false) {
     $primary_form_begin = $primary_form_end = $primary_icon_class = '';
 
     foreach (array_reverse($options) as $option) {
-        $level = isset($option['level'])? $option['level']: 'secondary';
+        $level = $option['level'] ?? 'secondary';
         // skip items with show=false
         if (isset($option['show']) and !$option['show']) {
             continue;
@@ -10116,9 +10148,12 @@ function theme_initialization() {
 
         if(!empty($theme_options_styles['BgTextEditor'])){
             $styles_str .= "
-                .mce-container,
-                .mce-widget,
-                .mce-widget *,
+                .mce-container {
+                    background: $theme_options_styles[BgTextEditor] !important;
+                }
+                .mce-widget {
+                    background: $theme_options_styles[BgTextEditor] !important;
+                }
                 .mce-reset {
                     background: $theme_options_styles[BgTextEditor] !important;
                 }
@@ -10475,7 +10510,9 @@ function theme_initialization() {
             $styles_str .= "
                 .tooltip.fade.show *{
                     background-color: $theme_options_styles[bgColorTooltip];
-
+                }
+                .mce-tooltip *{
+                    background-color: $theme_options_styles[bgColorTooltip] !important;
                 }
             ";
         }
@@ -10491,7 +10528,9 @@ function theme_initialization() {
             $styles_str .= "
                 .tooltip.fade.show *{
                     color: $theme_options_styles[TextColorTooltip];
-
+                }
+                .mce-tooltip *{
+                    color: $theme_options_styles[TextColorTooltip] !important;
                 }
             ";
         }

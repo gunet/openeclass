@@ -582,7 +582,7 @@ function display_student_assignment($id, $on_behalf_of = false) {
     $data['back_link'] = $back_link;
     $data['submit_ok'] = $submit_ok;
     $data['assignment_link'] = isset($unit) ?
-        "{$urlAppend}modules/units/index.php?course=$course_code&id=$unit" :
+        "{$urlAppend}modules/units/view.php?course=$course_code&res_type=assignment&id=$id&unit=$unit" :
         "{$urlAppend}modules/work/index.php?course=$course_code&id=$id";
 
     view('modules.work.submit_assignment', $data);
@@ -1911,7 +1911,7 @@ function submit_work($id, $on_behalf_of = null) {
     if ($submit_ok) {
         $success_msgs = array();
         //Preparing variables
-        $user_id = isset($on_behalf_of) ? $on_behalf_of : $uid;
+        $user_id = $on_behalf_of ?? $uid;
         if ($row->group_submissions) {
             $group_id = isset($_POST['group_id']) ? intval($_POST['group_id']) : -1;
             $gids = user_group_info($on_behalf_of ? null : $user_id, $course_id);
@@ -1947,13 +1947,10 @@ function submit_work($id, $on_behalf_of = null) {
             $local_name = replace_dangerous_char($local_name);
             $local_name = work_secret($row->id) . '/' . $local_name;
 
-            $files_to_keep = [];
             $file_name = $filename = $submission_text = '';
-            $no_files = isset($on_behalf_of) && !isset($_FILES);
             $has_uploaded_files = isset($_FILES['userfile']) && !empty($_FILES['userfile']['name'][0]);
 
-            if (!$no_files && $has_uploaded_files) {
-
+            if ($has_uploaded_files) {
                 $files_list = [];
 
                 if (isset($_FILES['userfile']) && is_array($_FILES['userfile']['name'])) {
@@ -2038,6 +2035,11 @@ function submit_work($id, $on_behalf_of = null) {
                     redirect_to_home_page("modules/work/index.php?course=$course_code&id=$id");
                     exit();
                 }
+            } else {
+                Session::flash('message', $langNoFileUploaded);
+                Session::flash('alert-class', 'alert-danger');
+                redirect_to_home_page("modules/work/index.php?course=$course_code&id=$id");
+                exit();
             }
             $success_msgs[] = $langUploadSuccess;
         }

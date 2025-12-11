@@ -2086,6 +2086,8 @@ $langExerciseFeedback = "Κείμενο Ολοκλήρωσης";
 $langExerciseFeedbackInfo = "εμφανίζεται μετά την ολοκλήρωση της άσκησης";
 $langExercisePreventCopy = 'Αποτροπή αντιγραφής κειμένου';
 $langExercisePreventCopyExplanation = 'Αποτροπή αντιγραφής και επικόλλησης κειμένου από την οθόνη κατά την εκτέλεση της άσκησης';
+$langStricterExamRestriction = "Αυστηρός περιορισμός";
+$langExerciseWillBeCanceledInStrictMode = "Η εξέταση ακυρώνεται σε παράλληλες ενέργειες χρηστών όπως ανακατεύθυνση σε νέα σελίδα ή άνοιγμα νέου παραθύρου";
 
 // admin.php
 $langExerciseManagement = "Διαχείριση Άσκησης";
@@ -2263,7 +2265,7 @@ $langCompleteTheTextOfTheQuestion = "Εκφώνηση";
 $langCompleteVariablesOfQuestionInfo = '
 <ul class="text-dark">
 <li class="text-dark">Συμπληρώστε την εκφώνηση στο πεδίο κειμένου <strong class="text-dark">Εκφώνηση</strong>.</li>
-<li class="text-dark">Κάθε στοιχείο θα πρέπει να ορίζεται μέσα σε <strong class="text-dark">άγκυστρα {}</strong>.</li>
+<li class="text-dark">Κάθε στοιχείο θα πρέπει να ορίζεται μέσα σε <strong class="text-dark">άγκιστρα {}</strong>.</li>
 <li class="text-dark">Συμπληρώστε τον αριθμητικό τύπο που δίνει το απότελεσμα της άσκησης καθώς και τον βαθμό στα πεδία <strong class="text-dark">Τύπος απάντησης</strong> και <strong class="text-dark">Βαθμός</strong> αντίστοιχα. Το σύστημα υπολογίζει αυτόματα το τελικό αποτέλεσμα της άσκησης βασισμένο στον τύπο που δώσατε.</li>
 <li class="text-dark">Καταχωρήστε τις τιμές των στοιχείων από την <strong class="text-dark">επεξεργασία στοιχείων</strong>. Μπορείτε επίσης να ορίσετε τυχαίες τιμές από το εύρος τιμών.</li>
 </ul>
@@ -2279,12 +2281,12 @@ $langCompleteVariablesOfQuestionInfo = '
 </div>';
 $langCompleteVariablesOfQuestionWarning = '
 <strong class="text-dark">Προσοχή!</strong></br></br>
-Αν η άσκηση <strong class="text-dark">ΔΕΝ</strong> περιλαμβάνει κάποιο στοιχείο και πρέπει να υπολογιστεί, τότε θα πρέπει στον πεδίο <strong class="text-dark">Τύπος απάντησης</strong> να συμπληρώσετε την αριθμητική έκφραση όπως την συμπληρώσατε στην εκφώνηση μαζί με το τελικό της αποτέλεσμα χωρισμένα με το σύμβολο της άνω-κάτω τελείας <strong>(:)</strong></br>
+Αν η άσκηση <strong class="text-dark">ΔΕΝ</strong> περιλαμβάνει κάποιο στοιχείο και πρέπει να υπολογιστεί, τότε θα πρέπει στον πεδίο <strong class="text-dark">Τύπος απάντησης</strong> να συμπληρώσετε την αριθμητική έκφραση όπως την συμπληρώσατε στην εκφώνηση μαζί με το τελικό της αποτέλεσμα χωρισμένα με το διπλό σύμβολο Vertical Bar <strong>(||)</strong></br>
 <div class="mt-3 text-dark">
 Για παράδειγμα, αν θέλουμε να υπολογίσουμε τον άγνωστο <strong class="text-dark">x</strong> στην εξίσωση <strong class="text-dark">3x - 2 = 2x</strong> τότε ακολουθούμε τα εξής βήματα:
 <ul class="mt-4 text-dark">
 <li class="text-dark">Στο πεδίο <strong class="text-dark">Εκφώνηση</strong> γράφουμε την εκφώνηση που θέλουμε. Στο παράδειγμά μας μπορούμε να γράψουμε `Βρείτε τον άγνωστο <strong class="text-dark">x</strong> της εξίσωσης <strong class="text-dark">3x - 2 = 2x</strong>`.</li>
-<li class="text-dark">Στο πεδίο <strong class="text-dark">Τύπος απάντησης</strong> συμπληρώνουμε την αριθμητική έκφραση μαζί με την τελική τιμή του <strong class="text-dark">χ</strong> που ψάχνουμε ως αποτέλεσμα χωρισμένα με το σύμβολο (<strong class="text-dark">:</strong>) δηλαδή γράφουμε <strong class="text-dark">3x - 2 = 2x:2</strong></li>
+<li class="text-dark">Στο πεδίο <strong class="text-dark">Τύπος απάντησης</strong> συμπληρώνουμε την αριθμητική έκφραση μαζί με την τελική τιμή του <strong class="text-dark">χ</strong> που ψάχνουμε ως αποτέλεσμα χωρισμένα με το σύμβολο (<strong class="text-dark">||</strong>) δηλαδή γράφουμε <strong class="text-dark">3x - 2 = 2x||2</strong></li>
 <li class="text-dark">Στο πεδίο <strong class="text-dark">Βαθμός</strong> συμπληρώνουμε τον βαθμό του.</li>
 <li class="text-dark">Στην συνέχεια στην <strong class="text-dark">Επεξεργασία στοιχείων</strong> πατάμε <strong class="text-dark">Υποβολή</strong>.</li>
 </ul>
@@ -2292,7 +2294,7 @@ $langCompleteVariablesOfQuestionWarning = '
 $langNoExistVariables = "Δεν περιέχονται στοιχεία στην ερώτηση. </br> Πατήστε <strong>Υποβολή</strong> για να ολοκληρώσετε την δημιουργία της ερώτησης.";
 $langFinalValueOfWildCard = "Τιμή στοιχείου";
 $langSeperateCorrectlyTheTypeOfAnswer = "Δεν υπάρχουν διαθέσιμα {στοιχεία} στην εκφώνηση ή στους τύπους των απαντήσεων. </br>
-Συνεπώς θα πρέπει στο πεδίο <strong>Τύπος απάντησης</strong> να προσθέσετε τον αριθμητικό τύπο που προσθέσατε στην εκφώνηση μαζί με το τελικό της αποτέλεσμα, χωρισμένα με το σύμβολο (<strong>:</strong>)";
+Συνεπώς θα πρέπει στο πεδίο <strong>Τύπος απάντησης</strong> να προσθέσετε τον αριθμητικό τύπο που προσθέσατε στην εκφώνηση μαζί με το τελικό της αποτέλεσμα, χωρισμένα με το σύμβολο (<strong>||</strong>)";
 $langOrdering = "Ταξινόμηση";
 $langLayoutItems = "Διάταξη στοιχείων";
 $langHorizontal = "Οριζόντια";
@@ -2410,6 +2412,10 @@ $langWarnOneWayExercise = "Προσοχή: οι ερωτήσεις εμφανί�
 $langExam = "Εξέταση";
 $langRequireCourseUserLogin = "Οι χρήστες πρέπει να είναι συνδεδεμένοι στη πλατφόρμα και εγγεγραμμένοι στο $langsCourse.";
 $langExerciseRequireLogin = "Θα πρέπει να συνδεθείτε πρώτα στην πλατφόρμα έτσι ώστε να εκτελέσετε την άσκηση";
+$langWarningNewPageOpened = "<strong>Προσοχή!</strong><br>Παρακαλούμε να διατηρείτε την τρέχουσα σελίδα ανοικτή καθόλη τη διάρκεια της εξέτασης.<br> Οποιαδήποτε παράλληλη ενέργεια, όπως ανακατεύθυνση σε νέα σελίδα ή άνοιγμα νέου παραθύρου, θα οδηγήσει στην αυτόματη ακύρωση της προσπάθειάς σας.";
+$langWarningNewPageOpened2 = "<strong>Προσοχή!</strong><br>Έχετε εισέλθει στον χώρο της εξέτασης.<br> Οποιαδήποτε παράλληλη ενέργεια, όπως ανακατεύθυνση σε νέα σελίδα ή άνοιγμα νέου παραθύρου, θα οδηγήσει στην αυτόματη ακύρωση της προσπάθειάς σας.";
+$langExWillBeCanceled = "Η προσπάθειά σας θα ακυρωθεί.";
+$langGoToExam = "Έναρξη εξέτασης";
 
 // exercise result.php
 $langStart = "Έναρξη";
@@ -2418,6 +2424,8 @@ $langExerciseStartHelpBlock = "Κάντε κλικ για να ορίσετε μ
 $langExerciseEndHelpBlock = "Κάντε κλικ για να ορίσετε Ημερομηνία Λήξης Άσκησης";
 $langExerciseDuration = "Διάρκεια Εκτέλεσης";
 $langExerciseConstrain = "Χρονικός περιορισμός";
+$langExerciseGradePass = "Βαθμός Επιτυχίας";
+$langExerciseGradePassLegend = "Η άσκηση θεωρείται ότι εκτελέστηκε με επιτυχία αν ο βαθμός του $langsOfStudent είναι μεγαλύτερος ή ίσος από το βαθμό επιτυχίας";
 $langExerciseEg = "π.χ.";
 $langExerciseConstrainUnit = "λεπτά";
 $langExerciseConstrainExplanation = "0 για καθόλου περιορισμό";
@@ -3209,7 +3217,7 @@ $langZipError = "Το αρχείο δεν μπόρεσε να αποσυμπιε
 $langLearningPathCleanAttempt = "Ξεκινήστε από την αρχή στην επόμενη προσπάθεια";
 $langConfirmLpCleanAttemptTitle = "Επιβεβαίωση επανεκκίνησης επόμενης προσπάθειας";
 $langConfirmLpCleanAttemptBody = "Με την επιλογή αυτή η επόμενη προσπάθεια στη Γραμμή Μάθησης <u>δεν</u> θα χρησιμοποιήσει τα αποθηκευμένα δεδομένα για συνέχεια από το σημείο που την αφήσατε την τελευταία φορά.<br/><br/><em>Ακυρώστε</em> την επιλογή σας αν <u>δεν</u> επιθυμείτε να ξεκινήσετε από την αρχή την επόμενη προσπάθεια";
-
+$langShowResults = "Εμφάνιση αποτελεσμάτων";
 $langDistribute = "Διαμοιρασμός";
 $langCancelDistribute = "Ακύρωση διαμοιρασμού";
 $langCorrectByQuestion = "Διόρθωση ανά ερώτηση";
@@ -3332,6 +3340,7 @@ $langManT = "Εγχειρίδιο $langOfTeacher";
 $langVideoManS = "Οδηγοί $langOfStudent";
 $langVideoManT1 = "Οδηγοί $langOfTeacher (μέρος 1ο)";
 $langVideoManT2 = "Οδηγοί $langOfTeacher (μέρος 2ο)";
+$langVideoManT3 = "Οδηγοί $langOfTeacher (μέρος 3ο)";
 $langOr = "ή";
 $langOrYet = "ή ακόμη";
 $langor =  "η";
@@ -4253,7 +4262,8 @@ $langTypesRegistration = "Ανοικτά με εγγραφή";
 $langTypeInactive = "Ανενεργό";
 $langAllTypes = "(όλοι οι τύποι πρόσβασης)";
 $langAllFacultes = "Σε όλες τις $langsFaculties";
-$langSuccess = "Η εγγραφή σας ως διαχειριστή έγινε με επιτυχία";
+$langSuccess = "Επιτυχία";
+$langFailure = "Αποτυχία";
 $langAuthRequest = "Απαιτείται εξακρίβωση στοιχείων";
 $langAlreadySubscribe = "Είστε ήδη εγγεγραμμένος";
 $langAs = "ως";
@@ -7437,10 +7447,11 @@ $langAddToExercise = "Προσθήκη στην Άσκηση";
 $langQuestionsAddedToExercise = '%d ερωτήσεις προστέθηκαν στην άσκηση';
 $langTestConnection = "Δοκιμή Σύνδεσης";
 $langDefaultFillInBlanks = "Συμπληρώστε τα κενά.";
-$langAIService = "Υποσύστημα Τ.Ν.";
+$langAIService = "Νησίδα Λειτουργικότητας Τ.Ν.";
+$langAIServices  = "Νησίδες Λειτουργικότητας Τ.Ν.";
 $langAddProvider = "Προσθήκη Παρόχου";
-$langAssignAIToModule = "Ανάθεση λειτουργίας Τ.Ν. σε υποσύστημα";
-$langAIModuleDeleted = "Διαγράφηκε το υποσύστημα Τ.Ν.";
+$langAssignAIToModule = "Ρυθμίσεις Νησίδας Λειτουργικότητας Τ.Ν.";
+$langAIModuleDeleted = "Διαγράφηκε η Νησίδα Λειτουργικότητας Τ.Ν.";
 
 // AI Free Text Evaluation
 $langAIAssistedGrading = "Αυτόματη Αξιολόγηση με Τ.Ν.";
