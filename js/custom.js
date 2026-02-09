@@ -146,7 +146,7 @@ function act_confirm() {
         bootbox.dialog({
             closeButton: false,
             message: "<p class='text-center'>"+message+"</p>",
-            title: $icon+"<div class='modal-title-default text-center mb-0'>"+title+"</div>",
+            title: $icon+"<h2 class='modal-title-default text-center mb-0'>"+title+"</h2>",
             buttons: {
                 cancel_btn: {
                     label: cancel_text,
@@ -445,4 +445,23 @@ function about_animation(){
             }
         })
     }
+}
+
+function setNewCookie(name, value, days, path) {
+    var date = new Date(), expires = '';
+    if (!path) {
+        path = '/';
+    }
+    if (days) {
+        date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+        if (typeof(date.toUTCString) === 'function') {
+            expires = '; expires=' + date.toUTCString();
+        } else {
+            //deprecated
+            expires = '; expires=' + date.toGMTString();
+        }
+    } else {
+        expires = '';
+    }
+    document.cookie = name + '=' + value + expires + '; path=' + path + '; samesite=strict';
 }

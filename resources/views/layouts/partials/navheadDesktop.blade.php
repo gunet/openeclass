@@ -23,20 +23,20 @@
                         <ul class="container-items nav">
                             @if(!get_config('hide_login_link'))
                                 <li class="nav-item">
-                                    <a id="link-home" class="nav-link menu-item mx-lg-2 @if (!isset($_SESSION['uid']) && empty($pageName)) active2 @endif" href="{{ $urlServer }}?show_home=true">
+                                    <a id="link-home" class="nav-link menu-item mx-lg-2 @if (!isset($_SESSION['uid']) && empty($pageName)) active2 @endif" href="{{ $urlServer }}?show_home=true" aria-label="{{ trans('langHome') }}">
                                         {{ trans('langHome') }}
                                     </a>
                                 </li>
                             @endif
                             @if (!isset($_SESSION['uid']))
                                 <li class="nav-item">
-                                    <a id="link-register" class="nav-link menu-item mx-lg-2 @if(get_config('registration_link')=='hide') d-none @endif" href="{{ $urlServer }}modules/auth/registration.php">
+                                    <a id="link-register" class="nav-link menu-item mx-lg-2 @if(get_config('registration_link')=='hide') d-none @endif" href="{{ $urlServer }}modules/auth/registration.php" aria-label="{{ trans('langRegistration') }}">
                                         {{ trans('langRegistration') }}
                                     </a>
                                 </li>
                                 @if (!get_config('dont_display_courses_menu'))
                                     <li class="nav-item">
-                                        <a id="link-lessons" class="nav-link menu-item mx-lg-2" href="{{ $urlServer }}modules/auth/listfaculties.php">
+                                        <a id="link-lessons" class="nav-link menu-item mx-lg-2" href="{{ $urlServer }}modules/auth/listfaculties.php" aria-label="{{ trans('langCourses') }}">
                                             {{ trans('langCourses') }}
                                         </a>
                                     </li>
@@ -44,12 +44,12 @@
                             @endif
                             @if (isset($_SESSION['uid']))
                                 <li class="nav-item">
-                                    <a id="link-portfolio" class="nav-link menu-item mx-lg-2" href="{{ $urlServer }}main/portfolio.php">
+                                    <a id="link-portfolio" class="nav-link menu-item mx-lg-2" href="{{ $urlServer }}main/portfolio.php" aria-label="{{ trans('langPortfolio') }}">
                                         {{ trans('langPortfolio') }}
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a id="link-lessons" class="nav-link menu-item mx-lg-2" href="{{ $urlServer }}modules/auth/courses.php">
+                                    <a id="link-lessons" class="nav-link menu-item mx-lg-2" href="{{ $urlServer }}modules/auth/courses.php" aria-label="{{ trans('langCourses') }}">
                                         {{ trans('langCourses') }}
                                     </a>
                                 </li>
@@ -57,7 +57,7 @@
                             @if (!get_config('dont_display_faq_menu'))
                                 @if (faq_exist())
                                     <li class="nav-item">
-                                        <a id="link-faq" class="nav-link menu-item mx-lg-2 " href="{{$urlAppend}}info/faq.php">
+                                        <a id="link-faq" class="nav-link menu-item mx-lg-2 " href="{{$urlAppend}}info/faq.php" aria-label="{{ trans('langFaqAbbrev') }}">
                                             {{ trans('langFaqAbbrev') }}
                                         </a>
                                     </li>
@@ -134,12 +134,12 @@
                                 @endif
                                 @if(isset($_SESSION['uid']))
                                     <div class='d-flex justify-content-end p-0 h-80px'>
-                                        <div class="btn-group" role="group" aria-label="{{ trans('langMenu') }}">
+                                        <div class="btn-group" role="group" aria-label="{{ trans('langOpenUserMenu') }}">
                                             <div class="btn-group" role="group">
                                                 @if($_SESSION['provider'] !== 'lti_publish')
                                                 <button id="btnGroupDrop1" type="button" class="btn user-menu-btn rounded-0 d-flex justify-content-center align-items-center gap-2 rounded-0" data-bs-toggle="dropdown" aria-expanded="false">
                                                         @if(user_icon($_SESSION['uid'], IMAGESIZE_LARGE, true) !== false)
-                                                            <img class="user-icon-filename" src="{{ user_icon($_SESSION['uid'], IMAGESIZE_LARGE) }}" alt="{{ trans('langUser') }}:{{ $uname }}">
+                                                            <img class="user-icon-filename" src="{{ user_icon($_SESSION['uid'], IMAGESIZE_LARGE) }}" alt="{{ trans('langProfileImage') }}:{{ $uname }}">
                                                         @else
                                                             <span class='name-initials TextBold fs-6'>
                                                                 {{ isset($_SESSION['givenname']) ? mb_strtoupper(mb_substr(trim($_SESSION['givenname']), 0, 1, 'UTF-8'), 'UTF-8') : '' }}
@@ -153,9 +153,9 @@
 
                                                         <li>
                                                             <a class="list-group-item d-flex justify-content-start align-items-start gap-2 px-1 pe-none">
-                                                                <img class="user-icon-filename" src="{{ user_icon($_SESSION['uid'], IMAGESIZE_LARGE) }}" alt="{{ trans('langUser') }}:{{ $uname }}">
+                                                                <img class="user-icon-filename" src="{{ user_icon($_SESSION['uid'], IMAGESIZE_LARGE) }}" alt="{{ trans('langProfileImage') }}:{{ $uname }}">
                                                                 <div>
-                                                                    <h4 class='truncate-text username-text mb-0'>{{ $_SESSION['givenname'] }}&nbsp;{{ $_SESSION['surname'] }}</h4>
+                                                                    <h2 class='text-heading-h4 truncate-text username-text mb-0'>{{ $_SESSION['givenname'] }}&nbsp;{{ $_SESSION['surname'] }}</h2>
                                                                     <p class='small-text username-paragraph'>{{ $_SESSION['uname'] }}</p>
                                                                 </div>
 
@@ -305,7 +305,7 @@
                                                 </div>
                                                 @else
                                                 <div id="lti_menu_btn" class="rounded-0 d-flex justify-content-center align-items-center gap-2 rounded-0">
-                                                    <img class="user-icon-filename" src="{{ user_icon($_SESSION['uid'], IMAGESIZE_LARGE) }}" alt="{{ trans('langUser') }}:{{ $uname }}">
+                                                    <img class="user-icon-filename" src="{{ user_icon($_SESSION['uid'], IMAGESIZE_LARGE) }}" alt="{{ trans('langProfileImage') }}:{{ $uname }}">
                                                     <div class="pt-1 pb-1">
                                                         <span class='TextBold user-name fs-6'>
                                                             {{ isset($_SESSION['givenname']) ? mb_strtoupper(mb_substr(trim($_SESSION['givenname']), 0, 1, 'UTF-8'), 'UTF-8') : '' }}
@@ -332,7 +332,7 @@
 
                     <div class='d-flex justify-content-start align-items-center gap-2'>
 
-                        <a class="p-0 small-basic-size d-flex justify-content-center align-items-center link-bars-options" type="button" data-bs-toggle="offcanvas" href="#offcanvasScrollingTools" aria-controls="offcanvasScrollingTools" aria-label="{{ trans('langCoursesAndRegistration') }}">
+                        <a class="p-0 small-basic-size d-flex justify-content-center align-items-center link-bars-options" type="button" role="button" data-bs-toggle="offcanvas" href="#offcanvasScrollingTools" aria-controls="offcanvasScrollingTools" aria-label="{{ trans('langOpenMenu') }}">
                             <i class="fa-solid fa-ellipsis-vertical fa-lg"></i>
                         </a>
 
@@ -372,7 +372,7 @@
                             <button class="btn btn-transparent p-0 dropdown-toogle d-flex justify-content-end align-items-center" type="button"
                                     id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
                                 @if(user_icon($_SESSION['uid'], IMAGESIZE_LARGE,true) !== false)
-                                    <img class="user-icon-filename mt-0" src="{{ user_icon($_SESSION['uid'], IMAGESIZE_LARGE) }}" alt="{{ trans('langUser') }}:{{ $uname }}">
+                                    <img class="user-icon-filename mt-0" src="{{ user_icon($_SESSION['uid'], IMAGESIZE_LARGE) }}" alt="{{ trans('langProfileImage') }}:{{ $uname }}">
                                 @else
                                     <span class='name-initials TextBold fs-6'>
                                         {{ isset($_SESSION['givenname']) ? mb_strtoupper(mb_substr(trim($_SESSION['givenname']), 0, 1, 'UTF-8'), 'UTF-8') : '' }}
@@ -385,9 +385,9 @@
                                 <ul class="list-group list-group-flush dropdown_menu_user">
                                     <li>
                                         <a class="list-group-item d-flex justify-content-start align-items-start gap-2 py-2 px-2 pe-none">
-                                            <img class="user-icon-filename" src="{{ user_icon($_SESSION['uid'], IMAGESIZE_LARGE) }}" alt="{{ trans('langUser') }}:{{ $uname }}">
+                                            <img class="user-icon-filename" src="{{ user_icon($_SESSION['uid'], IMAGESIZE_LARGE) }}" alt="{{ trans('langProfileImage') }}:{{ $uname }}">
                                             <div>
-                                                <h4 class='truncate-text username-text mb-0'>{{ $_SESSION['givenname'] }}&nbsp;{{ $_SESSION['surname'] }}</h4>
+                                                <h2 class='text-heading-h4 truncate-text username-text mb-0'>{{ $_SESSION['givenname'] }}&nbsp;{{ $_SESSION['surname'] }}</h2>
                                                 <p class='small-text username-paragraph'>{{ $_SESSION['uname'] }}</p>
                                             </div>
 
@@ -530,7 +530,7 @@
 
                             @if(!get_config('hide_login_link'))
                                 <p class='py-2 px-0'>
-                                    <a id='homeId' class='header-mobile-link d-flex justify-content-start align-items-start gap-2 flex-wrap TextBold' type='button' href="{{ $urlServer }}?show_home=true" aria-label="{{ trans('langHomePage') }}">
+                                    <a id='homeId' class='header-mobile-link d-flex justify-content-start align-items-start gap-2 flex-wrap TextBold' type='button' href="{{ $urlServer }}?show_home=true" aria-label="{{ trans('langHome') }}">
                                         <i class="fa-solid fa-home"></i>{{ trans('langHome') }}
                                     </a>
                                 </p>
@@ -538,14 +538,14 @@
                             @if (!isset($_SESSION['uid']))
                                 @if(get_config('registration_link')!='hide')
                                     <p class='py-2 px-0'>
-                                        <a id='registrationId' type="button" class='header-mobile-link d-flex justify-content-start align-items-start gap-2 flex-wrap TextBold' href="{{ $urlAppend }}modules/auth/registration.php" aria-label='Registration'>
+                                        <a id='registrationId' type="button" class='header-mobile-link d-flex justify-content-start align-items-start gap-2 flex-wrap TextBold' href="{{ $urlAppend }}modules/auth/registration.php" aria-label="{{ trans('langRegistration') }}">
                                             <i class="fa-solid fa-pencil"></i>{{ trans('langRegistration') }}
                                         </a>
                                     </p>
                                 @endif
                                 @if (!get_config('dont_display_courses_menu'))
                                     <p class='py-2 px-0'>
-                                        <a id='coursesId' type='button' class='header-mobile-link d-flex justify-content-start align-items-start gap-2 flex-wrap TextBold' href="{{ $urlAppend }}modules/auth/listfaculties.php" aria-label="{{ trans('langOtherCourses') }}">
+                                        <a id='coursesId' type='button' class='header-mobile-link d-flex justify-content-start align-items-start gap-2 flex-wrap TextBold' href="{{ $urlAppend }}modules/auth/listfaculties.php" aria-label="{{ trans('langCourses') }}">
                                             <i class="fa-solid fa-book"></i>{{ trans('langCourses') }}
                                         </a>
                                     </p>
@@ -553,12 +553,12 @@
                             @endif
                             @if (isset($_SESSION['uid']))
                                 <p class='py-2 px-0'>
-                                    <a id='portfolioId' type="button" class='header-mobile-link d-flex justify-content-start align-items-start gap-2 flex-wrap TextBold' href="{{ $urlAppend }}main/portfolio.php" aria-label="{{ trans('langRegistration') }}">
+                                    <a id='portfolioId' type="button" class='header-mobile-link d-flex justify-content-start align-items-start gap-2 flex-wrap TextBold' href="{{ $urlAppend }}main/portfolio.php" aria-label="{{ trans('langPortfolio') }}">
                                         <i class="fa-solid fa-pencil"></i>{{ trans('langPortfolio') }}
                                     </a>
                                 </p>
                                 <p class='py-2 px-0'>
-                                    <a id='coursesId' type='button' class='header-mobile-link d-flex justify-content-start align-items-start gap-2 flex-wrap TextBold' href="{{ $urlAppend }}modules/auth/courses.php" aria-label="{{ trans('langOtherCourses') }}">
+                                    <a id='coursesId' type='button' class='header-mobile-link d-flex justify-content-start align-items-start gap-2 flex-wrap TextBold' href="{{ $urlAppend }}modules/auth/courses.php" aria-label="{{ trans('langCourses') }}">
                                         <i class="fa-solid fa-book"></i>{{ trans('langCourses') }}
                                     </a>
                                 </p>

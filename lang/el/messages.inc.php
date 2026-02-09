@@ -684,7 +684,6 @@ $langViaAltAuthMethods = "μέσω εναλλακτικών τρόπων πισ�
 $langMonthsUnit = "σε μήνες";
 $langMinPasswordLen = "Ελάχιστο μέγεθος συνθηματικού";
 $langCourseSettings = "Ρυθμίσεις $langsOfCourses";
-$langCourseOfflineSettings = "Κατέβασμα $langsOfCourse";
 $langCourseOfflineLegend = "Οι $langsOfStudents μπορούν να κατεβάσουν το $langsCourse στον υπολογιστή τους.";
 $langLoginFailCheck = "Έλεγχος αποτυχημένων εισόδων";
 $langEnableLoginFailCheck = "Ενεργοποίηση ελέγχου αποτυχημένων εισόδων";
@@ -767,7 +766,7 @@ $langUnitJustEdited="Οι δραστηριότητες ενημερώθηκαν"
 $langFlippedClassroomDataUpdated ="Οι πληροφορίες της ανεστραμμένης Τάξης ενημερώθηκαν";
 $langConfirmDeleteUnit = "Θέλετε σίγουρα να αφαιρέσετε την συγκεκριμένη ενότητα;";
 $langConfirmDeleteGoal = "Θέλετε σίγουρα να αφαιρέσετε το συγκεκριμένο μαθησιακό στόχο;";
-$langUnits = "Θεματικές Ενότητες";
+$langUnits = "Εμφάνιση όλων των ενοτήτων";
 $langDoubleLoginLockOption = 'Αποκλεισμός ταυτόχρονων συνδέσεων με τον ίδιο λογαριασμό.';
 
 // admin announcements
@@ -1068,13 +1067,12 @@ $langEditAgent = "Επεξεργασία Agent";
  * **************************************************************** */
 $langCopyright = "Πληροφορίες Πνευματικών Δικαιωμάτων";
 $langCopyrightNotice = '
-<a href="http://www.openeclass.org" target=_blank>Open eClass</a> © 2003 - 2024<br>&nbsp;<br>
-Η πλατφόρμα ' . $siteName . ' βασίζεται στην ανοικτή πλατφόρμα <a href="http://www.openeclass.org" target=_blank>Open eClass</a>
+<a class="text-decoration-underline" href="http://www.openeclass.org" target=_blank>Open eClass</a> © 2003 - 2024<br>&nbsp;<br>
+Η πλατφόρμα ' . $siteName . ' βασίζεται στην ανοικτή πλατφόρμα <a class="text-decoration-underline" href="http://www.openeclass.org" target=_blank>Open eClass</a>
 η οποία είναι ένα ολοκληρωμένο Σύστημα Διαχείρισης Ηλεκτρονικών '.$langOfCourses.' και αποτελεί
 την πρόταση του Ακαδημαϊκού Διαδικτύου GUnet για την υποστήριξη της Υπηρεσίας
 Ασύγχρονης Τηλεκπαίδευσης. Aναπτύχθηκε και υποστηρίζεται ενεργά από την Ομάδα
-Ασύγχρονης Τηλεκπαίδευσης του GUnet και <a
-href="http://download.eclass.gunet.gr" target="_blank">διανέμεται ελεύθερα</a>
+Ασύγχρονης Τηλεκπαίδευσης του GUnet και <a class="text-decoration-underline" href="http://download.eclass.gunet.gr" target="_blank">διανέμεται ελεύθερα</a>
 ως Λογισμικό Ανοικτού Κώδικα σύμφωνα με τη γενική δημόσια άδεια GNU General
 Public License (GNU GPL).<br><br>
 Το περιεχόμενο των ηλεκτρονικών ' . $langsOfCourses . ' που φιλοξενεί η πλατφόρμα ' . $siteName . ',
@@ -1136,7 +1134,7 @@ $langCourseInvalidDepartmentPrompt = "Παρακαλούμε %s μεταφέρε
 $langReadMore = "Περισσότερα";
 $langReadLess = "Λιγότερα";
 $langNoInfoAvailable = "Δεν υπάρχουν διαθέσιμες πληροφορίες";
-$langDownloadCourse = "Κατέβασμα του μαθήματος";
+$langDownloadCourse = "Λήψη $langsOfCourse";
 $langConfEnableMailNotification = "Θέλετε να ενεργοποιήσετε τη λήψη ειδοποιήσεων του $langsOfCourse μέσω email;";
 $langConfDisableMailNotification = "Θέλετε να απενεργοποιήσετε τη λήψη ειδοποιήσεων του $langsOfCourse μέσω email;";
 $langOfNotifications = "ειδοποιήσεων";
@@ -1316,6 +1314,8 @@ $langAnonymous = "Ανώνυμος";
 $langExerciceEx = "Υπόδειγμα άσκησης";
 $langManyAnswers = "(περισσότερες από μία απαντήσεις μπορεί να είναι σωστές)";
 $langDoc = "Έγγραφα";
+$langNewDoc = "Νέο έγγραφο";
+$langNavigationInDocs = "Διαδρομή πλοήγησης στα έγγραφα";
 $langVideoLinks = "Βιντεοσκοπημένα $langCourses";
 $langWorks = "Εργασίες";
 $langForums = "Συζητήσεις";
@@ -1329,6 +1329,7 @@ $langModifyInfo = "Διαχείριση $langOfCourse";
 $langDropBox = "Μηνύματα";
 $langDropBoxInbox = "Εισερχόμενα";
 $langDropBoxOutbox = "Εξερχόμενα";
+$langNewMessage = "Νέο μήνυμα";
 $langMyDropBox = "Τα μηνύματά μου";
 $langLearnPath = "Γραμμή μάθησης";
 $langDescription = "Περιγραφή";
@@ -1977,13 +1978,13 @@ $langTake = "διάλεξε";
 $langAnswersNotDisp = "Απόκρυψη απαντήσεων μετά το τέλος της άσκησης";
 $langAnswersDisp = "Εμφάνιση απαντήσεων μετά το τέλος της άσκησης";
 $langAnswersDispLastAttempt = "Εμφάνιση απαντήσεων μετά το τέλος της τελευταίας προσπάθειας του $langsOfStudent";
-$langAnswersDispEndDate = "Εμφάνιση απαντήσεων μετά την Ημερομηνία Λήξης της άσκησης";
+$langAnswersDispEndDate = "Εμφάνιση απαντήσεων μετά την ημερομηνία λήξης της άσκησης";
 $langShuffleAnswers = "Εμφάνιση των απαντήσεων των ερωτήσεων με τυχαία σειρά.";
 $langShuffleAnswersLegend = "αφορά μόνο τις ερωτήσεις πολλαπλής επιλογής";
 $langScoreNotDisp = "Απόκρυψη βαθμολογίας μετά το τέλος της άσκησης";
 $langScoreDisp = "Εμφάνιση βαθμολογίας μετά το τέλος της άσκησης";
 $langScoreDispLastAttempt = "Εμφάνιση βαθμολογίας μετά το τέλος της τελευταίας προσπάθειας του $langsOfStudent";
-$langScoreDispEndDate = "Εμφάνιση βαθμολογίας μετά την Ημερομηνία Λήξης της άσκησης";
+$langScoreDispEndDate = "Εμφάνιση βαθμολογίας μετά την ημερομηνία λήξης της άσκησης";
 $langInfoGrades = "βαθμοί";
 $langInfoGrade = "βαθμός";
 $langChooseRandomQuestions = "Επιλογή τυχαίων ερωτήσεων από τις ερωτήσεις της άσκησης";
@@ -2082,12 +2083,15 @@ $langQuestionPoolPurgeSuccess = "Η διαγραφή των αχρησιμοπο
 $langShuffleQuestions = "Ανακάτεμα όλων των ερωτήσεων";
 $langClear = 'Εκκαθάριση';
 $langClearChoice = 'Εκκαθάριση επιλογής';
-$langExerciseFeedback = "Κείμενο Ολοκλήρωσης";
+$langExerciseFeedback = "Μήνυμα ολοκλήρωσης";
 $langExerciseFeedbackInfo = "εμφανίζεται μετά την ολοκλήρωση της άσκησης";
 $langExercisePreventCopy = 'Αποτροπή αντιγραφής κειμένου';
 $langExercisePreventCopyExplanation = 'Αποτροπή αντιγραφής και επικόλλησης κειμένου από την οθόνη κατά την εκτέλεση της άσκησης';
 $langStricterExamRestriction = "Αυστηρός περιορισμός";
 $langExerciseWillBeCanceledInStrictMode = "Η εξέταση ακυρώνεται σε παράλληλες ενέργειες χρηστών όπως ανακατεύθυνση σε νέα σελίδα ή άνοιγμα νέου παραθύρου";
+$langExerciseNoCalcGradeMethod = "Κανονικός";
+$langExerciseCBCalcGradeMethod = "Με βαθμό βεβαιότητας";
+$langExerciseCalcGradeMethod = "Τρόπος Βαθμολόγησης";
 
 // admin.php
 $langExerciseManagement = "Διαχείριση Άσκησης";
@@ -2389,7 +2393,8 @@ $langIncorrect = "Λάθος";
 $langCorrectS = "σωστό";
 $langIncorrectS = "λάθος";
 $langExerciseNotFound = "Η άσκηση δεν βρέθηκε";
-$langIPUnlock = "Πρόσβαση από διευθ. δικτύου (IP(s) ή CIDR(s))";
+$langIPUnlock = "Πρόσβαση από συγκεκριμένη διεύθυνση δικτύου";
+$langIPUnlockLegend = "σε μορφή IP(s) ή CIDR(s)";
 $langExercisePasswordModalTitle = "Παρακαλώ πληκτρολογήστε τον κωδικό της άσκησης";
 $langIPHasNoAccess = "Η IP διεύθυνση σας δεν έχει πρόσβαση στην συγκεκριμένη άσκηση.";
 $langIPInvalid = "περιέχει άκυρη διεύθυνση IP ή IP CIDR";
@@ -2445,7 +2450,7 @@ $langTotalScore = "Συνολική βαθμολογία";
 $langNotRecorded = "μη καταγεγραμμένη";
 $langHasExpiredS = "έχει λήξει";
 $langHasExpired = "Έχει λήξει";
-$langSuccessPercentage = "Ποσοστό Επιτυχίας";
+$langSuccessPercentage = "Ποσοστό επιτυχίας";
 
 // import exercise.php
 $langImportExercise = "Εισαγωγή Άσκησης";
@@ -2784,27 +2789,26 @@ $langNoPgTitle = "Δεν πληκτρολογήσατε τίτλο σελίδα�
 /* * *************************************************************
  * php
  * ************************************************************* */
-$langHomePage = "Αρχική Σελίδα";
-$langInvalidId = "Λάθος στοιχεία.<br>Αν δεν είστε εγγεγραμμένος παρακαλώ συμπληρώστε τη <a href='%s'>φόρμα εγγραφής</a>.";
-$langEnterPlatform = "Για να μπείτε στην πλατφόρμα κάντε κλικ";
+$langHomePage = 'Αρχική Σελίδα';
+$langInvalidId = 'Τα στοιχεία που πληκτρολογήσατε δεν αναγνωρίζονται. Αν δεν μπορείτε να συνδεθείτε και έχετε σίγουρα λογαριασμό, δοκιμάστε να κάνετε ανάκτηση του συνθηματικού σας ή να επικοινωνήσετε με τους διαχειριστές.';
+$langEnterPlatform = 'Για να μπείτε στην πλατφόρμα κάντε κλικ';
 $langInvalidGuestAccount = "Το $langsCourse για το οποίο έχει δημιουργηθεί ο λογαριασμός 'χρήστη επισκέπτη' δεν υπάρχει πλέον.";
-$langAccountInactive1 = "Μη ενεργός λογαριασμός.";
-$langAccountInactive2 = "Παρακαλώ επικοινωνήστε με τον διαχειριστή για την ενεργοποίηση του λογαριασμού σας";
+$langAccountInactive1 = 'Μη ενεργός λογαριασμός.';
+$langAccountInactive2 = 'Παρακαλώ επικοινωνήστε με τον διαχειριστή για την ενεργοποίηση του λογαριασμού σας';
 $langAccountActivate = 'Ενεργοποίηση λογαριασμού χρήστη';
-$langAccountActivateMessage = 'Ο φοιτητής με τα παρακάτω στοιχεία επιθυμεί την
-επανενεργοποίηση του λογαριασμού του:';
+$langAccountActivateMessage = 'Ο φοιτητής με τα παρακάτω στοιχεία επιθυμεί την επανενεργοποίηση του λογαριασμού του:';
 $langMyCoursesProf = "Τα $langsCourses που υποστηρίζω";
 $langMyCoursesUser = "Τα $langsCourses που παρακολουθώ";
 $langNoCourses = "Δεν υπάρχουν $langsCourses";
 $langCourseCreate = "Δημιουργία $langsOfCourse";
-$langCreationDate = "Ημερομηνία δημιουργίας";
-$langMoreCourseInfo = "Περισσότερες πληροφορίες";
-$langMyAgenda = "Το ημερολόγιό μου";
-$langMyAnnouncements = "Οι ανακοινώσεις μου";
-$langAdmin = "Διαχείριση πλατφόρμας";
-$langPass = "Συνθηματικό (password)";
-$langHelp = "Βοήθεια";
-$langSelection = "Επιλογή";
+$langCreationDate = 'Ημερομηνία δημιουργίας';
+$langMoreCourseInfo = 'Περισσότερες πληροφορίες';
+$langMyAgenda = 'Το ημερολόγιό μου';
+$langMyAnnouncements = 'Οι ανακοινώσεις μου';
+$langAdmin = 'Διαχείριση πλατφόρμας';
+$langPass = 'Συνθηματικό (password)';
+$langHelp = 'Βοήθεια';
+$langSelection = 'Επιλογή';
 $langSelect = "Επιλογή";
 $langMenu = "Μενού";
 $langLogout = "Έξοδος";
@@ -3239,6 +3243,7 @@ $langQuestionCorrectionTitle2 = "Υπολείπονται ";
 $langUngradedAnswers = " αβαθμολόγητες απαντήσεις.";
 $langDistributeError = "Ο συνολικός αριθμός διαμοιρασμού δεν πρέπει να είναι μεγαλύτερος από το σύνολο των ασκήσεων.";
 $langGradeCorrect = 'Διόρθωση';
+$langAddFeedback = "Προσθήκη ανατροφοδότησης";
 
 /* * ***********************************************
  * lessontools.php
@@ -3399,6 +3404,7 @@ $langDuration = "Διάρκεια";
 $langClassic = "Συνοπτικό";
 $langModern = "Αναλυτικό";
 $langFavorite = "Αγαπημένο";
+$langNoFavorite = "Μη αγαπημένο";
 
 /* * *********************************************************
  * forum.php
@@ -3545,7 +3551,6 @@ $langSurveyCreationError = "Σφάλμα κατά την δημιουργία τ
 $langSurveyDeleted = "Η Έρευνα Μαθησιακού Προφίλ διαγράφηκε με επιτυχία.";
 $langSurveyDeactivated = "Η Έρευνα Μαθησιακού Προφίλ απενεργοποιήθηκε με επιτυχία.";
 $langSurveyActivated = "Η Έρευνα Μαθησιακού Προφίλ ενεργοποιήθηκε με επιτυχία.";
-$langSurveySubmitted = "Ευχαριστούμε για την συμμετοχή σας!";
 $langSurveyTotalAnswers = "Συνολικές απαντήσεις";
 $langSurveyNone = "Δεν έχουν δημιουργηθεί έρευνες μαθησιακού προφίλ για το $langsCourse";
 $langSurveyInactive = "Η Έρευνα Μαθησιακού Προφίλ έχει λήξει ή δεν έχει ενεργοποιηθεί ακόμα.";
@@ -4887,6 +4892,7 @@ $langGroupWorkIntro = "
 $langAssignmentPasswordModalTitle = "Παρακαλώ πληκτρολογήστε τον κωδικό της εργασίας";
 $langWillStartAt = 'έναρξη στις';
 $langWillStart = 'θα ξεκινήσει σε';
+$langWillEnd = 'θα τελειώσει σε';
 $langGroupWorkSubmitted = "Έχει υποβληθεί";
 $langGroupWorkDeadline_of_Submission = "Προθεσμία";
 $langEmptyAsTitle = "Δεν συμπληρώσατε τον τίτλο της εργασίας";
@@ -4920,7 +4926,7 @@ $langValue = 'Τιμή';
 $langNewGradeScale = "Προσθήκη βαθμολογικής κλίμακας";
 $langWorkSubType = "Τύπος Υποβολής";
 $langWorkOnlineText = "Online Κείμενο";
-$langZipDownload = "Κατέβασμα των εργασιών";
+$langZipDownload = "Λήψη των εργασιών";
 $langDelWarn2 = "Έχει αποσταλεί μία εργασία " . $langsOfStudent . ". Το αρχείο αυτό θα διαγραφεί!";
 $langDelTitle = "Προσοχή!";
 $langDelMany1 = "Έχουν αποσταλεί";
@@ -5125,7 +5131,7 @@ $langUnitTitle = "Τίτλος ενότητας";
 $langUnitDescr = "Σύντομη περιγραφή";
 $langUnitUnknown = "Άγνωστη ενότητα";
 $langEmptyUnitTitle = "Παρακαλώ πληκτρολογήστε τον τίτλο της ενότητας";
-$langCourseUnits = "Ενότητες";
+$langCourseUnits = "Ενότητες $langsOfCourse";
 $langCourseUnitDeleteConfirm = "Είστε σίγουρος/η ότι Θέλετε να διαγράψετε την συγκεκριμένη ενότητα?";
 $langCourseUnitDeleted = "Η ενότητα διαγράφηκε";
 $langCourseUnitAdded = "Η ενότητα προστέθηκε";
@@ -5161,6 +5167,7 @@ $langInactiveModule = "ανενεργό υποσύστημα";
 $langAvailableUnitResources = "Εκπαιδευτικό υλικό";
 $langNoUnits = "Δεν υπάρχουν ενότητες";
 $langGoTo = "Μετάβαση σε";
+$langUnitCompletionLegend = "Η ολοκλήρωση της ενότητας είναι ενεργοποιημένη ή η ενότητα έχει πρααπαιτούμενα";
 
 /* * ********************************************************************
   units_prerequisites
@@ -5892,6 +5899,8 @@ $langRatingAnonEn = "Επιτρέπεται η αξιολόγηση ";
 $langRatingAnonDis = "Δεν επιτρέπεται η αξιολόγηση";
 $langRatingAnonDisCourse = "Η αξιολόγηση από ανώνυμους χρήστες είναι απενεργοποιημένη για $langsCourses με μη ελεύθερη πρόσβαση χωρίς εγγραφή.";
 $langRateIt = "Αξιολόγησέ το";
+$langRatePositively = "Αξιολόγησέ το θετικά";
+$langRateNegatively = "Αξιολόγησέ το αρνητικά";
 
 /* * ***********************************************************
  * sharing
@@ -6942,8 +6951,8 @@ $langCreateCourseLeftForm = "Η δημιουργία μαθήματος είνα
 
 $langEclassInfo = "Η πλατφόρμα Open eClass αποτελεί ένα ολοκληρωμένο Σύστημα Διαχείρισης Ηλεκτρονικών Μαθημάτων. Ακολουθεί τη φιλοσοφία του λογισμικού ανοικτού κώδικα και υποστηρίζει την υπηρεσία Ασύγχρονης Τηλεκπαίδευσης χωρίς περιορισμούς και δεσμεύσεις. Η πρόσβαση στην υπηρεσία γίνεται με τη χρήση ενός απλού φυλλομετρητή (web browser) χωρίς την απαίτηση εξειδικευμένων τεχνικών γνώσεων.";
 $langSaidForUs = "Είπαν για εμάς";
-$langCloseOptions = "Κλείσιμο επιλογών";
-$langOpenOptions = "Άνοιγμα επιλογών";
+$langCloseOptions = "Κλείσιμο υπό-μενου μαθήματος";
+$langOpenOptions = "Άνοιγμα υπό-μενού μαθήματος";
 $langShowOnlyLoginScreen = "Εμφάνιση μόνο της φόρμας σύνδεσης";
 $langHomepageTexts = "Κείμενα αρχικής σελίδας";
 $langAccountStatus = "Κατάσταση λογαριασμού";
@@ -7199,7 +7208,7 @@ $langOpenNewTab = "Άνοιγμα σε νέα καρτέλα";
 $langCurrentMonth = "Τρέχων μήνα";
 $langPagination = "Σελιδοποίηση";
 $langOpenCloseTools = "Άνοιγμα - κλείσιμο εργαλείων";
-$langBreadcrumb = "Πλοήγηση";
+$langBreadcrumb = "Διαδρομή πλοήγησης";
 $langSelectedLang = "Επιλογή γλώσσας";
 $langCourseSelection = "Επιλογή μαθήματος";
 $langFillInField = "Συμπληρώστε το πεδίο";
@@ -7282,7 +7291,7 @@ $langPreviousQuestion = "Προηγούμενη";
 $langNextQuestion = "Επόμενη";
 $langAddConsultantComments = "Οι παρατηρήσεις του συμβούλου προστέθηκαν με επιτυχία.";
 $langContinueToDelComment = "Θέλετε να προχωρήσετε στην διαγραφή των σχολίων για τον χρήστη?";
-$langInfoCommentsConsultant = "Σε περίπτωση που επιλέξετε χρήστη για τον οποίο έχετε υποβάλει τις παρατηρήσεις σας, τότε o <strong>τίτλος</strong> και 
+$langInfoCommentsConsultant = "Σε περίπτωση που επιλέξετε χρήστη για τον οποίο έχετε υποβάλει τις παρατηρήσεις σας, τότε o <strong>τίτλος</strong> και
                                 τα <strong>σχόλια</strong> θα διαγραφούν και θα αντικατασταθούν με τις νέες τιμές.";
 $langDelConsultantComments = "Τα σχόλια διαγράφηκαν με επιτυχία.";
 $langNotifyCommentsConsultant = "Ειδοποίηση μέσω email στον χρήστη σχετικά με τα τις παρατηρήσεις του συμβούλου";
@@ -7484,3 +7493,26 @@ $langInvalidScore = "Μη έγκυρος βαθμός";
 $langRequestAlreadySent = "Έχει ήδη σταλεί αίτημα εγγραφής για αυτό το μάθημα";
 $langRejectedRequests = "Απορριφθείσες Αιτήσεις Χρηστών";
 $langAcceptedRequests = "Εγκεκριμένες Αιτήσεις Χρηστών";
+$langOpenUserMenu = "Άνοιγμα μενού επιλογών χρήστη";
+$langOpenMenu = "Άνοιγμα κεντρικού μενού πλοήγησης";
+$langDialogBox = "Παράθυρο διαλόγου";
+$langUsersAndBibliographicReference = "Χρήστες και βιβλιογραφική αναφορά";
+$langNextUnit = "Μετάβαση στην επόμενη ενότητα με τίτλο:";
+$langPrevUnit = "Μετάβαση στην προηγούμενη ενότητα με τίτλο:";
+$langCloseBox = "Κλείσιμο παραθύρου διαλόγου";
+$langMoveToPrevFolder = "Μετάβαση στον προηγούμενο φάκελο";
+
+// LaTeX / Math editor dialog (TinyMCE latexhelper)
+$langLatexDialogTitle = "Εισαγωγή LaTeX";
+$langLatexInput = "Είσοδος LaTeX:";
+$langLatexPreview = "Προεπισκόπηση";
+$langLatexCatGreekLetters = "Ελληνικά Γράμματα";
+$langLatexCatOperators = "Τελεστές";
+$langLatexCatRelations = "Σχέσεις";
+$langLatexCatArrows = "Βέλη";
+$langLatexCatDelimiters = "Οριοθέτες";
+$langLatexCatAccents = "Τόνοι";
+$langLatexCatFunctions = "Συναρτήσεις";
+$langLatexCatMathStructures = "Μαθηματικές Δομές";
+$langLatexCatMiscellaneous = "Διάφορα";
+$langLatexCatChemicalSymbols = "Χημικά Σύμβολα";

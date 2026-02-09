@@ -56,12 +56,12 @@
                                     @if (!isset($action_bar) or empty($action_bar))
                                         <div class="col-12 d-md-flex justify-content-md-between align-items-lg-start my-3">
                                             <div class='col-12 d-inline-flex'>
-                                                <div class="action-bar-title mb-0">
+                                                <h2 class="action-bar-title mb-0">
                                                     {{ $toolName }}
                                                     @if ($pageName and ($pageName != $toolName))
                                                         - {{ $pageName }}
                                                     @endif
-                                                </div>
+                                                </h2>
                                             </div>
                                         </div>
                                     @endif
@@ -152,7 +152,7 @@
                                                class='btn helpAdminBtn text-decoration-none' data-bs-toggle='tooltip'
                                                data-bs-placement='bottom'
                                                title data-bs-original-title="{{ trans('langHelp') }}"
-                                               aria-label="{{ trans('langHelp') }}" tabindex="-1" role="button">
+                                               aria-label="{{ trans('langHelp') }}" role="button">
                                                 <i class="fas fa-question-circle"></i>
                                             </a>
                                         @endif

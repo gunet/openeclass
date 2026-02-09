@@ -1,7 +1,7 @@
 <?php
 
 // Message file for language en
-// Generated 2025-12-02 16:31:16
+// Generated 2025-11-21 11:40:41
 
 $langYes = "Yes";
 $langNo = "No";
@@ -404,12 +404,12 @@ $langSaveErrorMessage = "Error. Chat could not be saved.";
 $langNoGuest = "Guest Users cannot access 'Chat'";
 $langCopyright = "Copyright Notice";
 $langCopyrightNotice = '
-Copyright © 2003 - 2013 <a href="http://www.openeclass.org" target=_blank>Open eClass</a>.<br>&nbsp;<br>
-Platform '.$siteName.' is based on the <a href="http://www.openeclass.org" target=_blank>Open eClass platform</a>
+Copyright © 2003 - 2013 <a class="text-decoration-underline" href="http://www.openeclass.org" target=_blank>Open eClass</a>.<br>&nbsp;<br>
+Platform '.$siteName.' is based on the <a class="text-decoration-underline" href="http://www.openeclass.org" target=_blank>Open eClass platform</a>
 which is a complete Electronic Course Management System and is GUnet\'s
 proposition for an Asynchronous eLearning Service infrastructure.
 It was developed and is actively supported by the GUnet Asynchronous
-eLearning Group, and is <a href="http://download.eclass.gunet.gr" target="_blank">distributed freely</a>
+eLearning Group, and is <a class="text-decoration-underline" href="http://download.eclass.gunet.gr" target="_blank">distributed freely</a>
 as Open Source Software under the GNU General Public License (GNU GPL).<br><br>
 The content of Electronic Courses hosted on the Open eClass platform, as well as
 all copyrights of this content, belongs to the authors of the courses and
@@ -511,7 +511,7 @@ $langSubsystems = "Select the desired enabled modules";
 $langLanguageTip = "Select the language that will be used in the course's pages";
 $langAccess = "Course Access Type:";
 $langAvailableTypes = "Course access";
-$langModules = "Modules";
+$langModules = "Modules:";
 $langTestForum = "General forum";
 $langDelAdmin = "Discussion on all topics concerning this course";
 $langExMessage = "Example message";
@@ -519,6 +519,8 @@ $langAnonymous = "Anonymous";
 $langExerciceEx = "Sample exercise";
 $langManyAnswers = "(more than one answer can be true)";
 $langDoc = "Documents";
+$langNewDoc = "New document";
+$langNavigationInDocs = "Document navigation path";
 $langVideoLinks = "Video Links";
 $langWorks = "Assignments";
 $langForums = "Forum";
@@ -913,7 +915,7 @@ $langAccountInactive1 = "Inactive Account.";
 $langAccountInactive2 = "Please contact the administrator to activate your account.";
 $langMyCoursesProf = "My courses (".$langsTeachers.")";
 $langMyCoursesUser = "My registered courses (".$langStudent.")";
-$langNoCourses = "There are no $langsCourses";
+$langNoCourses = "There are no courses";
 $langCourseCreate = "Create Course";
 $langMyAgenda = "My Calendar";
 $langMyStats = "User Statistics";
@@ -1383,7 +1385,6 @@ $langSurveyCreationError = "Survey creation error. Please try again.";
 $langSurveyDeleted = "Survey deleted successfully.";
 $langSurveyDeactivated = "Survey deactivated successfully.";
 $langSurveyActivated = "Survey activated successfully.";
-$langSurveySubmitted = "Thank you for your participation!";
 $langSurveyTotalAnswers = "Total number of answers";
 $langSurveyNone = "There are no Surveys for the current course.";
 $langSurveyInactive = "Survey has expired or has not started yet.";
@@ -1726,7 +1727,7 @@ $langTypeRegistration = "Open with registration";
 $langTypesRegistration = "Open with registration";
 $langAllTypes = "(all access types)";
 $langAllFacultes = "All $langsFaculties";
-$langSuccess = "Success";
+$langSuccess = "Your registration as admin was successful";
 $langAuthRequest = "Authentification needed";
 $langAlreadySubscribe = "already registered";
 $langAs = "as";
@@ -2136,7 +2137,7 @@ $langUnitTitle = "Unit title";
 $langUnitDescr = "Short description";
 $langUnitUnknown = "Unknown $langCourseS unit";
 $langEmptyUnitTitle = "Please enter the title of the $langCourseS unit";
-$langCourseUnits = "Units";
+$langCourseUnits = "Course Units";
 $langCourseUnitDeleted = "$langCourse unit has been deleted";
 $langCourseUnitAdded = "$langCourse unit has been added";
 $langCourseUnitModified = "$langCourse unit details modified";
@@ -2361,7 +2362,7 @@ $langMetaMap = "Map";
 $langMetaInteractivemap = "Interactive map";
 $langMetaExploration = "Exploration";
 $langMetaInteractivegame = "Interactive game";
-$langMetaConceptualmap = "Mind Map";
+$langMetaConceptualmap = "Conceptual map";
 $langMetaIndex = "Index";
 $langMetaProblemstatement = "Problem statement";
 $langMetaSelfassessment = "Self-assessment";
@@ -3269,7 +3270,7 @@ $langAttendanceAbsences = "Absence";
 $langAttendanceAbsencesFrom = "attendances of the";
 $langAttendanceAbsencesFrom2 = "required for the $langsCourse.";
 $langAttendanceAbsencesYesNo = "Presence/absence";
-$langAttendanceUsers = "Attendance $langsOfStudents";
+$langAttendanceUsers = "Updated number of $langsOfStudents.";
 $langAttendanceNoActMessageLp4 = "No learning paths to add";
 $langAttendanceInfoForUsers = 'Please select the users to be tracked in the attendence book';
 $langAttendance6Months = "Tracking $langsStudents from last six months";
@@ -3530,6 +3531,8 @@ $langRatingAnonEn = "Anonymous rating allowed";
 $langRatingAnonDis = "Anonymous rating not allowed";
 $langRatingAnonDisCourse = "Anonymous rating is disabled for non-open $langsCourses.";
 $langRateIt = "Rate it!";
+$langRatePositively = "Rate it positively!";
+$langRateNegatively = "Rate it negatively!";
 $langSharingEn = "Social sharing enabled";
 $langSharingDis = "Social sharing disabled";
 $langShare = "Share it";
@@ -3713,7 +3716,7 @@ $langEBookPages = "$langEBook $langPages";
 $langNewEBookPage = "New Page";
 $langEBookInfoEdit = "Edit e-Books' Info/Sections";
 $langDisableModules = 'Disabled Modules';
-$langDisableModulesHelp = "You can choose which modules will be disabled for all $langsCourses platform-wide.";
+$langDisableModulesHelp = "You can select which modules will be disabled for all $langsCourses platform-wide.";
 $langldap_id_attr = "Attribute for student ID";
 $langcasuserstudentid = "CAS SAML attribute for student ID";
 $langPrint = "Print";
@@ -3813,6 +3816,7 @@ $langCitation = 'Cite this course';
 $langAccessed = 'Retrieved %s, from %s';
 $langDropBoxInbox = "Inbox";
 $langDropBoxOutbox = "Outbox";
+$langNewMessage = "New message";
 $langAvailableGradebooks = 'Available Gradebooks';
 $langNoGradeBooks = "No gradebooks available";
 $langGradebookRemainingGrade = "remaining grading weight";
@@ -4160,7 +4164,7 @@ $langUsageCoursesHeader = "Total $langsOfCourses";
 $langUsageUsers = "Total users";
 $langStatOfFaculty = "Statistics of $langOfFaculty";
 $langRecordLog = "Log actions";
-$langUnits = "Units";
+$langUnits = "Display all units";
 $langRegistrationLink = 'User registration link';
 $langRegistrationShowText = 'Show instructions instead of links';
 $langRegistrationInfo = 'Registration instructions';
@@ -4346,7 +4350,6 @@ $question20 = " I spend time figuring out what's 'wrong' with things. For exampl
 $rate_scale = "The A.T.T.L.S. (Attitudes Towards Thinking Learning Survey) questionnaire is about the attitude towards the thinking
 			   and learning and it was created with success. It consists from 20 questions. Each question has as reply a number from 1 (Strongly disagree) to 5 (Strongly agree).";
 $lang_Results = "Results";
-$langShowResults = "Show results";
 $langCKW = "The student belongs in connected knowledge: ";
 $langSKW = "The student belongs in separated knowledge: ";
 $langCKW_SKW = "The student belongs both connected and separated knowledge: ";
@@ -4676,7 +4679,7 @@ $langOfBlogComments = "Blog comments";
 $langOfCourseComments = "$langsCourse comments";
 $langOfLearningPath = "Learning Path";
 $langNoCertificateUsers = "There are no $langsStudents who participate in this certificate.";
-$langUsedCertRes = "Activity has already been used by some $langsstudent_acc";
+$langUsedCertRes = "Activity has alread been used by some $langsstudent_acc";
 $langNoUserActivity = "$langStudent hasn't completed any actitivity.";
 $langTotalPercentCompleteness = "Percentage of completion";
 $langUsersCertResults = "Completed by ";
@@ -4711,8 +4714,8 @@ $langLastLogin = 'Last Login';
 $langNameOfLang['icelandic'] = 'Icelandic';
 $langNameOfLang['croatian'] = 'Croatian';
 $langNameOfLang['portuguese'] = 'Portuguese';
-$langOpenDelosPublicVideos = "Public multimedia files";
-$langOpenDelosPrivateVideos = "Private multimedia files";
+$langOpenDelosPublicVideos = "Open multimedia files";
+$langOpenDelosPrivateVideos = "Restricted multimedia files";
 $langOpenDelosRequireAuth = "Separate OpenDelos authentication required";
 $langOpenDelosRequireAuthHere = "here";
 $langOpenDelosAuth = "OpenDelos authentication";
@@ -5246,6 +5249,7 @@ $langReuseDeactivate = "Deactivate Reuse";
 $langGradebookAllBetweenRegDates = "All enrolled in the $langsCourse during the following period";
 $langQuestionUpdated = "The question was updated";
 $langFavorite = "Favourite";
+$langNoFavorite = "No favourite";
 $langOnlySubmissions = 'Only participants';
 $langOnlyNonSubmissions = 'Only non-participants';
 $langCreator = "Creator";
@@ -5288,12 +5292,12 @@ $langFCWorkPaper = "Worksheets";
 $langFCRolePlay = "Role game";
 $langFCSimulate = "Simulation";
 $langFCProblemSolving = "Problem Solving";
-$langFCMindMap = "Mind Map Activity";
+$langFCMindMap = "Mind Map";
 $langFCEvaluate = "Evaluation";
 $langFlippedEdit = "Edit Flipped Classroom Options";
 $langJustEdited = "You just edited the course titled ";
 $langUnitActivityDeleteConfirm = "Are you sure you want to delete this activity?";
-$langUnitJustEdited = "Course units updated ";
+$langUnitJustEdited = "You just edited the unit titled ";
 $langConfirmDeleteUnit = "Are you sure you want to remove this unit?";
 $langConfirmDeleteGoal = "Are you sure you want to remove this Intended Learning Outcome?";
 $langQuestionPreview = 'Preview of Question';
@@ -6010,8 +6014,8 @@ Optionally specify the distribution license of your course.</br></br>
 Specify the type of access to your course. </br></br>";
 $langEclassInfo = "The Open eClass platform is a complete Electronic Course Management System. It follows the philosophy of open source software and supports the Asynchronous Distance Learning service without limitations and commitments. Access to the service is done using a simple web browser without requiring specialized technical knowledge.";
 $langSaidForUs = "They said about us";
-$langCloseOptions = "Close options";
-$langOpenOptions = "Open options";
+$langCloseOptions = "Close course submenu";
+$langOpenOptions = "Open course submenu";
 $langShowOnlyLoginScreen = "Display only login screen";
 $langHomepageTexts = "Homepage Texts";
 $langAvailableDateForUser = "My available days";
@@ -6172,7 +6176,7 @@ $langOpenNewTab = "Open in new tab";
 $langCurrentMonth = "Current month";
 $langPagination = "Pagination";
 $langOpenCloseTools = "Open - close tools";
-$langBreadcrumb = "Navigation";
+$langBreadcrumb = "Navigation path";
 $langSelectedLang = "Language selection";
 $langCourseSelection = "Course selection";
 $langFillInField = "Fill in the field";
@@ -6229,7 +6233,7 @@ $langInfoAddSliderLabels = "Add to the text field the possible answers that the 
  Each answer is separated by the symbol | .</br>
  Eg if the maximum number of the scale is 5 then you should give 5 possible answers of the form: (not at all|very little|a little|very|very much).";
 $langTableDimension = "Create the dimension of the table (N*N) by entering the number of its columns and rows.</br></br>
- <ul><li>Columns = User questions</li><li>Rows = User answers</li></ul>";
+ <ul><li>Columns = Questions to the user</li><li>Rows = Answers from the user</li></ul>";
 $langNumberOfColumns = "Number of columns";
 $langNumberOfRows = "Number of lines";
 $langWriteQuestion = "Write the question...";
@@ -6369,12 +6373,12 @@ For example, if we want to calculate the result of the arithmetic operation 15+3
 </div>';
 $langCompleteVariablesOfQuestionWarning = '
 <strong class="text-dark">Warning!</strong></br></br>
-If the exercise <strong class="text-dark">DOES</strong> include an item and must be calculated, then in the <strong class="text-dark">Answer type</strong> field you must complete the numerical expression as you completed it in the pronunciation along with its final result separated by the double vertical bar symbol <strong>(||)</strong></br>
+If the exercise <strong class="text-dark">DOES</strong> include an item and must be calculated, then in the <strong class="text-dark">Answer type</strong> field you must complete the numerical expression as you completed it in the pronunciation along with its final result separated by the colon symbol <strong>(:)</strong></br>
 <div class="mt-3 text-dark">
 For example, if we want to calculate the unknown <strong class="text-dark">x</strong> in the equation <strong class="text-dark">3x - 2 = 2x</strong> then we follow these steps:
 <ul class="mt-4 text-dark">
 <li class="text-dark">In the <strong class="text-dark">Pronunciation</strong> field we write the pronunciation we want. In our example we can write `Find the unknown <strong class="text-dark">x</strong> of the equation <strong class="text-dark">3x - 2 = 2x</strong>`.</li>
-<li class="text-dark">In the <strong class="text-dark">Answer type</strong> field we fill in the numerical expression along with the final value of <strong class="text-dark">x</strong> that we are looking for as a result separated by the symbol (<strong class="text-dark">||</strong>) that is, we write <strong class="text-dark">3x - 2 = 2x||2</strong></li>
+<li class="text-dark">In the <strong class="text-dark">Answer type</strong> field we fill in the numerical expression along with the final value of <strong class="text-dark">x</strong> that we are looking for as a result separated by the symbol (<strong class="text-dark">:</strong>) that is, we write <strong class="text-dark">3x - 2 = 2x:2</strong></li>
 <li class="text-dark">In the <strong class="text-dark">Grade</strong> field we fill in its degree.</li>
 <li class="text-dark">Then in <strong class="text-dark">Edit items</strong> we press <strong class="text-dark">Submit</strong>.</li>
 </ul>
@@ -6382,7 +6386,7 @@ For example, if we want to calculate the unknown <strong class="text-dark">x</st
 $langNoExistVariables = "The exercise pronunciation contains no data or the text field is empty.";
 $langFinalValueOfWildCard = "Value of item";
 $langSeperateCorrectlyTheTypeOfAnswer = "There are no {items} available in the pronunciation or in the answer types. </br>
-Therefore, in the <strong>Answer type</strong> field, you must add the numerical formula you added to the pronunciation along with its final result, separated by the symbol (<strong>||</strong>)";
+Therefore, in the <strong>Answer type</strong> field, you must add the numerical formula you added to the pronunciation along with its final result, separated by the symbol (<strong>:</strong>)";
 $langOrdering = "Ordering";
 $langLayoutItems = "Layout items";
 $langHorizontal = "Horizontal";
@@ -6482,6 +6486,7 @@ $langWorkUserGroupNoSubmission = 'Users/groups without submission';
 $langLateSubmission = "Late Submission";
 $langSubDate = "Date submission";
 $langWillStart = 'will start in';
+$langWillEnd = 'will end in';
 $langShowUnitTitle = "Show section by Title";
 $langInsertDivider = "separator";
 $langBBBScheduleSessionInfo3 = "is now available.";
@@ -6660,7 +6665,7 @@ $langEvaluationCriteriaHelp = "Provide clear criteria that the AI will use to ev
 $langMaxPoints = "Maximum Points";
 $langMaxPointsHelp = "The maximum score that can be awarded for this question";
 $langDefinedInQuestionStatement = "defined in question statement";
-$langSampleResponses = "Sample Responses";
+$langSampleResponses = "Sample Responses (Optional)";
 $langSampleResponsesPlaceholder = "Example responses to help guide AI evaluation:\n\nGood response example | good\nPoor response example | poor\n\nFormat: response | quality (good/poor/average)";
 $langSampleResponsesHelp = "Provide example responses with quality indicators. Format: 'response | quality' (one per line). This helps the AI understand your expectations.";
 $langSaveAIConfig = "Save AI Configuration";
@@ -6679,10 +6684,10 @@ $langAddToExercise = "Add to Exercise";
 $langQuestionsAddedToExercise = '%d questions added to exercise';
 $langTestConnection = 'Test Connection';
 $langDefaultFillInBlanks = 'Fill in the blanks';
-$langAIService = 'AI Node';
+$langAIService = 'AI Subsystem';
 $langAddProvider = 'Add Provider';
-$langAssignAIToModule = "AI Nodes settings";
-$langAIModuleDeleted = 'AI node deleted';
+$langAssignAIToModule = "Assign AI operation to module";
+$langAIModuleDeleted = 'AI module deleted';
 $langAIAssistedGrading = "AI-Assisted Grading";
 $langAIGradingDescription = "Enable AI to automatically evaluate responses and suggest grades based on your criteria";
 $langAIEvaluationCriteria = "Evaluation Criteria";
@@ -6790,15 +6795,25 @@ $langCriteriaBelowParticipateInCompletion = "The following criteria are involved
 $langTheResource = "The resource";
 $langListCompletionCriteria = "List of criteria";
 $langUserParticipation = "User participation";
-$langWarningAboutUsedCert = "If you really want to delete it click the button below. Note that certificate user progress will be deleted also!";
-$langStricterExamRestriction = "Stricter exam mode";
-$langExerciseWillBeCanceledInStrictMode = "The exam is canceled in parallel user actions";
-$langWarningNewPageOpened = "<strong>Attention!</strong><br>Please keep the current page open throughout the exam.<br> Any parallel action, such as redirecting to a new page or opening a new window, will result in the automatic cancellation of your attempt.";
-$langWarningNewPageOpened2 = "<strong>Warning!</strong><br>You have entered the examination area.<br> Any parallel action, such as redirecting to a new page or opening a new window, will lead to the automatic cancellation of your attempt.";
-$langExWillBeCanceled = "Your attempt will be canceled.";
-$langGoToExam = "Enter the exam";
-$langExerciseGradePass = "Passing Grade";
-$langExerciseGradePassLegend = "The exercise is considered to have been successfully performed if the $langsStudent grade is greater than or equal to the pass grade";
-$langVideoManT3 = "LangOfTeacher Guides (part 3)";
-$langFailure = "Failure";
-$langAIServices = "A.I Functional Nodes";
+$langOpenUserMenu = "Open user menu";
+$langOpenMenu = "Open main navigation menu";
+$langDialogBox = "Dialog box";
+$langUsersAndBibliographicReference = "Users and bibliographic reference";
+$langNextUnit = "Go to the next unit titled:";
+$langPrevUnit = "Go to the previous unit titled";
+$langCloseBox = "Close dialog box";
+$langMoveToPrevFolder = "Move to previous folder";
+// LaTeX / Math editor dialog (TinyMCE latexhelper)
+$langLatexDialogTitle = "Insert LaTeX";
+$langLatexInput = "LaTeX Input:";
+$langLatexPreview = "Preview";
+$langLatexCatGreekLetters = "Greek Letters";
+$langLatexCatOperators = "Operators";
+$langLatexCatRelations = "Relations";
+$langLatexCatArrows = "Arrows";
+$langLatexCatDelimiters = "Delimiters";
+$langLatexCatAccents = "Accents";
+$langLatexCatFunctions = "Functions";
+$langLatexCatMathStructures = "Math Structures";
+$langLatexCatMiscellaneous = "Miscellaneous";
+$langLatexCatChemicalSymbols = "Chemical Symbols";

@@ -300,7 +300,7 @@
                             {!! $metaDataBox !!}
                         </div>
                     @endif
-                    @if ($can_upload)
+                    @if ($can_upload or $user_upload)
                         <div class="col-12 drag_and_drop_container d-none mb-3">
                             <input type="hidden" name="uploadPath" value="{{ $curDirPath }}">
                             <input type='hidden' name='file_creator' value='{{ $_SESSION['givenname'] . ' ' . $_SESSION['surname'] }}' size='40'>
@@ -347,7 +347,7 @@
 
                         <div class='col-12  @if($dialogBox or $metaDataBox) mt-4 @endif'>
 
-                            <div class='d-flex justify-content-between gap-lg-5 gap-3 flex-wrap'>
+                            <div class='d-flex justify-content-between gap-lg-5 gap-3 flex-wrap' aria-label="{{ trans('langNavigationInDocs') }}">
                                         <div class='d-flex justify-content-start align-items-center flex-wrap'>
                                             {!! make_clickable_path($curDirPath) !!}
                                             @if ($downloadPath)
@@ -359,7 +359,7 @@
                                         </div>
                                         <div>
                                             @if ($curDirName)
-                                                <a href='{{$parentLink}}' type='button' class='btn submitAdminBtn'>
+                                                <a href='{{$parentLink}}' type='button' class='btn submitAdminBtn' aria-label="{{ trans('langMoveToPrevFolder') }}">
                                                     <span class='fa fa-level-up'></span><span class='hidden-xs TextBold text-nowrap'>{{ trans('langUp') }}</span>
                                                 </a>
                                             @endif
@@ -450,15 +450,15 @@
                                                     <div class='d-flex justify-content-start align-items-start gap-3'>
                                                         @if($file->visible == 1)
                                                             @if ($file->is_dir)
-                                                                <span class='visibleFile file-icon'>{!! icon('fa-regular fa-folder-open', trans('langDirectory')) !!} </span>
+                                                                <span class='visibleFile file-icon' aria-label="{{ trans('langDirectory') }}">{!! icon('fa-regular fa-folder-open', trans('langDirectory')) !!} </span>
                                                             @else
-                                                                <span class='visibleFile file-icon'>{!! icon(choose_image('.' . $file->format), trans('langFileName') . " " . $file->format) !!} </span>
+                                                                <span class='visibleFile file-icon' aria-label="{{ trans('langFileName') }}">{!! icon(choose_image('.' . $file->format), trans('langFileName') . " " . $file->format) !!} </span>
                                                             @endif
                                                         @else
                                                             @if ($file->is_dir)
-                                                                <span class='invisibleFile file-icon'>{!! icon('fa-regular fa-folder-open', trans('langDirectory')) !!} </span>
+                                                                <span class='invisibleFile file-icon' aria-label="{{ trans('langDirectory') }}">{!! icon('fa-regular fa-folder-open', trans('langDirectory')) !!} </span>
                                                             @else
-                                                                <span class='invisibleFile file-icon'>{!! icon(choose_image('.' . $file->format), trans('langFileName') . " " . $file->format) !!} </span>
+                                                                <span class='invisibleFile file-icon' aria-label="{{ trans('langFileName') }}">{!! icon(choose_image('.' . $file->format), trans('langFileName') . " " . $file->format) !!} </span>
                                                         @endif
                                                         @endif
 
