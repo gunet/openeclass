@@ -253,7 +253,10 @@ function installTheme($themesDir, $file_name) {
     } else {
         $base64_str = file_get_contents("$tempdir/theme_options.txt");
         unlink("$tempdir/theme_options.txt");
-        $theme_options = unserialize(base64_decode($base64_str));
+        $theme_options = unserialize(base64_decode($base64_str), [
+            'allowed_classes' => ['stdClass'],
+            'max_depth' => 0,
+        ]);
         $exists = Database::get()->querySingle('SELECT id FROM theme_options
             WHERE name = ?s', $theme_options->name);
         if (!$exists) {
@@ -3364,18 +3367,48 @@ function upgrade_to_4_1($tbl_options) : void {
  */
 function upgrade_to_4_2($tbl_options) : void {
 
-
     if (!DBHelper::fieldExists('forum_topic', 'pin_time')) {
         Database::get()->query("ALTER TABLE forum_topic ADD pin_time DATETIME DEFAULT NULL");
     }
     if (!DBHelper::fieldExists('forum_topic', 'visible')) {
         Database::get()->query("ALTER TABLE forum_topic ADD visible TINYINT NOT NULL DEFAULT 1");
     }
-    if (!DBHelper::fieldExists('forum', 'visible')) {
-        Database::get()->query("ALTER TABLE forum ADD visible TINYINT NOT NULL DEFAULT 1");
+    if (DBHelper::fieldExists('tc_attendance', 'id')) {
+        Database::get()->query("ALTER TABLE tc_attendance CHANGE id id INT NOT NULL AUTO_INCREMENT");
     }
     if (DBHelper::fieldExists('tc_log', 'id')) {
         Database::get()->query("ALTER TABLE tc_log CHANGE id id INT NOT NULL AUTO_INCREMENT");
+    }
+    if (!DBHelper::fieldExists('exercise_question', 'options')) {
+        Database::get()->query("ALTER TABLE exercise_question ADD options TEXT DEFAULT NULL");
+    }
+
+    DBHelper::createForeignKey('attendance', 'course_id', 'course', 'id', DBHelper::FKRefOption_CASCADE);
+
+    if(!DBHelper::foreignKeyExists('attendance_activities', 'attendance_id', 'attendance', 'id')) {
+        // Use consistent data types before creating the foreign key
+        Database::get()->query('ALTER TABLE `attendance_activities`
+            CHANGE COLUMN `attendance_id` `attendance_id` INT NOT NULL DEFAULT 0,
+            CHANGE COLUMN `module_auto_id` `module_auto_id` INT NOT NULL DEFAULT 0');
+        DBHelper::createForeignKey('attendance_activities', 'attendance_id', 'attendance', 'id', DBHelper::FKRefOption_CASCADE);
+    }
+
+    if(!DBHelper::foreignKeyExists('attendance_book', 'attendance_activity_id', 'attendance_activities', 'id')) {
+        // Use consistent data types before creating the foreign key
+        Database::get()->query('ALTER TABLE `attendance_book` CHANGE COLUMN `attendance_activity_id` `attendance_activity_id` INT NOT NULL DEFAULT 0');
+
+        DBHelper::createForeignKey('attendance_book', 'attendance_activity_id', 'attendance_activities', 'id', DBHelper::FKRefOption_CASCADE);
+    }
+    DBHelper::createForeignKey('attendance_book', 'uid', 'user', 'id', DBHelper::FKRefOption_CASCADE);
+
+    DBHelper::createForeignKey('attendance_users', 'attendance_id', 'attendance', 'id', DBHelper::FKRefOption_CASCADE);
+    DBHelper::createForeignKey('attendance_users', 'uid', 'user', 'id', DBHelper::FKRefOption_CASCADE);
+
+    if (!DBHelper::fieldExists('lp_user_module_progress', 'progress_measure')) {
+        Database::get()->query("ALTER TABLE lp_user_module_progress ADD `progress_measure` FLOAT DEFAULT NULL AFTER `session_time`");
+    }
+    if (!DBHelper::fieldExists('course_lti_app', 'visible')) {
+        Database::get()->query("ALTER TABLE `course_lti_app` ADD `visible` TINYINT(1) NOT NULL DEFAULT 1");
     }
     if (DBHelper::fieldExists('tc_attendance', 'id')) {
         Database::get()->query("ALTER TABLE tc_attendance CHANGE id id INT NOT NULL AUTO_INCREMENT");
@@ -3415,7 +3448,6 @@ function upgrade_to_4_2($tbl_options) : void {
     if (!DBHelper::foreignKeyExists('attendance_users', 'uid', 'user', 'id')) {
         DBHelper::createForeignKey('attendance_users', 'uid', 'user', 'id', DBHelper::FKRefOption_CASCADE, DBHelper::FKRefOption_CASCADE);
     }
-
 
     if (!DBHelper::tableExists('ai_providers')) {
         Database::get()->query("CREATE TABLE ai_providers (
@@ -3520,7 +3552,8 @@ function upgrade_to_4_2($tbl_options) : void {
     if (!DBHelper::fieldExists('lp_user_module_progress', 'progress_measure')) {
         Database::get()->query("ALTER TABLE lp_user_module_progress ADD `progress_measure` FLOAT DEFAULT NULL AFTER `session_time`");
     }
-    // flipped classroom
+
+    // flipped classroom: index and seed data
     Database::get()->query("ALTER TABLE course_activities ADD UNIQUE KEY(activity_id, activity_type)");
     Database::get()->query("INSERT IGNORE INTO `course_activities` (`activity_id`, `activity_type`, `visible`,`unit_id`,`module_id`) VALUES ('FC18', 1, 0, 0, 0)");
 
@@ -3551,7 +3584,121 @@ function upgrade_to_4_2($tbl_options) : void {
     if (!DBHelper::fieldExists('assignment', 'results_date')) {
         Database::get()->query("ALTER TABLE assignment ADD results_date DATETIME DEFAULT NULL AFTER submission_date;");
     }
+}
 
+
+/**
+ * @brief upgrade queries for 4.3
+ * @param $tbl_options
+ * @return void
+ */
+function upgrade_to_4_3() : void {
+
+    // Exercises
+    if (DBHelper::fieldExists('exercise', 'general_feedback')) {
+        Database::get()->query("ALTER TABLE exercise CHANGE general_feedback end_message TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci");
+    }
+    if (!DBHelper::fieldExists('exercise', 'feedback')) {
+        Database::get()->query("ALTER TABLE exercise ADD feedback TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci");
+    }
+    if (!DBHelper::fieldExists('exercise_answer_record', 'certainty')) {
+        Database::get()->query("ALTER TABLE exercise_answer_record ADD certainty INT DEFAULT 0 AFTER weight");
+    }
+    // Questionnaires
+    if (!DBHelper::fieldExists('poll', 'options')) {
+        Database::get()->query("ALTER TABLE poll ADD `options` TEXT DEFAULT NULL");
+    }
+
+    if (!DBHelper::fieldExists('poll_question', 'page')) {
+        Database::get()->query("ALTER TABLE poll_question ADD `page` INT NOT NULL DEFAULT 0");
+    }
+
+    if (!DBHelper::fieldExists('poll_question', 'require_response')) {
+        Database::get()->query("ALTER TABLE poll_question ADD `require_response` INT NOT NULL DEFAULT 0");
+    }
+
+    if (!DBHelper::fieldExists('poll_question', 'require_grade')) {
+        Database::get()->query("ALTER TABLE poll_question ADD `require_grade` INT NOT NULL DEFAULT 0");
+    }
+
+    if (!DBHelper::fieldExists('poll_question', 'total_weight')) {
+        Database::get()->query("ALTER TABLE poll_question ADD `total_weight` FLOAT NULL");
+    }
+
+    if (!DBHelper::fieldExists('poll_question', 'has_sub_question')) {
+        Database::get()->query("ALTER TABLE poll_question ADD `has_sub_question` INT NOT NULL DEFAULT 0");
+    }
+
+    if (!DBHelper::fieldExists('poll_question_answer', 'weight')) {
+        Database::get()->query("ALTER TABLE poll_question_answer ADD `weight` FLOAT NULL");
+    }
+
+    if (!DBHelper::fieldExists('poll_question_answer', 'sub_qid')) {
+        Database::get()->query("ALTER TABLE poll_question_answer ADD `sub_qid` INT NOT NULL DEFAULT 0");
+    }
+
+    // About pagination: If the poll has enabled the pagination option.
+    // add page break and display each question per page.
+    $poll_ids = Database::get()->queryArray("SELECT pid FROM poll WHERE pagination = ?d", 1);
+    if (count($poll_ids) > 0) {
+        foreach ($poll_ids as $poll) {
+            $question_ids = Database::get()->queryArray("SELECT pqid,q_position,`page` FROM poll_question WHERE pid = ?d ORDER BY q_position", $poll->pid);
+            if (count($question_ids) > 0) {
+                $c = 0;
+                $page = 1;
+                $pos = 0;
+                foreach ($question_ids as $question) {
+                    if ($c >= 1) {
+                        $pos++;
+                        $page++;
+                        Database::get()->query("UPDATE poll_question SET
+                                                q_position = ?d, `page` = ?d WHERE pqid = ?d", $pos, $page, $question->pqid);
+                        if ($c < count($question_ids) - 1) {
+                            $pos++;
+                            Database::get()->query("INSERT INTO poll_question SET
+                                                    pid = ?d,
+                                                    question_text = ?s,
+                                                    qtype = ?d,
+                                                    q_position = ?d", $poll->pid, '--- Page Break ---', 0, $pos);
+                        }
+                    } else {
+                        Database::get()->query("UPDATE poll_question SET `page` = ?d WHERE pqid = ?d", $page, $question->pqid);
+                        $pos = $question->q_position+1;
+                        Database::get()->query("INSERT INTO poll_question SET
+                                                pid = ?d,
+                                                question_text = ?s,
+                                                qtype = ?d,
+                                                q_position = ?d", $poll->pid, '--- Page Break ---', 0, $pos);
+                    }
+                    $c++;
+                }
+            }
+        }
+    }
+
+    // About require answer: If the poll has enabled the require answer for each question.
+    // Add require answer option for each question.
+    $poll_ids = Database::get()->queryArray("SELECT pid FROM poll WHERE require_answer = ?d", 1);
+    if (count($poll_ids) > 0) {
+        foreach ($poll_ids as $poll) {
+            $question_ids = Database::get()->queryArray("SELECT pqid FROM poll_question WHERE pid = ?d AND qtype != ?d", $poll->pid, 0);
+            if (count($question_ids) > 0) {
+                foreach ($question_ids as $question) {
+                    Database::get()->query("UPDATE poll_question SET require_response = ?d WHERE pqid = ?d", 1, $question->pqid);
+                }
+            }
+        }
+    }
+
+    if (!DBHelper::fieldExists('lp_learnPath', 'force_completed_progress')) {
+        Database::get()->query("ALTER TABLE `lp_learnPath` ADD `force_completed_progress` BOOLEAN NOT NULL DEFAULT 0 AFTER `rank`");
+        // however, update already existing learnPaths with the force option enabled
+        Database::get()->query("UPDATE lp_learnPath set force_completed_progress = 1");
+    }
+
+    if (!DBHelper::fieldExists('course_lti_app', 'visible')) {
+        Database::get()->query("ALTER TABLE `course_lti_app` ADD `visible` TINYINT(1) NOT NULL DEFAULT 1");
+    }
 }
 
 /**

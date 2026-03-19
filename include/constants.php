@@ -156,13 +156,13 @@ define('SETTING_OFFLINE_COURSE', 23); /* enable downloading for offline use */
 define('SETTING_USERS_LIST_ACCESS', 24);
 define('SETTING_AGENDA_ANNOUNCEMENT_COURSE_COMPLETION', 25);
 define('SETTING_FACULTY_USERS_REGISTRATION', 26); /* course registration is allowed only for faculty users */
-define('SETTING_COUSE_IMAGE_STYLE', 27); /* course image description object-fit css */
-define('SETTING_COUSE_IMAGE_PRINT_HEADER', 28); /* course image print header */
-define('SETTING_COUSE_IMAGE_PRINT_FOOTER', 29); /* course image print footer */
-define('SETTING_COUSE_IMAGE_PRINT_HEADER_ALIGNMENT', 30); /* course image header alignment */
-define('SETTING_COUSE_IMAGE_PRINT_FOOTER_ALIGNMENT', 31); /* course image footer alignment */
-define('SETTING_COUSE_IMAGE_PRINT_HEADER_WIDTH', 32); /* course image header width */
-define('SETTING_COUSE_IMAGE_PRINT_FOOTER_WIDTH', 33); /* course image footer width */
+define('SETTING_COURSE_IMAGE_STYLE', 27); /* course image description object-fit css */
+define('SETTING_COURSE_IMAGE_PRINT_HEADER', 28); /* course image print header */
+define('SETTING_COURSE_IMAGE_PRINT_FOOTER', 29); /* course image print footer */
+define('SETTING_COURSE_IMAGE_PRINT_HEADER_ALIGNMENT', 30); /* course image header alignment */
+define('SETTING_COURSE_IMAGE_PRINT_FOOTER_ALIGNMENT', 31); /* course image footer alignment */
+define('SETTING_COURSE_IMAGE_PRINT_HEADER_WIDTH', 32); /* course image header width */
+define('SETTING_COURSE_IMAGE_PRINT_FOOTER_WIDTH', 33); /* course image footer width */
 define('SETTING_COURSE_H5P_USERS_UPLOADING_ENABLE', 34); /* course H5P users uploading enable */
 
 // Available user settings
@@ -195,6 +195,10 @@ define('ATTEMPT_PENDING', 2);
 define('ATTEMPT_PAUSED', 3);
 define('ATTEMPT_CANCELED', 4);
 
+// exercise grade method
+define('CALC_GRADE_METHOD_STANDARD', 1);
+define('CALC_GRADE_METHOD_CERTAINTY_BASED', 2);
+
 // Widget Areas
 define('HOME_PAGE_MAIN', 1);
 define('HOME_PAGE_SIDEBAR', 2);
@@ -223,6 +227,7 @@ define('POLL_COLLES', 1);
 define('POLL_ATTLS', 2);
 define('POLL_QUICK', 3);
 define('POLL_LIMESURVEY', 99);
+define('POLL_COURSE_EVALUATION', 100);
 
 //poll position
 define('QPOLL_HOME', 1);

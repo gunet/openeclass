@@ -1,4 +1,4 @@
-# The Open eClass Platform 4.2.1
+# The Open eClass Platform 4.3
 
 http://www.openeclass.org/
 
@@ -22,10 +22,10 @@ instructions as well as other manuals at the following address:
 http://docs.openeclass.org/en/start
 
 GUnet eLearning Group
-December 2025
+March 2026
 
 
-# Πλατφόρμα Open eClass 4.2.1
+# Πλατφόρμα Open eClass 4.3
 
 http://www.openeclass.org/
 
@@ -65,4 +65,4 @@ PHP >= 8.1 και μια βάση δεδομένων (MySQL ή MariaDB). Ανα�
 http://docs.openeclass.org/el/start
 
 Ομάδα Τηλεκπαίδευσης GUnet
-Δεκέμβριος 2025
+Μάρτιος 2026

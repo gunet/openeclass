@@ -764,6 +764,7 @@ function show_resource($info) {
         case 'doc':
             $html .= show_doc($info->title, $info->comments, $info->id, $info->res_id, $info->activity_title);
             break;
+        case 'dvdr':
         case 'text':
             $html .= show_text($info->comments, $info->id, $info->visible, $info->activity_title);
             break;
@@ -1001,11 +1002,12 @@ function show_lp($title, $comments, $resource_id, $lp_id, $act_name): string
                 </a>
             </span>";
         } else {
+                $lp_details_url = $urlAppend . "modules/units/view.php?course=$course_code&amp;res_type=lp_details&amp;path_id=$lp_id&amp;unit=$id";
                 list($lpProgress, $lpTotalTime) = get_learnPath_progress_details($lp_id, $uid);
                 $lp_results = "<span data-bs-toggle='tooltip' data-bs-placement='top' data-bs-original-title='$langTotalTimeSpent'>" . $lpTotalTime . "</span>";
                 $lp_bar = "<span data-bs-toggle='tooltip' data-bs-placement='top' data-bs-original-title='$langTotalPercentCompleteness'>" . disp_progress_bar($lpProgress, 1) . "</span>";
                 $lp_results_button = "<span class='pull-right' data-bs-toggle='tooltip' data-bs-placement='top' title='$langDetails'>
-                    <a href=" . $urlAppend . "modules/units/view.php?course=" . $course_code . "&amp;res_type=lp_results&amp;path_id=" . $lp_id . "&amp;unit=" . $id. ">
+                    <a href='$lp_details_url'>
                     <span class='fa fa-line-chart'></span>
                     </a>
                 </span>";
@@ -2192,7 +2194,7 @@ function actions($res_type, $resource_id, $status, $res_id = false) {
     global $is_editor, $langEditChange, $langDelete,
     $langAddToCourseHome, $langConfirmDelete, $course_code,
     $langViewHide, $langViewShow, $langReorder, $langAlreadyBrowsed,
-    $langNeverBrowsed, $langAddToUnitCompletion;
+    $langNeverBrowsed, $langAddToUnitCompletion, $langCompleted;
 
     $res_types_units_completion = ['exercise', 'work', 'lp', 'doc', 'topic', 'video', 'ebook', 'poll', 'wiki'];
     if (in_array($res_type, $res_types_units_completion)) {
@@ -2205,12 +2207,12 @@ function actions($res_type, $resource_id, $status, $res_id = false) {
             $activity_result = unit_resource_completion($_GET['id'], $resource_id);
             switch ($activity_result) {
                 case 1: $content = "<div class='' style='padding: 10px 0; width: 85px;'>
-                                    <span class='fa fa-check-circle' data-bs-toggle='tooltip' data-bs-placement='bottom' data-bs-original-title='$langAlreadyBrowsed'></span>
+                                    <span class='fa fa-check-circle' data-bs-toggle='tooltip' data-bs-placement='bottom' data-bs-original-title='$langCompleted'></span>
                                     </div>";
                     break;
                 case 0:
                     $content = "<div class='' style='padding: 10px 0; width: 85px;'>
-                                <span class='fa fa-hourglass-2' data-bs-toggle='tooltip' data-bs-placement='bottom' data-bs-original-title='$langNeverBrowsed'></span>
+                                <span class='fa fa-hourglass-2' data-bs-toggle='tooltip' data-bs-placement='bottom' data-bs-original-title='$langAlreadyBrowsed'></span>
                                 </div>";
                     break;
                 default:
@@ -2275,7 +2277,7 @@ function actions($res_type, $resource_id, $status, $res_id = false) {
  * @return string
  */
 function edit_res($resource_id) {
-    global $id, $urlServer, $langTitle, $langDescription, $langContents, $langSubmit, $course_code, $urlAppend, $langImgFormsDes;
+    global $id, $urlServer, $langTitle, $langDescription, $langContents, $langSubmit, $course_code, $langImgFormsDes, $langCancel;
 
     $ru = Database::get()->querySingle("SELECT id, title, comments, type FROM unit_resources WHERE id = ?d", $resource_id);
     $restitle = " value='" . htmlspecialchars($ru->title, ENT_QUOTES) . "'";
@@ -2296,19 +2298,21 @@ function edit_res($resource_id) {
     } else {
         $message = $langContents;
     }
+
     $content .= "
                 <div class='form-group mt-4'>
                     <label for='rescomments' class='col-sm-6 control-label-notes'>$message</label>
                     <div class='col-sm-12'>" . rich_text_editor('rescomments', 4, 20, $rescomments) . "</div>
-                </div>
-                <div class='col-12 mt-5 d-flex justify-content-end'>
+                </div>                                
+                <div class='col-12 d-flex justify-content-end align-items-center gap-2 mt-5'>
+                    <a class='btn cancelAdminBtn ms-2' href='index.php?course=$course_code&id=$id'>$langCancel</a>
                     <input class='btn submitAdminBtn' type='submit' name='edit_res_submit' value='$langSubmit'>
-
-                </div>
+                </div>                
             </form></div>
-        </div><div class='d-none d-lg-block'>
-        <img class='form-image-modules' src='".get_form_image()."' alt='$langImgFormsDes'>
-    </div>
+        </div>
+            <div class='d-none d-lg-block'>
+                <img class='form-image-modules' src='".get_form_image()."' alt='$langImgFormsDes'>
+        </div>
     </div>";
     return $content;
 }
