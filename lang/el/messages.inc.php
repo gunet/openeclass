@@ -378,7 +378,7 @@ $langNoticeDel = "ΣΗΜΕΙΩΣΗ: Η διαγραφή του $langsOfCourse θ
 $langCourseInformationText = "Επεξεργασία περιγραφής $langsOfCourse";
 $langCourseEdit = "Επεξεργασία $langOfCourse";
 $langCourseInfo = "Ρυθμίσεις";
-$langCourseImage = "Φωτογραφία $langOfCourse";
+$langCourseImage = "Εικόνα $langOfCourse";
 $langCourseLayout = "Διάταξη";
 $langCourseLayout1 = "Με Εικόνα";
 $langCourseLayout3 = "Χωρίς Εικόνα";
@@ -915,6 +915,8 @@ $professorMessage = "Μήνυμα $langsOfTeacher";
 $langEmailOption = "Αποστολή (με email) της ανακοίνωσης στους εγγεγραμμένους χρήστες";
 $langUp = "Επάνω";
 $langDown = "Κάτω";
+$langNavigationDoc = "Διαδρομή πλοήγησης στα έγγραφα";
+$langDeSelect = "Αποεπιλογή";
 $langReorder = "Ταξινόμηση";
 $langNoAnnounce = "Δεν υπάρχουν ανακοινώσεις";
 $langNoRecentAnnounce = "Δεν υπάρχουν πρόσφατες ανακοινώσεις";
@@ -1148,7 +1150,7 @@ $langConfDisableMailNotification = "Θέλετε να απενεργοποιήσ
 $langOfNotifications = "ειδοποιήσεων";
 $langSyllabus = "Περίγραμμα";
 $langNoSyllabus = "Δεν υπάρχει περίγραμμα";
-$langImageSelected = "Εικόνα επιλογής";
+$langImageSelected = "Επιλέχθηκε εικόνα";
 
 
 /* * *******************************************
@@ -1161,7 +1163,7 @@ $langImportCourse = "Εισαγωγή $langsOfCourse";
 $langModifDone = "Οι ρυθμίσεις του $langsOfCourse άλλαξαν.";
 $langHome = "Αρχική";
 $langCode = "Κωδικός";
-$langDelCourse = "Διαγραφή του $langsOfCourse";
+$langDelCourse = "Διαγραφή $langsOfCourse";
 $langDelUsers = "Διαγραφή χρηστών";
 $langDelUser = "Διαγραφή χρήστη";
 $langCourseTitle = "Τίτλος $langOfCourse";
@@ -1303,7 +1305,7 @@ $langRequestReasons = "Αναφέρετε τους λόγους που επιθ�
 /* * **************************************************
  * create_course.php
  * *************************************************** */
-$langDescrInfo = "Σύντομη περιγραφή";
+$langDescrInfo = "Περιγραφή";
 $langFieldsRequ = "Όλα τα πεδία είναι υποχρεωτικά!";
 $langFieldsOptional = "Προαιρετικά πεδία";
 $langFieldsOptionalNote = "Σημ.: Μπορείτε να αλλάξετε οποιεσδήποτε από τις πληροφορίες αργότερα";
@@ -1891,7 +1893,7 @@ $langMetaHighereducation = "Ανώτερη/Ανώτατη Εκπαίδευση";
  * dropbox.php
  * *********************************************** */
 $langNewPersoMessage = "Νέο προσωπικό μήνυμα";
-$langNewCourseMessage = "Νέο μήνυμα $langsOfCourse";
+$langNewCourseMessage = "Νέο μήνυμα";
 $langBadFormData = "Η αποστολή του αρχείου απέτυχε";
 $langSendTo = "Προς";
 $langReceivedFiles = "Εισερχόμενα";
@@ -3178,6 +3180,7 @@ $langLearningPathList = "Διαθέσιμες γραμμές μάθησης";
 $langLearningPathData = "Στοιχεία γραμμής μάθησης";
 $langLearningObjectData = "Στοιχεία Εκπαιδευτικού Αντικείμενου";
 $langLearningPathNotFound = "Η γραμμή μάθησης δεν βρέθηκε ";
+$langLessonStatus = "Κατάσταση ενότητας";
 $langLearningPathStatus = "Κατάσταση";
 $langLinkAsModule = "Χρήση Συνδέσμου";
 $langLinkAsModuleLabel = "Συνδέσμου";
@@ -7288,8 +7291,8 @@ $langLinkFb = "Σύνδεσμος Facebook";
 $langLinkTw = "Σύνδεσμος Twitter";
 $langLinkLn = "Σύνδεσμος LinkedIn";
 $langLinkBanner = "Σύνδεσμος Banner";
-$langShowCoursesInTable = "Εμφάνιση μαθημάτων σε μορφή πίνακα";
-$langShowCoursesInPics = "Εμφάνιση μαθημάτων σε μορφή εικόνων";
+$langShowCoursesInTable = "Εμφάνιση σε μορφή πίνακα";
+$langShowCoursesInPics = "Εμφάνιση σε μορφή εικόνων";
 $langDeliverableInserted = "Δημιουργήσατε με επιτυχία το παραδοτέο";
 $langCreateDeliverable = "Δημιουργία παραδοτέου";
 $langImgFormsDes = "Συμπληρώστε τα υποχρεωτικά πεδία στην εικονιζόμενη φόρμα";

@@ -199,6 +199,8 @@ if (!isset($_POST['create_course'])) {
             error_log("AI availability check failed: " . $e->getMessage());
         }
 
+        $data['enable_activity'] = Database::get()->querySingle('SELECT id FROM activity_content LIMIT 1');
+
         view('modules.create_course.index', $data);
 
 } else if ($_POST['view_type'] == "flippedclassroom") {
@@ -239,24 +241,6 @@ if (!isset($_POST['create_course'])) {
         // create new course code: uppercase, no spaces allowed
         $code = strtoupper(new_code($departments[0]));
         $code = str_replace(' ', '', $code);
-        // include_messages
-        include "lang/$language/common.inc.php";
-        $extra_messages = "config/{$language_codes[$language]}.inc.php";
-        if (file_exists($extra_messages)) {
-            include $extra_messages;
-        } else {
-            $extra_messages = false;
-        }
-        include "lang/$language/messages.inc.php";
-        if (file_exists('config/config.php')) {
-            if (get_config('show_always_collaboration') and get_config('show_collaboration')) {
-                include "lang/$language/messages_collaboration.inc.php";
-            }
-        }
-        if ($extra_messages) {
-            include $extra_messages;
-        }
-
         // create course directories
         if (!create_course_dirs($code)) {
             Session::flash('message', $langGeneralError);
