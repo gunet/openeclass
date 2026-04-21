@@ -421,8 +421,10 @@ $langCourseEndDate = "Ημερομηνία λήξης $langsOfCourse";
 $langExplainCourseEndDate = "Μετά την ημερομηνία λήξης το $langsOfCourse θα γίνει ανενεργό";
 $langH5PUploadingEnabled = "Δημιουργία περιεχομένου H5P από τους $langsOfStudentss";
 $langImportCourseCompleted = "H εισαγωγή του υλικού του $langsOfCourse ολοκληρώθηκε";
-// listreq.php
+$langCourseHasAlreadyImported = "Στο $langsCourse έχει γίνει ήδη εισαγωγή υλικού! Θέλετε να γίνει πάλι εισαγωγή;";
+$langCourseHasAlreadyImportedExplain = 'Σημ. Η εισαγωγή υλικού θα ξαναπροσθέσει υλικό το οποίο πιθανόν να υπάρχει ήδη!';
 
+// listreq.php
 $langOpenProfessorRequests = "Ανοικτές Αιτήσεις Χρηστών";
 $langProfessorRequestClosed = "Η αίτηση έκλεισε!";
 $langReqHaveClosed = "Κλειστές αιτήσεις";
@@ -742,8 +744,8 @@ $langFinalSubmit = "Τελική Υποβολή";
 $langCont = "Περιεχόμενο";
 $langActivities = "Δραστηριότητες";
 $langGroupActivities = "Ομαδικές Δραστηριότητες";
-$langEmptyGoal ="Θα πρέπει να ορίσετε ένα τουλάχιστον μαθησιακό στόχο";
-$langEmptyUnit ="Θα πρέπει να συμπληρώσετε μια τουλάχιστον ενότητα";
+$langEmptyGoal = "Θα πρέπει να ορίσετε ένα τουλάχιστον μαθησιακό στόχο";
+$langEmptyUnit = "Θα πρέπει να συμπληρώσετε μια τουλάχιστον ενότητα";
 $langActSelect = "Επιλέξτε τις δραστηριότητες";
 $langActInHome = "Πριν την τάξη";
 $langActInClass = "Στην τάξη";
@@ -756,18 +758,18 @@ $langFCGames = "Εκπαιδευτικό παιχνίδι";
 $langFCDiscuss = "Συζήτηση";
 $langFCBrainstorming = "Καταιγισμός ιδεών";
 $langFCWorkPaper = "Φύλλα Εργασίας";
-$langFCRolePlay= "Παιχνίδι ρόλων";
-$langFCSimulate="Προσομοίωση";
+$langFCRolePlay = "Παιχνίδι ρόλων";
+$langFCSimulate = "Προσομοίωση";
 $langFCProblemSolving = "Επίλυση προβλήματος";
-$langFCMindMap="Δραστηριότητα νοητικού χάρτη";
+$langFCMindMap = "Δραστηριότητα νοητικού χάρτη";
 $langFCEvaluate = "Αξιολόγηση - Αναστοχασμός";
 $langFCDigitalStorytelling = "Ψηφιακή Αφήγηση";
-$langFCSupportingMaterial="Υποστηρικτικό Υλικό";
+$langFCSupportingMaterial = "Υποστηρικτικό Υλικό";
 $langFlippedEdit = "Επεξεργασία του Μοντέλου Ανεστραμμένης Μάθησησς";
 $langJustEdited = "Μόλις ενημερώσατε το μάθημα με τίτλο ";
-$langUnitActivityDeleteConfirm= "Είστε σίγουρη/σίγουρος ότι θέλετε να διαγραφεί η συγκεκριμένη δραστηριότητα;";
-$langUnitJustEdited="Οι δραστηριότητες ενημερώθηκαν";
-$langFlippedClassroomDataUpdated ="Οι πληροφορίες της ανεστραμμένης Τάξης ενημερώθηκαν";
+$langUnitActivityDeleteConfirm = "Είστε σίγουρη/σίγουρος ότι θέλετε να διαγραφεί η συγκεκριμένη δραστηριότητα;";
+$langUnitJustEdited = "Οι δραστηριότητες ενημερώθηκαν";
+$langFlippedClassroomDataUpdated = "Οι πληροφορίες της ανεστραμμένης Τάξης ενημερώθηκαν";
 $langConfirmDeleteUnit = "Θέλετε σίγουρα να αφαιρέσετε την συγκεκριμένη ενότητα;";
 $langConfirmDeleteGoal = "Θέλετε σίγουρα να αφαιρέσετε το συγκεκριμένο μαθησιακό στόχο;";
 $langDisplayAllUnits = "Εμφάνιση όλων των ενοτήτων";
@@ -879,7 +881,8 @@ $langDay_of_weekNames['long'] = array('Κυριακή', 'Δευτέρα', 'Τρ�
 $langMonthNames['init'] = array('Ι', 'Φ', 'Μ', 'Α', 'Μ', 'Ι', 'Ι', 'Α', 'Σ', 'Ο', 'Ν', 'Δ');
 $langMonthNames['short'] = array('Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ');
 $langMonthNames['long'] = array('Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος');
-$langMonthNames['fine'] = array('Ιανουαρίου',
+$langMonthNames['fine'] = array(
+    'Ιανουαρίου',
     'Φεβρουαρίου',
     'Μαρτίου',
     'Απριλίου',
@@ -890,7 +893,8 @@ $langMonthNames['fine'] = array('Ιανουαρίου',
     'Σεπτεμβρίου',
     'Οκτωβρίου',
     'Νοεμβρίου',
-    'Δεκεμβρίου');
+    'Δεκεμβρίου'
+);
 
 /* * *********************************************************
  * announcements.php
@@ -980,7 +984,7 @@ $langViaShibboleth = "Πιστοποίηση μέσω Shibboleth";
 $langViaCAS = "Πιστοποίηση μέσω CAS";
 $langViaSocialNetwork = "Πιστοποίηση μέσω κοινωνικού δικτύου";
 $langViaFacebook = "Πιστοποίηση μέσω Facebook";
-$langViaTwitter ="Πιστοποίηση μέσω Twitter";
+$langViaTwitter = "Πιστοποίηση μέσω Twitter";
 $langViaGoogle = "Πιστοποίηση μέσω Google";
 $langViaLive = "Πιστοποίηση μέσω Microsoft Live";
 $langViaYahoo = "Πιστοποίηση μέσω Yahoo!";
@@ -1062,7 +1066,7 @@ $langSaveMessage = "Η συνομιλία αποθηκεύθηκε στα Έγγ
 $langSaveErrorMessage = "Η συνομιλία δεν μπόρεσε να αποθηκευθεί";
 $langNoGuest = "Οι χρήστες-επισκέπτες δεν μπορούν να χρησιμοποιήσουν το υποσύστημα!";
 $langChatToSpecUsers = "Στην συνομιλία θα συμμετέχουν οι παρακάτω χρήστες";
-$langChatDeleted ="Η συνομιλία διαγράφηκε";
+$langChatDeleted = "Η συνομιλία διαγράφηκε";
 $langNoChatAvailable = "Δεν υπάρχουν συνομιλίες";
 $langChatActive = "Ενεργή";
 $langChatInactive = "Ανενεργή";
@@ -1079,7 +1083,7 @@ $langCopyright = "Πληροφορίες Πνευματικών Δικαιωμά
 $langCopyrightNotice = '
 <a class="text-decoration-underline" href="http://www.openeclass.org" target=_blank>Open eClass</a> © 2003 - 2024<br>&nbsp;<br>
 Η πλατφόρμα ' . $siteName . ' βασίζεται στην ανοικτή πλατφόρμα <a class="text-decoration-underline" href="http://www.openeclass.org" target=_blank>Open eClass</a>
-η οποία είναι ένα ολοκληρωμένο Σύστημα Διαχείρισης Ηλεκτρονικών '.$langOfCourses.' και αποτελεί
+η οποία είναι ένα ολοκληρωμένο Σύστημα Διαχείρισης Ηλεκτρονικών ' . $langOfCourses . ' και αποτελεί
 την πρόταση του Ακαδημαϊκού Διαδικτύου GUnet για την υποστήριξη της Υπηρεσίας
 Ασύγχρονης Τηλεκπαίδευσης. Aναπτύχθηκε και υποστηρίζεται ενεργά από την Ομάδα
 Ασύγχρονης Τηλεκπαίδευσης του GUnet και <a class="text-decoration-underline" href="http://download.eclass.gunet.gr" target="_blank">διανέμεται ελεύθερα</a>
@@ -1112,7 +1116,8 @@ $titreBloc = array(
     'Διδάσκοντες',
     'Ομάδα στόχος',
     'Προτεινόμενα συγγράμματα',
-    'Περισσότερα');
+    'Περισσότερα'
+);
 $titreBlocNotEditable = array(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE);
 
 /* * ******************************************************
@@ -1547,8 +1552,30 @@ $langRefreshGradesDone = 'Οι βαθμοί των δραστηριοτήτων 
 $langGradebookUsers = "Χρήστες του βαθμολογίου";
 
 // ------------------
-// Certification - Badge
+// Certification - Badge - Points Games
 // ------------------
+$langPointsGames = "Παιχνίδια πόντων";
+$langPointsGame = "Παιχνίδι πόντων";
+$langPoints = "Πόντοι";
+$langNewPointsGame = "Νέο παιχνίδι πόντων";
+$langNewPointsGameSuc = "Το παιχνίδι πόντων δημιουργήθηκε με επιτυχία";
+$langActivateLeaderboard = "Ενεργοποίηση πίνακα κατάταξης";
+$langAnonymizeLeaderboard = "Ανωνυμοποίηση πίνακα κατάταξης";
+$langViewLeaderboard = "Προβολή πίνακα κατάταξης";
+$langCompletion = "ολοκλήρωση";
+$langForNextLevel = "για επόμενο επίπεδο";
+$langPointsGameRecActivities = "Επαναλαμβανόμενες δραστηριότητες";
+$langPointsGameOneTimeActivities = "Δραστηριότητες μιας φοράς";
+$langPointsGameNoRecActivities = "Δεν υπάρχουν επαναλαμβανόμενες δραστηριότητες";
+$langPointsGameNoOneTimeActivities = "Δεν υπάρχουν δραστηριότητες μιας φοράς";
+$langActivityMaxPoints = "Μέγιστο πλήθος πόντων για την δραστηριότητα";
+$langActivityMaxPointsInPeriod = "Μέγιστο πλήθος πόντων για την δραστηριότητα ανά χρονική περίοδο";
+$langActivityMaxPointsTimePeriod = "Χρονική περίοδος (ημέρες)";
+$langPointsGameLevels = "Επίπεδα";
+$langPointsGameLevelName = "Ονομασία";
+$langPointsGameLevelRequiredPoints = "Απαιτούμενοι πόντοι";
+$langPointsWon = "Συγχαρητήρια! Μόλις κερδίσατε %s πόντους!";
+$langLevelPromoted = "Συγχαρητήρια! Μόλις ανεβήκατε στο επίπεδο <i>%s</i>!";
 $langCertificate = "Πιστοποιητικό";
 $langCertificates = "Πιστοποιητικά";
 $langNewCertificateSuc = "Το πιστοποιητικό δημιουργήθηκε με επιτυχία";
@@ -1573,6 +1600,10 @@ $langNoInsCert = "Δεν υπάρχουν δραστηριότητες για ε
 $lanfCertNoValMes  = "Αν δεν επιλέξετε τιμή, λαμβάνεται υπόψη η ολοκλήρωση της δραστηριότητας";
 $langNoCertificates = "Δεν έχουν οριστεί πιστοποιητικά. Μπορείτε να ορίσετε πατώντας \"Νέο πιστοποιητικό\"";
 $langNoBadges = "Δεν έχουν οριστεί επιβραβεύσεις. Μπορείτε να ορίσετε πατώντας \"Νέα επιβράβευση\"";
+$langNoPointsGames = "Δεν έχουν οριστεί παιχνίδια πόντων. Μπορείτε να ορίσετε πατώντας \"Νέο παιχνίδι πόντων\"";
+$langNoCertificatesStud = "Δεν έχουν οριστεί πιστοποιητικά.";
+$langNoBadgesStud = "Δεν έχουν οριστεί επιβραβεύσεις.";
+$langNoPointsGames = "Δεν έχουν οριστεί παιχνίδια πόντων.";
 $langTemplate = "Πρότυπο";
 $langProgress = "Πρόοδος";
 $langMaxScore = "Μέγιστος Βαθμός";
@@ -1616,6 +1647,7 @@ $langBadgeDetails = "Στοιχεία Επιβράβευσης";
 $langCourseParticipation = "Διάρκεια συμμετοχής";
 $langCourseHoursParticipation = "Ώρες συμμετοχής";
 $langNoCertBadge = "Δεν έχει οριστεί κάποιο πιστοποιητικό ή επιβράβευση.";
+$langNotAllowedCertBadge = "Δεν έχετε δικαίωμα επεξεργασίας στο πιστοποιητικό ή την επιβράβευση.";
 $langResourceBelongsToCert = "Η ενέργεια δεν μπορεί να εκτελεστεί επειδή ο πόρος ανήκει σε κάποιο πιστοποιητικό ή επιβράβευση.";
 $langTemplateBelongsToCert = "Η ενέργεια δεν μπορεί να εκτελεστεί επειδή το πρότυπο χρησιμοποιείται σε κάποιο πιστοποιητικό.";
 $langIconBelongsToBadge = "Η ενέργεια δεν μπορεί να εκτελεστεί επειδή το εικονίδιο χρησιμοποιείται σε κάποια επιβράβευση.";
@@ -1624,10 +1656,14 @@ $langCourseCompletion = "Ολοκλήρωση $langsOfCourse";
 $langCourseCompletionCreated = "Η ολοκλήρωση $langsOfCourse δημιουργήθηκε";
 $langCourseCompletionMessage = "Το $langsCourse ολοκληρώθηκε με επιτυχία";
 $langDeleteCourseActivities = "Διαγραφή δραστηριοτήτων";
+$langResetPointsGame = "Επαναρχικοποίηση παιχνιδιού πόντων";
 $langPurge = "Πλήρης διαγραφή";
 $langConfirmPurgeCourseCompletion = "Προσοχή! Θα διαγραφεί η πρόοδος όλων των χρηστών σχετικά με την ολοκλήρωση του μαθήματος!";
 $langConfirmPurgeBadge = "Προσοχή! Θα διαγραφεί η πρόοδος όλων των χρηστών για την επιβράβευση που έχετε ορίσει!";
 $langConfirmPurgeCert = "Προσοχή! Θα διαγραφεί η πρόοδος όλων των χρηστών για το πιστοποιητικό που έχετε ορίσει!";
+$langConfirmResetPointsGame = "Προσοχή! Θα διαγραφεί η πρόοδος όλων των χρηστών για το παιχνίδι πόντων που έχετε ορίσει!";
+$langConfirmPurgePointsGame = "Προσοχή! Θα διαγραφεί οριστικά το παιχνίδι πόντων και όλα τα δεδομένα που σχετίζονται με αυτό!";
+$langPointsGameReset = "Το παιχνίδι πόντων αρχικοποιήθηκε επιτυχώς";
 $langCertAddress = "Δημόσια διεύθυνση πιστοποιητικού";
 $langCertificateDeadline = "Λήξη πιστοποιητικού";
 $langCertDeadlineHelp = "κάντε κλικ για να ορίσετε (προαιρετικά) ημερομηνία λήξης πιστοποιητικού";
@@ -1641,13 +1677,16 @@ $langRefreshProgressInfo = "Η ανανέωση αφορά μόνο τις ασ�
 $langRefreshProgressResults = "Η πρόοδος των $langsOfStudents ανανεώθηκε";
 $langCompletedIn = "Ολοκληρώθηκε στις";
 $langNoThumbnail = "Δεν υπάρχει εικονίδιο";
+$langIsActive = "Ενεργό";
+$langCourseCompletionNotActivated = "Η ολοκλήρωση μαθήματος δεν έχει ενεργοποιηθεί ακόμα.";
+$langActivateCourseCompletion = "Ενεργοποίηση Ολοκλήρωσης Μαθήματος";
 //------------------------------------
 
 
-$langCopyrighted="Πνευματικά Δικαιώματα";
-$langWithoutCopyright="Ελεύθερο δικαιωμάτων";
-$langCopyrightedNotFree="Προστατεύονται όλα τα δικαιώματα";
-$langCopyrightedUnknown="Άγνωστο";
+$langCopyrighted = "Πνευματικά Δικαιώματα";
+$langWithoutCopyright = "Ελεύθερο δικαιωμάτων";
+$langCopyrightedNotFree = "Προστατεύονται όλα τα δικαιώματα";
+$langCopyrightedUnknown = "Άγνωστο";
 $langLicenseUnset = 'Δεν έχει οριστεί';
 $langCreativeCommonsCCBY = "CC - Αναφορά Δημιουργού";
 $langCreativeCommonsCCBYSA = "CC - Αναφορά - Παρόμοια Διανομή";
@@ -1705,7 +1744,7 @@ $langProfessorsInfo = "Ονοματεπώνυμα $langsOfTeachers του $langs
 $langPublic = "Ελεύθερη Πρόσβαση (χωρίς εγγραφή) από τη αρχική σελίδα χωρίς σύνδεση";
 $langPublicShort = "Ελεύθερη (χωρίς εγγραφή)";
 $langClosedCourseShort = "Πρόσβαση στο $langsCourse έχουν μόνο όσοι βρίσκονται στη Λίστα Χρηστών του $langsOfCourse";
-$langCourseInactive= "Πρόσβαση στο $langsCourse έχουν μόνο οι $langsTeachers του $langsOfCourse";
+$langCourseInactive = "Πρόσβαση στο $langsCourse έχουν μόνο οι $langsTeachers του $langsOfCourse";
 $langCourseInactiveShort = "Ανενεργά $langsCourses";
 $langCourseActiveShort = "Ενεργά $langsCourses";
 $langPrivateShort = "Περιορισμένη (με Λίστα Χρηστών)";
@@ -1715,14 +1754,20 @@ $langFacultyUsersRegistrationLegend = "Η εγγραφή επιτρέπεται 
 
 // Admin mutiple course creation
 $langMultiCourse = "Μαζική δημιουργία $langsOfCourses";
+$langMultiCourseDelete = "Μαζική διαγραφή $langsOfCourses";
 $langMultiCourseInfo = "Εισαγάγετε στην παρακάτω περιοχή μια λίστα με τους
 τίτλους των $langsOfCourses που επιθυμείτε να δημιουργηθούν, με τον κάθε
 τίτλο σε ξεχωριστή γραμμή. Αν επιθυμείτε να προστεθεί αυτόματα
 καθηγητής στο $langsCourse, σημπληρώστε το ονοματεπώνυμο ή το όνομα χρήστη
 του μετά τον τίτλο, διαχωρισμένο με το χαρακτήρα \"|\".";
+$langMultiCourseDeleteInfo = "Εισαγάγετε στην παρακάτω περιοχή μια λίστα με τους
+κωδικούς των $langsOfCourses που επιθυμείτε να διαγραφούν.";
 $langMultiCourseTitles = "Τίτλοι / Καθηγητές $langOfCourses";
+$langMultiCourseCodes = "Κωδικοί $langOfCourses";
 $langMultiCourseData = "Στοιχεία $langOfCourses";
 $langMultiCourseCreated = "το $langsCourse δημιουργήθηκε";
+$langMultiCourseDeleted = "το $langsCourse διαγράφηκε";
+$langMultiCourseNotDeleted = "$langsCourse δεν διαγράφηκε";
 
 /* * ****************************************************
  * document.php
@@ -1733,9 +1778,9 @@ $langDownloadFile = "Ανέβασμα αρχείου";
 $langCloudFile = "Δικτυακό αρχείο";
 $langPathUploadFile = "Αρχείο";
 $langCreateDir = "Δημιουργία καταλόγου";
-$langCreateDoc='Δημιουργία εγγράφου';
-$langEditDoc='Επεξεργασία εγγράφου';
-$langEditChange='Επεξεργασία';
+$langCreateDoc = 'Δημιουργία εγγράφου';
+$langEditDoc = 'Επεξεργασία εγγράφου';
+$langEditChange = 'Επεξεργασία';
 $langName = "Όνομα";
 $langNameDir = "Όνομα νέου καταλόγου";
 $langSize = "Μέγεθος";
@@ -1816,8 +1861,12 @@ $langGerman = "Γερμανικά";
 $langGreek = "Ελληνικά";
 $langItalian = "Ιταλικά";
 $langSpanish = "Ισπανικά";
+$langAlbanian = "Αλβανικά";
+$langArabic = "Αραβικά";
+$langChinese = "Κινέζικα";
+$langRussian = "Ρώσικα";
+$langTurkish = "Τούρκικα";
 $langDirectory = "Κατάλογος";
-
 $langAddMetadata = "Προσθήκη / αλλαγή μεταδεδομένων";
 $langMetadata = "Μεταδεδομένα";
 $langMetadataMod = "Τα μεταδεδομένα τροποποιήθηκαν";
@@ -1949,6 +1998,7 @@ $langMaj = "Ενημέρωση";
 $langEvalSet = "Ρυθμίσεις βαθμολογίας";
 $langExercice = "Άσκηση";
 $langActive = "ενεργό";
+$langState = "Κατάσταση";
 $langInactive = "μη ενεργό";
 $langNewEx = "Νέα Άσκηση";
 $langExerciseType = "Τύπος Άσκησης";
@@ -2487,7 +2537,7 @@ $langExerciseExpiredTime = "Έχετε ξεπεράσει το επιτρεπτ�
 $langExerciseExpired = "Η άσκηση έχει λήξει ή η ημερομηνία έναρξης της δεν έχει παρέλθει";
 $langExerciseLis = "Λίστα ασκήσεων";
 $langResults = "Αποτελέσματα";
-$langResults2="αποτελέσματα";
+$langResults2 = "αποτελέσματα";
 $langResultsFailed = "Αποτυχία";
 $langStudentTotalScore = "Βαθμολογία $langsOfStudent";
 $langTotalScore = "Συνολική βαθμολογία";
@@ -2535,7 +2585,7 @@ $langFaculteExists = "Η $langFaculty που βάλατε υπάρχει ήδη!
 $langEmptyFaculte = "Αφήσατε κάποιο από τα πεδία κενά! Δοκιμάστε ξανά.";
 $langGreekCode = "Ο κωδικός της κατηγορίας περιέχει μη λατινικούς χαρακτήρες!";
 
-/* * *********************************************
+/* **********************************************
  * hierarchy.php
  * ********************************************* */
 $langNoRootNodes = "Παρουσιάστηκε πρόβλημα με την ιεραρχία των τμημάτων!";
@@ -2571,6 +2621,61 @@ $langEmptyNodeSelect = "Παρακαλώ κάντε μια επιλογή από
 $langEmptyAddNode = "Παρακαλώ επιλέξτε $langFaculty και ξαναπροσπαθήστε";
 $langOneNodeSelect = "Παρακαλώ επιλέξτε μόνο μία κατηγορία";
 $langFacultyImage = "Φωτογραφία $langOfFaculty";
+
+
+/* **********************************************
+ * tenants.php
+ * ********************************************* */
+$langTenants = 'Ένοικοι';
+$langTenantProfile = 'Προφίλ Ενοίκου';
+$langNoTenants = 'Δεν έχουν οριστεί ένοικοι';
+$langAddTenant = 'Προσθήκη ενοίκου';
+$langTenantAdded = 'Ο ένοικος προστέθηκε';
+$langTenantUpdated = 'Τα στοιχεία του ενοίκου ενημερώθηκαν';
+$langTenantAdminNotFound = 'Ο χρήστης δεν βρέθηκε';
+$langTenantCategoryNotFound = 'Η κατηγορία δεν έχει καθοριστεί ή δεν βρέθηκε';
+$langTenantCategoryNotExist = 'Δεν υπάρχει διαθέσιμη κατηγορία';
+$langTenantProfileEditNotAllowed = 'Δεν επιτρέπεται η επεξεργασία των στοιχείων του συγκεκριμένου ενοίκου';
+$langDiskUsage = 'Χρήση δίσκου';
+$langTenantURLChange = 'Αλλαγή URL ενοίκου';
+$langTenantActivateURL = 'Ενεργοποίηση URL ενοίκου';
+$langTenantURLActivateText = "Ο ένοικος {name} ενεργοποίησε το URL του:\n\n{url}\n";
+$langTenantURLChangeText = "Ο ένοικος {name} άλλαξε το URL του από '{oldurl}' σε:\n\n{newurl}\n";
+$langTenantInvalidURL  = 'Η διεύθυνση που εισαγάγατε (%s) δεν είναι έγκυρη.';
+$langTenantURL = 'Διεύθυνση (URL) πλατφόρμας';
+$langTenantURLCheckActivate = 'Έλεγχος και ενεργοποίηση';
+$langTenantURLText = 'Η πλατφόρμα μπορεί να εμφανίζεται σε URL του οργανισμού σας. Στην περίπτωση αυτή μπορείτε να ορίσετε με μεγαλύτερη ευελιξία τις επιλογές εμφάνισης (χρώματα κλπ.), θα πρέπει όμως να γίνουν οι σχετικές ρυθμίσεις από τον υπεύθυνο της ιστοσελίδας σας.';
+$langTenantURLNote = 'Σημείωση: οι παρακάτω πληροφορίες θα είναι ορατές στους χρήστες της πλατφόρμας σας μετά την ενεργοποίηση του URL σας από τους διαχειριστές της υπηρεσίας.';
+$langTenantURLDelete = 'Διαγραφή URL ενοίκου';
+$langTenantURLDeleteText = "Ο ένοικος {name} διέγραψε το URL του - ήταν: {url}\n";
+$langTenantURLDeleted = 'Το URL σας (%s) έχει διαγραφεί. Δεν είναι πλέον δυνατή η πρόσβαση στην πλατφόρμα από αυτό.';
+$langTenantURLRegisterInfo = 'Το URL σας καταχωρήθηκε. Θα ενημερωθείτε σύντομα από τους διαχειριστές της πλατφόρμας για τις απαραίτητες ενέργειες.';
+$langTenantURLRegisterActivate = 'Το URL σας καταχωρήθηκε. Παρακαλούμε δείτε παρακάτω οδηγίες για τις απαιτούμενες ενέργειες.';
+$langTenantURLChecking = 'Έλεγχος...';
+$langTenantURLCheckSuccess = 'Ο έλεγχος ήταν επιτυχής!';
+$langTenantURLActivating = 'Ενεργοποίηση...';
+$langTenantURLActivated = 'Η ενεργοποίηση ήταν επιτυχής!';
+$langTenantGotoURL = 'Μετάβαση στο URL σας';
+$langTenantURLCheckFail = 'Ο έλεγχος απέτυχε. Παρακαλούμε επιβεβαιώστε ότι η διεύθυνση <b>{host}</b> αντιστοιχεί στο server της υπηρεσίας ({server}) και δοκιμάστε ξανά. Σημειώστε ότι λόγω προσωρινής αποθήκευσης (caching) των εγγραφών DNS, μπορεί να χρειαστούν μερικές ώρες μέχρι η αλλαγή σας να γίνει ορατή από το σύστημα.';
+$langTenantURLActivationInfo1 = 'Το URL σας δεν είναι ακόμα ενεργό. Πριν την ενεργοποίηση, θα πρέπει να εκτελέσετε τις παρακάτω απαραίτητες ενέργειες.';
+$langTenantURLActivationInfo2 = 'Προκειμένου να λειτουργήσει η πλατφόρμα στο URL του οργανισμού σας
+    θα πρέπει η διεύθυνση DNS %s να αντιστοιχιστεί στη διεύθυνση του server
+    της υπηρεσίας. Θα πρέπει να προστεθεί από τους τεχνικούς που χειρίζονται τη ζώνη DNS
+    %s η παρακάτω εγγραφή:';
+$langTenantsCronEnableTitle = 'Οδηγίες ενεργοποίησης αυτόματης καταγραφής χρήσης δίσκου';
+$langTenantsCronEnableInstructions = '
+<p>Εφόσον η υπηρεσία φιλοξενείται σε περιβάλλον Unix / Linux, μπορείτε να προσθέσετε την παρακάτω εντολή ως cron job στον εξυπηρετητή, δίνοντας <code>crontab -e</code>:</p>
+<pre>
+* * * * *  /usr/bin/php {webRoot}/cron-disk-usage.php
+</pre>
+<p>Ανάλογα με το σύστημα φιλοξενίας, πιθανόν να χρειαστεί κάποια αλλαγή στην πλήρη διαδρομή της εντολής της php.</p>
+<p>Εναλλακτικά, μπορείτε να ενεργοποιήσετε φόρτωση της διεύθυνσης URL:<br>
+<code>{cronURL}</code><br>
+Για παράδειγμα, αυτό μπορεί να γίνει μέσω κάποιου εξωτερικού συστήματος webcron.</p>';
+$langTenantsCronRunning = 'Η αυτόματη καταγραφή χρήσης δίσκου είναι ενεργή.';
+$langTenantsCronStopped = 'Προσοχή! Η αυτόματη καταγραφή χρήσης δίσκου έχει σταματήσει! {Ελέγξτε τις ρυθμίσεις}';
+$langTenantsCronEnable = 'Σημείωση: Μπορείτε να ενεργοποιήσετε αυτόματη καταγραφή χρήσης δίσκου χωρίς επιπλέον ενέργειες των συντονιστών (άνοιγμα παραθύρου καταγραφής). {Διαβάστε περισσότερα}';
+
 
 /* * *************************************************************
  * grades.php
@@ -2668,6 +2773,7 @@ $langPublicAccess = "ανοικτό";
 $langForumType = "Τύπος περιοχής συζητήσεων";
 $langPropModify = "Αλλαγή ρυθμίσεων";
 $langGroupAccess = "Πρόσβαση";
+$NavCatCourses = "Διαδρομή πλοήγησης στις κατηγορίες μαθημάτων";
 $langGroupFilledGroups = "Οι ομάδες χρηστών έχουν συμπληρωθεί από " . $langsOfStudentss . " που βρίσκονται στον κατάλογο «Χρήστες».";
 $langGroupInfo = "Στοιχεία Ομάδας";
 $langGroupMembersInfo = "Μέλη Ομάδας";
@@ -2699,7 +2805,7 @@ $langDateHasExpired = "Παρακαλούμε επιλέξτε ώρα και η�
 $langAddDatesSuccess = "Η ημερομηνία προστέθηκε με επιτυχία.";
 $langDateMaxHour = "Η διαθέσιμη ώρα σας θα πρέπει να έχει διάρκεια μισής ή μίας ώρας";
 $langDeleteAvailableDate = "Θέλετε να προχωρήσετε στην διαγραφή της συγκεκριμένης ημερομηνίας;";
-$langAddAVailableDateWith ="Προσθήκη διαθέσιμης ημερομηνίας για τον χρήστη: ";
+$langAddAVailableDateWith = "Προσθήκη διαθέσιμης ημερομηνίας για τον χρήστη: ";
 $langAvailableDateForGroupAdmin = "Διαθέσιμη ημερομηνία υπεύθυνου ομάδας";
 $langDoBooking = "Κάντε κράτηση";
 $langNextAvailableDate = "Επόμενη διαθέσιμη ημερομηνία";
@@ -3285,7 +3391,7 @@ $landQuestionsInExercise = "Ερωτήσεις ανοιχτού τύπου στ�
 $langCorrectionMethod = "Επιλέξτε τρόπο διόρθωσης της άσκησης";
 $langExerciseNumber = "Αριθμός ασκήσεων";
 $langOpenQuestionTitle = "Τίτλος ερώτησης";
-$langOpenQuestionPageTitle ="Επιλέξτε την ερώτηση ανοιχτού τύπου που θέλετε να βαθμολογήσετε";
+$langOpenQuestionPageTitle = "Επιλέξτε την ερώτηση ανοιχτού τύπου που θέλετε να βαθμολογήσετε";
 $langCorrectionMessage = "Με την επιλογή 'Διόρθωση' μπορείτε να διορθώσετε αβαθμολόγητες απαντήσεις των ερωτήσεων ανοιχτού τύπου. Επιλέξτε 'Ακύρωση' για να επιστρέψετε στην κεντρική σελίδα.";
 $langTableFreeText = "Ποσοστό επιτυχίας ερωτήσεων ανοιχτού τύπου";
 $langQuestionCorrectionTitle = "Βαθμολογήστε την απάντηση και επιλέξτε 'Υποβολή' για να προχωρήσετε στην επόμενη αβαθμολόγητη απάντηση. ";
@@ -3295,6 +3401,7 @@ $langDistributeError = "Ο συνολικός αριθμός διαμοιρασ�
 $langGradeCorrect = 'Διόρθωση';
 $langAddFeedback = "Προσθήκη ανατροφοδότησης";
 $langExit = "Έξοδος";
+$langLearningPathProgressOutdated = "Η προβολή της προόδου μπορεί να είναι αποσυγχρονισμένη. Θα ανανεωθεί αυτόματα.";
 
 /* * ***********************************************
  * lessontools.php
@@ -3719,11 +3826,11 @@ $langSKW = "Ο χρήστης μαθαίνει διαχωρισμένα από �
 $langCKW_SKW = "Ο χρήστης μαθαίνει τόσο συνδεδεμένα όσο και διαχωρισμένα από τους άλλους μαθητές: ";
 $lang_ckw = "(Σ.Γ.:";
 $lang_skw = ", Δ.Γ.:";
-$lang_rate1 ="Δεν συμφωνώ καθόλου";
-$lang_rate2 ="Δεν συμφωνώ";
-$lang_rate3 ="Ούτε συμφωνώ ούτε διαφωνώ";
-$lang_rate4 ="Συμφωνώ";
-$lang_rate5 ="Συμφωνώ πολύ";
+$lang_rate1 = "Δεν συμφωνώ καθόλου";
+$lang_rate2 = "Δεν συμφωνώ";
+$lang_rate3 = "Ούτε συμφωνώ ούτε διαφωνώ";
+$lang_rate4 = "Συμφωνώ";
+$lang_rate5 = "Συμφωνώ πολύ";
 $lang_result_summary = "Συνοπτικά αποτελέσματα";
 $lang_ckw_skw_chart = "Εδώ παρουσιάζονται συνοπτικά πόσοι μαθητές μαθαίνουν συνδεδεμένα, πόσοι διαχωρισμένα και πόσοι και με τους δύο τρόπους";
 $langConnected = "Συνδεδεμένα";
@@ -4110,8 +4217,11 @@ $langUserAccount = "Λογαριασμός $langOfStudent";
 $langProfAccount = "Λογαριασμός $langOfTeacher";
 $langUserAccountInfo1 = 'Αίτηση Νέου Λογαριασμού';
 $langUserAccountInfo2 = 'Δημιουργία Νέου Λογαριασμού';
-$langUserAccountInfo3 = 'Εναλλακτικά, μπορείτε να επιλέξετε';
-$langUserAccountInfo4 = 'Σύνδεση με άλλο λογαριασμό';
+$langUserAccountHelp1 = '';
+$langUserAccountHelp2 = '';
+$langUserAccountHelp3 = '';
+$langUserAccountHelp4 = '';
+$langUserAccountHelp5 = '';
 $langNewAccount = 'Νέος Λογαριασμός';
 $langNewAccountActivation = 'Ενεργοποίηση Λογαριασμού';
 $langNewUserAccountActivation = "Ενεργοποίηση Λογαριασμού $langOfStudent";
@@ -4559,7 +4669,7 @@ $langAboutMe = "ΣΧΕΤΙΚΑ ΜΕ ΕΜΕΝΑ";
 $langPersonalInfo = "ΠΡΟΣΩΠΙΚΑ ΣΤΟΙΧΕΙΑ";
 $langMyInterests = "Τα ενδιαφέροντά μου";
 $langEditProfile = "ΕΠΕΞΕΡΓΑΣΙΑ ΠΡΟΦΙΛ";
-$langDeleteAccount ="ΔΙΑΓΡΑΦΗ ΛΟΓΑΡΙΑΣΜΟΥ";
+$langDeleteAccount = "ΔΙΑΓΡΑΦΗ ΛΟΓΑΡΙΑΣΜΟΥ";
 $langLastVisit = "Τελευταία επίσκεψη";
 $langMyCourses = "Τα μαθήματα μου";
 $langAllAnnouncements = "Όλες";
@@ -4591,6 +4701,7 @@ $langUserLogins = "Επισκέψεις χρηστών";
 $langUserDuration = "Συμμετοχή χρηστών";
 $langStartDate = "Ημερομηνία Έναρξης";
 $langEndDate = "Ημερομηνία Λήξης";
+$langStartEndDate = "Ενεργή Περίοδος";
 $langAllUsers = "Όλοι οι χρήστες";
 $langSearchConsultant = "Αναζήτηση συμβούλου";
 $langAllConsultants = "Όλοι οι σύμβουλοι";
@@ -4778,6 +4889,7 @@ $langLegendRequiredFields = "<span class=\"required\">*</span> δείχνει α
 $langProfileMenu = "Μενού Προφίλ Χρήστη";
 $langProfileImage = "Εικόνα Προφίλ";
 $langMyProfile = "Το προφίλ μου";
+$langProfileLinks = "Σύνδεσμοι σύντομου προφίλ χρήστη";
 $langModifyProfile = "Αλλαγή του Προφίλ μου";
 $langOfficialCode = "Κωδικός διαχείρισης";
 $langPersonalCourseList = "Προσωπική λίστα $langsOfCourse";
@@ -4924,7 +5036,7 @@ $m['more_submissions'] = 'Έχουν υποβληθεί %d εργασίες';
 $langMoreNonSubmissions = 'Δεν έχουν υποβληθεί %d εργασίες';
 $m['plainview'] = 'Συνοπτική λίστα εργασιών - βαθμολογίας';
 $m['WorkView'] = "Εργασίες $langsOfCourse";
-$m['WorkSubsDelete']= 'Διαγραφή υποβολών εργασίας';
+$m['WorkSubsDelete'] = 'Διαγραφή υποβολών εργασίας';
 $langWorkDeleteAssignmentFile = 'Διαγραφή αρχείου εργασίας';
 $langWorkDeleteAssignmentFileConfirm = 'Επιβεβαίωση διαγραφής αρχείου εργασίας';
 $langWorkEdit = 'Τροποποίηση εργασίας';
@@ -4958,7 +5070,7 @@ $langGroupSubmit = "Υποβλήθηκε εκ μέρους της";
 $langOfGroup = "ομάδας";
 $langUserAssignment = "Ατομική εργασία";
 $langNoFileUploaded = "Δεν ανεβάσατε κάποιο αρχείο!";
-$langWorkSubsDelete= "Διαγραφή υποβολών εργασίας";
+$langWorkSubsDelete = "Διαγραφή υποβολών εργασίας";
 $langWorkUserGroupNoSubmission = 'Χρήστες / ομάδες χωρίς υποβολή';
 $langSubmitted = "Έχει υποβληθεί";
 $langLateSubmission = "Εκπρόθεσμη Υποβολή";
@@ -5100,7 +5212,7 @@ $langPlagiarismResult = "Αποτέλεσμα ελέγχου λογοκλοπή�
 $langDownloadToPDF = "Αναφορά σε PDF";
 $langGradeRubric = "Ρουμπρίκα";
 $langGradeRubrics = "Ρουμπρίκες";
-$langGradeRubricsSelect ="Επιλογή Ρουμπρίκας";
+$langGradeRubricsSelect = "Επιλογή Ρουμπρίκας";
 $langNewGradeRubric = "Δημιουργία ρουμπρίκας";
 $langNoGradeRubrics = 'Δεν έχουν καταχωρηθεί ρουμπρίκες.';
 $langTitleRubric = "Όνομα ρουμπρίκας";
@@ -5108,7 +5220,7 @@ $langRubricDesc = "Περιγραφή ρουμπρίκας";
 $langRubricCrit = "Κριτήριο";
 $langCriteria = "Κριτήρια";
 $langRubricWeight = "Το άθροισμα των ποσοστών συμμετοχής των κριτηρίων θα πρέπει να είναι ίσο με 100";
-$langAddRubricCriteria ="Νέο κριτήριο";
+$langAddRubricCriteria = "Νέο κριτήριο";
 $langRubricOptions = "Επιλογές ρουμπρίκας";
 $langRubricOption1 = "Να επιτρέπεται η προεπισκόπηση της ρουμπρίκας από τον εκπαιδευόμενο πριν τη βαθμολόγηση";
 $langRubricOption2 = "Προβολή των βαθμών κάθε κριτηρίου στα άτομα προς βαθμολόγηση";
@@ -5323,6 +5435,7 @@ $langGlossaryUrl = 'URL ορισμού';
 $langGlossaryExpand = "Εμφάνιση ορισμών στις σελίδες του $langsOfCourse";
 $langGlossaryIndex = 'Αλφαβητικό ευρετήριο όρων';
 $langConfig = 'Ρυθμίσεις';
+$langTenantConfig = 'Γενικές Ρυθμίσεις Ενοίκου';
 $langGlossaryOverLimit = "Το πλήθος όρων του γλωσσαρίου υπερβαίνει το όριο (%s), ως εκ τούτου οι ορισμοί των όρων δεν θα εμφανίζονται στις σελίδες του $langsOfCourse.";
 $langNoGlossary = "Δεν υπάρχει γλωσσάριο";
 
@@ -5874,10 +5987,15 @@ $langBBBCronEnableInstructions = '
 * * * * *  /usr/bin/php {webRoot}/modules/tc/tc_cron_attendance.php
 </pre>
 <p>Ανάλογα με το σύστημα φιλοξενίας, πιθανόν να χρειαστεί κάποια αλλαγή στην πλήρη διαδρομή της εντολής της php.</p>
-<p>Εναλλακτικά, μπορείτε να ενεργοποιήσετε φόρτωση της διεύθυνση / URL:<br>
+<p>Εναλλακτικά, μπορείτε να ενεργοποιήσετε φόρτωση της διεύθυνσης URL:<br>
 <code>{cronURL}</code><br>
 Για παράδειγμα, αυτό μπορεί να γίνει μέσω κάποιου εξωτερικού συστήματος webcron.</p>
 <p>Σε κάθε περίπτωση, η κλήση πρέπει να γίνεται κάθε ένα λεπτό προκειμένου τα δεδομένα καταγραφής να είναι ακριβή.</p>';
+$langViewRecording = "Δείτε το βίντεο";
+$langViewListRecordings = "Καταγεγραμμένα βίντεο";
+$langTotalSizeRecordings = "Συνολικό μέγεθος καταγεγραμμένων βίντεο";
+$langNoAvailableRecordings = "Δεν υπάρχουν καταγεγραμμένα βίντεο";
+
 
 /* * ******************************************
   Messages for Zoom API
@@ -6128,16 +6246,35 @@ $langPersInfo = 'Προσωπικά στοιχεία';
 $langEduEmpl = 'Εκπαίδευση και εργασία';
 $langAchievements = 'Διακρίσεις - επιτεύγματα';
 $langGoalsSkills = 'Στόχοι και δεξιότητες';
+$langResearchProfiles = 'Ερευνητικά Προφίλ';
+$langGoogleScholarProfile = 'Προφίλ Google Scholar';
+$langScopusID = 'Αναγνωριστικό Scopus';
+$langOrcid = 'Αναγνωριστικό ORCID';
 $langBirthDate = 'Ημερομηνία γέννησης';
 $langBirthPlace = 'Τόπος γέννησης';
 $langGender = 'Φύλο';
 $langMale = 'Άνδρας';
 $langFemale = 'Γυναίκα';
 $langAboutMe = 'Σχετικά με μένα';
-$langAboutMeDescr = '<p>Λίγα λόγια για τον εαυτό σας</p>';
+$langAboutMeDescr = "<p>Γράψτε μια σύντομη παρουσίαση που περιγράφει ποιοι είστε, τα ενδιαφέροντά σας και τις βασικές αξίες ή δεξιότητες που σας χαρακτηρίζουν.</p>
+<p>Αυτό το πεδίο βοηθά τους αναγνώστες να σας γνωρίσουν καλύτερα και να κατανοήσουν το προφίλ σας συνολικά.</p>
+<p><strong>Προτείνεται να συμπεριλάβετε:</strong></p>
+<ul>
+  <li>Βασικά στοιχεία για το άτομό σας</li>
+  <li>Κύρια ενδιαφέροντα και κίνητρα</li>
+  <li>Τι σας ξεχωρίζει ή τι επιδιώκετε</li>
+</ul>";
 $langPersWebsite = 'Προσωπική σελίδα';
 $langEducation = 'Εκπαίδευση';
-$langEducationDescr = '<p>Σπουδές, ακαδημαϊκά προσόντα κ.λπ.</p>';
+$langEducationDescr = "<p>Καταγράψτε τα πτυχία ή πιστοποιήσεις που έχετε αποκτήσει. Συμπεριλάβετε επίσης εκπαιδευτικές εμπειρίες που θεωρείτε σημαντικές.</p>
+<p>Η καταγραφή της εκπαίδευσης παρουσιάζει το μαθησιακό σας υπόβαθρο και ενισχύει το προφίλ σας.</p>
+<p><strong>Προτείνεται να συμπεριλάβετε:</strong></p>
+<ul>
+  <li>Όνομα εκπαιδευτικού ιδρύματος</li>
+  <li>Τίτλο προγράμματος ή πτυχίου</li>
+  <li>Περίοδο φοίτησης</li>
+  <li>(Προαιρετικά) Ειδικά μαθήματα ή επιτεύγματα</li>
+</ul>";
 $langEmployment = 'Επαγγελματική εμπειρία';
 $langCertAwards = 'Πιστοποιήσεις και βραβεία';
 $langPublications = 'Δημοσιεύσεις';
@@ -6150,6 +6287,29 @@ $langCareerSkills = 'Επαγγελματικές δεξιότητες';
 $langFBProfile = 'Facebook προφίλ';
 $langTwitterAccount = 'Twitter λογαριασμός';
 $langLinkedInProfile = 'LinkedIn προφίλ';
+$langGScholarURLValidFail = 'Το πεδίο %s δεν είναι έγκυρο (απαιτούμενη μορφή https://scholar.google.com/citations?user=XXXXXXXXXXX). ';
+$langOrcidURLValidFail = 'Το πεδίο %s δεν είναι έγκυρο (απαιτούμενη μορφή https://orcid.org/0000-xxxx-xxxx-xxxx). '; 
+$langScopusIDValidFail = 'Το πεδίο %s δεν είναι έγκυρο (απαιτούμενη μορφή 9 έως 11 αριθμητικοί χαρακτήρες)';
+$langFacebookUrlValidFail = 'Το πεδίο %s δεν είναι έγκυρο (απαιτούμενη μορφή https://www.facebook.com/xxxxxx ή https://fb.me/xxxxxx)';
+$langTwitterUrlValidFail = 'Το πεδίο %s δεν είναι έγκυρο (απαιτούμενη μορφή https://twitter.com/xxxxxx ή https://x.com/xxxxxx)';
+$langLinkedInUrlValidFail = 'Το πεδίο %s δεν είναι έγκυρο (απαιτούμενη μορφή https://www.linkedin.com/in/xxxxxx)';
+$langLangProfLevel = 'Επίπεδο Γλωσσομάθειας';
+$langLangCEFRA1 = 'A1 - Αρχάριος';
+$langLangCEFRA2 = 'Α2 - Στοιχειώδης Γνώση';
+$langLangCEFRB1 = 'B1 - Μέσο Επίπεδο';
+$langLangCEFRB2 = 'B2 - Καλή Γνώση';
+$langLangCEFRC1 = 'C1 - Πολύ Καλή Γνώση';
+$langLangCEFRC2 = 'C2 - Άριστη Γνώση';
+$langOtherLanguages = 'Άλλες γλώσσες';
+$langePortfolioOtherLanguagesDescr = '<p>Καταγράψτε άλλες γλώσσες που μπορεί να γνωρίζετε, καθώς και το επίπεδο γλωσσομάθειας</p>';
+$langVolontSocialAct = 'Κοινωνικές και Εθελοντικές Δράσεις';
+$langSocialActivities = 'Κοινωνικές Δράσεις';
+$langVolunteerActivities = 'Εθελοντικές Δράσεις';
+$langePortfolioFieldsVisibilitySettings = 'Ρυθμίσεις ορατότητας';
+$langPublicePortfolioField = 'Δημόσιο';
+$langOpenToRegisteredUsers = 'Ορατό σε εγγεγραμένους χρήστες';
+$langePortfolioPreviewAsGuest = 'Βρίσκεστε σε κατάσταση προεπισκόπησης. Προβολή ως επισκέπτης της πλατφόρμας. Αλλαγή προβολής από το κουμπί Προεπισκόπηση.';
+$langePortfolioPreviewAsRegistered = 'Βρίσκεστε σε κατάσταση προεπισκόπησης. Προβολή ως εγγεγραμμένος χρήστης της πλατφόρμας. Αλλαγή προβολής από το κουμπί Προεπισκόπηση.';
 $langBio = 'Βιογραφικό';
 $langBioQuota = 'Όριο αποθηκευτικού χώρου για το βιογραφικό';
 $langUploadBioFailSize = 'Το μέγεθος του αρχείου ξεπερνάει το μέγιστο επιτρεπτό όριο (%d MB)';
@@ -6170,7 +6330,7 @@ $langePortfolioResourceAdded = 'Ο πόρος προστέθηκε επιτυχ�
 $langePortfolioResourceRemoved = 'Ο πόρος αφαιρέθηκε επιτυχώς από τη συλλογή σας';
 $langePortfolioRemoveResource = 'Αφαίρεση';
 $langePortfolioSureToRemoveResource = 'Είστε σίγουροι ότι θέλετε να αφαιρέσετε αυτόν τον πόρο από τη συλλογή σας;';
-$langePortfolioCollectionUserInfo = 'Στη συλλογή πόρων του e-Portfolio μπορείτε να προσθέσετε πόρους από τα υποσυστήματα: ιστολόγιο (προσωπικό και μαθημάτων), εργασίες μαθημάτων και προσωπικά έγγραφα, εφόσον αυτά είναι ενεργοποιημένα.
+$langePortfolioCollectionUserInfo = 'Στη συλλογή πόρων του e-Portfolio μπορείτε να προσθέσετε πόρους από τα υποσυστήματα: ιστολόγιο (προσωπικό και μαθημάτων), εργασίες μαθημάτων, προσωπικά έγγραφα, πρόοδος (επιβραβεύσεις και πιστοποιητικά) και προσωπικές σημειώσεις, εφόσον αυτά είναι ενεργοποιημένα.
 Οι αντίστοιχες καρτέλες εμφανίζονται μόνο αν έχουν προστεθεί πόροι από τα σχετικά υποσυστήματα στη συλλογή.';
 $langePortfolioNoResInCollection = 'Δεν έχουν προστεθεί πόροι στη συλλογή';
 $langEnabledePortfolioButtonsLabel = 'Ενεργοποιημένο e-Portfolio';
@@ -6179,6 +6339,113 @@ $langCopiedSucc = 'Αντιγράφηκε';
 $langCopiedErr = 'Πατήστε Ctrl+c για αντιγραφή';
 $langNoCompleted = "Μη ολοκληρωμένο";
 $langResourceExists = "Ο πόρος υπάρχει ήδη.";
+$langReflectionComment = "Σχόλιο Αναστοχασμού";
+$langePortfolioPromptAddReflComments = "Καταγράψτε προαιρετικά μερικά προσωπικά, σχόλια αναστοχασμού γι' αυτόν τον πόρο. Απαντήστε σε ερωτήσεις όπως \"Τι έμαθα από αυτή τη δραστηριότητα;\" ή \"Τι δυσκολίες και προκλήσεις αντιμετώπισα;\" κ.λπ.";
+$langePortfolioAddCVPrompt = "Μην ξεχάσετε να ανεβάσετε το βιογραφικό σας! Είναι ένα από τα βασικά στοιχεία ενός ολοκληρωμένου e-portfolio.";
+$langePortfolioCertificatesAwardsDescr = "<p>Καταγράψτε επίσημες πιστοποιήσεις, διακρίσεις ή βραβεία που έχετε λάβει από εκπαιδευτικά ιδρύματα, οργανισμούς ή διαγωνισμούς. Αυτά μπορεί να περιλαμβάνουν γλωσσικές πιστοποιήσεις, επαγγελματικές άδειες, συμμετοχές σε διαγωνισμούς με διάκριση ή άλλα αναγνωρισμένα επιτεύγματα.</p>
+<p>Η συμπλήρωση αυτού του πεδίου ενισχύει την αξιοπιστία του προφίλ σας και αναδεικνύει τις δεξιότητες και τις προσπάθειές σας.</p>
+<p><strong>Προτείνεται να συμπεριλάβετε:</strong></p>
+<ul>
+  <li>Τίτλο πιστοποίησης ή βραβείου</li>
+  <li>Οργανισμό που το εξέδωσε</li>
+  <li>Ημερομηνία απόκτησης</li>
+  <li>Σύντομη περιγραφή ή αντικείμενο</li>
+  <li>(Προαιρετικά) Σχετικό σύνδεσμο</li>
+</ul>";
+$langePortfolioPublicationsDescr = "<p>Καταγράψτε επιστημονικά άρθρα, εργασίες, παρουσιάσεις ή άλλο συγγραφικό έργο που έχετε δημοσιεύσει σε περιοδικά, συνέδρια, ιστότοπους ή άλλες επίσημες πλατφόρμες.</p>
+<p>Αυτό το πεδίο αναδεικνύει την ερευνητική ή συγγραφική σας δραστηριότητα και προσφέρει τεκμήρια της εξειδίκευσής σας σε συγκεκριμένους τομείς.</p>
+<p><strong>Προτείνεται να συμπεριλάβετε:</strong></p>
+<ul>
+  <li>Τίτλο δημοσίευσης</li>
+  <li>Συγγραφείς (αν είναι ομαδική εργασία)</li>
+  <li>Τόπο και μορφή δημοσίευσης (π.χ. περιοδικό, συνέδριο, ιστότοπος)</li>
+  <li>Ημερομηνία δημοσίευσης</li>
+  <li>(Προαιρετικά) Σχετικό σύνδεσμο</li>
+</ul>";
+$langePortfolioPersonalGoalsDescr = "<p>Καταγράψτε τους ατομικούς σας στόχους σε σχέση με τη μάθηση, την επαγγελματική ανάπτυξη ή την προσωπική εξέλιξη. Οι στόχοι μπορεί να αφορούν δεξιότητες που θέλετε να αναπτύξετε, εμπειρίες που επιδιώκετε ή επιτεύγματα που στοχεύετε να κατακτήσετε.</p>
+<p>Η διατύπωση προσωπικών στόχων βοηθά στη στοχευμένη πρόοδο και δίνει νόημα στις εκπαιδευτικές και επαγγελματικές σας επιλογές.</p>
+<p><strong>Προτείνεται να γράψετε:</strong></p>
+<ul>
+  <li>Συγκεκριμένο και ρεαλιστικό στόχο</li>
+  <li>Σύντομη εξήγηση γιατί είναι σημαντικός για εσάς</li>
+  <li>(Προαιρετικά) Χρονοδιάγραμμα ή σχέδιο επίτευξης</li>
+</ul>";
+$langePortfolioAcademicGoalsDescr = "<p>Καταγράψτε τους στόχους που σχετίζονται με τις σπουδές και τη μαθησιακή σας πορεία. Αυτοί μπορεί να περιλαμβάνουν την απόκτηση ενός τίτλου σπουδών, τη βελτίωση της απόδοσής σας σε συγκεκριμένα μαθήματα ή την ανάπτυξη δεξιοτήτων σε επιστημονικά πεδία που σας ενδιαφέρουν.</p>
+<p>Η διατύπωση ακαδημαϊκών στόχων βοηθά στον προγραμματισμό και την παρακολούθηση της προόδου σας, ενισχύοντας τη δέσμευσή σας στη μάθηση.</p>
+<p><strong>Προτείνεται να γράψετε:</strong></p>
+<ul>
+  <li>Συγκεκριμένο στόχο σχετικό με τις σπουδές</li>
+  <li>Σύντομη αιτιολόγηση του στόχου</li>
+  <li>(Προαιρετικά) Προβλεπόμενα βήματα ή χρονοδιάγραμμα</li>
+</ul>";
+$langePortfolioCareerGoalsDescr = "<p>Καταγράψτε τους στόχους που αφορούν την καριέρα σας και την επαγγελματική σας ανάπτυξη. Μπορεί να περιλαμβάνουν θέσεις εργασίας που επιδιώκετε, δεξιότητες που θέλετε να αποκτήσετε ή σημαντικά επαγγελματικά επιτεύγματα που στοχεύετε.</p>
+<p>Η καταγραφή των επαγγελματικών στόχων βοηθά στον σχεδιασμό της πορείας σας και στην εστίαση σε συγκεκριμένα βήματα για την επίτευξή τους.</p>
+<p><strong>Προτείνεται να γράψετε:</strong></p>
+<ul>
+  <li>Συγκεκριμένο επαγγελματικό στόχο</li>
+  <li>Λόγους που τον θεωρείτε σημαντικό</li>
+  <li>(Προαιρετικά) Σχέδιο δράσης ή χρονοδιάγραμμα</li>
+</ul>";
+$langePortfolioPersonalSkillsDescr = "<p>Καταγράψτε τις δεξιότητες που αφορούν την προσωπική σας ανάπτυξη, όπως η επικοινωνία, η ομαδικότητα, η διαχείριση χρόνου ή η επίλυση προβλημάτων.</p>
+<p>Αυτές οι δεξιότητες είναι σημαντικές για την αποτελεσματική συνεργασία και την επαγγελματική επιτυχία.</p>
+<p><strong>Προτείνεται να αναφέρετε:</strong></p>
+<ul>
+  <li>Τις δεξιότητες που κατέχετε</li>
+  <li>Παραδείγματα όπου τις έχετε εφαρμόσει</li>
+  <li>(Προαιρετικά) Τρόπους βελτίωσης ή ανάπτυξης</li>
+</ul>";
+$langePortfolioAcademicSkillsDescr = "<p>Καταγράψτε τις δεξιότητες που έχετε αναπτύξει μέσα από τις σπουδές σας, όπως έρευνα, ανάλυση δεδομένων, γραπτή και προφορική έκφραση ή χρήση εξειδικευμένων εργαλείων.</p>
+<p>Αυτές οι δεξιότητες ενισχύουν την ακαδημαϊκή σας απόδοση και προετοιμάζουν για μελλοντικές επαγγελματικές προκλήσεις.</p>
+<p><strong>Προτείνεται να αναφέρετε:</strong></p>
+<ul>
+  <li>Τις ακαδημαϊκές δεξιότητες που κατέχετε</li>
+  <li>Παραδείγματα εφαρμογής τους</li>
+  <li>(Προαιρετικά) Περιοχές για περαιτέρω ανάπτυξη</li>
+</ul>";
+$langePortfolioCareerSkillsDesc = "<p>Καταγράψτε τις δεξιότητες που έχετε αποκτήσει μέσα από την εργασία ή την επαγγελματική σας εμπειρία, όπως τεχνικές γνώσεις, διαχείριση έργων, ηγεσία ή χρήση ειδικών εργαλείων και λογισμικών.</p>
+<p>Αυτές οι δεξιότητες ενισχύουν την επαγγελματική σας αποδοτικότητα και τη δυνατότητα ανάληψης ευθυνών.</p>
+<p><strong>Προτείνεται να αναφέρετε:</strong></p>
+<ul>
+  <li>Τις επαγγελματικές δεξιότητες που κατέχετε</li>
+  <li>Παραδείγματα εφαρμογής τους</li>
+  <li>(Προαιρετικά) Πλάνο για περαιτέρω βελτίωση</li>
+</ul>";
+$langePortfolioPersonalWebsiteDescr = "<p>Εάν διαθέτετε προσωπική ιστοσελίδα ή διαδικτυακό προφίλ, καταγράψτε το URL όπου παρουσιάζετε το έργο ή το βιογραφικό σας. Αν δεν έχετε, μπορείτε να αφήσετε το πεδίο κενό.</p>
+<p>Αυτό επιτρέπει σε άλλους να δουν περισσότερα για εσάς online, αν υπάρχει.</p>
+<p><strong>Προτείνεται να συμπεριλάβετε:</strong></p>
+<ul>
+  <li>Έγκυρο URL</li>
+  <li>Σύντομη περιγραφή του περιεχομένου (προαιρετικά)</li>
+</ul>";
+$langePortfolioEmploymentDescr = "<p>Καταγράψτε τις θέσεις εργασίας που έχετε αναλάβει, μαζί με τις κύριες αρμοδιότητες και τα επιτεύγματά σας. Αναφέρετε τον εργοδότη, τη διάρκεια απασχόλησης και το αντικείμενο εργασίας.</p>
+<p>Αυτό το πεδίο αναδεικνύει την επαγγελματική σας πορεία και τις δεξιότητες που έχετε αποκτήσει μέσα από την πρακτική εμπειρία.</p>
+<p><strong>Προτείνεται να συμπεριλάβετε:</strong></p>
+<ul>
+  <li>Τίτλο θέσης εργασίας</li>
+  <li>Όνομα εργοδότη</li>
+  <li>Διάρκεια απασχόλησης</li>
+  <li>Κύριες αρμοδιότητες και επιτεύγματα</li>
+</ul>";
+$langePortfolioSocialActivitiesDescr = "<p>Καταγράψτε τη συμμετοχή σας σε δραστηριότητες που έχουν κοινωνικό ή κοινοτικό χαρακτήρα, όπως οργανώσεις, ομάδες ή πρωτοβουλίες που στοχεύουν στην κοινωνική ανάπτυξη και ευαισθητοποίηση.</p>
+<p>Αυτό το πεδίο αναδεικνύει την κοινωνική σας ευθύνη και τη δέσμευσή σας για βελτίωση της κοινότητας.</p>
+<p><strong>Προτείνεται να συμπεριλάβετε:</strong></p>
+<ul>
+  <li>Τύπο δράσης ή οργάνωση</li>
+  <li>Ρόλο και δραστηριότητες</li>
+  <li>Διάρκεια συμμετοχής</li>
+  <li>Αποτελέσματα ή επιπτώσεις</li>
+</ul>";
+$langePortfolioVolunteerActivitiesDescr = "<p>Καταγράψτε τη συμμετοχή σας σε εθελοντικές πρωτοβουλίες όπου προσφέρετε υπηρεσίες ή βοήθεια χωρίς αμοιβή, όπως σε φιλανθρωπικές εκδηλώσεις, κοινωνικές υπηρεσίες ή οργανώσεις.</p>
+<p>Αυτό το πεδίο αναδεικνύει τη διάθεσή σας για ανιδιοτελή προσφορά και ενεργό συμμετοχή.</p>
+<p><strong>Προτείνεται να συμπεριλάβετε:</strong></p>
+<ul>
+  <li>Τύπο εθελοντικής δράσης</li>
+  <li>Ρόλο και αρμοδιότητες</li>
+  <li>Διάρκεια και συχνότητα συμμετοχής</li>
+  <li>Επιτεύγματα ή εμπειρίες</li>
+</ul>";
+$langePortfolioComplBelow30 = "Συμπληρώστε όσο το δυνατόν περισσότερα πεδία για να παρουσιάσετε καλύτερα τις δεξιότητες, τις εμπειρίες και τα ενδιαφέροντά σας. Το e-portfolio είναι το προσωπικό σας αποτύπωμα – ξεκινήστε να το χτίζετε σήμερα!";
+$langePortfolioComplBelow60 = "Συνεχίστε να συμπληρώνετε το e-portfolio σας για να αναδείξετε πλήρως το προφίλ σας. Όσο πιο ολοκληρωμένο είναι, τόσο πιο δυναμική θα είναι η παρουσία σας.";
 
 /* * ******************************************
   Widgets
@@ -6211,6 +6478,7 @@ $langSiteDescr = 'Περιγραφή αρχικής σελίδας';
 $langActiveTheme = 'Ενεργό Θέμα';
 $langPreviewState = 'Βρίσκετε σε κατάσταση προεπισκόπησης του θέματος';
 $langThemeInstalled = 'Το θέμα εγκαταστάθηκε με επιτυχία';
+$langThemeEditNotAllowed = 'Δεν έχετε δικαίωμα επεξεργασίας/διαγραφής στο συγκεκριμένο θέμα';
 $langAvailableThemes = 'Διαθέσιμα Θέματα';
 $langDefaultThemeSettings = 'Open eClass Default';
 $langThemeSettingsDelete = 'Είστε σίγουρος ότι θέλετε να διαγράψετε το συγκεκριμένο θέμα?';
@@ -6281,8 +6549,8 @@ $langLinkColorFooter = 'Χρώμα Συνδέσμων';
 $langHoverLinkColorFooter = 'Χρώμα hovered συνδέσμων';
 $langPortFolioProfileContainer = "Χρώμα φόντου";
 $langBgColorWrapperJumbotron = "Gradient φόντου στον container της οθόνης σύνδεσης";
-$langBgColorWrapperHeader= "Χρώμα φόντου στον container του Header";
-$langBgColorWrapperFooter= "Χρώμα φόντου στον container του Footer";
+$langBgColorWrapperHeader = "Χρώμα φόντου στον container του Header";
+$langBgColorWrapperFooter = "Χρώμα φόντου στον container του Footer";
 $langFooterUploadImage = "Ανέβασμα εικόνας στο Footer";
 $langShadowHeader = "Shadow στο κάτω μέρος της επικεφαλίδας";
 $langTransparentBasicWrappers = "Επιλογή χρώματος transparent στο κύριο περιεχόμενο:";
@@ -6326,8 +6594,8 @@ $langBoxShadowRowTables = "Σκιά στο κάτω μέρος των γραμμ
 $langTabs = "Tabs";
 $langHoverTextColor = "Χρώμα Hovered Κειμένου";
 $langActiveTextColor = "Χρώμα Ενεργού Κειμένου";
-$langAccordions = "Accordion" ;
-$langAccordionsBorderBottom = "Χρώμα border στο κάτω μέρος" ;
+$langAccordions = "Accordion";
+$langAccordionsBorderBottom = "Χρώμα border στο κάτω μέρος";
 $langclBorderPanels = "Χρώμα border";
 $langBoxShadowPanels = "Σκιά (box shadow)";
 $langHoveredBoxShadowPanels = "Χρώμα hovered σκιάς (box shadow)";
@@ -6346,7 +6614,7 @@ $langclListMenuLogout = "Χρώμα συνδέσμου αποσύνδεσης";
 $langclListMenuDeletion = "Χρώμα συνδέσμου επιλογής διαγραφής";
 $langbgBorderContextualMenu = "Χρώμα border";
 $langclListMenu = "Χρώμα συνδέσμου";
-$langbgHoveredListMenu = "Χρώμα Hovered φόντου συνδέσμου επιλογής" ;
+$langbgHoveredListMenu = "Χρώμα Hovered φόντου συνδέσμου επιλογής";
 $langBgColorMenuCont = "Χρώμα φόντου";
 $langAddPaddingListGroup = "Προσθήκη padding στη λίστα συνδέσμων";
 $langAddPadding = "Προσθήκη padding";
@@ -6386,7 +6654,7 @@ $langCheckbox = "Checkboxes";
 $langCheckboxes = "Ρυθμίσεις checkbox κουμπιού";
 $langBgCheckboxes = "Χρώμα φόντου";
 $langBgBorderCheckboxes = "Χρώμα border";
-$langClCheckboxes = "Χρώμα κειμένου" ;
+$langClCheckboxes = "Χρώμα κειμένου";
 $langBgActiveCheckboxes = "Χρώμα φόντου ενεργού checkbox";
 $langClActiveCheckboxes = "Χρώμα κειμένου ενεργού checkbox";
 $langClIconCheckboxes = "Χρώμα icon ενεργού checkbox";
@@ -6695,8 +6963,8 @@ $langUpdateOpenMeetingsServer = "Στοιχεία εξυπηρετητή OpenMee
 $langAvailableOpenMeetingsServers = "Διαθέσιμοι εξυπηρετητές OpenMeetings";
 $langOpenMeetingsServer = "Όνομα του εξυπηρετητή";
 $langPort = "Πόρτα";
-$langOpenMeetingsAdminUser ="Username διαχειριστή OpenMeetings";
-$langOpenMeetingsAdminPass ="Password διαχειριστή OpenMeetings";
+$langOpenMeetingsAdminUser = "Username διαχειριστή OpenMeetings";
+$langOpenMeetingsAdminPass = "Password διαχειριστή OpenMeetings";
 $langOpenMeetingsModuleKey = "Module key";
 $langOpenMeetingsWebApp = "Όνομα WebApp";
 
@@ -6980,6 +7248,55 @@ $langMaintenanceOff = "Απενεργοποίηση συντήρησης";
 $langMaintenance = "Συντήρηση";
 $langMaintenanceChange = "Αλλαγή κειμένου συντήρησης";
 $langMaintenanceMode = "Λειτουργία συντήρησης";
+
+// sticky notes
+$langStickyNotes = "Σημειώματα";
+$langStickyNotesTopic = "Θέμα";
+$langStickyNotesTopics = "Θέματα Συζήτησης";
+$langStickyNotesTotal = "Σημειώσεις";
+$langStickyNotesTopicCreated = "Το θέμα συζήτησης δημιουργήθηκε";
+$langStickyNotesTopicUpdated = "Το θέμα συζήτησης ενημερώθηκε";
+$langStickyNotesTopicFailed = "Αποτυχία δημιουργίας νέου θέματος συζήτησης";
+$langStickyNotesTopicDeletionFailed = "Η διαγραφή του θέματος απέτυχε";
+$langStickyNotesTopicDeleted = "Το θέμα συζήτησης διαγράφηκε";
+$langStickyNotesTopicNotFound = "Το θέμα συζήτησης δεν βρέθηκε";
+$langNewTopic = "Νέο θέμα συζήτησης";
+$langStickyNotesAllowEdit = "Να επιτρέπεται η επεξεργασία των σημειώσεων από τους δημιουργούς";
+$langStickyNotesAllowDelete = "Να επιτρέπεται η διαγραφή των σημειώσεων από τους δημιουργούς";
+$langStickyNotesNoTopics = "Δεν βρέθηκαν θέματα συζήτησης";
+$langNoStickyNotes  = "Δεν βρέθηκαν σημειώσεις για το συγκεκριμένο θέμα";
+$langStickyNotesMoved = 'Η σημείωση μεταφέρθηκε!';
+$langStickyNotesMoveError = 'Σφάλμα κατά τη μεταφορά';
+$langStickyNotesConnError = 'Σφάλμα σύνδεσης';
+$langStickyNotesDeleted = 'Η σημείωση διαγράφηκε';
+$langStickyNotesDeleteError = 'Σφάλμα κατά τη διαγραφή';
+$langStickyNotesConfirmDelete = 'Διαγραφή σημείωσης;';
+$langStickyNotesConfirmDeleteSub = 'Η ενέργεια δεν μπορεί να αναιρεθεί.';
+$langStickyNotesPerPage = 'Σημειώσεις ανά σελίδα';
+$langStickyNotesHasCategories  = 'Κατηγορίες (Kanban)';
+$langStickyNotesCategoriesHint = 'Ενεργοποιήστε για να οργανώσετε τις σημειώσεις σε στήλες τύπου Kanban';
+$langStickyNotesCategories = 'Κατηγορίες';
+$langStickyNotesCategoryName = 'Όνομα κατηγορίας';
+$langNewStickyNote = 'Νέα Σημείωση';
+$langEditStickyNote = 'Επεξεργασία Σημείωσης';
+$langStickyNotesColor = 'Χρώμα σημείωσης';
+$langStickyNotesCategory = 'Κατηγορία';
+$langStickyNotesPreview = 'Προεπισκόπηση';
+$langStickyNotesPreviewPlaceholder = 'Γράψτε κάτι...';
+$langStickyNotesContentPlaceholder = 'Γράψτε τη σημείωσή σας';
+$langStickyNotesPostCreated = 'Η σημείωση δημιουργήθηκε επιτυχώς';
+$langStickyNotesPostUpdated = 'Η σημείωση ενημερώθηκε επιτυχώς';
+$langStickyNotesPostNotFound = 'Η σημείωση δεν βρέθηκε';
+$langStickyColorYellow = 'Κίτρινο';
+$langStickyColorGreen = 'Πράσινο';
+$langStickyColorBlue  = 'Μπλε';
+$langStickyColorRed  = 'Κόκκινο';
+$langStickyColorPurple = 'Μωβ';
+$langStickyColorOrange = 'Πορτοκαλί';
+$langStickyColorWhite = 'Λευκό';
+$langStickyColorBrown  = 'Καφέ';
+$langStickyNotesColorHint = 'Αν δεν επιλέξετε χρώμα, θα αποδοθεί τυχαίο χρώμα κατά την εμφάνιση της σημείωσης.';
+$langStickyNotesIsActive = 'Ενεργό θέμα συζήτησης';
 
 // ticketing (aka request)
 $langRequests = "Αιτήματα";

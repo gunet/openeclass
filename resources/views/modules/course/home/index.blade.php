@@ -404,7 +404,13 @@
                                     </div>
                                 @endif
                                 <div class='card-body card-body-default card-body-unit px-0 pt-0' id='boxlistSort'>
-                                    {!! $cunits_content !!}
+                                    @if ($carousel_or_row != 0)
+                                    <ul class='m-0 p-0' role='navigation' aria-label="{{ trans('langCourseUnits') }}" style='list-style-type: none;'>
+                                    @endif
+                                        {!! $cunits_content !!}
+                                    @if ($carousel_or_row != 0)
+                                    </ul>
+                                    @endif
                                 </div>
                             </div>
                         @endif
@@ -615,7 +621,6 @@
                             {!! html_entity_decode($course_home_main_area_widgets) !!}
                         @endif
 
-
                     </div>
 
 
@@ -633,19 +638,19 @@
                             <div class='d-flex justify-content-start align-items-center flex-wrap px-0 py-3'>
                                 <div class='d-flex align-items-center px-2 py-1'>
                                     <span class='event event-important'></span>
-                                    <span class='agenda-comment' aria-label="{{ trans('langAgendaDueDay') }}">{{ trans('langAgendaDueDay') }}</span>
+                                    <span class='agenda-comment' tabindex='0'>{{ trans('langAgendaDueDay') }}</span>
                                 </div>
                                 <div class='d-flex align-items-center px-2 py-1'>
                                     <span class='event event-info'></span>
-                                    <span class='agenda-comment' aria-label="{{ trans('langAgendaCourseEvent') }}">{{ trans('langAgendaCourseEvent') }}</span>
+                                    <span class='agenda-comment' tabindex='0'>{{ trans('langAgendaCourseEvent') }}</span>
                                 </div>
                                 <div class='d-flex align-items-center px-2 py-1'>
                                     <span class='event event-success'></span>
-                                    <span class='agenda-comment' aria-label="{{ trans('langAgendaSystemEvent') }}">{{ trans('langAgendaSystemEvent') }}</span>
+                                    <span class='agenda-comment' tabindex='0'>{{ trans('langAgendaSystemEvent') }}</span>
                                 </div>
                                 <div class='d-flex align-items-center px-2 py-1'>
                                     <span class='event event-special'></span>
-                                    <span class='agenda-comment' aria-label="{{ trans('langAgendaPersonalEvent') }}">{{ trans('langAgendaPersonalEvent') }}</span>
+                                    <span class='agenda-comment' tabindex='0'>{{ trans('langAgendaPersonalEvent') }}</span>
                                 </div>
                             </div>
                         </div>
@@ -724,6 +729,13 @@
                                         </div>
                                     </div>
                                 </div>
+                            @endif
+                        @endif
+
+
+                        @if ($uid && !$is_editor && (isset($is_collaborative_course) and !$is_collaborative_course))
+                            @if(!empty($points_game_widget))
+                                {!! $points_game_widget !!}
                             @endif
                         @endif
 
@@ -849,3 +861,70 @@
 @endif
 
 @endsection
+@if ($uid && !$is_editor && !empty($points_game_widget))
+<script>
+(function() {
+    // Wait for jQuery to be ready
+    if (typeof jQuery === 'undefined') {
+        console.error('jQuery not loaded yet!');
+        return;
+    }
+    
+    jQuery(document).ready(function($) {
+        console.log('Widget script starting...');
+        
+        var carousel = $('.points-game-carousel');
+        if (carousel.length === 0) {
+            console.log('No carousel found');
+            return;
+        }
+        
+        console.log('Carousel found!');
+        
+        var idx = 0;
+        var total = carousel.find('.slide-item').length;
+        
+        console.log('Total games:', total);
+        
+        function update() {
+            console.log('Updating to index:', idx);
+            
+            // Update slides
+            carousel.find('.slide-item').removeClass('active');
+            carousel.find('.slide-item').eq(idx).addClass('active');
+            
+            // Get and set name
+            var name = carousel.find('.slide-item').eq(idx).attr('data-name');
+            console.log('Game name:', name);
+            
+            carousel.find('.game-name').text(name || 'Παιχνίδι ' + (idx + 1));
+            
+            // Update buttons
+            carousel.find('.prev-btn').prop('disabled', idx === 0);
+            carousel.find('.next-btn').prop('disabled', idx === total - 1);
+        }
+        
+        // Bind events
+        carousel.find('.prev-btn').on('click', function() {
+            if (idx > 0) {
+                idx--;
+                update();
+            }
+        });
+        
+        carousel.find('.next-btn').on('click', function() {
+            if (idx < total - 1) {
+                idx++;
+                update();
+            }
+        });
+        
+        // Initialize
+        if (total > 0) {
+            console.log('Initializing...');
+            update();
+        }
+    });
+})();
+</script>
+@endif
