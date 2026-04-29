@@ -2,13 +2,10 @@
 
 @section('content')
 
-    <div class="col-12 main-section">
-        <div class='{{ $container }} module-container py-lg-0'>
-            <div class="course-wrapper d-lg-flex align-items-lg-strech w-100">
-
-                @include('layouts.partials.left_menu')
-
-                <div class="col_maincontent_active">
+<div class='{{ $container }} module-container py-lg-0'>
+    <div class="course-wrapper d-lg-flex align-items-lg-strech w-100">
+        <aside class='aside-sidebar'>@include('layouts.partials.left_menu')</aside>
+        <main id="main" class="col-12 main-maincontent col_maincontent_active">
                     <div class="row">
                         @include('layouts.common.breadcrumbs', ['breadcrumbs' => $breadcrumbs])
 
@@ -369,7 +366,8 @@
                                                     <label class='label-container' aria-label='{{ trans('langSelect') }}'>
                                                         <input name='useSafeExamBrowser' type='checkbox' @if($exerciseUseSafeExamBrowser) checked @endif>
                                                         <span class='checkmark'></span>
-                                                        Χρήση Safe Exam Browser
+                                                        {{ trans('langSafeExamBrowserInfo') }}
+                                                        <span class='fa-solid fa-circle-info ps-1' data-bs-toggle='tooltip' data-bs-placement='right' title='{{ trans('langSafeExamBrowserLegend') }}' style='margin-top: 5px;'></span>
                                                     </label>
                                                 </div>
                                             </div>
@@ -457,10 +455,10 @@
                     <img class='form-image-modules' src='{{ get_form_image() }}' alt='{{ trans('langImgFormsDes') }}'>
                 </div>
                 </div>
-            </div>
-        </div>
+        </main>
     </div>
 </div>
+
 
 <script type='text/javascript'>
     $(function() {
