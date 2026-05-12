@@ -17,11 +17,10 @@
  *  * ========================================================================
  *
  */
-global $count;
 
 /**
  * @file exercise_admin.inc.php
- * @brief Create new exercise or modify an existing one
+ * @brief Create a new exercise or modify an existing one
  */
 require_once 'modules/search/classes/ConstantsUtil.php';
 require_once 'modules/search/classes/SearchEngineFactory.php';
@@ -73,7 +72,6 @@ if (isset($_POST['submitExercise'])) {
         'exerciseStartDate' => "$langTheField $langStart",
         'exerciseIPLock' => "$langTheField IPs"
     ));
-
     if($v->validate()) {
         $exerciseTitle = trim($_POST['exerciseTitle']);
         $objExercise->updateTitle($exerciseTitle);
@@ -142,6 +140,7 @@ if (isset($_POST['submitExercise'])) {
             $objExercise->setOption('useSafeExamBrowser', false);
         } else {
             $objExercise->setOption('useSafeExamBrowser', true);
+            $objExercise->updateTempSave(0); // disable temp save for safe exam browser
         }
 
         $objExercise->save();

@@ -774,7 +774,6 @@ $langConfirmDeleteUnit = "Θέλετε σίγουρα να αφαιρέσετε 
 $langConfirmDeleteGoal = "Θέλετε σίγουρα να αφαιρέσετε το συγκεκριμένο μαθησιακό στόχο;";
 $langDisplayAllUnits = "Εμφάνιση όλων των ενοτήτων";
 $langDoubleLoginLockOption = 'Αποκλεισμός ταυτόχρονων συνδέσεων με τον ίδιο λογαριασμό.';
-$langNewMaterial = "Συμπληρωματικό υλικό";
 
 // admin announcements
 $langAdminAn = "Ανακοινώσεις Διαχειριστή";
@@ -992,6 +991,7 @@ $langViaYahoo = "Πιστοποίηση μέσω Yahoo!";
 $langViaLinkedIn = "Πιστοποίηση μέσω Linked In";
 $langViaOAuth2 = 'Πιστοποίηση μέσω OAuth 2.0';
 $langViaKeycloak = 'Πιστοποίηση μέσω Keycloak (OIDC)';
+$langViaLTI = 'Μέσω διασύνδεσης LTI';
 $langHasActivate = "O τρόπος πιστοποίησης που επιλέξατε έχει ενεργοποιηθεί";
 $langAlreadyActiv = "O τρόπος πιστοποίησης που επιλέξατε είναι ήδη ενεργοποιημένος";
 $langCASnochange = "Πρέπει να κλείσετε τον browser σας για να αλλάξετε τις ρυθμίσεις του CAS";
@@ -2062,6 +2062,7 @@ $langInfoGrades = "βαθμοί";
 $langInfoGrade = "βαθμός";
 $langChooseRandomQuestions = "Επιλογή τυχαίων ερωτήσεων από τις ερωτήσεις της άσκησης";
 $langFromRandomQuestions = "τυχαίες ερωτήσεις από το σύνολο των ερωτήσεων της άσκησης";
+$langNoRandomization ="Καμία τυχαιοποίηση";
 $langFromRandomDifficultyQuestions = "ερωτήσεις με βαθμό δυσκολίας";
 $langFromRandomCategoryQuestions = "ερωτήσεις από την κατηγορία";
 $langRandomQuestionsWithCriteria = "Δυναμική επιλογή ερωτήσεων";
@@ -2172,8 +2173,9 @@ $langDownloadSafeExamBrowser = "Κατέβασμα Safe Exam Browser";
 $langSEBInfo1 = "Για την εκτέλεση της άσκησης απαιτείται η χρήση του Safe Exam Browser !";
 $langSEBInfo2 = "Πρώτα, θα πρέπει να εγκαταστήσετε στον υπολογιστή τον Safe Exam Browser κάνοντας κλικ στο 'Κατέβασμα' (αν τον έχετε ήδη εγκαταστήσει δεν χρειάζεται να τον ξανακατεβάσετε). 
 Αφού τον εγκαταστήσετε, κάντε κλικ στο 'Εκκίνηση' για να εκτελέσετε την άσκηση.";
-$langSafeExamBrowserInfo = "Η άσκηση θα εκτελεστεί μόνο μέσω Safe Exam Browser";
+$langSafeExamBrowserInfo = "Η άσκηση εκτελείται μόνο μέσω του Safe Exam Browser.";
 $langSafeExamBrowserLegend = "Οι χρήστες θα χρειαστεί να εγκαταστήσουν τον Safe Exam Browser στον υπολογιστή τους. Υποστηρίζεται μόνο σε Windows, MacOS και iOS";
+$langSafeExamBrowserQuitMessage = "Κλείσιμο και επιστροφή";
 // admin.php
 $langExerciseManagement = "Διαχείριση Άσκησης";
 $langExerciseModify = "Τροποποίηση Άσκησης";
@@ -2514,6 +2516,7 @@ $langContinueAttemptExplanation = 'Ενεργοποίηση δυνατότητα
     του χρήστη.';
 $langContinueAttemptTime = 'Χρονικό περιθώριο: [] λεπτά.';
 $langWarnOneWayExercise = "Προσοχή: οι ερωτήσεις εμφανίζονται μία ανά σελίδα και δεν έχετε δυνατότητα επιστροφής σε προηγούμενες σελίδες.";
+$langActivateExamMode = "Ενεργοποίηση εξέτασης";
 $langExam = "Εξέταση";
 $langRequireCourseUserLogin = "Οι χρήστες πρέπει να είναι συνδεδεμένοι στη πλατφόρμα και εγγεγραμμένοι στο $langsCourse.";
 $langExerciseRequireLogin = "Θα πρέπει να συνδεθείτε πρώτα στην πλατφόρμα έτσι ώστε να εκτελέσετε την άσκηση";
@@ -2686,7 +2689,15 @@ $langTenantsCronEnableInstructions = '
 $langTenantsCronRunning = 'Η αυτόματη καταγραφή χρήσης δίσκου είναι ενεργή.';
 $langTenantsCronStopped = 'Προσοχή! Η αυτόματη καταγραφή χρήσης δίσκου έχει σταματήσει! {Ελέγξτε τις ρυθμίσεις}';
 $langTenantsCronEnable = 'Σημείωση: Μπορείτε να ενεργοποιήσετε αυτόματη καταγραφή χρήσης δίσκου χωρίς επιπλέον ενέργειες των συντονιστών (άνοιγμα παραθύρου καταγραφής). {Διαβάστε περισσότερα}';
-
+$langTenantSettings = "Ρυθμίσεις Ενοίκων";
+$langTenantEnable = "Ενεργοποίηση Πολλαπλών Ενοίκων (multi tenant)";
+$langWhiteLabelEnable = "Ενεργοποίηση Ιδιωτικού Ονόματος (multi label)";
+$langWhiteLabel = "Ιδιωτικό Όνομα";
+$langWhiteLabelΤenant = "Ιδιωτικό Όνομα Ενοίκου";
+$langAddCategoryAuto = "Αυτόματη δημιουργία νέας κατηγορίας";
+$langChooseExistingCategory = "Επιλογή υπάρχουσας κατηγορίας";
+$langChooseExistingInfo = "Όλα τα μαθήματα και οι χρήστες του ενοίκου βρίσκονται στην κατηγορία αυτή και τις υποκατηγορίες της";
+$langAssociateCategory = "Συνδεδεμένη κατηγορία";
 
 /* * *************************************************************
  * grades.php
@@ -3148,6 +3159,8 @@ $lang_restrict_teacher_owndep = "Να μην επιτρέπεται η δημι�
 $lang_allow_teacher_clone_course = "Να επιτρέπεται η κλωνοποίηση $langsOfCourses από τους $langsTeachers";
 $lang_allow_teacher_import_course = "Να επιτρέπεται η εισαγωγή υλικού $langsOfCourses από τους $langsTeachers";
 $lang_enable_user_consent = "Ενεργοποίηση επιβεβαίωσης συμμετοχής των χρηστών στις συνεδρίες";
+$langThirdPartyCookies = "Επιτρέπονται cookies τρίτων";
+$langThirdPartyCookiesRequired = "Για να ρυθμίσετε την ενσωμάτωση Turnitin, πρέπει πρώτα να είναι ενεργοποιημένα τα cookies τρίτων. Παρακαλώ ενεργοποιήστε τη σχετική ρύθμιση στις Ρυθμίσεις της πλατφόρμας, αποσυνδεθείτε και συνδεθείτε ξανά για να εφαρμοστεί η αλλαγή και στη συνέχεια επιστρέψτε σε αυτή τη σελίδα.";
 $lang_allow_rec_video = "Να επιτρέπεται η δημιουργία βιντεοσκοπημένου αρχείου στο $langsCourse";
 $lang_allow_rec_audio = "Να επιτρέπεται η δημιουργία ηχογραφημένου αρχείου στο $langsCourse";
 $lang_openCourse_inModal = "Να εμφανίζονται οι πληροφορίες του μαθήματος σε Modal (πλαίσιο) στα ανοικτά μαθήματα";
@@ -6004,6 +6017,7 @@ $langBBBCronEnableInstructions = '
 <p>Σε κάθε περίπτωση, η κλήση πρέπει να γίνεται κάθε ένα λεπτό προκειμένου τα δεδομένα καταγραφής να είναι ακριβή.</p>';
 $langViewRecording = "Δείτε το βίντεο";
 $langViewListRecordings = "Καταγεγραμμένα βίντεο";
+$langViewDeletedListRecordings = "Διεγραμμένα καταγεγραμμένα βίντεο";
 $langTotalSizeRecordings = "Συνολικό μέγεθος καταγεγραμμένων βίντεο";
 $langNoAvailableRecordings = "Δεν υπάρχουν καταγεγραμμένα βίντεο";
 
@@ -6914,8 +6928,6 @@ $langWebDAVShortDescription = "Υποστήριξη λειτουργίας κα�
 $langWebDAVLongDescription = "Long Description about web dav";
 $langAntivirusDescription = "<p>Σύνδεση με εγκατεστημένο λογισμικό προστασίας έναντι ιών</p>";
 $langWafDescription = "<p>Ενεργοποίηση τείχους προστασίας εφαρμογής ιστού</p>";
-$langOpenMeetingsDescription = "<p>Το υποσύστημα <strong>Τηλεσυνεργασίας</strong> της πλατφόρμας Open eClass υποστηρίζεται λειτουργικά από το ανοικτό λογισμικό <a href=\"http://openmeetings.apache.org/\" target=\"_blank\">Apache OpenMeetings</a> το οποίο αποτελεί  ένα πλήρες σύστημα άμεσης web-based επικοινωνίας και συνεργασίας $langsOfTeachers και $langsOfStudents.</p>
-<p>Το OpenMeetings ανήκει στις εφαρμογές τηλεδιάσκεψης / σύγχρονης τηλεκπαίδευσης που δεν απαιτούν την εγκατάσταση πρόσθετου υλικού (Software ή Hardware). Η εφαρμογή εκτελείται απευθείας από τον πλοηγό διαδικτύου (Internet Explorer, Firefox, Chrome, Safari, κ.α) με χρήση του Adobe Flash Player. Για τη σύνδεση του Open eClass με μία εγκατεστημένη πλατφόρμα OpenMeetings επιλέξτε <a href=\"openmeetingsconf.php\">Ρυθμίσεις</a>.</p>";
 $langUnplagShortDescription = "Σύνδεση με υπηρεσία ελέγχου λογοκλοπής (plagiarism). Η υπηρεσία ελέγχου λογοκλοπής είναι εμπορικό προϊόν και προσφέρεται από την εταιρεία Unicheck (πρώην Unplag). Δείτε περισσότερες πληροφορίες στο <a href=\"https://unicheck.com\">https://unicheck.com</a>";
 $langUnplagLongDescription = "Σύνδεση με υπηρεσία ελέγχου λογοκλοπής.";
 $langTurnitinShortDescription = "Σύνδεση με υπηρεσία λογοκλοπής (plagiarism).
@@ -6941,6 +6953,8 @@ $langMsTeamsShortDescription = "Σύνδεση με την υπηρεσία τη
 $langMsTeamsLongDescription = "Σύνδεση με την υπηρεσία τηλεδιάσκεψης Microsoft Teams.";
 $langAIShortDescription = "Υπηρεσία Τ.Ν.";
 $langAILongDescription = "Υπηρεσία Τ.Ν.";
+$langSafeExamBrowserShortDescription = "Χρήση του Safe Exam Browser στις 'Ασκήσεις' των $langsOfCourses.";
+$langSafeExamBrowserLongDescription = "Χρήση του Safe Exam Browser στις 'Ασκήσεις' των $langsOfCourses.";
 $langZoomShortDescription = "Σύνδεση με την υπηρεσία τηλεδιάσκεψης Zoom.";
 $langZoomLongDescription = "Σύνδεση με την υπηρεσία τηλεδιάσκεψης Zoom.";
 $langWebexShortDescription = "Σύνδεση με την υπηρεσία τηλεδιάσκεψης Webex.";
@@ -6966,18 +6980,7 @@ $langGoToMicrosoftTeamsLink = "Κάντε κλικ στο 'Μετάβαση στ
 $langGoToMicrosoftTeamsLinkText = "Μετάβαση στο Microsoft Teams";
 $langGoToZoomLinkText = "Μετάβαση στο Zoom";
 $langGoToWebexLinkText = "Μετάβαση στο Webex";
-
-// Messages for OpenMeetings
-$langOpenMeetingsConf = "Ρυθμίσεις \"OpenMeetings\" του $siteName";
-$langAddOpenMeetingsServerInfo = "Στοιχεία νέου εξυπηρετητή OpenMeetings";
-$langUpdateOpenMeetingsServer = "Στοιχεία εξυπηρετητή OpenMeetings";
-$langAvailableOpenMeetingsServers = "Διαθέσιμοι εξυπηρετητές OpenMeetings";
-$langOpenMeetingsServer = "Όνομα του εξυπηρετητή";
 $langPort = "Πόρτα";
-$langOpenMeetingsAdminUser = "Username διαχειριστή OpenMeetings";
-$langOpenMeetingsAdminPass = "Password διαχειριστή OpenMeetings";
-$langOpenMeetingsModuleKey = "Module key";
-$langOpenMeetingsWebApp = "Όνομα WebApp";
 
 // Mindmap
 $langMindmap = "Νοητικός χάρτης";
@@ -8107,3 +8110,7 @@ $langAllowBadgeExportHelp = "Επιτρέψτε στους φοιτητές να
 $langBadgeExportDisabled = "Η εξαγωγή του σήματος έχει απενεργοποιηθεί από τον εκπαιδευτή";
 $langBadgeExportDisabledShort = "Η εξαγωγή είναι απενεργοποιημένη";
 
+// Suppressed Words
+$langSuppressedWords = "Λέξεις λογοκρισίας";
+$langSuppressedwordDeleteSuccess = "Η λέξη διαγράφηκε με επιτυχία.";
+$langNoAuthorization = "Δεν έχετε εξουσιοδότηση για να εκτελέσετε αυτή την ενέργεια.";

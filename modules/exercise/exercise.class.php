@@ -1788,27 +1788,6 @@ class Exercise
     }
 
     /**
-     * @brief calculate feedback depending on user score
-     * @param $score
-     * @return mixed|string
-     */
-    public function calculate_feedback($score)
-    {
-        $message = '';
-        $feedback_data = $this->getFeedback();
-        uasort($feedback_data, function ($a, $b) { // sort by grade in descending order
-            return $b['grade'] <=> $a['grade'];
-        });
-        foreach ($feedback_data as $feedback) {
-            if ($score >= $feedback['grade']) {
-                $message = $feedback['feedback_text'];
-                break;
-            }
-        }
-        return $message;
-    }
-
-    /**
      * Trigger AI evaluation for FREE_TEXT question responses
      */
     private function triggerAIEvaluation($answer_record_id, $question_id, $response_text)
@@ -1860,6 +1839,7 @@ class Exercise
         global $urlServer, $webDir, $course_code;
 
         $start_url = $urlServer . "modules/exercise/exercise_submit.php?course=" . $course_code . "&exerciseId=" . $this->id;
+        $quit_url = $urlServer . "modules/exercise/index.php?course=" . $course_code;
 
         $dom = new DOMImplementation();
         $dtd = $dom->createDocumentType(
@@ -1886,7 +1866,9 @@ class Exercise
             'showInputLanguage'            => true,
             'allowQuit'                    => true,
             'quitURLConfirm'               => true,
-            'audioControlEnabled'          => false,
+            'quitURL'                      => $quit_url,
+            'exitKeyCombinations'          => false, // don't use keyboard shortcut
+            'audioControlEnabled'          => true,
             'audioMute'                    => false,
             'allowSpellCheck'              => false,
             'browserWindowAllowReload'     => false,
@@ -1914,9 +1896,6 @@ class Exercise
             }
         }
 
-        /* header('Content-Type: application/xml');
-        echo $xml->saveXML();
-        exit; */
         if (!file_exists("$webDir/courses/$course_code/exercise_seb_$this->id")) {
             mkdir("$webDir/courses/$course_code/exercise_seb_$this->id");
         }

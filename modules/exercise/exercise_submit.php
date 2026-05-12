@@ -193,7 +193,7 @@ if ($objExercise->isExam()) {
     }
 }
 // check if exercise uses SEB (Safe Exam Browser)
-if ($objExercise->isSeb() and !isset($_GET['seb'])) {
+if (isSebEnabled($_REQUEST['exerciseId']) && $objExercise->isSeb() && !isset($_GET['seb'])) {
     if (!str_contains($_SERVER['HTTP_USER_AGENT'], 'Open-eClass-Exam')) { // User is NOT using SEB
         Session::flash('message', "$langSEBInfo1");
         Session::flash('alert-class', 'alert-warning');
@@ -1199,7 +1199,9 @@ if ($exerciseType != SINGLE_PAGE_TYPE) {
 $tool_content .= "<div class='col-12 d-flex justify-content-end align-items-center gap-2 flex-wrap' style='margin-top:100px;'>";
 
 // "Cancel" button
-$tool_content .= "<button class='btn btn-default' type='submit' name='buttonCancel' id='cancelButton'>$langCancel</button>";
+if (!isset($_SESSION['safe_exam_browser_view'])) {
+    $tool_content .= "<button class='btn btn-default' type='submit' name='buttonCancel' id='cancelButton'>$langCancel</button>";
+}
 
 // "Submit" button
 $tool_content .= "<button class='btn successAdminBtn blockUI' type='submit' name='buttonFinish'>$langExerciseFinalSubmit</button>";

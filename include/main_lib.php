@@ -25,8 +25,6 @@
  * Defines standard functions and validates variables
  */
 
-define('ECLASS_VERSION', '4.4-dev');
-
 // mPDF library temporary file path and font path
 if (isset($webDir)) { // needed for avoiding 'notices' in some files
     define("_MPDF_TEMP_PATH", $webDir . '/courses/temp/pdf/');
@@ -168,8 +166,8 @@ function load_js($file, $init='') {
             js_link('select2-4.0.13/dist/js/select2.full.min.js');
             $file = "select2-4.0.13/dist/js/i18n/$language.js";
         } elseif ($file == 'slimselect') {
-            $head_content .= css_link('slim-select/slimselect.css') 
-            . js_link('slim-select/slimselect.js');
+            $head_content .= css_link('slim-select/slimselect.css');
+            $file = 'slim-select/slimselect.js';
         } elseif ($file == 'bootstrap-calendar') {
             $file = 'bootstrap-calendar-master/js/calendar.js';
             if ($language != 'en') {
@@ -1957,6 +1955,13 @@ function delete_course($cid): void
     Database::get()->query("DELETE d FROM user_certificate d,certificate s WHERE d.certificate=s.id AND s.course_id = ?d", $cid);
     Database::get()->query("DELETE FROM certificate WHERE course_id = ?d", $cid);
 
+    Database::get()->query("DELETE d FROM user_points_game_criterion d, points_game_criterion c, points_game s WHERE d.points_game_criterion = c.id
+        AND c.points_game = s.id AND s.course_id = ?d", $cid);
+    Database::get()->query("DELETE d FROM user_points_game_points d, points_game s WHERE d.points_game = s.id AND s.course_id = ?d", $cid);
+    Database::get()->query("DELETE d FROM points_game_criterion d , points_game s WHERE d.points_game = s.id AND s.course_id = ?d", $cid);
+    Database::get()->query("DELETE d FROM points_game_levels d, points_game s WHERE d.points_game = s.id AND s.course_id = ?d ", $cid);
+    Database::get()->query("DELETE FROM points_game WHERE course_id = ?d", $cid);
+
     Database::get()->query("DELETE FROM announcement WHERE course_id = ?d", $cid);
     Database::get()->query("DELETE FROM document WHERE course_id = ?d", $cid);
     Database::get()->query("DELETE d FROM ebook_subsection d,ebook_section s,ebook s2 WHERE d.section_id=s.id AND s.ebook_id = s2.id AND s2.course_id = ?d", $cid);
@@ -2064,7 +2069,8 @@ function delete_course($cid): void
     Database::get()->query("DELETE FROM attendance WHERE course_id = ?d", $cid);
     Database::get()->query("DELETE FROM tc_session WHERE course_id = ?d", $cid);
     Database::get()->query("DELETE FROM course_external_server WHERE course_id = ?d", $cid);
-    Database::get()->query("DELETE from course_import WHERE course_id = ?d", $cid);
+    Database::get()->query("DELETE FROM seb_courses WHERE course_id = ?d", $cid);
+    Database::get()->query("DELETE FROM course_import WHERE course_id = ?d", $cid);
 
     removeDir("$webDir/courses/$course_code");
     removeDir("$webDir/video/$course_code");
@@ -2141,6 +2147,8 @@ function deleteUser($id, $log) {
             Database::get()->query("DELETE FROM user_badge WHERE user = ?d", $u);
             Database::get()->query("DELETE FROM user_certificate_criterion WHERE user = ?d", $u);
             Database::get()->query("DELETE FROM user_certificate WHERE user = ?d", $u);
+            Database::get()->query("DELETE FROM user_points_game_criterion WHERE user = ?d", $u);
+            Database::get()->query("DELETE FROM user_points_game_points WHERE user = ?d", $u);
             Database::get()->query("DELETE FROM gradebook_users WHERE uid = ?d", $u);
             Database::get()->query("DELETE FROM gradebook_book WHERE uid = ?d", $u);
             Database::get()->query("DELETE FROM attendance_users WHERE uid = ?d", $u);
@@ -2382,6 +2390,8 @@ function rich_text_editor($name, $rows, $cols, $text, $onFocus = false, $options
         }
         $focus_init = ",
                 init_instance_callback: function(editor) {
+                    var rows = $(editor.getElement()).attr('rows') || 6;
+                    editor.getContainer().style.height = ((rows * 30) + 100) + 'px';
                     var parent = $(editor.contentAreaContainer.parentElement);
                     (editorToggleSecondToolbar(editor))();
                     parent.find('tox-toolbar-grp, tox-statusbar').attr('style','border:0px');
@@ -5185,6 +5195,31 @@ function formatBytes(int $bytes, int $precision = 2): string {
 
 
 /**
+ * @brief check if Safe Exam Browser is enabled for course
+ * @return bool
+ */
+function CourseHasSafeExamBrowserEnabled(): bool
+{
+    global $course_id;
+
+    if (get_config('ext_seb_enabled') == 1) {
+        $q = Database::get()->queryArray("SELECT * FROM seb_courses");
+        if (count($q) > 0) {
+            $q1 = Database::get()->querySingle("SELECT * FROM seb_courses WHERE course_id = ?d", $course_id);
+            if ($q1) {
+                return true;
+            } else {
+                return false;
+            }
+        } else {
+            return true;
+        }
+    } else {
+        return false;
+    }
+}
+
+/**
  * @brief get user courses
  * @param $uid
  * @return array|DBResult|null
@@ -5320,7 +5355,6 @@ function theme_initialization() {
     $PositionFormLogin = 0;
     $eclass_banner_value = 1;
     $container = 'container';
-    $forms_image = 'form-image-modules';
 
     $tenant = defined('UPGRADE')? null: getCurrentTenant();
 
@@ -5337,9 +5371,9 @@ function theme_initialization() {
         $tenantLogoSmall = getTenantOption($options, 'imageUploadSmall');
         $tenantFavicon = getTenantOption($options, 'faviconUpload');
 
-        $logo_img = $tenantLogo;
-        $logo_img_small = $tenantLogoSmall;
-        $favicon_img = $tenantFavicon;
+        $logo_img = $urlAppend . $tenantLogo;
+        $logo_img_small = $urlAppend. $tenantLogoSmall;
+        $favicon_img = $urlAppend . $tenantFavicon;
     } else {
         $logo_img = $themeimg.'/eclass-new-logo.svg';
         $logo_img_small = $themeimg.'/eclass-new-logo.svg';
@@ -11284,6 +11318,24 @@ function theme_initialization() {
             ";
         }
 
+        if(!empty($theme_options_styles['enable_aside_main_cards'])){
+            $head_content .= "
+            <script type='text/javascript'>
+                $(document).ready(function () {
+                    setNewCookieSlider('asideBarOn','true',30);
+                });
+            </script>";
+        } else {
+            $head_content .= "
+            <script type='text/javascript'>
+                $(document).ready(function () {
+                    setNewCookieSlider('asideBarOn','true',0);
+                });
+            </script>";
+        }
+
+
+
         /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
         //////////////////////////////////// UPLOAD LOGO ////////////////////////////////////
@@ -11958,6 +12010,11 @@ function theme_initialization() {
                 .card-transparent .panel-footer{
                    box-shadow: none !important;
                 }
+
+                .ContentLeftNav, 
+                .main-maincontent {
+                    box-shadow: 0px 0 30px $theme_options_styles[BoxShadowPanels] !important;
+                }
             ";
         }
 
@@ -12567,6 +12624,25 @@ function theme_initialization() {
 
         /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////// BREADCRUMBS BG COLOR  ///////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if(!empty($theme_options_styles['bgColorBreadcrumb'])){
+            $styles_str .= "
+                .breadcrumbs-init {
+                    background-color: $theme_options_styles[bgColorBreadcrumb];
+                    border-radius: 10px;
+                }
+                .breadcrumbs-init {
+                    padding-top: 0.25rem !important;
+                    padding: 10px 15px 5px 15px;
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////// CONTACT IMAGE UPLOADED  /////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
@@ -12696,4 +12772,32 @@ function get_style($style_name) {
 
     return $theme_options_styles[$style_name] ?? null;
 
+}
+
+
+function get_suppressed_words_data($action = 'words') {
+    if ($action === 'version') {
+        $sql = "SELECT MAX(created_at) AS last_update FROM suppressed_words";
+        $result = Database::get()->querySingle($sql);
+
+        if ($result && $result->last_update) {
+            return $result->last_update;
+        }
+        return '2000-01-01 00:00:00';
+    }
+
+    if ($action === 'words') {
+        $sql = "SELECT word FROM suppressed_words";
+        $results = Database::get()->queryArray($sql);
+
+        $words = [];
+        if ($results) {
+            foreach ($results as $row) {
+                $words[] = $row->word;
+            }
+        }
+        return $words;
+    }
+
+    return false;
 }
