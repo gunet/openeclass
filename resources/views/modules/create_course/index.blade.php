@@ -542,7 +542,7 @@
 
 @section('content')
 
-<div class="col-12 main-section">
+<main id="main" class="col-12 main-section">
     <div class='{{ $container }} main-container'>
         <div class="row m-auto">
 
@@ -565,9 +565,9 @@
                  <div class='col-12 mb-4'>
                     <div class='card panelCard card-default px-lg-4 py-lg-3 h-100'>
                         <div class='card-header border-0 d-flex justify-content-between align-items-center'>
-                            <h3 class='mb-0'>
+                            <h2 class='text-heading-h3 mb-0'>
                                 <i class='fa-solid fa-robot me-2'></i>{{ trans('langAIGenerateCourse') }}
-                            </h3>
+                            </h2>
                             <button type='button' class='btn submitAdminBtnDefault' id='toggleAIAssistant'>
                                  {{ trans('langAIToggleAssistant') }} <i class='fa-solid fa-chevron-down'></i>
                             </button>
@@ -797,12 +797,14 @@
                             {{ trans('langWithCourseUnits') }}
                             </label>
                         </div>
+                        @if ($enable_activity)
                         <div class="radio mb-2 @if(get_config('show_collaboration') and get_config('show_always_collaboration')) d-none @endif" id="radio_activity">
                           <label>
                             <input type="radio" name="view_type" value="activity" id="activity">
                             {{trans('langCourseActivityFormat') }}
                           </label>
                         </div>
+                        @endif
                         <div class="radio mb-2 @if(get_config('show_collaboration') and get_config('show_always_collaboration')) d-none @endif" id="radio_wall">
                           <label>
                             <input type='radio' name='view_type' value='wall' id='wall'>
@@ -936,7 +938,7 @@
                         <div class='modal-dialog modal-lg'>
                             <div class='modal-content'>
                                 <div class='modal-header'>
-                                    <div class='modal-title' id='CoursesImagesModalLabel'>{{ trans('langCourseImage') }}</div>
+                                    <h2 class='modal-title' id='CoursesImagesModalLabel'>{{ trans('langCourseImage') }}</h2>
                                     <button type='button' class='close' data-bs-dismiss='modal' aria-label="{{ trans('langClose') }}"></button>
                                 </div>
                                 <div class='modal-body'>
@@ -961,5 +963,5 @@
           </div>
         </div>
     </div>
-</div>
+</main>
 @endsection
