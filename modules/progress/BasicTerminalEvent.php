@@ -22,8 +22,8 @@ require_once 'Criterion.php';
 require_once 'CriterionSet.php';
 require_once 'Game.php';
 
-class BasicTerminalEvent implements Sabre\Event\EventEmitterInterface {
-    use Sabre\Event\EventEmitterTrait;
+class BasicTerminalEvent implements Sabre\Event\EmitterInterface {
+    use Sabre\Event\EmitterTrait;
 
     const PREPARERULES = 'prepare-rules';
     const FIRERULES = 'fire-rules';
