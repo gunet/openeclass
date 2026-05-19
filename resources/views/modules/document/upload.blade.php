@@ -130,8 +130,8 @@
                                             <button class='btn submitAdminBtn' type='submit'>{{ trans('langUpload') }}</button>
                                             <a class='btn cancelAdminBtn' href='{{ $backUrl }}'>{{ trans('langCancel') }}</a>
                                         </div>
+                                        {!! generate_csrf_token_form_field() !!}
                                     </form>
-                                    {!! generate_csrf_token_form_field() !!}
                                 </div>
                             </div>
                             <div class='@if(isset($module_id) and $module_id) form-content-modules @else col-lg-6 col-12 @endif d-none d-lg-block'>
