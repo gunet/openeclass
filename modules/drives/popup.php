@@ -43,7 +43,9 @@ if (!$callback_auth) {
                     die();
                 if (!is_url_accepted($redirect))
                     die();
-                if (!preg_match('#^(https?://)?(www\.)?' . $_SERVER['SERVER_NAME'] .'(/.*)?#i', $redirect))
+                $redirectHost = strtolower(parse_url($redirect, PHP_URL_HOST) ?? '');
+                $allowedHost = strtolower(parse_url($urlServer, PHP_URL_HOST) ?? '');
+                if ($redirectHost === '' || $redirectHost !== $allowedHost)
                     die();
                 $encoded_url = preg_replace_callback('#://([^/]+)/([^?]+)#', function ($match) { return '://' . $match[1] . '/' . join('/', array_map('rawurlencode', explode('/', $match[2])));}, $redirect);
                 header('Location: ' . $encoded_url);
