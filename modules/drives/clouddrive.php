@@ -56,20 +56,24 @@ final class CloudDriveManager {
     }
 
     public static function renderAsButtons() {
-        global $langPathUploadFile;
+        global $langPathUploadFile, $urlAppend;
+        $setPendingUrl = $urlAppend . 'modules/drives/setpending.php';
+        $csrfToken = $_SESSION['csrf_token'] ?? '';
         $result = "
 <script>
     function authorizeDrive(driveType) {
         win = window.open('../drives/popup.php?" . CloudDriveManager::CALLBACK . "=' + encodeURIComponent(window.location.href) + '&" . CloudDriveManager::DRIVE . "=' + driveType, 'Connecting... ' ,'height=600,width=400,scrollbars=yes');
-        var timer = setInterval(function() {   
-            if(win.closed) {  
+        var timer = setInterval(function() {
+            if (win.closed) {
                 clearInterval(timer);
                 window.location.reload();
             }
         }, 1000);
-    }    
+    }
     function callback(file) {
-        window.location.href = window.location.href + '&" . CloudDriveManager::FILEPENDING . "=' + encodeURIComponent(file);
+        $.post('" . $setPendingUrl . "', { file: file, token: '" . $csrfToken . "' })
+            .done(function() { window.location.reload(); })
+            .fail(function() { console.error('Failed to save cloud file selection'); });
     }
     $(document).ready(function(){
         $('#tree_container').on('show.bs.modal', function (event) {
@@ -118,8 +122,17 @@ final class CloudDriveManager {
         return $drives[$drivename];
     }
 
+    public static function setFileUploadPending($json) {
+        $_SESSION[CloudDriveManager::FILEPENDING] = $json;
+    }
+
     public static function getFileUploadPending() {
-        return isset($_GET[CloudDriveManager::FILEPENDING]) ? $_GET[CloudDriveManager::FILEPENDING] : null;
+        if (!isset($_SESSION[CloudDriveManager::FILEPENDING])) {
+            return null;
+        }
+        $value = $_SESSION[CloudDriveManager::FILEPENDING];
+        unset($_SESSION[CloudDriveManager::FILEPENDING]);
+        return $value;
     }
 
 }
