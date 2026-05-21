@@ -249,6 +249,7 @@
                                             </div>
                                         </div>
                                     @endif
+                                    {!! CloudDriveManager::renderSubmitSpinner() !!}
                                 </form>
                             </div>
                         </div><div class='d-none d-lg-block'>

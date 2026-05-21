@@ -77,7 +77,7 @@ final class CloudDriveManager {
     }
     $(document).ready(function(){
         $('#tree_container').on('show.bs.modal', function (event) {
-            var source = $(event.relatedTarget); 
+            var source = $(event.relatedTarget);
             $('#fileTreeDemo').fileTree({root: '/', script: '../drives/fileprovider.php?' + source.data('drive') , loadMessage: 'Please wait...'}, function (file) {
                 $('tree_container').modal('hide');
                 callback(file);
@@ -102,7 +102,7 @@ final class CloudDriveManager {
         //href=\"../drives/filebrowser.php?" . $drive->getDriveDefaultParameter() . "\"
         foreach (CloudDriveManager::getValidDrives() as $drive) {
             if ($drive->isAuthorized()) {
-                $result .="<a class='btn btn-default vagelis' href='javascript:void(0);'  data-bs-toggle=\"modal\" data-bs-target=\"#tree_container\" data-drive=\"" . $drive->getDriveDefaultParameter() . "\"><i class='fa fa-file space-after-icon'/></i>" . $drive->getDisplayName() . "</a> \n";
+                $result .="<a class='btn btn-default' href='javascript:void(0);'  data-bs-toggle=\"modal\" data-bs-target=\"#tree_container\" data-drive=\"" . $drive->getDriveDefaultParameter() . "\"><i class='fa fa-file space-after-icon'/></i>" . $drive->getDisplayName() . "</a> \n";
             } else {
                 $result .="<a class='btn btn-default' href=\"javascript:void(0)\" onclick=\"authorizeDrive('" . $drive->getName() . "')\"><i class='fa fa-plug space-after-icon'></i>" . $drive->getDisplayName() . "</a> \n";
             }
@@ -120,6 +120,35 @@ final class CloudDriveManager {
         }
         $drives = CloudDriveManager::getValidDrives();
         return $drives[$drivename];
+    }
+
+    public static function renderSubmitSpinner(): string {
+        global $langPleaseWait;
+        $waitLabel = json_encode($langPleaseWait . '…');
+        return "
+<script>
+    (function () {
+        let formEl = document.currentScript ? document.currentScript.closest('form') : null;
+        $(function () {
+            if (!formEl) return;
+            let armed = false;
+            $(formEl).on('submit', function () {
+                if (armed) return;
+                armed = true;
+                let submitButtons = $(this).find('button[type=submit], input[type=submit]');
+                submitButtons.each(function () {
+                    let submitButton = $(this);
+                    if (submitButton.is('button')) {
+                        submitButton.html('<i class=\"fa fa-spinner fa-spin space-after-icon\"></i>' + " . $waitLabel . ");
+                    } else {
+                        submitButton.val(" . $waitLabel . ");
+                    }
+                });
+                setTimeout(function () { submitButtons.prop('disabled', true); }, 0);
+            });
+        });
+    })();
+</script>";
     }
 
     public static function setFileUploadPending($json) {

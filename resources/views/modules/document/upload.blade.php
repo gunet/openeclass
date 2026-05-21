@@ -131,6 +131,7 @@
                                             <a class='btn cancelAdminBtn' href='{{ $backUrl }}'>{{ trans('langCancel') }}</a>
                                         </div>
                                         {!! generate_csrf_token_form_field() !!}
+                                        {!! CloudDriveManager::renderSubmitSpinner() !!}
                                     </form>
                                 </div>
                             </div>
