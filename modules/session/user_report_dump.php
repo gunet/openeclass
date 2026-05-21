@@ -21,13 +21,11 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
-$require_current_course = true;
-$require_login = true;
-
-require_once '../../include/baseTheme.php';
-require_once 'include/course_settings.php';
-require_once 'modules/questionnaire/functions.php';
-require_once 'modules/session/functions.php';
+if (!isset($_GET['session']) or !isset($_GET['u'])) {
+    Session::flash('message', $langForbidden);
+    Session::flash('alert-class', 'alert-warning');
+    redirect_to_home_page("modules/session/index.php?course=$course_code"); 
+}
 
 // Check if uid is the coordinator or the consultant of the current session.
 if (isset($_GET['session']) && !$is_coordinator && !is_session_consultant(intval($_GET['session']),$course_id)) {
@@ -36,64 +34,174 @@ if (isset($_GET['session']) && !$is_coordinator && !is_session_consultant(intval
     redirect_to_home_page("modules/session/index.php?course=$course_code"); 
 }
 
-$sessionInfo = Database::get()->querySingle("SELECT * FROM mod_session WHERE id = ?d AND course_id = ?d", intval($_GET['session']), $course_id);
-$title = $sessionInfo->title;
-$consultantName = uid_to_name($sessionInfo->creator);
-$startSession = date('d-m-Y H:i', strtotime($sessionInfo->start));
-$endSession = date('d-m-Y H:i', strtotime($sessionInfo->finish));
+// =========================================
+// Initialize data array
+// =========================================
 
-$heading = array(
+$data = [];
+
+// =========================================
+// Header row
+// =========================================
+
+$heading = [
     $langName,
-    $langTitle,
+    $langSSession,
     $langConsultant,
+    $langDate,
     $langStartSession,
     $langFinishSession,
     $langCompletionResources,
     $langPercentageSessionCompletion
-);
+];
+
 $data[] = $heading;
-// Data row
 
-$resources = strip_tags(session_completed_resources_by_user($sessionInfo->id, $course_id, intval($_GET['u'])));
-$new = str_replace('&#x2718;', '(OXI)', $resources);
-$new2 = str_replace('&#10004;', '(NAI)', $new);
+// =========================================
+// Resources processing
+// =========================================
 
-$data[] = array(
-    uid_to_name(intval($_GET['u'])),
-    $title,
-    $consultantName,
-    $startSession,
-    $endSession,
-    $new2,
-    intval($_GET['per']) . '%'
+$resources = session_completed_resources_by_user(
+    (int)$_GET['session'],
+    $course_id,
+    (int)$_GET['u']
 );
+
+// Remove HTML tags
+$resources = strip_tags($resources);
+
+// Decode HTML entities
+$resources = html_entity_decode(
+    $resources,
+    ENT_QUOTES | ENT_HTML5,
+    'UTF-8'
+);
+
+// Replace symbols
+$resources = str_replace('✘', '(OXI)', $resources);
+$resources = str_replace('✔', '(NAI)', $resources);
+$consultantName = str_replace('&nbsp;', ' ', $user_information['tutor']);
+// =========================================
+// Data row
+// =========================================
+
+$data[] = [
+    (string) uid_to_name((int)$_GET['u']),
+    (string) $user_information['title'],
+    (string) $consultantName,
+    (string) $user_information['date'],
+    (string) $user_information['start_date'],
+    (string) $user_information['end_date'],
+    (string) $resources,
+    (string) ($user_information['percentage'] . '%')
+];
+
+// =========================================
+// Create spreadsheet
+// =========================================
 
 $spreadsheet = new Spreadsheet();
+
 $sheet = $spreadsheet->getActiveSheet();
+
 $sheet->setTitle($langResults);
-// Default column width
-$sheet->getDefaultColumnDimension()->setWidth(30);
-$filename = $course_code . '__' . $title . '__' . uid_to_name(intval($_GET['u'])) . '.xlsx';
-// Γράφει τα δεδομένα
+
+// =========================================
+// Insert data
+// =========================================
+
 $sheet->fromArray($data, null, 'A1');
-// Υπολογίζει τελευταία στήλη
-$lastColumn = Coordinate::stringFromColumnIndex(count($data[0]));
-// Bold στα headers
+
+// =========================================
+// Header styling
+// =========================================
+
+$lastColumn = Coordinate::stringFromColumnIndex(count($heading));
+
 $sheet->getStyle("A1:{$lastColumn}1")
-      ->getFont()
-      ->setBold(true);
-// Italic στο header row
+    ->getFont()
+    ->setBold(true);
+
 $sheet->getStyle("A1:{$lastColumn}1")
-      ->getFont()
-      ->setItalic(true);
-// Auto size columns
-foreach (range('A', $lastColumn) as $column) {
-    $sheet->getColumnDimension($column)->setAutoSize(true);
+    ->getFont()
+    ->setItalic(true);
+
+// =========================================
+// Auto-size columns
+// =========================================
+
+for ($col = 1; $col <= count($heading); $col++) {
+
+    $column = Coordinate::stringFromColumnIndex($col);
+
+    $sheet->getColumnDimension($column)
+        ->setAutoSize(true);
 }
-// File output
-$writer = new Xlsx($spreadsheet);
+
+// =========================================
+// Wrap text
+// =========================================
+
+$lastRow = count($data);
+
+$sheet->getStyle("A1:{$lastColumn}{$lastRow}")
+    ->getAlignment()
+    ->setWrapText(true);
+
+// =========================================
+// Freeze header row
+// =========================================
+
+$sheet->freezePane('A2');
+
+// =========================================
+// Safe filename
+// =========================================
+
+$filename = preg_replace(
+    '/[^\p{L}\p{N}_\-]/u',
+    '_',
+    $course_code .
+    '_____ΠΑΡΟΥΣΙΟΛΟΓΙΟ_____' .
+    $user_information['title'] .
+    '_____' .
+    uid_to_name((int)$_GET['u'])
+);
+
+$filename .= '.xlsx';
+
+// =========================================
+// Clear output buffer
+// =========================================
+
+if (ob_get_length()) {
+    ob_end_clean();
+}
+
+// =========================================
+// Output headers
+// =========================================
+
 header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-header('Content-Disposition: attachment; filename="' . $filename . '"');
+
+header(
+    'Content-Disposition: attachment; filename="' .
+    $filename .
+    '"'
+);
+
 header('Cache-Control: max-age=0');
+
+header('Expires: 0');
+
+header('Pragma: public');
+
+// =========================================
+// Save file
+// =========================================
+
+$writer = new Xlsx($spreadsheet);
+
 $writer->save('php://output');
+
 exit;

@@ -412,10 +412,10 @@ $langForumRating = "αξιολόγησης συζητήσεων";
 $langCourseSocialBookmarks = "συλλογικών συνδέσμων";
 $langCourseAbuseReport = "αναφορά κατάχρησης";
 $langForumNotifications = "Ενημέρωση $langsOfStudents";
-$langActivateForumNotifications = "Ενεργοποίηση ενημέρωσης $langsOfStudents (μέσω email)";
+$langActivateForumNotifications = "Ενημέρωση $langsOfStudents μέσω email στις 'Συζητήσεις'";
 $langDisableForumNotifications = "Aπενεργοποίηση ενημέρωσης $langsOfStudents (μέσω email)";
 $langPublicDocumentManagement = 'Δημόσια διαχείριση εγγράφων';
-$langPublicDocumentManagementExplanation = 'Επιτρέπεται αποστολή και διαχείριση αρχείων στα «Έγγραφα» από όλους τους εγγεγραμμένους χρήστες.';
+$langPublicDocumentManagementExplanation = "Ανέβασμα και διαχείριση αρχείων στα «Έγγραφα» από όλους τους εγγεγραμμένους $langsOfStudentss";
 $langPassCode = "Συνθηματικό πρόσβασης";
 $langCourseEndDate = "Ημερομηνία λήξης $langsOfCourse";
 $langExplainCourseEndDate = "Μετά την ημερομηνία λήξης το $langsOfCourse θα γίνει ανενεργό";
@@ -520,6 +520,9 @@ $langSSOMailAttr = "Ιδιότητα προφίλ για το e-mail";
 $langSSOGivenNameAttr = "Ιδιότητα προφίλ για το Όνομα";
 $langSSOSurnameAttr = "Ιδιότητα προφίλ για το Επώνυμο";
 $langSSOStudentIDAttr = "Ιδιότητα προφίλ για τον Αριθμό Μητρώου";
+$langSSOUsernameAttr = "Ιδιότητα προφίλ για το αναγνωριστικό χρήστη";
+$langSSOUidIsUsername = "Χρήση του αναγνωριστικού χρήστη ως username";
+$langSSOUsernameHelp = 'Όταν το αναγνωριστικό χρήστη δε χρησιμοποιείται ως username, το username παράγεται αυτόματα από το πρόθεμα και έναν αύξοντα αριθμό.';
 $langUserAuthentication = "Πιστοποίηση Χρηστών";
 $langChangeUser = 'Σύνδεση με λογαριασμό άλλου χρήστη';
 $langChangeUserAs = 'Σύνδεση ως';
@@ -690,7 +693,7 @@ $langViaAltAuthMethods = "μέσω εναλλακτικών τρόπων πισ�
 $langMonthsUnit = "σε μήνες";
 $langMinPasswordLen = "Ελάχιστο μέγεθος συνθηματικού";
 $langCourseSettings = "Ρυθμίσεις $langsOfCourses";
-$langCourseOfflineLegend = "Οι $langsOfStudents μπορούν να κατεβάσουν το $langsCourse στον υπολογιστή τους.";
+$langCourseOfflineLegend = "Οι $langsStudents μπορούν να κατεβάσουν το $langsCourse στον υπολογιστή τους.";
 $langLoginFailCheck = "Έλεγχος αποτυχημένων εισόδων";
 $langEnableLoginFailCheck = "Ενεργοποίηση ελέγχου αποτυχημένων εισόδων";
 $langLoginFailThreshold = "Αριθμός επιτρεπτών αποτυχημένων εισόδων";
@@ -1328,7 +1331,7 @@ $langCourseAddon = "Συμπληρωματικά Στοιχεία:";
 $langErrorDir = "Ο υποκατάλογος του $langsOfCourse δεν δημιουργήθηκε και το $langsCourse δεν θα λειτουργήσει!<br><br>Ελέγξτε τα δικαιώματα πρόσβασης του καταλόγου <em>courses</em>.";
 $langSubsystems = "Επιλέξτε τα υποσυστήματα που θέλετε να ενεργοποιήσετε για το νέο σας $langsCourse:";
 $langLanguageTip = "Επιλέξτε σε ποια γλώσσα θα εμφανίζονται οι σελίδες του $langsOfCourse";
-$langAccess = "Τύπος Πρόσβασης:";
+$langAccess = "Τύπος Πρόσβασης";
 $langAvailableTypes = "Διαθέσιμοι τύποι πρόσβασης";
 $langModules = "Υποσυστήματα";
 $langTestForum = "Γενικές συζητήσεις";
@@ -1560,7 +1563,9 @@ $langNewPointsGame = "Νέο παιχνίδι πόντων";
 $langNewPointsGameSuc = "Το παιχνίδι πόντων δημιουργήθηκε με επιτυχία";
 $langActivateLeaderboard = "Ενεργοποίηση πίνακα κατάταξης";
 $langAnonymizeLeaderboard = "Ανωνυμοποίηση πίνακα κατάταξης";
-$langViewLeaderboard = "Προβολή πίνακα κατάταξης";
+$langLeaderboardActivation = "Πίνακας κατάταξης";
+$langLeaderboardAnonymization = "Ανωνυμοποίηση πίνακα";
+$langLeaderboard = "Πίνακας κατάταξης";
 $langCompletion = "ολοκλήρωση";
 $langForNextLevel = "για επόμενο επίπεδο";
 $langPointsGameRecActivities = "Επαναλαμβανόμενες δραστηριότητες";
@@ -1627,7 +1632,7 @@ $langOfLearningPathLessonStatus = "Ολοκλήρωση Γραμμής μάθη�
 $langNoCertificateUsers = "Δεν υπάρχουν $langsStudents που συμμετέχουν στο συγκεκριμένο πιστοποιητικό.";
 $langUsedCertRes = "Το πιστοποιητικό περιέχει δραστηριότητες που έχουν χρησιμοποιηθεί από κάποιον $langsstudent_acc";
 $langWarningAboutUsedCert = "Αν θέλετε να το διαγράψετε κάντε κλικ παρακάτω. Σημειώστε ότι θα διαγραφεί η πρόοδος όλων των χρηστών για το πιστοποιητικό που έχετε ορίσει!";
-$langNoUserActivity = "Ο $langsStudent δεν έχει εκτελέσει καμία δραστηριότητα.";
+$langNoUserActivity = "Δεν έχετε εκτελέσει καμία δραστηριότητα";
 $langTotalPercentCompleteness = "Συνολικό ποσοστό ολοκλήρωσης";
 $langUsersCertResults = "Έχει ολοκληρωθεί από ";
 $langHasBeenCompleted = "Ολοκληρώθηκε από";
@@ -1728,7 +1733,7 @@ $langSearchByCategory = "Αναζήτηση μέσω : ";
 $langAllGroups = "Όλες οι ομάδες";
 $langAllGroupsWithoutCategory = "Ομάδες που δεν ανήκουν σε κατηγορία";
 
-//neos odhgos dhmiourgias mathimaton
+//create course
 $langEnterMetadata = "Μπορείτε να αλλάξετε τις ρυθμίσεις του $langsOfCourse κάνοντας κλικ στο 'Διαχείριση $langOfCourse'";
 $langCreateCourse = "Οδηγός δημιουργίας $langsOfCourse";
 $langCreateCourseStep = "Βήμα";
@@ -1752,6 +1757,8 @@ $langPrivateShort = "Περιορισμένη (με Λίστα Χρηστών)";
 $langAlertTitle = "Παρακαλώ συμπληρώστε τον τίτλο του $langsOfCourse!";
 $langAlertProf = "Παρακαλώ συμπληρώστε τον διδάσκοντα του $langsOfCourse!";
 $langFacultyUsersRegistrationLegend = "Η εγγραφή επιτρέπεται μόνο στους $langsOfStudentss της σχολής του $langsOfCourse.";
+$langCourseStartDateLegend = "Κάντε κλικ για να ορίσετε την ημερομηνία έναρξης του $langsOfCourse. Σημειώστε ότι πριν από την ημερομηνία έναρξης το μάθημα θα είναι 'ανενεργό'";
+$langCourseEndDateLegend = "Κάντε κλικ για να ορίσετε την ημερομηνία λήξης του $langsOfCourse. Σημειώστε ότι μετά από την ημερομηνία λήξης το μάθημα θα είναι 'ανενεργό'";
 
 // Admin mutiple course creation
 $langMultiCourse = "Μαζική δημιουργία $langsOfCourses";
@@ -2168,7 +2175,7 @@ $langNegativeGrading = "Προσοχή, έχετε δώσει θετικό βα�
 $langLaunchSafeExamBrowser = "Εκκίνηση Safe Exam Browser";
 $langDownloadSafeExamBrowser = "Κατέβασμα Safe Exam Browser";
 $langSEBInfo1 = "Για την εκτέλεση της άσκησης απαιτείται η χρήση του Safe Exam Browser !";
-$langSEBInfo2 = "Πρώτα, θα πρέπει να εγκαταστήσετε στον υπολογιστή τον Safe Exam Browser κάνοντας κλικ στο 'Κατέβασμα' (αν τον έχετε ήδη εγκαταστήσει δεν χρειάζεται να τον ξανακατεβάσετε). 
+$langSEBInfo2 = "Πρώτα, θα πρέπει να εγκαταστήσετε στον υπολογιστή τον Safe Exam Browser κάνοντας κλικ στο 'Κατέβασμα' (αν τον έχετε ήδη εγκαταστήσει δεν χρειάζεται να τον ξανακατεβάσετε).
 Αφού τον εγκαταστήσετε, κάντε κλικ στο 'Εκκίνηση' για να εκτελέσετε την άσκηση.";
 $langSafeExamBrowserInfo = "Η άσκηση εκτελείται μόνο μέσω του Safe Exam Browser.";
 $langSafeExamBrowserLegend = "Οι χρήστες θα χρειαστεί να εγκαταστήσουν τον Safe Exam Browser στον υπολογιστή τους. Υποστηρίζεται μόνο σε Windows, MacOS και iOS";
@@ -3224,6 +3231,7 @@ $langChangeRaw = "Αλλαγή του ελάχιστου αρχικού σημε
 $langChat = "Συνομιλία";
 $langConfirmYourChoice = "Παρακαλώ επιβεβαιώστε την επιλογή σας";
 $langCourseDescription = "Πληροφορίες";
+$langNoCourseDescription = "Δεν υπάρχει περιγραφή";
 $langCourseDescriptionAsModule = "Χρήση Πληροφοριών $langOfCourse";
 $langCourseDescriptionAsModuleLabel = "Πληροφοριών $langOfCourse";
 $langCourseHome = "Αρχική σελίδα $langsOfCourse";
@@ -4648,6 +4656,7 @@ $langLessonDoesNotExist = "
 	<strong>Το $langsCourse που προσπαθήσατε να προσπελάσετε δεν υπάρχει.</strong>
 	<br>Αυτό μπορεί να συμβαίνει γιατί εκτελέσατε μια μη επιτρεπτή ενέργεια ή λόγω τεχνικού προβλήματος
 	στην πλατφόρμα.</p>";
+$langCourseHasExpired = "<strong>Το $langsCourse που προσπαθήσατε να προσπελάσετε έχει λήξει ή δεν έχει ξεκινήσει ακόμα.</strong>";
 $langCheckAdmin = "
         <strong>Η ενέργεια που προσπαθήσατε να εκτελέσετε απαιτεί δικαιώματα διαχειριστή.</strong>
         <br>Η πλατφόρμα σάς ανακατεύθυνε αυτόματα στην αρχική σελίδα
@@ -5238,9 +5247,12 @@ $langNoGradeRubrics = 'Δεν έχουν καταχωρηθεί ρουμπρίκ
 $langTitleRubric = "Όνομα ρουμπρίκας";
 $langRubricDesc = "Περιγραφή ρουμπρίκας";
 $langRubricCrit = "Κριτήριο";
+$langRubricCritTitle = "Τίτλος κριτηρίου";
+$langDelCrit = "Διαγραφή κριτηρίου";
+$langAddScaleText = "Προσθήκη λεκτικού";
 $langCriteria = "Κριτήρια";
 $langRubricWeight = "Το άθροισμα των ποσοστών συμμετοχής των κριτηρίων θα πρέπει να είναι ίσο με 100";
-$langAddRubricCriteria = "Νέο κριτήριο";
+$langAddRubricCriteria = "Προσθήκη νέου κριτηρίου";
 $langRubricOptions = "Επιλογές ρουμπρίκας";
 $langRubricOption1 = "Να επιτρέπεται η προεπισκόπηση της ρουμπρίκας από τον εκπαιδευόμενο πριν τη βαθμολόγηση";
 $langRubricOption2 = "Προβολή των βαθμών κάθε κριτηρίου στα άτομα προς βαθμολόγηση";
@@ -7612,7 +7624,7 @@ $langOldThemeInfo = "Λόγω αλλαγών στην εμφάνιση της π
                     Θα πρέπει να επιλέξετε κάποιο από τα παρακάτω. Μπορείτε να κάνετε κλικ στο 'Προβολή θεμάτων' για να δείτε
                     πως θα εμφανίζεται η πλατφόρμα.";
 $langOldThemeInfoLocation = "Σημειώστε ότι το περιεχόμενο των παλιών θεμάτων (εικόνες, λογότυπα κ.λπ.) θα το βρείτε στο";
-$langWhatTypeOfCourse = "Διαθέσιμος τύπος μαθήματος";
+$langWhatTypeOfCourse = "Τύπος μαθήματος";
 $langPageCollaboration = "Σελίδα συνεργασίας";
 $langLinkFb = "Σύνδεσμος Facebook";
 $langLinkTw = "Σύνδεσμος Twitter";
