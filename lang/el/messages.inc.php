@@ -8128,3 +8128,10 @@ $langBadgeExportDisabledShort = "Η εξαγωγή είναι απενεργοπ
 $langSuppressedWords = "Λέξεις λογοκρισίας";
 $langSuppressedwordDeleteSuccess = "Η λέξη διαγράφηκε με επιτυχία.";
 $langNoAuthorization = "Δεν έχετε εξουσιοδότηση για να εκτελέσετε αυτή την ενέργεια.";
+
+// Cloud Drives
+$langCloudDriveAuthBlocked = "Το παράθυρο της Εξουσιοδότησης αποκλείστηκε. Παρακαλούμε επιτρέψτε τα αναδυόμενα παράθυρα για αυτόν τον ιστότοπο και δοκιμάστε ξανά.";
+$langCloudDriveAuthCancelled = "Η Εξουσιοδότηση ακυρώθηκε ή δεν ολοκληρώθηκε.";
+$langCloudDriveAuthFailed = "Η Εξουσιοδότηση απέτυχε";
+$langRetry = "Δοκιμάστε πάλι";
+$langCloudDriveUnableLogin = "Δεν είναι δυνατή η σύνδεση με τα δοθέντα διαπιστευτήρια";

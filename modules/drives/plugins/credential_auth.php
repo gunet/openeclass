@@ -25,7 +25,7 @@ $drive = CloudDriveManager::getSessionDrive();
 $url = trim(addslashes(array_key_exists('url', $_POST) ? $_POST['url'] : $drive->getDefaultURL()));
 $username = trim(addslashes(array_key_exists('username', $_POST) ? $_POST['username'] : ""));
 $password = array_key_exists('password', $_POST) ? $_POST['password'] : "";
-$username_value = ($username == "")? "value='' placeholder='Username'" : "value='" . q($username) . "'";
+$username_value = ($username == "")? "value='' placeholder='" . $langUsername . "'" : "value='" . q($username) . "'";
 
 if ($drive->checkCredentials($url, $username, $password)) {
     header('Location: ' . '../popup.php?' . $drive->getDriveDefaultParameter() . "&" . $drive->getCallbackName() . '=' . $drive->encodeCredentials($url, $username, $password));
@@ -33,7 +33,7 @@ if ($drive->checkCredentials($url, $username, $password)) {
 }
 
 echo '<head>';
-echo '<title>User Login</title>';
+echo '<title>' . $langUserLogin . '</title>';
 echo '<meta http-equiv="Content-Type" content="text/html; charset=utf-8">';
 echo '<meta name="viewport" content="width=device-width, initial-scale=1.0">';
 echo '<link rel="stylesheet" href="../../../template/modern/css/bootstrap.min.css?v=3.1">';
@@ -43,10 +43,10 @@ echo '<body style="background-color: #efefef; padding-top:30px;">';
 echo '<div class="container">';
 echo '<div class="col-xs-12">';
 
-echo '<h4 class="text-center"> - Login Form - </h4><br>';
+echo '<h4 class="text-center"> - ' . $lang_login_form . ' - </h4><br>';
 
 if ($username || $password) {
-    echo '<div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation fa-lg"></i><span>Unable to login with given credentials</span></div>';
+    echo '<div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation fa-lg"></i><span>' . $langCloudDriveUnableLogin . '</span></div>';
 }
 
 echo '<form action="credential_auth.php?' . $drive->getDriveDefaultParameter() . '" method="POST">';
@@ -60,11 +60,11 @@ echo '<input type="text" class="form-control text-center" id="username" name="us
 echo '</div>';
 
 echo '<div class="form-group">';
-echo '<input type="password" class="form-control text-center" id="password" name="password" placeholder="Password">';
+echo '<input type="password" class="form-control text-center" id="password" name="password" placeholder="' . $langPassword . '">';
 echo '</div>';
 
 echo '<div class="form-group">';
-echo '<input type="submit" class="btn submitAdminBtn btn-block" value="Submit">';
+echo '<input type="submit" class="btn submitAdminBtn btn-block" value="' . $langSubmit . '">';
 echo '</div>';
 
 echo '</form>';

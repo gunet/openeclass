@@ -56,32 +56,123 @@ final class CloudDriveManager {
     }
 
     public static function renderAsButtons() {
-        global $langPathUploadFile, $urlAppend;
-        $setPendingUrl = $urlAppend . 'modules/drives/setpending.php';
-        $csrfToken = $_SESSION['csrf_token'] ?? '';
+        global $langPathUploadFile, $urlAppend, $langPleaseWait, $langCloudDriveAuthBlocked, $langCloudDriveAuthCancelled, $langCloudDriveAuthFailed, $langRetry;
+        $setPendingUrl    = $urlAppend . 'modules/drives/setpending.php';
+        $popupUrl         = $urlAppend . 'modules/drives/popup.php';
+        $fileproviderUrl  = $urlAppend . 'modules/drives/fileprovider.php';
+        $callbackParam    = CloudDriveManager::CALLBACK;
+        $driveParam       = CloudDriveManager::DRIVE;
+        $csrfToken        = $_SESSION['csrf_token'] ?? '';
+
+        $connectingLabel = json_encode($langPleaseWait . '…');
+        $blockedLabel    = json_encode($langCloudDriveAuthBlocked);
+        $cancelledLabel  = json_encode($langCloudDriveAuthCancelled);
+        $errorLabel      = json_encode($langCloudDriveAuthFailed);
+
         $result = "
 <script>
-    function authorizeDrive(driveType) {
-        win = window.open('../drives/popup.php?" . CloudDriveManager::CALLBACK . "=' + encodeURIComponent(window.location.href) + '&" . CloudDriveManager::DRIVE . "=' + driveType, 'Connecting... ' ,'height=600,width=400,scrollbars=yes');
-        var timer = setInterval(function() {
-            if (win.closed) {
-                clearInterval(timer);
-                window.location.reload();
-            }
-        }, 1000);
+    let cloudauthCurrentDrive = null;
+    let cloudauthMessageListener = null;
+    let cloudauthCancelPoll = null;
+
+    function cloudauthShowState(state, message) {
+        $('.cloudauth-state').hide();
+        if (state === 'connecting') {
+            $('#cloudauth_connecting_message').text(message || $connectingLabel);
+            $('#cloudauth_connecting').show();
+        } else if (state === 'error') {
+            $('#cloudauth_error_message').text(message || $errorLabel);
+            $('#cloudauth_error').show();
+        } else if (state === 'tree') {
+            $('#fileTreeDemo').show();
+        }
     }
+
+    function cloudauthCleanup() {
+        if (cloudauthMessageListener) {
+            window.removeEventListener('message', cloudauthMessageListener);
+            cloudauthMessageListener = null;
+        }
+        if (cloudauthCancelPoll) {
+            clearInterval(cloudauthCancelPoll);
+            cloudauthCancelPoll = null;
+        }
+    }
+
     function callback(file) {
-        $.post('" . $setPendingUrl . "', { file: file, token: '" . $csrfToken . "' })
+        $.post('$setPendingUrl', { file: file, token: '$csrfToken' })
             .done(function() { window.location.reload(); })
             .fail(function() { console.error('Failed to save cloud file selection'); });
     }
-    $(document).ready(function(){
+
+    function loadFileTree(driveQueryString) {
+        cloudauthShowState('tree');
+        $('#fileTreeDemo').empty();
+        $('#fileTreeDemo').fileTree({
+            root: '/',
+            script: '$fileproviderUrl?' + driveQueryString,
+            loadMessage: 'Please wait...'
+        }, function (file) {
+            $('#tree_container').modal('hide');
+            callback(file);
+        });
+    }
+
+    function startOAuth(driveName) {
+        cloudauthCurrentDrive = driveName;
+        cloudauthShowState('connecting');
+        let url = '$popupUrl?$callbackParam=' + encodeURIComponent(window.location.href) + '&$driveParam=' + encodeURIComponent(driveName);
+        let popup = window.open(url, 'Connecting...', 'height=600,width=400,scrollbars=yes');
+        if (!popup) {
+            cloudauthShowState('error', $blockedLabel);
+            return;
+        }
+        let receivedMessage = false;
+        cloudauthMessageListener = function (event) {
+            if (event.origin !== window.location.origin) return;
+            if (event.source !== popup) return;
+            if (!event.data || event.data.drive !== driveName) return;
+            receivedMessage = true;
+            cloudauthCleanup();
+            if (event.data.status === 'ok') {
+                loadFileTree('$driveParam=' + driveName);
+            } else {
+                cloudauthShowState('error', event.data.reason || $errorLabel);
+            }
+        };
+        window.addEventListener('message', cloudauthMessageListener);
+        cloudauthCancelPoll = setInterval(function () {
+            if (popup.closed) {
+                clearInterval(cloudauthCancelPoll);
+                cloudauthCancelPoll = null;
+                setTimeout(function () {
+                    if (!receivedMessage) {
+                        cloudauthCleanup();
+                        cloudauthShowState('error', $cancelledLabel);
+                    }
+                }, 500);
+            }
+        }, 500);
+    }
+
+    $(document).ready(function () {
         $('#tree_container').on('show.bs.modal', function (event) {
-            var source = $(event.relatedTarget);
-            $('#fileTreeDemo').fileTree({root: '/', script: '../drives/fileprovider.php?' + source.data('drive') , loadMessage: 'Please wait...'}, function (file) {
-                $('tree_container').modal('hide');
-                callback(file);
-            });
+            let source = $(event.relatedTarget);
+            let driveQueryString = source.attr('data-drive');
+            let driveName = source.attr('data-drivename');
+            let authorized = source.attr('data-authorized') === 'true';
+            cloudauthCleanup();
+            if (authorized) {
+                loadFileTree(driveQueryString);
+            } else {
+                startOAuth(driveName);
+            }
+        });
+        $('#tree_container').on('hidden.bs.modal', function () {
+            cloudauthCleanup();
+        });
+        $('#cloudauth_retry').on('click', function () {
+            if (cloudauthCurrentDrive) startOAuth(cloudauthCurrentDrive);
         });
     });
 </script>
@@ -89,23 +180,29 @@ final class CloudDriveManager {
   <div class='modal-dialog'>
     <div class='modal-content'>
       <div class='modal-header'>
-        <div class='modal-title' id='myModalLabel'>" . $langPathUploadFile . "</div>
+        <div class='modal-title' id='myModalLabel'>$langPathUploadFile</div>
         <button type='button' class='close' data-bs-dismiss='modal' aria-label='Close'></button>
-        
       </div>
-      <div class='modal-body' style=' overflow:auto;'>
-        <div id='fileTreeDemo' class='browsearea' ></div>
-      </div>      
+      <div class='modal-body' style='overflow:auto;'>
+        <div id='cloudauth_connecting' class='cloudauth-state' style='display:none;text-align:center;padding:20px;'>
+          <i class='fa fa-spinner fa-spin fa-2x'></i>
+          <p id='cloudauth_connecting_message' style='margin-top:10px;'></p>
+        </div>
+        <div id='cloudauth_error' class='cloudauth-state alert alert-danger' style='display:none;'>
+          <p id='cloudauth_error_message'></p>
+          <p>&nbsp;</p>
+          <button type='button' class='btn btn-secondary' id='cloudauth_retry'>$langRetry</button>
+        </div>
+        <div id='fileTreeDemo' class='browsearea cloudauth-state' style='display:none;'></div>
+      </div>
     </div>
   </div>
 </div>";
-        //href=\"../drives/filebrowser.php?" . $drive->getDriveDefaultParameter() . "\"
         foreach (CloudDriveManager::getValidDrives() as $drive) {
-            if ($drive->isAuthorized()) {
-                $result .="<a class='btn btn-default' href='javascript:void(0);'  data-bs-toggle=\"modal\" data-bs-target=\"#tree_container\" data-drive=\"" . $drive->getDriveDefaultParameter() . "\"><i class='fa fa-file space-after-icon'/></i>" . $drive->getDisplayName() . "</a> \n";
-            } else {
-                $result .="<a class='btn btn-default' href=\"javascript:void(0)\" onclick=\"authorizeDrive('" . $drive->getName() . "')\"><i class='fa fa-plug space-after-icon'></i>" . $drive->getDisplayName() . "</a> \n";
-            }
+            $isAuthorized = $drive->isAuthorized();
+            $icon       = $isAuthorized ? 'fa-file' : 'fa-plug';
+            $authorized = $isAuthorized ? 'true'    : 'false';
+            $result .= "<a class='btn btn-default' href='javascript:void(0);' data-bs-toggle=\"modal\" data-bs-target=\"#tree_container\" data-drive=\"" . $drive->getDriveDefaultParameter() . "\" data-drivename=\"" . $drive->getName() . "\" data-authorized=\"$authorized\"><i class='fa $icon space-after-icon'></i>" . $drive->getDisplayName() . "</a> \n";
         }
         return "\n" . $result;
     }

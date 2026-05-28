@@ -7467,3 +7467,10 @@ $langAllowBadgeExport = "Allow Badge Export";
 $langAllowBadgeExportHelp = "Allow students to export this badge to external backpack providers";
 $langBadgeExportDisabled = "Badge export is disabled by the instructor";
 $langBadgeExportDisabledShort = "Export disabled";
+
+// Cloud Drives
+$langCloudDriveAuthBlocked = "Authorization window was blocked. Please allow popups for this site and try again.";
+$langCloudDriveAuthCancelled = "Authorization was cancelled or did not complete.";
+$langCloudDriveAuthFailed = "Authorization failed";
+$langRetry = "Retry";
+$langCloudDriveUnableLogin = "Unable to login with given credentials";
