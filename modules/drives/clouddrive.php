@@ -99,6 +99,13 @@ final class CloudDriveManager {
         }
     }
 
+    function cloudauthMarkAuthorized(driveName) {
+        $('a[data-drivename=\"' + driveName + '\"]').each(function () {
+            $(this).attr('data-authorized', 'true');
+            $(this).find('i.fa').removeClass('fa-plug').addClass('fa-file');
+        });
+    }
+
     function callback(file) {
         $.post('$setPendingUrl', { file: file, token: '$csrfToken' })
             .done(function() { window.location.reload(); })
@@ -135,6 +142,7 @@ final class CloudDriveManager {
             receivedMessage = true;
             cloudauthCleanup();
             if (event.data.status === 'ok') {
+                cloudauthMarkAuthorized(driveName);
                 loadFileTree('$driveParam=' + driveName);
             } else {
                 cloudauthShowState('error', event.data.reason || $errorLabel);
