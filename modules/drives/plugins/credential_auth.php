@@ -46,9 +46,18 @@ if (!is_writable($cacheDir)) {
     }
 }
 
+$template_base = $urlAppend . 'template/' . $theme;
+
+$themeOverrideUrl = ($theme_id && file_exists($webDir . '/' . $theme_css))
+    ? $urlAppend . 'courses/theme_data/' . $theme_id . '/style_str.css?v=' . CACHE_SUFFIX
+    : '';
+
 $blade = new Blade($views, $cacheDir);
 echo $blade->make('modules.drives.plugins.credential_auth', [
     'url' => $url,
     'username' => $username,
     'driveParam' => $drive->getDriveDefaultParameter(),
+    'template_base' => $template_base,
+    'language' => $language,
+    'themeOverrideUrl' => $themeOverrideUrl,
 ])->render();
