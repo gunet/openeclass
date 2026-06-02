@@ -76,10 +76,12 @@ class WebDAV extends CredentialDrive {
         $files = array();
         if ($response)
             foreach ($response as $fullname => $meta) {
+                if ($fullname === $reqpath) continue;
                 $size = array_key_exists('{DAV:}getcontentlength', $meta) ? $meta['{DAV:}getcontentlength'] : null;
                 $filename = substr($fullname, $suffixlen);
                 if (strcmp(substr($filename, strlen($filename) - 1), "/") == 0)
                     $filename = substr($filename, 0, strlen($filename) - 1);
+                if ($filename === '') continue;
                 $files[] = new CloudFile(urldecode($filename), $fullname, $size == null, $size, $this->getName());
             }
         return $files;

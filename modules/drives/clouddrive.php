@@ -27,7 +27,7 @@ require_once $path . '/../admin/extconfig/externals.php';
 foreach (CloudDriveManager::$DRIVENAMES as $driveName)
     require_once 'plugins/' . strtolower($driveName) . '.php';
 
-load_js('filetree');
+load_js('jstree3');
 
 final class CloudDriveManager {
 
@@ -56,7 +56,7 @@ final class CloudDriveManager {
     }
 
     public static function renderAsButtons() {
-        global $langPathUploadFile, $urlAppend, $langPleaseWait, $langCloudDriveAuthBlocked, $langCloudDriveAuthCancelled, $langCloudDriveAuthFailed, $langRetry;
+        global $langPathUploadFile, $urlAppend, $langPleaseWait, $langCloudDriveAuthBlocked, $langCloudDriveAuthCancelled, $langCloudDriveAuthFailed, $langRetry, $langSearch;
         $setPendingUrl    = $urlAppend . 'modules/drives/setpending.php';
         $popupUrl         = $urlAppend . 'modules/drives/popup.php';
         $fileproviderUrl  = $urlAppend . 'modules/drives/fileprovider.php';
@@ -68,12 +68,28 @@ final class CloudDriveManager {
         $blockedLabel    = json_encode($langCloudDriveAuthBlocked);
         $cancelledLabel  = json_encode($langCloudDriveAuthCancelled);
         $errorLabel      = json_encode($langCloudDriveAuthFailed);
+        $searchPlaceholder = htmlspecialchars(isset($langSearch) ? $langSearch : 'Search', ENT_QUOTES, 'UTF-8');
 
         $result = "
+<style>
+    #tree_container .cloudauth-toolbar { display:flex; align-items:center; gap:12px; padding:8px 4px 12px; border-bottom:1px solid #e5e5e5; margin-bottom:8px; }
+    #tree_container .cloudauth-breadcrumb { flex:1 1 auto; margin:0; padding:0; background:transparent; font-size:0.95em; }
+    #tree_container .cloudauth-breadcrumb .breadcrumb-item { cursor:pointer; }
+    #tree_container .cloudauth-breadcrumb .breadcrumb-item.active { cursor:default; color:#6c757d; }
+    #tree_container .cloudauth-search { flex:0 0 auto; width:220px; max-width:40%; }
+    #tree_container #cloudauth_tree { height:60vh; overflow:auto; padding:4px 0; }
+    #tree_container .jstree-proton .jstree-node { display:flex; flex-wrap:wrap; align-items:flex-start; height:auto; }
+    #tree_container .jstree-proton .jstree-node > .jstree-ocl { flex:0 0 auto; }
+    #tree_container .jstree-proton .jstree-node > .jstree-children { flex:0 0 100%; }
+    #tree_container .jstree-proton .jstree-anchor { flex:1 1 0; min-width:0; max-width:none; display:flex; align-items:flex-start; height:auto; white-space:normal; line-height:1.5; padding:3px 6px 3px 2px; word-break:break-word; overflow-wrap:anywhere; }
+    #tree_container .jstree-proton .jstree-anchor > .jstree-icon { flex:0 0 auto; }
+</style>
 <script>
     let cloudauthCurrentDrive = null;
     let cloudauthMessageListener = null;
     let cloudauthCancelPoll = null;
+    let cloudauthCurrentDriveName = null;
+    let cloudauthSearchTimer = null;
 
     function cloudauthShowState(state, message) {
         $('.cloudauth-state').hide();
@@ -84,7 +100,7 @@ final class CloudDriveManager {
             $('#cloudauth_error_message').text(message || $errorLabel);
             $('#cloudauth_error').show();
         } else if (state === 'tree') {
-            $('#fileTreeDemo').show();
+            $('#cloudauth_picker').show();
         }
     }
 
@@ -97,12 +113,21 @@ final class CloudDriveManager {
             clearInterval(cloudauthCancelPoll);
             cloudauthCancelPoll = null;
         }
+        if (cloudauthSearchTimer) {
+            clearTimeout(cloudauthSearchTimer);
+            cloudauthSearchTimer = null;
+        }
+        let treeEl = $('#cloudauth_tree');
+        if (treeEl.length && treeEl.jstree(true)) treeEl.jstree('destroy');
+        treeEl.empty();
+        $('#cloudauth_search').val('');
+        $('#cloudauth_breadcrumb').empty();
     }
 
     function cloudauthMarkAuthorized(driveName) {
         $('a[data-drivename=\"' + driveName + '\"]').each(function () {
             $(this).attr('data-authorized', 'true');
-            $(this).find('i.fa').removeClass('fa-plug').addClass('fa-file');
+            $(this).find('i.fa').removeClass('fa-plug').addClass('fa-folder-open');
         });
     }
 
@@ -112,21 +137,106 @@ final class CloudDriveManager {
             .fail(function() { console.error('Failed to save cloud file selection'); });
     }
 
+    function cloudauthRenderBreadcrumb(pathNodes) {
+        let bc = $('#cloudauth_breadcrumb').empty();
+        let rootText = $('a[data-drivename=\"' + cloudauthCurrentDriveName + '\"]').first().text().trim() || '/';
+        let rootItem = $('<li class=\"breadcrumb-item\"></li>').text(rootText).on('click', function () {
+            let tree = $('#cloudauth_tree').jstree(true);
+            if (tree) tree.close_all();
+            cloudauthRenderBreadcrumb([]);
+        });
+        bc.append(rootItem);
+        pathNodes.forEach(function (n, idx) {
+            let item = $('<li class=\"breadcrumb-item\"></li>').text(n.text);
+            if (idx === pathNodes.length - 1) {
+                item.addClass('active').attr('aria-current', 'page');
+            } else {
+                item.on('click', function () {
+                    let tree = $('#cloudauth_tree').jstree(true);
+                    if (!tree) return;
+                    tree.close_all();
+                    let chain = pathNodes.slice(0, idx + 1);
+                    (function openNext(i) {
+                        if (i >= chain.length) return;
+                        tree.open_node(chain[i].id, function () { openNext(i + 1); });
+                    })(0);
+                });
+            }
+            bc.append(item);
+        });
+    }
+
+    function cloudauthDeepestOpenNode(tree) {
+        let opened = tree.get_json('#', { flat: true }).filter(function (n) { return n.state && n.state.opened; });
+        if (!opened.length) return null;
+        let deepest = null, deepestLen = -1;
+        opened.forEach(function (n) {
+            let path = tree.get_path(n.id, false, true);
+            if (path.length > deepestLen) { deepestLen = path.length; deepest = n.id; }
+        });
+        return deepest;
+    }
+
+    function cloudauthUpdateBreadcrumb() {
+        let tree = $('#cloudauth_tree').jstree(true);
+        if (!tree) return;
+        let selected = tree.get_selected();
+        let target = (selected && selected.length) ? selected[0] : cloudauthDeepestOpenNode(tree);
+        if (!target) { cloudauthRenderBreadcrumb([]); return; }
+        let ids = tree.get_path(target, false, true);
+        let nodes = ids.map(function (id) { return { id: id, text: tree.get_text(id) }; });
+        cloudauthRenderBreadcrumb(nodes);
+    }
+
     function loadFileTree(driveQueryString) {
         cloudauthShowState('tree');
-        $('#fileTreeDemo').empty();
-        $('#fileTreeDemo').fileTree({
-            root: '/',
-            script: '$fileproviderUrl?' + driveQueryString,
-            loadMessage: 'Please wait...'
-        }, function (file) {
-            $('#tree_container').modal('hide');
-            callback(file);
-        });
+        cloudauthRenderBreadcrumb([]);
+        let tree = $('#cloudauth_tree');
+        if (tree.jstree(true)) tree.jstree('destroy');
+        tree.empty();
+        tree.jstree({
+            core: {
+                data: {
+                    url: '$fileproviderUrl?' + driveQueryString,
+                    data: function (node) {
+                        return { driveId: (node.id === '#' ? '' : (node.original && node.original.driveId ? node.original.driveId : '')) };
+                    },
+                    dataType: 'json'
+                },
+                themes: { name: 'proton', dots: false, icons: true, responsive: false },
+                multiple: false,
+                worker: false
+            },
+            types: {
+                'default': { icon: 'fa fa-file-lines' },
+                folder:    { icon: 'fa fa-folder' },
+                file:      { icon: 'fa fa-file-lines' }
+            },
+            sort: function (a, b) {
+                let na = this.get_node(a), nb = this.get_node(b);
+                if (na.type !== nb.type) return na.type === 'folder' ? -1 : 1;
+                return na.text.localeCompare(nb.text, undefined, { numeric: true, sensitivity: 'base' });
+            },
+            search: { show_only_matches: true, show_only_matches_children: true },
+            plugins: ['types', 'sort', 'search']
+        })
+        .off('.cloudauth')
+        .on('select_node.jstree.cloudauth', function (e, data) {
+            if (data.node.type === 'file') {
+                $('#tree_container').modal('hide');
+                callback(data.node.data.file);
+            } else {
+                let inst = $(this).jstree(true);
+                inst.toggle_node(data.node);
+                cloudauthUpdateBreadcrumb();
+            }
+        })
+        .on('open_node.jstree.cloudauth close_node.jstree.cloudauth', cloudauthUpdateBreadcrumb);
     }
 
     function startOAuth(driveName) {
         cloudauthCurrentDrive = driveName;
+        cloudauthCurrentDriveName = driveName;
         cloudauthShowState('connecting');
         let url = '$popupUrl?$callbackParam=' + encodeURIComponent(window.location.href) + '&$driveParam=' + encodeURIComponent(driveName);
         let popup = window.open(url, 'Connecting...', 'height=600,width=400,scrollbars=yes');
@@ -170,6 +280,7 @@ final class CloudDriveManager {
             let driveName = source.attr('data-drivename');
             let authorized = source.attr('data-authorized') === 'true';
             cloudauthCleanup();
+            cloudauthCurrentDriveName = driveName;
             if (authorized) {
                 loadFileTree(driveQueryString);
             } else {
@@ -182,17 +293,26 @@ final class CloudDriveManager {
         $('#cloudauth_retry').on('click', function () {
             if (cloudauthCurrentDrive) startOAuth(cloudauthCurrentDrive);
         });
+        $('#cloudauth_search').on('input', function () {
+            let term = $(this).val();
+            if (cloudauthSearchTimer) clearTimeout(cloudauthSearchTimer);
+            cloudauthSearchTimer = setTimeout(function () {
+                let inst = $('#cloudauth_tree').jstree(true);
+                if (!inst) return;
+                if (!term) { inst.clear_search(); } else { inst.search(term); }
+            }, 200);
+        });
     });
 </script>
 <div class='modal fade' id='tree_container' tabindex='-1' role='dialog' aria-labelledby='myModalLabel' aria-hidden='true'>
-  <div class='modal-dialog'>
+  <div class='modal-dialog modal-lg modal-dialog-scrollable'>
     <div class='modal-content'>
       <div class='modal-header'>
-        <div class='modal-title' id='myModalLabel'>$langPathUploadFile</div>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='Close'></button>
+        <h5 class='modal-title' id='myModalLabel'><i class='fa fa-cloud space-after-icon'></i>$langPathUploadFile</h5>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='Close'></button>
       </div>
-      <div class='modal-body' style='overflow:auto;'>
-        <div id='cloudauth_connecting' class='cloudauth-state' style='display:none;text-align:center;padding:20px;'>
+      <div class='modal-body'>
+        <div id='cloudauth_connecting' class='cloudauth-state' style='display:none;text-align:center;padding:32px;'>
           <i class='fa fa-spinner fa-spin fa-2x'></i>
           <p id='cloudauth_connecting_message' style='margin-top:10px;'></p>
         </div>
@@ -201,15 +321,21 @@ final class CloudDriveManager {
           <p>&nbsp;</p>
           <button type='button' class='btn btn-secondary' id='cloudauth_retry'>$langRetry</button>
         </div>
-        <div id='fileTreeDemo' class='browsearea cloudauth-state' style='display:none;'></div>
+        <div id='cloudauth_picker' class='cloudauth-state' style='display:none;'>
+          <div class='cloudauth-toolbar'>
+            <ol class='breadcrumb cloudauth-breadcrumb' id='cloudauth_breadcrumb'></ol>
+            <input type='search' class='form-control form-control-sm cloudauth-search' id='cloudauth_search' placeholder=\"$searchPlaceholder\" autocomplete='off'>
+          </div>
+          <div id='cloudauth_tree'></div>
+        </div>
       </div>
     </div>
   </div>
 </div>";
         foreach (CloudDriveManager::getValidDrives() as $drive) {
             $isAuthorized = $drive->isAuthorized();
-            $icon       = $isAuthorized ? 'fa-file' : 'fa-plug';
-            $authorized = $isAuthorized ? 'true'    : 'false';
+            $icon       = $isAuthorized ? 'fa-folder-open' : 'fa-plug';
+            $authorized = $isAuthorized ? 'true'           : 'false';
             $result .= "<a class='btn btn-default' href='javascript:void(0);' data-bs-toggle=\"modal\" data-bs-target=\"#tree_container\" data-drive=\"" . $drive->getDriveDefaultParameter() . "\" data-drivename=\"" . $drive->getName() . "\" data-authorized=\"$authorized\"><i class='fa $icon space-after-icon'></i>" . $drive->getDisplayName() . "</a> \n";
         }
         return "\n" . $result;
