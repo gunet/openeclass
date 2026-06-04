@@ -56,7 +56,7 @@ final class CloudDriveManager {
     }
 
     public static function renderAsButtons() {
-        global $langPathUploadFile, $urlAppend, $langPleaseWait, $langCloudDriveAuthBlocked, $langCloudDriveAuthCancelled, $langCloudDriveAuthFailed, $langRetry, $langSearch;
+        global $langPathUploadFile, $urlAppend, $langPleaseWait, $langCloudDriveAuthBlocked, $langCloudDriveAuthCancelled, $langCloudDriveAuthFailed, $langRetry, $langSearch, $langCloudFile;
         $setPendingUrl    = $urlAppend . 'modules/drives/setpending.php';
         $popupUrl         = $urlAppend . 'modules/drives/popup.php';
         $fileproviderUrl  = $urlAppend . 'modules/drives/fileprovider.php';
@@ -127,7 +127,7 @@ final class CloudDriveManager {
     function cloudauthMarkAuthorized(driveName) {
         $('a[data-drivename=\"' + driveName + '\"]').each(function () {
             $(this).attr('data-authorized', 'true');
-            $(this).find('i.fa').removeClass('fa-plug').addClass('fa-folder-open');
+            $(this).removeClass('is-disconnected').addClass('is-connected');
         });
     }
 
@@ -332,12 +332,33 @@ final class CloudDriveManager {
     </div>
   </div>
 </div>";
+        $driveIcons = array(
+            'googledrive' => 'fa-brands fa-google-drive',
+            'onedrive'    => 'fa-brands fa-microsoft',
+            'dropbox'     => 'fa-brands fa-dropbox',
+            'owncloud'    => 'fa-solid fa-cloud',
+            'webdav'      => 'fa-solid fa-server',
+            'ftp'         => 'fa-solid fa-network-wired',
+        );
+        $buttons = '';
         foreach (CloudDriveManager::getValidDrives() as $drive) {
+            $name         = $drive->getName();
             $isAuthorized = $drive->isAuthorized();
-            $icon       = $isAuthorized ? 'fa-folder-open' : 'fa-plug';
-            $authorized = $isAuthorized ? 'true'           : 'false';
-            $result .= "<a class='btn btn-default' href='javascript:void(0);' data-bs-toggle=\"modal\" data-bs-target=\"#tree_container\" data-drive=\"" . $drive->getDriveDefaultParameter() . "\" data-drivename=\"" . $drive->getName() . "\" data-authorized=\"$authorized\"><i class='fa $icon space-after-icon'></i>" . $drive->getDisplayName() . "</a> \n";
+            $authorized   = $isAuthorized ? 'true' : 'false';
+            $stateClass   = $isAuthorized ? 'is-connected' : 'is-disconnected';
+            $iconClass    = $driveIcons[$name] ?? 'fa-solid fa-cloud';
+            $buttons .= "<a class='clouddrive-btn clouddrive-btn--$name $stateClass' href='javascript:void(0);' "
+                . "data-bs-toggle=\"modal\" data-bs-target=\"#tree_container\" "
+                . "data-drive=\"" . $drive->getDriveDefaultParameter() . "\" data-drivename=\"$name\" data-authorized=\"$authorized\">"
+                . "<span class='clouddrive-btn-icon'><i class='$iconClass'></i></span>"
+                . "<span class='clouddrive-btn-label'>" . $drive->getDisplayName() . "</span>"
+                . "<span class='clouddrive-status' aria-hidden='true'></span>"
+                . "</a>\n";
         }
+        $result .= "<div class='clouddrive-group'>"
+            . "<span class='clouddrive-group-label'><i class='fa-solid fa-cloud-arrow-up'></i> " . $langCloudFile . "</span>"
+            . "<div class='clouddrive-btns'>" . $buttons . "</div>"
+            . "</div>";
         return "\n" . $result;
     }
 

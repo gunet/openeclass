@@ -2472,6 +2472,46 @@ input[type="submit"].warningAdminBtn:hover {
   color: #2546F0;
 }
 
+/* Cloud drive import buttons */
+.clouddrive-group { margin-bottom: 12px; }
+.clouddrive-group-label {
+  display:flex; align-items:center; gap:6px;
+  font-size:13px; font-weight:600; color:#6c757d; margin-bottom:8px;
+}
+.clouddrive-btns { display:flex; flex-wrap:wrap; gap:8px; }
+
+.clouddrive-btn {
+  position:relative; display:inline-flex; align-items:center; gap:8px;
+  height:40px; padding:0 16px;
+  border:1px solid #e0e4ea; border-radius:999px;
+  background:#fff; color:#3a4252;
+  font-size:14px; font-weight:600; text-decoration:none;
+  box-shadow:0 1px 2px rgba(16,24,40,.05);
+  transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.clouddrive-btn:hover {
+  transform:translateY(-2px); box-shadow:0 4px 12px rgba(16,24,40,.12);
+  border-color:#cfd6e0; color:#3a4252; text-decoration:none;
+}
+.clouddrive-btn-icon { font-size:18px; line-height:1; display:flex; }
+.clouddrive-btn-label { line-height:1; }
+
+/* Brand icon colors */
+.clouddrive-btn--googledrive .clouddrive-btn-icon { color:#1da462; }
+.clouddrive-btn--dropbox    .clouddrive-btn-icon { color:#0061ff; }
+.clouddrive-btn--onedrive   .clouddrive-btn-icon { color:#0078d4; }
+.clouddrive-btn--owncloud   .clouddrive-btn-icon { color:#1d2d44; }
+.clouddrive-btn--webdav     .clouddrive-btn-icon,
+.clouddrive-btn--ftp        .clouddrive-btn-icon { color:#7a8699; }
+
+/* Connection status dot */
+.clouddrive-status {
+  width:9px; height:9px; border-radius:50%;
+  background:#c4ccd6; box-shadow:0 0 0 2px #fff;
+}
+.clouddrive-btn.is-connected .clouddrive-status { background:#1E7E0E; }
+.clouddrive-btn.is-disconnected .clouddrive-status { background:#c4ccd6; }
+
 /**********************************************************************************************************************/
 /************************************************* CONTEXTUAL MENUS ***************************************************/
 /**********************************************************************************************************************/
