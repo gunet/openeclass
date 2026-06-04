@@ -102,14 +102,18 @@ final class OneDrive extends OAuthDrive {
         $files = array();
         $path = strlen($dir) == 0 ? "root" : "items/" . $dir;
         $client = new Client();
-        $response = $client->get("https://graph.microsoft.com/v1.0/me/drive/$path/children", [
-            'headers' => [
-                'Authorization' => "Bearer $access"
-            ]
-        ]);
-        $body = json_decode($response->getBody(), true);
-        foreach ($body['value'] as $item) {
-            $files[] = new CloudFile($item['name'], $item['id'], isset($item['folder']), $item['size'], $this->getName());
+        $url = "https://graph.microsoft.com/v1.0/me/drive/$path/children";
+        while ($url) {
+            $response = $client->get($url, [
+                'headers' => [
+                    'Authorization' => "Bearer $access"
+                ]
+            ]);
+            $body = json_decode($response->getBody(), true);
+            foreach ($body['value'] as $item) {
+                $files[] = new CloudFile($item['name'], $item['id'], isset($item['folder']), $item['size'], $this->getName());
+            }
+            $url = $body['@odata.nextLink'] ?? null;
         }
         return $files;
     }

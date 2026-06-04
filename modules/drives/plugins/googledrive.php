@@ -80,14 +80,23 @@ final class GoogleDrive extends OAuthDrive {
         if ($this->isAuthorized()) {
             $service = new Google_Service_Drive($this->client);
             $folderId = strcmp($dir, "") == 0 ? "root" : $dir;
-            $files_list = $service->files->listFiles([
-                'q' => "'" . $folderId . "' in parents and trashed = false",
-                'fields' => 'files(id, name, mimeType, size)'
-            ]);
-            foreach ($files_list as $file) {
-                /** @var Google\Service\Drive\DriveFile $file */
-                $files[] = new CloudFile($file->getName(), $file->getId(), ($file->getMimeType() === 'application/vnd.google-apps.folder'), $file->getSize(), $this->getName());
-            }
+            $pageToken = null;
+            do {
+                $params = [
+                    'q' => "'" . $folderId . "' in parents and trashed = false",
+                    'fields' => 'nextPageToken, files(id, name, mimeType, size)',
+                    'pageSize' => 1000,
+                ];
+                if ($pageToken) {
+                    $params['pageToken'] = $pageToken;
+                }
+                $files_list = $service->files->listFiles($params);
+                foreach ($files_list->getFiles() as $file) {
+                    /** @var Google\Service\Drive\DriveFile $file */
+                    $files[] = new CloudFile($file->getName(), $file->getId(), ($file->getMimeType() === 'application/vnd.google-apps.folder'), $file->getSize(), $this->getName());
+                }
+                $pageToken = $files_list->getNextPageToken();
+            } while ($pageToken);
         }
         return $files;
     }

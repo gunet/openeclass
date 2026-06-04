@@ -106,11 +106,16 @@ final class DropBox extends OAuthDrive {
         $files = array();
         $this->init($this->getAuthorizeToken());
         $listFolderContents = $this->dbx->listFolder(strlen($dir) == 0 ? "/" : $dir);
-        $items = $listFolderContents->getItems();
-        $allItems = $items->all();
-        foreach ($allItems as $item) {
-            /** @var Kunnu\Dropbox\Models\FolderMetadata $item */
-            $files[] = new CloudFile($item->getName(), $item->getPathLower(), ($item->getTag() === 'folder'), 0, $this->getName());
+        while (true) {
+            $items = $listFolderContents->getItems();
+            foreach ($items->all() as $item) {
+                /** @var Kunnu\Dropbox\Models\FolderMetadata $item */
+                $files[] = new CloudFile($item->getName(), $item->getPathLower(), ($item->getTag() === 'folder'), 0, $this->getName());
+            }
+            if (!$listFolderContents->hasMoreItems()) {
+                break;
+            }
+            $listFolderContents = $this->dbx->listFolderContinue($listFolderContents->getCursor());
         }
         return $files;
     }
