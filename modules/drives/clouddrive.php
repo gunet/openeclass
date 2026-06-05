@@ -132,9 +132,13 @@ final class CloudDriveManager {
     }
 
     function callback(file) {
+        if (typeof window.cloudDriveOnSelect === 'function') {
+            window.cloudDriveOnSelect(file);
+            return;
+        }
         $.post('$setPendingUrl', { file: file, token: '$csrfToken' })
             .done(function() { window.location.reload(); })
-            .fail(function() { console.error('Failed to save cloud file selection'); });
+            .fail(function() { cloudauthShowState('error', $errorLabel); });
     }
 
     function cloudauthRenderBreadcrumb(pathNodes) {
@@ -223,7 +227,7 @@ final class CloudDriveManager {
         .off('.cloudauth')
         .on('select_node.jstree.cloudauth', function (e, data) {
             if (data.node.type === 'file') {
-                $('#tree_container').modal('hide');
+                cloudauthShowState('connecting');
                 callback(data.node.data.file);
             } else {
                 let inst = $(this).jstree(true);
