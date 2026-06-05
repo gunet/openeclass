@@ -182,7 +182,9 @@ $db->query("CREATE TABLE `course` (
   `glossary_index` BOOL NOT NULL DEFAULT 1,
   `view_type` VARCHAR(255) NOT NULL DEFAULT 'units',
   `start_date` DATE DEFAULT NULL,
+  `reg_start_date` DATE DEFAULT NULL,
   `end_date` DATE DEFAULT NULL,
+  `reg_end_date` DATE DEFAULT NULL,
   `description` MEDIUMTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci DEFAULT NULL,
   `home_layout` TINYINT NOT NULL DEFAULT 1,
   `course_image` VARCHAR(400) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci NULL,
@@ -2882,6 +2884,15 @@ $db->query("CREATE TABLE api_token (
     `expired` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT FOREIGN KEY (`department_id`) REFERENCES `hierarchy` (`id`),
     PRIMARY KEY (`id`)) $tbl_options");
+
+$db->query("CREATE TABLE `api_token_course` (
+   `id` int(11) NOT NULL AUTO_INCREMENT,
+   `course_id` int(11) NOT NULL,
+   `token_id` smallint(11) NOT NULL,
+    PRIMARY KEY (`id`),
+    FOREIGN KEY (`course_id`) REFERENCES `course` (`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`token_id`) REFERENCES `api_token` (`id`) ON DELETE CASCADE) 
+    $tbl_options");
 
 $db->query("CREATE TABLE ai_providers (
     `id` smallint NOT NULL AUTO_INCREMENT,

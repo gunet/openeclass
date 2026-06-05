@@ -25,7 +25,7 @@ require_once 'include/lib/fileUploadLib.inc.php';
 $defaults = array(
                 'rgba(255, 255, 255, 1)' => array('leftNavBgColor','leftNavBgColorSmallScreen','bgColor','buttonTextColor','textColorPortfolioButtons', 'bgColorContentPlatform', 'clAlertInfo', 'clAlertWarning', 'clAlertSuccess', 'clAlertDanger',
                                                     'whiteButtonHoveredBgColor','BgColorWrapperHeader', 'BgColorContainerLogo', 'bgColorWrapperFooter', 'clLinkAlertInfo', 'clLinkAlertWarning', 'clLinkAlertSuccess', 'clLinkAlertDanger',
-                                                    'BgColorWrapperPortfolioCourses', 'RightColumnCourseBgColor', 'BgPanels', 'BgCommentsPanels', 'BgQuestionnairePanels', 'BgReportsPanels', 'BgExercisesPanels', 'BgForms', 'BgTables', 'bgLists' ,
+                                                    'BgColorWrapperPortfolioCourses', 'RightColumnCourseBgColor', 'BgPanels', 'BgCommentsPanels', 'BgQuestionnairePanels', 'BgReportsPanels', 'BgProgressActivitiesPanels', 'BgExercisesPanels', 'BgForms', 'BgTables', 'bgLists' ,
                                                     'bgContextualMenu', 'bgColorListMenu', 'bgWhiteButtonColor', 'BgRadios', 'ClIconRadios', 'BgCheckboxes', 'ClIconCheckboxes',
                                                     'BgInput', 'BgSelect' ,'clHoveredSelectOption' ,'clOptionSelected', 'BgModal', 'bgAgenda', 'clColorHeaderAgenda',
                                                     'BgMenuPopover', 'BgMenuPopoverOption', 'BgTextEditor', 'BgScrollBar' ,'BackProgressBar', 'TextColorActiveDateTime', 'TextColorTooltip', 'clDeleteButtonColor',
@@ -43,7 +43,7 @@ $defaults = array(
                                                 'clColorAnnouncementHomepageLinkElement','clHoveredColorAnnouncementHomepageLinkElement', 'ColorBlueText', 'ColorFocus'),
                 'rgba(0, 115, 230, 0.7)' => array('buttonHoverBgColor','bgHoverColorPortfolioButtons', 'clHoveredLinkImportantAnnouncement'),
                 "rgba(77,161,228,1)" => array('leftMenuSelectedFontColor', 'leftMenuHoverFontColor'),
-                "rgba(239, 246, 255, 1)" => array('leftSubMenuHoverBgColor','leftMenuSelectedBgColor','linkActiveBgColorHeader', 'clBorderPanels', 'clBorderBgCommentsPanels', 'clBorderQuestionnairePanels', 'clBorderReportsPanels', 'clBorderExercisesPanels', 'clBorderBottomListMenu',
+                "rgba(239, 246, 255, 1)" => array('leftSubMenuHoverBgColor','leftMenuSelectedBgColor','linkActiveBgColorHeader', 'clBorderPanels', 'clBorderBgCommentsPanels', 'clBorderQuestionnairePanels', 'clBorderReportsPanels', 'clBorderProgressActivitiesPanels', 'clBorderExercisesPanels', 'clBorderBottomListMenu',
                                                     'clHoveredListMenu', 'bgHoveredListMenu', 'BgBorderColorAgenda', 'BgBorderBottomRowTables', 'BgBorderColorAgendaEvent',
                                                     'clBorderBottomMenuPopoverOption', 'BgHoveredMenuPopoverOption', 'AboutBorderChatContainer', 'AboutChatContainer', 'AboutBorderCourseInfoContainer', 'AboutBorderUnitsContainer'),
                 "rgba(35,82,124,1)" => array('linkHoverColor','clLinkHoveredAlertInfo','clLinkHoveredAlertWarning','clLinkHoveredAlertSuccess','clLinkHoveredAlertDanger'),
@@ -59,11 +59,11 @@ $defaults = array(
                 "rgba(0, 51, 153, 1)" => array('bgColorActiveDateTime'),
                 "rgba(232, 232, 232, 1)" => array('BgProgressBar'),
                 "rgba(196, 70, 1, 1)" => array('bgDeleteButtonColor', 'clListMenuLogout', 'clListMenuDeletion', 'linkDeleteColor', 'clDeleteMenuPopoverOption', 'clDeleteIconModal', 'clXmarkModal','BgBadgeAccent', 'bgAlertDanger', 'clRequiredFieldForm', 'ColorRedText'),
-                "rgba(183, 10, 10, 1)" => array('bgHoveredDeleteButtonColor'),
+                "rgba(183, 10, 10, 1)" => array('bgHoveredDeleteButtonColor', 'borderClAlertDanger'),
                 "rgba(225, 225, 225, 1)" => array('bgColorHoveredBodyAgenda'),
-                "rgba(30, 126, 14, 1)" => array('bgSuccessButtonColor','BgBadgeSuccess', 'bgAlertSuccess', 'ColorGreenText'),
-                "rgba(245, 118, 0, 1)" => array('BgBadgeWarning', 'bgAlertWarning', 'ColorOrangeText'),
-                "rgba(37, 70, 240, 1)" => array('BgBadgePrimary', 'bgAlertInfo'),
+                "rgba(30, 126, 14, 1)" => array('bgSuccessButtonColor','BgBadgeSuccess', 'bgAlertSuccess', 'ColorGreenText', 'borderClAlertSuccess'),
+                "rgba(245, 118, 0, 1)" => array('BgBadgeWarning', 'bgAlertWarning', 'ColorOrangeText', 'borderClAlertWarning'),
+                "rgba(37, 70, 240, 1)" => array('BgBadgePrimary', 'bgAlertInfo', 'borderClAlertInfo'),
                 "rgba(30, 126, 14, 0.81)" => array('bgHoveredSuccessButtonColor'),
                 "rgba(155, 169, 193, 0.82)" => array('bgHoveredHelpButtonColor'),
                 "rgba(255, 255, 255, 0)" => array('bgHoveredBoxShadowPanels', 'borderColorContentPlatformLeftRight'),
@@ -841,7 +841,7 @@ if (isset($_POST['optionsSave'])) {
 
     if (isset($theme_options_styles['imageUpload'])) {
         $logo_field = "<img src='$urlThemeData/$theme_options_styles[imageUpload]' style='max-height:100px;max-width:150px;' alt='Image upload for large screen'>";
-            if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+            if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
                 $logo_field .= "&nbsp;&nbsp;<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=imageUpload'>$langDelete</a>";
             }
         $logo_field .= "<input type='hidden' name='imageUpload' value='$theme_options_styles[imageUpload]'>";
@@ -850,7 +850,7 @@ if (isset($_POST['optionsSave'])) {
     }
     if (isset($theme_options_styles['imageUploadSmall'])) {
         $small_logo_field = "<img src='$urlThemeData/$theme_options_styles[imageUploadSmall]' style='max-height:100px;max-width:150px;' alt='Image upload for small screen'>";
-        if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
             $small_logo_field .= "&nbsp;&nbsp;<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=imageUploadSmall'>$langDelete</a>";
         }
         $small_logo_field .= "<input type='hidden' name='imageUploadSmall' value='$theme_options_styles[imageUploadSmall]'>";
@@ -859,7 +859,7 @@ if (isset($_POST['optionsSave'])) {
     }
     if (isset($theme_options_styles['imageUploadFooter'])) {
         $image_footer_field = "<img src='$urlThemeData/$theme_options_styles[imageUploadFooter]' style='max-height:100px;max-width:150px;' alt='Image upload for footer'>";
-        if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
             $image_footer_field .= "&nbsp;&nbsp;<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=imageUploadFooter'>$langDelete</a>";
         }
         $image_footer_field .= "<input type='hidden' name='imageUploadFooter' value='$theme_options_styles[imageUploadFooter]'>";
@@ -869,7 +869,7 @@ if (isset($_POST['optionsSave'])) {
     if (isset($theme_options_styles['bgImage'])) {
         $bg_field = "<div class='col-12 d-flex justify-content-start align-items-center flex-wrap gap-2'>
                 <img src='$urlThemeData/$theme_options_styles[bgImage]' style='max-height:100px;max-width:150px;' alt='Image upload for background'>";
-        if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
             $bg_field .= "<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=bgImage'>$langDelete</a>";
         }
         $bg_field .= "</div><input type='hidden' name='bgImage' value='$theme_options_styles[bgImage]'>";
@@ -881,7 +881,7 @@ if (isset($_POST['optionsSave'])) {
             <div class='col-sm-12 control-label-notes mb-2'>$langBgImg (jumbotron):</div>
             <div class='col-12 d-flex justify-content-start align-items-center flex-wrap gap-2'>
             <img src='$urlThemeData/$theme_options_styles[loginImg]' style='max-height:100px;max-width:150px;' alt='Image upload for login form'>";
-        if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
             $login_image_field .= "<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=loginImg'>$langDelete</a>";
         }
         $login_image_field .= "</div><input type='hidden' name='loginImg' value='$theme_options_styles[loginImg]'>";
@@ -919,7 +919,7 @@ if (isset($_POST['optionsSave'])) {
             <div class='col-sm-12 control-label-notes mb-2'>$langLoginImg:</div>
             <div class='col-12 d-flex justify-content-start align-items-center flex-wrap gap-2'>
                 <img src='$urlThemeData/$theme_options_styles[loginImgL]' style='max-height:100px;max-width:150px;' alt='Image upload'>";
-        if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
             $login_image_fieldL .= "<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=loginImgL'>$langDelete</a>";
         }
         $login_image_fieldL .= "</div><input type='hidden' name='loginImgL' value='$theme_options_styles[loginImgL]'>";
@@ -957,7 +957,7 @@ if (isset($_POST['optionsSave'])) {
         $form_image_fieldL = "<div class='col-12 control-label-notes'>$langFormUploadImage</div>
             <div class='col-12 d-flex justify-content-start align-items-center flex-wrap gap-2'>
                 <img src='$urlThemeData/$theme_options_styles[imageUploadForm]' style='max-height:100px;max-width:150px;' alt='$langDownloadFile'>";
-        if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
             $form_image_fieldL .= "<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=imageUploadForm'>$langDelete</a>";
         }
         $form_image_fieldL .= "</div><input type='hidden' name='imageUploadForm' value='$theme_options_styles[imageUploadForm]'>";
@@ -992,7 +992,7 @@ if (isset($_POST['optionsSave'])) {
         $registration_image_fieldL = "<div class='col-sm-12 control-label-notes mb-2'>$langRegistrationUploadImage:</div>
             <div class='col-12 d-flex justify-content-start align-items-center flex-wrap gap-2'>
                 <img src='$urlThemeData/$theme_options_styles[imageUploadRegistration]' style='max-height:100px;max-width:150px;' alt='Image upload'>";
-        if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
             $registration_image_fieldL .= "<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=imageUploadRegistration'>$langDelete</a>";
         }
         $registration_image_fieldL .= "</div><input type='hidden' name='imageUploadRegistration' value='$theme_options_styles[imageUploadRegistration]'>";
@@ -1030,7 +1030,7 @@ if (isset($_POST['optionsSave'])) {
         $faq_image_fieldL = "<div class='col-sm-12 control-label-notes mb-2'>$langFaqUploadImage:</div>
             <div class='col-12 d-flex justify-content-start align-items-center flex-wrap gap-2'>
             <img src='$urlThemeData/$theme_options_styles[imageUploadFaq]' style='max-height:100px;max-width:150px;' alt='Image upload'>";
-        if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
             $faq_image_fieldL .= "<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=imageUploadFaq'>$langDelete</a>";
         }
         $faq_image_fieldL .= "</div><input type='hidden' name='imageUploadFaq' value='$theme_options_styles[imageUploadFaq]'>";
@@ -1063,7 +1063,7 @@ if (isset($_POST['optionsSave'])) {
 
     if (isset($theme_options_styles['RightColumnCourseBgImage'])) {
         $RightColumnCourseBgImage = "<img src='$urlThemeData/$theme_options_styles[RightColumnCourseBgImage]' style='max-height:100px;max-width:150px;' alt='Image upload for course content'>";
-        if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
             $RightColumnCourseBgImage .= "&nbsp;&nbsp;<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=RightColumnCourseBgImage'>$langDelete</a>";
         }
         $RightColumnCourseBgImage .= "<input type='hidden' name='RightColumnCourseBgImage' value='$theme_options_styles[RightColumnCourseBgImage]' id='RightColumnCourseBgImage'>";
@@ -1073,7 +1073,7 @@ if (isset($_POST['optionsSave'])) {
 
     if (isset($theme_options_styles['faviconUpload'])) {
         $faviconUpload = "<img src='$urlThemeData/$theme_options_styles[faviconUpload]' style='max-height:100px;max-width:150px;' alt='Favicon upload'>";
-        if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
             $faviconUpload .= "&nbsp;&nbsp;<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=faviconUpload'>$langDelete</a>";
         }
         $faviconUpload .= "<input type='hidden' name='faviconUpload' value='$theme_options_styles[faviconUpload]'>";
@@ -1083,7 +1083,7 @@ if (isset($_POST['optionsSave'])) {
 
     if (isset($theme_options_styles['contactUpload'])) {
         $contactUpload = "<img src='$urlThemeData/$theme_options_styles[contactUpload]' style='max-height:100px;max-width:150px;' alt='Contact upload'>";
-        if ($tenant && in_array($theme_id, $tenant_theme_ids)) {
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
             $contactUpload .= "&nbsp;&nbsp;<a class='btn deleteAdminBtn' href='$_SERVER[SCRIPT_NAME]?delete_image=contactUpload'>$langDelete</a>";
         }
         $contactUpload .= "<input type='hidden' name='contactUpload' value='$theme_options_styles[contactUpload]'>";
@@ -1687,6 +1687,10 @@ $tool_content .= "
                                 <input name='bgAlertInfo' type='text' class='form-control colorpicker' id='bgAlertInfo' value='$theme_options_styles[bgAlertInfo]'>
                             </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='borderClAlertInfo' class='control-label-notes mb-2 me-2'>$langBorderTextColor:</label>
+                                <input name='borderClAlertInfo' type='text' class='form-control colorpicker' id='borderClAlertInfo' value='$theme_options_styles[borderClAlertInfo]'>
+                            </div>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='clAlertInfo' class='control-label-notes mb-2 me-2'>$langTextColor:</label>
                                 <input name='clAlertInfo' type='text' class='form-control colorpicker' id='clAlertInfo' value='$theme_options_styles[clAlertInfo]'>
                             </div>
@@ -1713,6 +1717,10 @@ $tool_content .= "
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='bgAlertWarning' class='control-label-notes mb-2 me-2'>$langBgColor:</label>
                                 <input name='bgAlertWarning' type='text' class='form-control colorpicker' id='bgAlertWarning' value='$theme_options_styles[bgAlertWarning]'>
+                            </div>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='borderClAlertWarning' class='control-label-notes mb-2 me-2'>$langBorderTextColor:</label>
+                                <input name='borderClAlertWarning' type='text' class='form-control colorpicker' id='borderClAlertWarning' value='$theme_options_styles[borderClAlertWarning]'>
                             </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='clAlertWarning' class='control-label-notes mb-2 me-2'>$langTextColor:</label>
@@ -1743,6 +1751,10 @@ $tool_content .= "
                                 <input name='bgAlertSuccess' type='text' class='form-control colorpicker' id='bgAlertSuccess' value='$theme_options_styles[bgAlertSuccess]'>
                             </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='borderClAlertSuccess' class='control-label-notes mb-2 me-2'>$langBorderTextColor:</label>
+                                <input name='borderClAlertSuccess' type='text' class='form-control colorpicker' id='borderClAlertSuccess' value='$theme_options_styles[borderClAlertSuccess]'>
+                            </div>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='clAlertSuccess' class='control-label-notes mb-2 me-2'>$langTextColor:</label>
                                 <input name='clAlertSuccess' type='text' class='form-control colorpicker' id='clAlertSuccess' value='$theme_options_styles[clAlertSuccess]'>
                             </div>
@@ -1769,6 +1781,10 @@ $tool_content .= "
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='bgAlertDanger' class='control-label-notes mb-2 me-2'>$langBgColor:</label>
                                 <input name='bgAlertDanger' type='text' class='form-control colorpicker' id='bgAlertDanger' value='$theme_options_styles[bgAlertDanger]'>
+                            </div>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='borderClAlertDanger' class='control-label-notes mb-2 me-2'>$langBorderTextColor:</label>
+                                <input name='borderClAlertDanger' type='text' class='form-control colorpicker' id='borderClAlertDanger' value='$theme_options_styles[borderClAlertDanger]'>
                             </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='clAlertDanger' class='control-label-notes mb-2 me-2'>$langTextColor:</label>
@@ -2478,6 +2494,25 @@ $tool_content .= "
                             </figure>
                         </div>
                     </div>
+
+
+                    <hr>
+                    <div class='d-flex justify-content-between align-items-start flex-wrap gap-3'>
+                        <div>
+                            <h2 class='theme_options_legend text-decoration-underline mt-4 text-heading-h3'>$langConcerngingProgressActivitiesPanels</h2>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='BgProgressActivitiesPanels' class='control-label-notes mb-2 me-2'>$langBgPanels:</label>
+                                <input name='BgProgressActivitiesPanels' type='text' class='form-control colorpicker' id='BgProgressActivitiesPanels' value='$theme_options_styles[BgProgressActivitiesPanels]'>
+                            </div>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='clBorderProgressActivitiesPanels' class='control-label-notes mb-2 me-2'>$langclBorderPanels:</label>
+                                <input name='clBorderProgressActivitiesPanels' type='text' class='form-control colorpicker' id='clBorderProgressActivitiesPanels' value='$theme_options_styles[clBorderProgressActivitiesPanels]'>
+                            </div>
+                        </div>
+                    </div>
+
+
+
                     <hr>
                     <div class='d-flex justify-content-between align-items-start flex-wrap gap-3'>
                         <div>

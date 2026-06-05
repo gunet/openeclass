@@ -72,6 +72,15 @@ if ($subsystem == MYDOCS && $subsystem_id == $uid && get_config('eportfolio_enab
 
             if (modalElement) {
                 const Modal = new bootstrap.Modal(modalElement);
+                
+                const divSelector = `#div_descr_doc_${rid}_textarea`;
+
+                if (url.searchParams.get(\'type\') === \'external_achievements\') {    
+                    $(divSelector).removeClass(\'d-none\');
+                } else {
+                    $(divSelector).addClass(\'d-none\');
+                }
+
                 Modal.show();
 
                 const formSelector = `#vis_form_doc_${rid}`;
@@ -1551,6 +1560,10 @@ foreach ($result as $row) {
                             <label for="vis_form_doc_'.$row->id.'_textarea" class="form-label">'.$langePortfolioPromptAddReflComments.'</label>
                             <textarea class="form-control" name="reflection_comments" id="vis_form_doc_'.$row->id.'_textarea"></textarea>
                         </div>
+                        <div id="div_descr_doc_'.$row->id.'_textarea" class="mb-3 d-none">
+                            <label for="descr_doc_'.$row->id.'_textarea" class="form-label">'.$langDescription.'</label>
+                            <textarea class="form-control" name="external_achievement_descr" id="descr_doc_'.$row->id.'_textarea"></textarea>
+                        </div>
                         <button type="submit" class="btn btn-primary">'.$langSubmit.'</button>
                     </form>
                     </div>
@@ -1609,6 +1622,11 @@ foreach ($result as $row) {
                       'url' => "{$urlAppend}main/eportfolio/resources.php?action=add&amp;type=mydocs&amp;rid=".$row->id,
                       'icon' => 'fa-star',
                       'show' => !$is_dir && $subsystem == MYDOCS && $subsystem_id == $uid && get_config('eportfolio_enable')),
+                array('title' => $langAddResePortfolioExternalAchievements,
+                      'url' => "{$urlAppend}main/eportfolio/resources.php?action=add&amp;type=external_achievements&amp;rid=".$row->id,
+                      'icon' => 'fa-star',
+                      'show' => !$is_dir && $subsystem == MYDOCS && $subsystem_id == $uid && get_config('eportfolio_enable')),
+                
                 array('title' => $langDelete,
                       'url' => "{$base_url}filePath=$cmdDirName&amp;delete=1&amp;" . generate_csrf_token_link_parameter() ,
                       'class' => 'delete',
