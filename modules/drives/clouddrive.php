@@ -243,7 +243,15 @@ final class CloudDriveManager {
         cloudauthCurrentDriveName = driveName;
         cloudauthShowState('connecting');
         let url = '$popupUrl?$callbackParam=' + encodeURIComponent(window.location.href) + '&$driveParam=' + encodeURIComponent(driveName);
-        let popup = window.open(url, 'Connecting...', 'height=600,width=400,scrollbars=yes');
+        let w = 500, h = 650;
+        let dualLeft = window.screenLeft ?? window.screenX;
+        let dualTop  = window.screenTop  ?? window.screenY;
+        let viewW = window.innerWidth  ?? document.documentElement.clientWidth  ?? screen.width;
+        let viewH = window.innerHeight ?? document.documentElement.clientHeight ?? screen.height;
+        let left = dualLeft + (viewW - w) / 2;
+        let top  = dualTop  + (viewH - h) / 2;
+        let popup = window.open(url, 'cloudauth_oauth',
+            'height=' + h + ',width=' + w + ',left=' + left + ',top=' + top + ',scrollbars=yes');
         if (!popup) {
             cloudauthShowState('error', $blockedLabel);
             return;
