@@ -1478,6 +1478,7 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
                     $forum_map,
                     $forum_topic_map,
                     $poll_map,
+                    $h5p_content_map,
                 ],
             ], $url_prefix_map, $backupData, $restoreHelper);
 
@@ -1661,6 +1662,7 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
                     $forum_map,
                     $forum_topic_map,
                     $poll_map,
+                    $h5p_content_map,
                 ],
             ], $url_prefix_map, $backupData, $restoreHelper);
         }
@@ -1727,7 +1729,7 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
         }
 
         if ($fetch_course) { // import course
-            Database::get()->query("INSERT INTO course_import (course_id, imported_course_id, imported) 
+            Database::get()->query("INSERT INTO course_import (course_id, imported_course_id, imported)
                                                     VALUES (?d, ?d, ". DBHelper::timeAfter() . ")",
                                               $new_course_id, $_POST['import_course_id']);
             Session::Messages($langImportCourseCompleted, 'alert-info');
@@ -2179,7 +2181,7 @@ function unit_map_function(&$data, $maps) {
     // opoy yparxei if isset, isxyei h:
     // idia symbash/paradoxh me to attendance_gradebook_activities_map_function()
     // des to ekei comment gia ta spasmena FKs
-    list($document_map, $link_category_map, $link_map, $ebook_map, $section_map, $subsection_map, $video_map, $videolink_map, $video_category_map, $lp_learnPath_map, $wiki_map, $assignments_map, $exercise_map, $forum_map, $forum_topic_map, $poll_map) = $maps;
+    list($document_map, $link_category_map, $link_map, $ebook_map, $section_map, $subsection_map, $video_map, $videolink_map, $video_category_map, $lp_learnPath_map, $wiki_map, $assignments_map, $exercise_map, $forum_map, $forum_topic_map, $poll_map, $h5p_content_map) = $maps;
     if ($data['type'] == 'videolinks') {
         $data['type'] == 'videolink';
     }
@@ -2230,6 +2232,8 @@ function unit_map_function(&$data, $maps) {
         $data['res_id'] = @$forum_topic_map[$data['res_id']];
     } elseif ($type == 'poll') {
         $data['res_id'] = @$poll_map[$data['res_id']];
+    } elseif ($type == 'h5p') {
+        $data['res_id'] = @$h5p_content_map[$data['res_id']];
     }
     return true;
 }
