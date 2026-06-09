@@ -1442,6 +1442,22 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
         'delete' => ['id']
         ], $url_prefix_map, $backupData, $restoreHelper);
 
+        // H5P
+        $h5p_content_map = restore_table($restoreThis, 'h5p_content', [
+            'set' => ['course_id' => $new_course_id],
+            'return_mapping' => 'id',
+        ], $url_prefix_map, $backupData, $restoreHelper);
+        restore_table($restoreThis, 'h5p_content_dependency', [
+            'map' => ['content_id' => $h5p_content_map],
+            'delete' => ['id'],
+        ], $url_prefix_map, $backupData, $restoreHelper);
+        foreach ($h5p_content_map as $hp5_content_oldid => $h5p_content_newid) {
+            $h5p_content_olddir = $courseDir . "/h5p/content/" . $hp5_content_oldid;
+            if (file_exists($h5p_content_olddir) && is_dir($h5p_content_olddir)) {
+                $h5p_content_newdir = $courseDir . "/h5p/content/" . $h5p_content_newid;
+                move_dir($h5p_content_olddir, $h5p_content_newdir);
+            }
+        }
 
         // Course Units
         if (!$weekly_view) {
@@ -1590,23 +1606,6 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
             ],
             'delete' => ['id'],
         ], $url_prefix_map, $backupData, $restoreHelper);
-
-        // H5P
-        $h5p_content_map = restore_table($restoreThis, 'h5p_content', [
-            'set' => ['course_id' => $new_course_id],
-            'return_mapping' => 'id',
-        ], $url_prefix_map, $backupData, $restoreHelper);
-        restore_table($restoreThis, 'h5p_content_dependency', [
-            'map' => ['content_id' => $h5p_content_map],
-            'delete' => ['id'],
-        ], $url_prefix_map, $backupData, $restoreHelper);
-        foreach ($h5p_content_map as $hp5_content_oldid => $h5p_content_newid) {
-            $h5p_content_olddir = $courseDir . "/h5p/content/" . $hp5_content_oldid;
-            if (file_exists($h5p_content_olddir) && is_dir($h5p_content_olddir)) {
-                $h5p_content_newdir = $courseDir . "/h5p/content/" . $h5p_content_newid;
-                move_dir($h5p_content_olddir, $h5p_content_newdir);
-            }
-        }
 
         // actions
         restore_table($restoreThis, 'actions_daily', [
