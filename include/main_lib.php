@@ -873,7 +873,7 @@ function course_has_expired($cid): bool
 {
     $end_date = Database::get()->querySingle("SELECT end_date FROM course WHERE id = ?d", $cid)->end_date;
     if (!is_null($end_date)) {
-        if (date("Y-m-d") > $end_date) {
+        if (date("Y-m-d") >= $end_date) {
             return true;
         } else {
             return false;
@@ -884,7 +884,7 @@ function course_has_expired($cid): bool
 }
 
 /**
- * @brief chekc if the course has started
+ * @brief check if the course has started
  * @param $cid
  * @return bool
  */
@@ -892,13 +892,51 @@ function course_has_started($cid): bool
 {
     $start_date = Database::get()->querySingle("SELECT start_date FROM course WHERE id = ?d", $cid)->start_date;
     if (!is_null($start_date)) {
-        if (date("Y-m-d") > $start_date) {
+        if (date("Y-m-d") >= $start_date) {
             return true;
         } else {
             return false;
         }
     } else {
         return true;
+    }
+}
+
+/**
+ * @brief check if registration has started for a given course
+ * @param $cid
+ * @return bool
+ */
+function course_reg_date_started($cid): bool
+{
+    $reg_start_date = Database::get()->querySingle("SELECT reg_start_date FROM course WHERE id = ?d", $cid)->reg_start_date;
+    if (!is_null($reg_start_date)) {
+        if (date("Y-m-d") >= $reg_start_date) {
+            return true;
+        } else {
+            return false;
+        }
+    } else {
+        return true;
+    }
+}
+
+/**
+ * @brief check if registration has ended for a given course
+ * @param $cid
+ * @return bool
+ */
+function course_reg_date_ended($cid): bool
+{
+    $reg_end_date = Database::get()->querySingle("SELECT reg_end_date FROM course WHERE id = ?d", $cid)->reg_end_date;
+    if (!is_null($reg_end_date)) {
+        if (date("Y-m-d") >= $reg_end_date) {
+            return true;
+        } else {
+            return false;
+        }
+    } else {
+        return false;
     }
 }
 
@@ -5520,4 +5558,57 @@ function get_suppressed_words_data($action = 'words') {
     }
 
     return false;
+}
+
+/**
+ * Return a set of strings from a message file for a specific language.
+ *
+ * This function returns for a given language code and a set of language variables
+ * their values from the respective messages file.
+ *
+ * @param string $lang The language code.
+ * @param array $strings The array of language variables.
+ * @return array $arr The array with the values of the language variables for the given language.
+ */
+function load_lang_strings(string $lang, array $strings) : array {
+    global $language_codes, $webDir;
+
+    //add global variables to suppress warnings for undefined variables in messages.inc.php files
+    $siteName = $GLOBALS['siteName'];
+    $InstitutionUrl = $GLOBALS['InstitutionUrl'];
+    $Institution = $GLOBALS['Institution'];
+
+    $arr = array();
+    
+    if (isset($language_codes[$lang])) {
+        //add common.inc.php to prevent warnings for variables that are undefined in messages.inc.php
+        include "$webDir/lang/$lang/common.inc.php";
+        
+        $extra_messages = "config/{$language_codes[$lang]}.inc.php";
+        if (file_exists($extra_messages)) {
+            include $extra_messages;
+        } else {
+            $extra_messages = false;
+        }
+
+        include "$webDir/lang/$lang/messages.inc.php";
+
+        if (file_exists('config/config.php')) {
+            if(get_config('show_always_collaboration') and get_config('show_collaboration')){
+              include "$webDir/lang/$lang/messages_collaboration.inc.php";
+            }
+        }
+        if ($extra_messages) {
+            include $extra_messages;
+        }
+            
+        foreach ($strings as $str) {
+            if (isset($$str)) {
+                $arr[$str] = $$str;
+            }
+        }
+        
+    }
+
+    return $arr;
 }

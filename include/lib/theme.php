@@ -85,16 +85,77 @@ function theme_initialization() {
 
         /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
+        ////////////// BACKGROUND IMAGE OF BRIEF PROFILE IN PORTOFOLIO  /////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if(isset($theme_options_styles['imageUploadBriefProfilePortfolio'])){
+            $urlThData = $urlAppend . 'courses/theme_data/' . $theme_id;
+            $brief_profile_image = "$urlThData/$theme_options_styles[imageUploadBriefProfilePortfolio]";
+            $styles_str .= "
+                .brief-profile-container-info {
+                    background-image: url($brief_profile_image);
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
         /////////////// BACKGROUND COLOR OF BRIEF PROFILE IN PORTOFOLIO /////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
 
         if(!empty($theme_options_styles['BriefProfilePortfolioBgColor']) && !empty($theme_options_styles['BriefProfilePortfolioBgColor_gr'])){
             $new_gradient_str_bpr = "radial-gradient(closest-corner at 30% 60%, $theme_options_styles[BriefProfilePortfolioBgColor], $theme_options_styles[BriefProfilePortfolioBgColor_gr])";
+            if(isset($theme_options_styles['imageUploadBriefProfilePortfolio'])){
+                $urlThData = $urlAppend . 'courses/theme_data/' . $theme_id;
+                $brief_profile_image = "$urlThData/$theme_options_styles[imageUploadBriefProfilePortfolio]";
+                $styles_str .= "
+                    .brief-profile-container-info {
+                        background-image: linear-gradient(
+                                            135deg,
+                                            $theme_options_styles[BriefProfilePortfolioBgColor],
+                                            $theme_options_styles[BriefProfilePortfolioBgColor_gr]
+                                        ), url($brief_profile_image);
+
+                        background-size:100% auto !important;
+                        background-position:center top !important;
+                        background-repeat:no-repeat !important;
+                    }
+
+                    @media (max-width: 991px) {
+                        .brief-profile-container-info {
+                            background-size:
+                                cover,
+                                cover !important;
+
+                            background-position:
+                                center top,
+                                center top !important;
+
+                            background-repeat:
+
+                                no-repeat,
+                                no-repeat !important;
+                        }
+                    }
+                ";
+            }
+        }
+
+        if(!empty($theme_options_styles['bgColorContainerPortfolioInfo'])){
             $styles_str .= "
-                .portfolio-profile-container{
-                    background: $new_gradient_str_bpr;
-                  }
+                .section-portfolio-profile-container-info {
+                    background: $theme_options_styles[bgColorContainerPortfolioInfo] !important;
+                }
+            ";
+        }
+
+        if(!empty($theme_options_styles['bgColorSectionPortfolioBtns'])){
+            $styles_str .= "
+                .section-portfolio-profile-container-btns {
+                    background: $theme_options_styles[bgColorSectionPortfolioBtns] !important;
+                }
             ";
         }
 
@@ -108,11 +169,12 @@ function theme_initialization() {
             $styles_str .= "
                 .portofolio-text-intro{
                     color: $theme_options_styles[BriefProfilePortfolioTextColor] !important;
-                  }
+                }
 
-                  .portfolio-texts *{
+                .portfolio-texts *{
                     color: $theme_options_styles[BriefProfilePortfolioTextColor] !important;
-                  }
+                }
+                
             ";
         }
 
@@ -122,17 +184,29 @@ function theme_initialization() {
         /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
 
+        if(!empty($theme_options_styles['bgColorContainerPortfolioButtons'])){
+            $styles_str .= "
+                .brief-profile-container-btns{
+                    background-color: $theme_options_styles[bgColorContainerPortfolioButtons] !important;
+                }
+            ";
+        }
+
         if(!empty($theme_options_styles['bgColorPortfolioButtons'])){
             $styles_str .= "
-                .myProfileBtn{
-                    background-color: $theme_options_styles[bgColorPortfolioButtons] !important;
+                .myProfileBtn,
+                .dashboard-card-btn{
+                    background: $theme_options_styles[bgColorPortfolioButtons] !important;
                 }
             ";
         }
 
         if(!empty($theme_options_styles['textColorPortfolioButtons'])){
             $styles_str .= "
-                .myProfileBtn{
+                .myProfileBtn,
+                .dashboard-card-btn strong,
+                .dashboard-card-btn small,
+                .dashboard-card-btn .arrow{
                     color: $theme_options_styles[textColorPortfolioButtons] !important;
                 }
             ";
@@ -141,7 +215,9 @@ function theme_initialization() {
         if(!empty($theme_options_styles['bgHoverColorPortfolioButtons'])){
             $styles_str .= "
                 .myProfileBtn:hover,
-                .myProfileBtn:focus{
+                .myProfileBtn:focus,
+                .dashboard-card-btn:hover,
+                .dashboard-card-btn:focus{
                     background-color: $theme_options_styles[bgHoverColorPortfolioButtons] !important;
                 }
             ";
@@ -336,12 +412,31 @@ function theme_initialization() {
 
         /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
-        ////////////////////////// BACKGROUND IMAGE OF LOGIN FORM ///////////////////////////
+        /////////////////// IMAGE OF THE RIGHT SIDE OF THE LOGIN PAGE ///////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
 
         if (isset($theme_options_styles['loginImgL'])){
             $loginIMG =  "$urlThemeData/$theme_options_styles[loginImgL]";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        ////////////////////// BACKGROUND IMAGE IN THE LOGIN PAGE ///////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if (isset($theme_options_styles['loginBgImage'])){
+            $bgloginimage =  "$urlThemeData/$theme_options_styles[loginBgImage]";
+            $styles_str .= "
+                .login-main-section {
+                    background-image: url($bgloginimage);
+                    background-size: cover !important;
+                    background-repeat: no-repeat !important;
+                    background-position: center center !important;
+                }
+            ";
+            
         }
 
         /////////////////////////////////////////////////////////////////////////////////////
@@ -537,6 +632,22 @@ function theme_initialization() {
 
         }
 
+        if (isset($theme_options_styles['introTextCenterPos'])) {
+            $styles_str .= "
+                .eclass-title {
+                    text-align: center !important;
+                }
+                .jumbotron-intro-text {
+                    text-align: justify !important;
+                }
+                .jumbotron-intro-text,
+                .mobile-api-container {
+                    margin-left: auto !important;
+                    margin-right: auto !important;
+                }
+            ";
+        }
+
         /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
         ///////////////////////////// POSITION OF LOGIN-FORM ////////////////////////////////
@@ -545,6 +656,11 @@ function theme_initialization() {
 
         if (isset($theme_options_styles['FormLoginPlacement']) && $theme_options_styles['FormLoginPlacement']=='center-position') {
             $PositionFormLogin = 1;
+            $styles_str .= "
+                .login-main-section h1 {
+                    display: none;
+                }
+            ";
         }
 
         /////////////////////////////////////////////////////////////////////////////////////
@@ -630,10 +746,16 @@ function theme_initialization() {
                 .secondary-title,
                 .pg-lvl-name,
                 .lb-rank,
+                .cc-donut-pct,
+                .default-dark-text,
+                .pg-stat-val,
+                .lb-username,
+                .lb-points-label,
+                .up-lb-bar-label,
+                .up-lb-bar-pct,
                 .lb-level-text,
                 .lb-progress-text-val,
                 .lb-progress-pct,
-                .progress-activity-type-label,
                 .progress-activity-name,
                 .progress-activity-criteria,
                 .progress-activity-criteria {
@@ -676,13 +798,32 @@ function theme_initialization() {
                     color:$theme_options_styles[ColorHyperTexts] ;
                 }
 
-                .text-muted{
-                    color:$theme_options_styles[ColorHyperTexts] !important;
-                }
-
                 .showCoursesBars:not(:has(.active)) i,
                 .showCoursesPics:not(:has(.active)) i {
                     color:$theme_options_styles[ColorHyperTexts] ;
+                }
+            ";
+        }
+
+        if(!empty($theme_options_styles['ColorMutedTexts'])){
+            $styles_str .= "
+                .text-muted{
+                    color: $theme_options_styles[ColorMutedTexts] !important;
+                }
+                .text_muted_cl,
+                .progress-activity-type-label,
+                .pg-list-active,
+                .pg-list-sep,
+                .pg-list-meta,
+                .pg-list-bar-label,
+                .pg-list-bar-pct,
+                .pg-progress-text,
+                .pg-progress-pct,
+                .pg-progress-label,
+                .pg-stat-label,
+                .pg-progress-pct,
+                .pg-lvl-pts { 
+                    color: $theme_options_styles[ColorMutedTexts] !important;
                 }
             ";
         }
@@ -734,6 +875,12 @@ function theme_initialization() {
                     color:$theme_options_styles[ColorGreenText];
                     border:1.5px solid $theme_options_styles[ColorGreenText];
                 }
+
+                .lb-row.lb-current-user {
+                    background: transparent;
+                    border: solid 2px $theme_options_styles[ColorGreenText] !important;
+                }
+
             ";
         }
 
@@ -5556,6 +5703,21 @@ function theme_initialization() {
                     border-left: solid 4px $theme_options_styles[BgColorProgressBarAndText] !important;
                 }
 
+                .progress_bar_badges,
+                .progress_bar_certificates,
+                .pg-list-bar-outer,
+                .pg-progress-bar-outer,
+                .up-lb-bar-outer {
+                    background: $theme_options_styles[BgProgressBar] !important;
+                }
+                .progress_bar_fill_badges,
+                .progress_bar_fill_certificates,
+                .pg-list-bar-inner,
+                .pg-progress-bar-inner,
+                .up-lb-bar-inner {
+                    background: $theme_options_styles[BgColorProgressBarAndText] !important;
+                }
+
                 
             ";
         }
@@ -5607,6 +5769,10 @@ function theme_initialization() {
                 .alert-info {
                     background-color:$theme_options_styles[bgAlertInfo];
                 }
+
+                .progress-module .alert-info {
+                    background-color: $theme_options_styles[bgAlertInfo] !important;
+                }
             ";
         }
         if(!empty($theme_options_styles['clAlertInfo'])){
@@ -5639,6 +5805,26 @@ function theme_initialization() {
                     -webkit-appearance: none;
                     -moz-appearance: none;
                     appearance: none;
+                }
+
+                .progress-module .alert-info, 
+                .progress-module .alert-info h1, 
+                .progress-module .alert-info h2, 
+                .progress-module .alert-info h3, 
+                .progress-module .alert-info h4, 
+                .progress-module .alert-info h5, 
+                .progress-module .alert-info h6, 
+                .progress-module .alert-info div, 
+                .progress-module .alert-info small, 
+                .progress-module .alert-info span, 
+                .progress-module .alert-info p, 
+                .progress-module .alert-info b, 
+                .progress-module .alert-info strong, 
+                .progress-module .alert-info li, 
+                .progress-module .alert-info label, 
+                .progress-module .alert-info i, 
+                .progress-module .alert-info svg {
+                    color: $theme_options_styles[clAlertInfo] !important;
                 }
             ";
         }
@@ -5762,6 +5948,47 @@ function theme_initialization() {
                     -webkit-appearance: none;
                     -moz-appearance: none;
                     appearance: none;
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        ////////////////////////// BORDER COLOR TO ALERT COMPONENT //////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if(!empty($theme_options_styles['borderClAlertDanger'])){
+            $styles_str .= "
+                .alert-danger {
+                    border: solid 1px $theme_options_styles[borderClAlertDanger] !important;
+                }
+            ";
+        }
+
+        if(!empty($theme_options_styles['borderClAlertWarning'])){
+            $styles_str .= "
+                .alert-warning {
+                    border: solid 1px $theme_options_styles[borderClAlertWarning] !important;
+                }
+            ";
+        }
+
+        if(!empty($theme_options_styles['borderClAlertInfo'])){
+            $styles_str .= "
+                .alert-info {
+                    border: solid 1px $theme_options_styles[borderClAlertInfo] !important;
+                }
+                .progress-module .alert-info {
+                    border: solid 1px $theme_options_styles[borderClAlertInfo] !important;
+                }
+            ";
+        }
+
+        if(!empty($theme_options_styles['borderClAlertSuccess'])){
+            $styles_str .= "
+                .alert-success {
+                    border: solid 1px $theme_options_styles[borderClAlertSuccess] !important;
                 }
             ";
         }
@@ -6149,23 +6376,6 @@ function theme_initialization() {
             ";
         }
 
-        if(!empty($theme_options_styles['enable_aside_main_cards'])){
-            $head_content .= "
-            <script type='text/javascript'>
-                $(document).ready(function () {
-                    setNewCookieSlider('asideBarOn','true',30);
-                });
-            </script>";
-        } else {
-            $head_content .= "
-            <script type='text/javascript'>
-                $(document).ready(function () {
-                    setNewCookieSlider('asideBarOn','true',0);
-                });
-            </script>";
-        }
-
-
 
         /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
@@ -6522,6 +6732,21 @@ function theme_initialization() {
                 }
 
             ";
+
+            if(!empty($theme_options_styles['enable_aside_main_cards'])){
+                $styles_str .= "
+                    .ContentLeftNav, 
+                    .main-maincontent {
+                        border: solid 1px $theme_options_styles[BorderLeftToRightColumnCourseBgColor] !important;
+                    }
+                    @media(max-width: 991px) {
+                        .ContentLeftNav, 
+                        .main-maincontent {
+                            border: 0px !important;
+                        }
+                    }
+                ";
+            }
         }
 
         /////////////////////////////////////////////////////////////////////////////////////
@@ -6619,6 +6844,10 @@ function theme_initialization() {
                 }
 
                 .pg-list-card {
+                    background: $theme_options_styles[BgPanels];
+                }
+
+                .progress-activity-card {
                     background: $theme_options_styles[BgPanels];
                 }
 
@@ -6732,8 +6961,25 @@ function theme_initialization() {
                     border: 1px solid $theme_options_styles[clBorderPanels];
                 }
 
+                .progress-activity-card {
+                    border: 1px solid $theme_options_styles[clBorderPanels];
+                }
+
 
             ";
+
+            if(!empty($theme_options_styles['enable_aside_main_cards'])) { 
+                $styles_str .= "
+                    .main-section .main-container,
+                    .portfolio-courses-container .padding-default {
+                        border: 1px solid $theme_options_styles[clBorderPanels];
+                    }
+
+                    .main-container.main-container-login {
+                        border: 0px !important;
+                    }
+                ";
+            }
         }
 
         /////////////////////////////////////////////////////////////////////////////////////
@@ -6934,6 +7180,10 @@ function theme_initialization() {
                 }
 
                 .pg-list-card {
+                    box-shadow: 0 1px 3px $theme_options_styles[BoxShadowPanels];
+                }
+
+                .progress-activity-card {
                     box-shadow: 0 1px 3px $theme_options_styles[BoxShadowPanels];
                 }
 
@@ -7522,7 +7772,6 @@ function theme_initialization() {
                 .homepage-opencourses-container,
                 .homepage-texts-container,
                 .homepage-login-container,
-                .portfolio-profile-container,
                 .portfolio-courses-container,
                 .main-container,
                 .module-container,
@@ -7571,6 +7820,24 @@ function theme_initialization() {
                 .dt-container.dt-bootstrap5 .uneditable-input:focus{
                     border: solid 2px $theme_options_styles[ColorFocus] !important;
                 }
+
+                .tox .tox-edit-area::before {
+                    border: 2px solid $theme_options_styles[ColorFocus] !important;
+                }
+            ";
+        }
+
+        if(!empty($theme_options_styles['boxShadowInputSelect'])){
+            $styles_str .= "
+                .form-control:focus,
+                .form-select:focus{
+                    box-shadow:0 0 0 .25rem $theme_options_styles[boxShadowInputSelect] !important;
+                }
+
+                .tox .tox-edit-area::before {
+                    box-shadow:0 0 0 .25rem $theme_options_styles[boxShadowInputSelect] !important;
+                }
+
             ";
         }
 
@@ -7589,6 +7856,14 @@ function theme_initialization() {
                 .breadcrumbs-init {
                     padding-top: 0.25rem !important;
                     padding: 10px 15px 5px 15px;
+                }
+            ";
+        }
+
+        if(!empty($theme_options_styles['BorderColorBreadcrumb'])){
+            $styles_str .= "
+                .breadcrumbs-init {
+                    border: solid 1px $theme_options_styles[BorderColorBreadcrumb];
                 }
             ";
         }
@@ -7646,6 +7921,280 @@ function theme_initialization() {
             $styles_str .= "
                 .progress-circle-bar::before{
                     color: $theme_options_styles[BgColorProgressBarAndText];
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        ////////////////////////// PLATFORM VIEW AS CARD STYLE /////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if(!empty($theme_options_styles['enable_aside_main_cards'])){
+            $head_content .= "
+            <script type='text/javascript'>
+                $(document).ready(function () {
+                    setNewCookieSlider('asideBarOn','true',30);
+                });
+            </script>";
+
+            $styles_str .= "
+
+                @media (max-width: 991px) {
+
+                    .section-portfolio-profile-container-info .padding-default {
+                        padding-top: 0px !important;
+                        padding-left: 0px !important;
+                        padding-right: 0px !important;
+                        padding-bottom: 0px !important;
+                    }
+
+                    .section-portfolio-profile-container-btns .padding-default {
+                        padding-top: 0px !important;
+                        padding-left: 0px !important;
+                        padding-right: 0px !important;
+                        padding-bottom: 0px !important;
+                    }
+
+                    .portfolio-courses-container {
+                        padding: 0px;
+                    }
+
+                    .brief-profile-container-info,
+                    .brief-profile-container-btns {
+                        padding: 32px 16px 32px 16px;
+                    }
+                }
+                
+                @media (min-width: 992px) {
+
+                    .section-portfolio-profile-container-info .padding-default {
+                        padding-left: 0px !important;
+                        padding-right: 0px !important;
+                        padding-bottom: 0px !important;
+                    }
+
+                    .section-portfolio-profile-container-btns .padding-default {
+                        padding-top: 0px !important;
+                        padding-left: 0px !important;
+                        padding-right: 0px !important;
+                    }
+
+
+                    .main-section .main-container {
+                        padding: 45px 45px !important;
+                        border-radius: 32px !important;
+                        margin-bottom: 28px !important;
+                        margin-top: 28px !important;
+                    }
+
+                    .module-container .col_maincontent_active {
+                        padding: 45px 45px !important;
+                    }
+
+                    .brief-profile-container-btns {
+                        border-bottom-left-radius: 32px !important;
+                        border-bottom-right-radius: 32px !important;
+                        padding: 25px 55px !important;
+                    }
+
+                    .brief-profile-container-info {
+                        position: relative !important;
+                        overflow: hidden !important;
+                        padding: 45px 55px !important;
+                        border-top-left-radius: 32px !important;
+                        border-top-right-radius: 32px !important;
+                    }
+
+                    .brief-profile-container-info::after {
+                        content:'' !important;
+                        position:absolute !important;
+                        right:-80px !important;
+                        bottom:-150px !important;
+                        width:350px !important;
+                        height:350px !important;
+                        filter: blur(60px) !important;
+                        z-index:0 !important;
+
+                    }
+                        
+                    
+
+                    .portfolio-courses-container .padding-default {
+                        padding: 45px 55px !important;
+                        border-radius: 32px !important;
+                        margin-bottom: 28px !important;
+                    } 
+
+
+                    body:has(.sidebar-card) .main-maincontent {
+                        border-top-left-radius: 0px;
+                        border-top-right-radius: 32px;
+                        border-bottom-left-radius: 0px;
+                        border-bottom-right-radius: 32px;
+                    }
+
+                    .sidebar-card .ContentLeftNav {
+                        border-top-left-radius: 32px;
+                        border-top-right-radius: 0px;
+                        border-bottom-left-radius: 32px;
+                        border-bottom-right-radius: 0px;
+                    }
+                }
+
+            ";
+        } else {
+            $head_content .= "
+            <script type='text/javascript'>
+                $(document).ready(function () {
+                    setNewCookieSlider('asideBarOn','true',0);
+                });
+            </script>";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        ///////////////// PLATFORM VIEW AS CARD WITHOUS BORDER-RADIUS ///////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if(!empty($theme_options_styles['enable_aside_main_cards_no_border_radius'])){
+            $styles_str .= "
+                @media (min-width: 992px) {
+                    .main-section .main-container {
+                        border-radius: 4px !important;
+                    }
+
+                    .brief-profile-container-info {
+                        border-top-left-radius: 4px !important;
+                        border-top-right-radius: 4px !important;
+                    }
+
+                    .brief-profile-container-btns {
+                        border-bottom-left-radius: 4px !important;
+                        border-bottom-right-radius: 4px !important;
+                    }
+
+                    .portfolio-courses-container .padding-default {
+                        border-radius: 4px !important;
+                    } 
+
+
+                    body:has(.sidebar-card) .main-maincontent {
+                        border-top-right-radius: 4px;
+                        border-bottom-right-radius: 4px;
+                    }
+
+                    .sidebar-card .ContentLeftNav {
+                        border-top-left-radius: 4px;
+                        border-bottom-left-radius: 4px;
+                    }
+
+                    .breadcrumbs-init {
+                        border-radius: 4px;
+                    }
+
+                }
+            ";
+        }
+
+        if(!empty($theme_options_styles['bgColorSectionContainers'])){
+            $styles_str .= "
+                .main-section .main-container{
+                    background-color: $theme_options_styles[bgColorSectionContainers] !important;
+                }
+                .portfolio-courses-container .padding-default{
+                    background-color: $theme_options_styles[bgColorSectionContainers] !important;
+                } 
+                .main-container.main-container-login {
+                    background-color: transparent !important;
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        ////////////////////// BACKGROUND COLOR TO THE FORM LOGIN ///////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if(isset($theme_options_styles['BgColorCardLogin'])) {
+            $styles_str .= "
+                .form-homepage-login,
+                .login-main-section .form-wrapper.form-edit {
+                    background:$theme_options_styles[BgColorCardLogin] !important;
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        ////////////////////// BORDER COLOR TO THE FORM LOGIN ///////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if(isset($theme_options_styles['BgBorderColorCardLogin'])) {
+            $styles_str .= "
+                .form-homepage-login {
+                    border: solid 1px $theme_options_styles[BgBorderColorCardLogin] !important;
+                }
+                .login-main-section .form-wrapper.form-edit {
+                    border: 0px !important;
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        ////////////////////// TEXT COLOR TO THE FORM LOGIN ///////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if(isset($theme_options_styles['textColorCardLogin'])) {
+            $styles_str .= "
+                .login-main-section .form-wrapper.form-edit .form-label{
+                    color: $theme_options_styles[textColorCardLogin] !important;
+                }
+                .form-homepage-login label {
+                    color: $theme_options_styles[textColorCardLogin] !important;
+                }
+                .form-homepage-login h2 {
+                    color: $theme_options_styles[textColorCardLogin] !important;
+                }
+                .form-homepage-login {
+                    color: $theme_options_styles[textColorCardLogin] !important;
+                }
+                .form-homepage-login #or {
+                    color: $theme_options_styles[textColorCardLogin] !important;
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        ////////////////////// LINK COLOR IN THE FORM LOGIN ///////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if(isset($theme_options_styles['linkColorCardLogin'])) {
+            $styles_str .= "
+                .form-homepage-login a:not(.sso-btn) {
+                    color: $theme_options_styles[linkColorCardLogin] !important;
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        ////////////////////// HOVER LINK COLOR IN THE FORM LOGIN ///////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if(isset($theme_options_styles['linkHoverColorCardLogin'])) {
+            $styles_str .= "
+                .form-homepage-login a:not(.sso-btn):hover {
+                    color:$theme_options_styles[linkHoverColorCardLogin] !important;
                 }
             ";
         }

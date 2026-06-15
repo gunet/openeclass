@@ -23,7 +23,7 @@ require_once '../../include/baseTheme.php';
 require_once 'include/lib/fileUploadLib.inc.php';
 //Default Styles
 $defaults = array(
-                'rgba(255, 255, 255, 1)' => array('leftNavBgColor','leftNavBgColorSmallScreen','bgColor','buttonTextColor','textColorPortfolioButtons', 'bgColorContentPlatform', 'clAlertInfo', 'clAlertWarning', 'clAlertSuccess', 'clAlertDanger',
+                'rgba(255, 255, 255, 1)' => array('leftNavBgColor','bgColorContainerPortfolioInfo', 'leftNavBgColorSmallScreen','bgColor','buttonTextColor','textColorPortfolioButtons', 'bgColorContentPlatform', 'clAlertInfo', 'clAlertWarning', 'clAlertSuccess', 'clAlertDanger',
                                                     'whiteButtonHoveredBgColor','BgColorWrapperHeader', 'BgColorContainerLogo', 'bgColorWrapperFooter', 'clLinkAlertInfo', 'clLinkAlertWarning', 'clLinkAlertSuccess', 'clLinkAlertDanger',
                                                     'BgColorWrapperPortfolioCourses', 'RightColumnCourseBgColor', 'BgPanels', 'BgCommentsPanels', 'BgQuestionnairePanels', 'BgReportsPanels', 'BgProgressActivitiesPanels', 'BgExercisesPanels', 'BgForms', 'BgTables', 'bgLists' ,
                                                     'bgContextualMenu', 'bgColorListMenu', 'bgWhiteButtonColor', 'BgRadios', 'ClIconRadios', 'BgCheckboxes', 'ClIconCheckboxes',
@@ -31,17 +31,17 @@ $defaults = array(
                                                     'BgMenuPopover', 'BgMenuPopoverOption', 'BgTextEditor', 'BgScrollBar' ,'BackProgressBar', 'TextColorActiveDateTime', 'TextColorTooltip', 'clDeleteButtonColor',
                                                     'clHoveredDeleteButtonColor', 'clSuccessButtonColor', 'clHoveredSuccessButtonColor', 'clHelpButtonColor', 'clHoveredHelpButtonColor', 'BgBorderForms',
                                                     'BgColorAnnouncementHomepageLink','clBadgeSuccess','clBadgeWarning','clBadgeNeutral','clBadgePrimary','clBadgeAccent', 'BoxShadowPanels', 'AboutChatContainerBoxShadow', 'AboutCourseInfoContainerBoxShadow', 'AboutUnitsContainerBoxShadow', 'FormsBoxShadow',
-                                                    'BoxShadowRowTables', 'bgPanelEvents', 'bgBorderHoveredPanels', 'BgColorStatisticsHomepage', 'BgColorPopularCoursesHomepage', 'BgColorTextsHomepage', 'BgColorStatisticsHomepage_gr', 'BgColorPopularCoursesHomepage_gr', 'BgColorTextsHomepage_gr', 'bgCardAnnouncementDate', 'bgColorBreadcrumb'),
-                'rgba(247, 249, 254, 1)' => array('BriefProfilePortfolioBgColor', 'BriefProfilePortfolioBgColor_gr', 'loginJumbotronRadialBgColor','loginJumbotronBgColor','bgRadialWrapperJumbotron','BgColorAnnouncementHomepage', 'BgColorAnnouncementHomepage_gr', 'AboutUnitsContainer', 'AboutCourseInfoContainer'),
+                                                    'BoxShadowRowTables', 'bgPanelEvents', 'bgColorContainerPortfolioButtons', 'bgBorderHoveredPanels', 'BgColorStatisticsHomepage', 'BgColorPopularCoursesHomepage', 'BgColorTextsHomepage', 'BgColorStatisticsHomepage_gr', 'BgColorPopularCoursesHomepage_gr', 'BgColorTextsHomepage_gr', 'bgCardAnnouncementDate', 'bgColorBreadcrumb', 'BorderColorBreadcrumb', 'boxShadowInputSelect', 'BgColorCardLogin'),
+                'rgba(247, 249, 254, 1)' => array('BriefProfilePortfolioBgColor', 'bgColorSectionPortfolioBtns', 'BriefProfilePortfolioBgColor_gr', 'loginJumbotronRadialBgColor','loginJumbotronBgColor','bgRadialWrapperJumbotron','BgColorAnnouncementHomepage', 'BgColorAnnouncementHomepage_gr', 'AboutUnitsContainer', 'AboutCourseInfoContainer'),
                 'rgb(0, 115, 230, 1)' => array('leftMenuFontColor','buttonBgColor', 'bgColorPortfolioButtons', 'whiteButtonTextColor','whiteButtonBorderTextColor', 'whiteButtonHoveredTextColor', 'whiteButtonHoveredBorderTextColor', 'BgClRadios', 'BgActiveCheckboxes', 'clHoveredMenuPopoverOption', 'clLinkImportantAnnouncement'),
                 'rgba(43, 57, 68, 1)' => array('linkColorHeader','linkColorFooter','loginTextColor', 'leftSubMenuFontColor','ColorHyperTexts', 'clLabelForms', 'clListMenuUsername',
                                                 'clListMenu', 'BriefProfilePortfolioTextColor', 'ClRadios', 'ClCheckboxes', 'ClActiveCheckboxes', 'clTextModal',
-                                                'BgColorHeaderAgenda', 'clMenuPopoverOption', 'bgColorTooltip', 'TextColorAnnouncementHomepage','BgBadgeNeutral', 'clHoveredTextPanels', 'TextColorStatisticsHomepage', 'TextColorPopularCoursesHomepage', 'TextColorTextsHomepage', 'TextColorCardAnnouncementDate'),
+                                                'BgColorHeaderAgenda', 'clMenuPopoverOption', 'bgColorTooltip', 'TextColorAnnouncementHomepage','BgBadgeNeutral', 'clHoveredTextPanels', 'TextColorStatisticsHomepage', 'TextColorPopularCoursesHomepage', 'TextColorTextsHomepage', 'TextColorCardAnnouncementDate', 'textColorCardLogin'),
                 'rgba(0, 115, 230, 1)' => array('linkColor','linkHoverColorHeader','linkHoverColorFooter','linkCopyrightColorFooter', 'linkCopyrightHoverColorFooter', 'leftSubMenuHoverFontColor','linkActiveColorHeader',
                                                 'clHoveredTabs', 'clActiveTabs', 'clHoveredAccordions', 'clActiveAccordions', 'clLists', 'clHoveredLists', 'bgHoveredSelectOption',
                                                 'bgOptionSelected', 'BgBorderBottomHeadTables', 'HoveredActiveLinkColorHeader', 'BgColorProgressBarAndText', 'clLinkImportantAnnouncement',
-                                                'clColorAnnouncementHomepageLinkElement','clHoveredColorAnnouncementHomepageLinkElement', 'ColorBlueText', 'ColorFocus'),
-                'rgba(0, 115, 230, 0.7)' => array('buttonHoverBgColor','bgHoverColorPortfolioButtons', 'clHoveredLinkImportantAnnouncement'),
+                                                'clColorAnnouncementHomepageLinkElement','clHoveredColorAnnouncementHomepageLinkElement', 'ColorBlueText', 'ColorFocus', 'linkColorCardLogin'),
+                'rgba(0, 115, 230, 0.7)' => array('buttonHoverBgColor','bgHoverColorPortfolioButtons', 'clHoveredLinkImportantAnnouncement', 'linkHoverColorCardLogin'),
                 "rgba(77,161,228,1)" => array('leftMenuSelectedFontColor', 'leftMenuHoverFontColor'),
                 "rgba(239, 246, 255, 1)" => array('leftSubMenuHoverBgColor','leftMenuSelectedBgColor','linkActiveBgColorHeader', 'clBorderPanels', 'clBorderBgCommentsPanels', 'clBorderQuestionnairePanels', 'clBorderReportsPanels', 'clBorderProgressActivitiesPanels', 'clBorderExercisesPanels', 'clBorderBottomListMenu',
                                                     'clHoveredListMenu', 'bgHoveredListMenu', 'BgBorderColorAgenda', 'BgBorderBottomRowTables', 'BgBorderColorAgendaEvent',
@@ -53,20 +53,20 @@ $defaults = array(
                 "rgba(79, 104, 147, 1)" => array('clContainerImportantAnnouncement'),
                 "rgba(104, 125, 163, 1)" => array('ClInactiveRadios', 'ClInactiveCheckboxes', 'clBorderInput', 'clBorderSelect', 'clColorHoveredBodyAgenda', 'BgBorderTextEditor'),
                 "rgba(232, 237, 248, 1)" => array('clBorderBottomAccordions', 'clBorderModal', 'BgBorderMenuPopover', 'BorderLeftToRightColumnCourseBgColor'),
-                "rgba(239, 242, 251, 1)" => array('clBorderBottomLists','BgBorderColorAnnouncementHomepageLink'),
+                "rgba(239, 242, 251, 1)" => array('clBorderBottomLists','BgBorderColorAnnouncementHomepageLink', 'BgBorderColorCardLogin'),
                 "rgba(205, 212, 224, 1)" => array('bgBorderContextualMenu'),
-                "rgba(155, 169, 193, 1)" => array('BgBorderRadios', 'BgBorderCheckboxes', 'bgHelpButtonColor'),
+                "rgba(155, 169, 193, 1)" => array('ColorMutedTexts', 'BgBorderRadios', 'BgBorderCheckboxes', 'bgHelpButtonColor'),
                 "rgba(0, 51, 153, 1)" => array('bgColorActiveDateTime'),
                 "rgba(232, 232, 232, 1)" => array('BgProgressBar'),
                 "rgba(196, 70, 1, 1)" => array('bgDeleteButtonColor', 'clListMenuLogout', 'clListMenuDeletion', 'linkDeleteColor', 'clDeleteMenuPopoverOption', 'clDeleteIconModal', 'clXmarkModal','BgBadgeAccent', 'bgAlertDanger', 'clRequiredFieldForm', 'ColorRedText'),
-                "rgba(183, 10, 10, 1)" => array('bgHoveredDeleteButtonColor'),
+                "rgba(183, 10, 10, 1)" => array('bgHoveredDeleteButtonColor', 'borderClAlertDanger'),
                 "rgba(225, 225, 225, 1)" => array('bgColorHoveredBodyAgenda'),
-                "rgba(30, 126, 14, 1)" => array('bgSuccessButtonColor','BgBadgeSuccess', 'bgAlertSuccess', 'ColorGreenText'),
-                "rgba(245, 118, 0, 1)" => array('BgBadgeWarning', 'bgAlertWarning', 'ColorOrangeText'),
-                "rgba(37, 70, 240, 1)" => array('BgBadgePrimary', 'bgAlertInfo'),
+                "rgba(30, 126, 14, 1)" => array('bgSuccessButtonColor','BgBadgeSuccess', 'bgAlertSuccess', 'ColorGreenText', 'borderClAlertSuccess'),
+                "rgba(245, 118, 0, 1)" => array('BgBadgeWarning', 'bgAlertWarning', 'ColorOrangeText', 'borderClAlertWarning'),
+                "rgba(37, 70, 240, 1)" => array('BgBadgePrimary', 'bgAlertInfo', 'borderClAlertInfo'),
                 "rgba(30, 126, 14, 0.81)" => array('bgHoveredSuccessButtonColor'),
                 "rgba(155, 169, 193, 0.82)" => array('bgHoveredHelpButtonColor'),
-                "rgba(255, 255, 255, 0)" => array('bgHoveredBoxShadowPanels', 'borderColorContentPlatformLeftRight'),
+                "rgba(255, 255, 255, 0)" => array('bgHoveredBoxShadowPanels', 'borderColorContentPlatformLeftRight', 'bgColorSectionContainers'),
                 "rgba(232, 242, 231, 1)" => array('bgContainerImportantAnnouncement'),
                 "rgba(62, 73, 101, 1)" => array('clOptionSelect', 'ClTextEditor', 'clInputText', 'clTabs', 'clAccordions', 'clColorBodyAgenda'),
                 "rgba(0, 74, 148, 1)" => array('leftMenuSelectedLinkColor'),
@@ -159,6 +159,12 @@ if (isset($_GET['export'])) {
         }
         if (isset($styles['contactUpload'])) {
             $file_list[] = "courses/theme_data/$theme_id/$styles[contactUpload]";
+        }
+        if (isset($styles['imageUploadBriefProfilePortfolio'])) {
+            $file_list[] = "courses/theme_data/$theme_id/$styles[imageUploadBriefProfilePortfolio]";
+        }
+        if (isset($styles['loginBgImage'])) {
+            $file_list[] = "courses/theme_data/$theme_id/$styles[loginBgImage]";
         }
 
         $zipFile = new ZipArchive();
@@ -947,10 +953,17 @@ if (isset($_POST['optionsSave'])) {
                     <input type='text'class='form-control border-0 pe-none px-0' id='selectedImageLogin'>
                 </div>
             </div>
-
-
-
        ";
+    }
+
+    if (isset($theme_options_styles['loginBgImage'])) {
+        $login_image_fieldL_2 = "<div><label class='form-label' for='loginBgImage' aria-label='$langLoginBgImage'>$langLoginBgImage</label></div><img src='$urlThemeData/$theme_options_styles[loginBgImage]' style='max-height:100px;max-width:150px;' alt='Contact upload'>";
+        if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
+            $login_image_fieldL_2 .= "&nbsp;&nbsp;<a class='btn deleteAdminBtn d-inline-flex' href='$_SERVER[SCRIPT_NAME]?delete_image=loginBgImage'>$langDelete</a>";
+        }
+        $login_image_fieldL_2 .= "<input type='hidden' name='loginBgImage' value='$theme_options_styles[loginBgImage]'>";
+    } else {
+       $login_image_fieldL_2 = "<div><label class='form-label' for='loginBgImage' aria-label='$langLoginBgImage'>$langLoginBgImage</label></div><input type='file' name='loginBgImage' id='loginBgImage'>";
     }
 
     if (isset($theme_options_styles['imageUploadForm'])) {
@@ -1089,6 +1102,16 @@ if (isset($_POST['optionsSave'])) {
         $contactUpload .= "<input type='hidden' name='contactUpload' value='$theme_options_styles[contactUpload]'>";
     } else {
        $contactUpload = "<label for='contactUpload' aria-label='$langContact'></label><input type='file' name='contactUpload' id='contactUpload'>";
+    }
+
+    if (isset($theme_options_styles['imageUploadBriefProfilePortfolio'])) {
+        $logo_imageUploadBriefProfilePortfolio = "<img src='$urlThemeData/$theme_options_styles[imageUploadBriefProfilePortfolio]' style='max-height:100px;max-width:150px;' alt='Image upload for large screen'>";
+            if (($tenant && in_array($theme_id, $tenant_theme_ids)) || $is_admin) {
+                $logo_imageUploadBriefProfilePortfolio .= "&nbsp;&nbsp;<a class='btn deleteAdminBtn d-inline-flex' href='$_SERVER[SCRIPT_NAME]?delete_image=imageUploadBriefProfilePortfolio'>$langDelete</a>";
+            }
+        $logo_imageUploadBriefProfilePortfolio .= "<input type='hidden' name='imageUploadBriefProfilePortfolio' value='$theme_options_styles[imageUploadBriefProfilePortfolio]'>";
+    } else {
+       $logo_imageUploadBriefProfilePortfolio = "<label class='control-label-notes mb-2 me-2' for='imageUploadBriefProfilePortfolio' aria-label='$langLogo'>$langBgImageBasicUserInfo</label><input type='file' name='imageUploadBriefProfilePortfolio' id='imageUploadBriefProfilePortfolio'>";
     }
 
     $action_bar .= action_bar(array(
@@ -1311,6 +1334,28 @@ $tool_content .= "
                                     <img src='$urlServer/template/modern/images/theme_settings/general_2.png' class='figure-img img-fluid rounded theme-img-settings' alt='...'>
                                     <figcaption class='figure-caption'>$langDisplayOptionsImg</figcaption>
                                 </figure>
+                            </div>
+                            <div class='form-group mt-4'>
+                                <div class='checkbox'>
+                                    <label class='label-container'>
+                                        <input type='checkbox' name='enable_aside_main_cards' id='enable_aside_main_cards' value='1' ".((isset($theme_options_styles['enable_aside_main_cards']))? 'checked' : '').">
+                                        <span class='checkmark'></span>
+                                        $langDisplayPlatformAsCardLayout
+                                    </label>
+                                </div>
+                            </div>
+                            <div class='form-group mt-4'>
+                                <label for='bgColorSectionContainers' class='control-label-notes mb-2 me-2'>Χρώμα φόντου στην μορφή των cards:</label>
+                                <input name='bgColorSectionContainers' type='text' class='form-control colorpicker' id='bgColorSectionContainers' value='$theme_options_styles[bgColorSectionContainers]'>
+                            </div>
+                            <div class='form-group mt-4'>
+                                <div class='checkbox'>
+                                    <label class='label-container'>
+                                        <input type='checkbox' name='enable_aside_main_cards_no_border_radius' id='enable_aside_main_cards_no_border_radius' value='1' ".((isset($theme_options_styles['enable_aside_main_cards_no_border_radius']))? 'checked' : '').">
+                                        <span class='checkmark'></span>
+                                        $langDisplayPlatformAsCardLayoutNoBorderRadius
+                                    </label>
+                                </div>
                             </div>
                         </div>
                     </fieldset>
@@ -1687,6 +1732,10 @@ $tool_content .= "
                                 <input name='bgAlertInfo' type='text' class='form-control colorpicker' id='bgAlertInfo' value='$theme_options_styles[bgAlertInfo]'>
                             </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='borderClAlertInfo' class='control-label-notes mb-2 me-2'>$langBorderTextColor:</label>
+                                <input name='borderClAlertInfo' type='text' class='form-control colorpicker' id='borderClAlertInfo' value='$theme_options_styles[borderClAlertInfo]'>
+                            </div>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='clAlertInfo' class='control-label-notes mb-2 me-2'>$langTextColor:</label>
                                 <input name='clAlertInfo' type='text' class='form-control colorpicker' id='clAlertInfo' value='$theme_options_styles[clAlertInfo]'>
                             </div>
@@ -1713,6 +1762,10 @@ $tool_content .= "
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='bgAlertWarning' class='control-label-notes mb-2 me-2'>$langBgColor:</label>
                                 <input name='bgAlertWarning' type='text' class='form-control colorpicker' id='bgAlertWarning' value='$theme_options_styles[bgAlertWarning]'>
+                            </div>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='borderClAlertWarning' class='control-label-notes mb-2 me-2'>$langBorderTextColor:</label>
+                                <input name='borderClAlertWarning' type='text' class='form-control colorpicker' id='borderClAlertWarning' value='$theme_options_styles[borderClAlertWarning]'>
                             </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='clAlertWarning' class='control-label-notes mb-2 me-2'>$langTextColor:</label>
@@ -1743,6 +1796,10 @@ $tool_content .= "
                                 <input name='bgAlertSuccess' type='text' class='form-control colorpicker' id='bgAlertSuccess' value='$theme_options_styles[bgAlertSuccess]'>
                             </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='borderClAlertSuccess' class='control-label-notes mb-2 me-2'>$langBorderTextColor:</label>
+                                <input name='borderClAlertSuccess' type='text' class='form-control colorpicker' id='borderClAlertSuccess' value='$theme_options_styles[borderClAlertSuccess]'>
+                            </div>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='clAlertSuccess' class='control-label-notes mb-2 me-2'>$langTextColor:</label>
                                 <input name='clAlertSuccess' type='text' class='form-control colorpicker' id='clAlertSuccess' value='$theme_options_styles[clAlertSuccess]'>
                             </div>
@@ -1769,6 +1826,10 @@ $tool_content .= "
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='bgAlertDanger' class='control-label-notes mb-2 me-2'>$langBgColor:</label>
                                 <input name='bgAlertDanger' type='text' class='form-control colorpicker' id='bgAlertDanger' value='$theme_options_styles[bgAlertDanger]'>
+                            </div>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='borderClAlertDanger' class='control-label-notes mb-2 me-2'>$langBorderTextColor:</label>
+                                <input name='borderClAlertDanger' type='text' class='form-control colorpicker' id='borderClAlertDanger' value='$theme_options_styles[borderClAlertDanger]'>
                             </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='clAlertDanger' class='control-label-notes mb-2 me-2'>$langTextColor:</label>
@@ -1900,10 +1961,23 @@ $tool_content .= "
                                     </div>
                                 </div>
 
+                                <div class='form-group mt-4'>
+                                    <div class='checkbox'>
+                                        <label class='label-container' aria-label='$langSettingSelect'>
+                                            <input type='checkbox' name='introTextCenterPos' value='1' ".((isset($theme_options_styles['introTextCenterPos']))? 'checked' : '').">
+                                            <span class='checkmark'></span>
+                                            $langIntroTextCenterPos
+                                        </label>
+                                    </div>
+                                </div>
 
 
 
-
+                                <div class='form-group mt-4'>
+                                    <div class='col-sm-12'>
+                                    $login_image_fieldL_2
+                                    </div>
+                                </div>
                                 <div class='form-group mt-4'>
                                     <div class='col-sm-12'>
                                     $login_image_fieldL
@@ -1925,6 +1999,26 @@ $tool_content .= "
                                             </label>
                                         </div>
                                     </div>
+                                </div>
+                                <div class='form-group mt-4'>
+                                    <label for='BgColorCardLogin' class='control-label-notes mb-2 me-2'>$langBgColorCardLogin</label>
+                                    <input name='BgColorCardLogin' type='text' class='form-control colorpicker' id='BgColorCardLogin' value='$theme_options_styles[BgColorCardLogin]'>
+                                </div>
+                                <div class='form-group mt-4'>
+                                    <label for='BgBorderColorCardLogin' class='control-label-notes mb-2 me-2'>$langBgBorderColorCardLogin</label>
+                                    <input name='BgBorderColorCardLogin' type='text' class='form-control colorpicker' id='BgBorderColorCardLogin' value='$theme_options_styles[BgBorderColorCardLogin]'>
+                                </div>
+                                <div class='form-group mt-4'>
+                                    <label for='textColorCardLogin' class='control-label-notes mb-2 me-2'>$langTextColorCardLogin</label>
+                                    <input name='textColorCardLogin' type='text' class='form-control colorpicker' id='textColorCardLogin' value='$theme_options_styles[textColorCardLogin]'>
+                                </div>
+                                <div class='form-group mt-4'>
+                                    <label for='linkColorCardLogin' class='control-label-notes mb-2 me-2'>$langLinkColorCardLogin</label>
+                                    <input name='linkColorCardLogin' type='text' class='form-control colorpicker' id='linkColorCardLogin' value='$theme_options_styles[linkColorCardLogin]'>
+                                </div>
+                                <div class='form-group mt-4'>
+                                    <label for='linkHoverColorCardLogin' class='control-label-notes mb-2 me-2'>$langLinkHoverColorCardLogin</label>
+                                    <input name='linkHoverColorCardLogin' type='text' class='form-control colorpicker' id='linkHoverColorCardLogin' value='$theme_options_styles[linkHoverColorCardLogin]'>
                                 </div>";
                                 $tool_content .= "
                                 <div class='form-group mt-4'>
@@ -2120,15 +2214,6 @@ $tool_content .= "
                                 <label for='leftMenuSelectedLinkColor' class='control-label-notes mb-2 me-2'>$langSubMenuLinkColorActive:</label>
                                 <input name='leftMenuSelectedLinkColor' type='text' class='form-control colorpicker' id='leftMenuSelectedLinkColor' value='$theme_options_styles[leftMenuSelectedLinkColor]'>
                             </div>
-                            <div class='form-group mt-4'>
-                                <div class='checkbox'>
-                                    <label class='label-container'>
-                                        <input type='checkbox' name='enable_aside_main_cards' id='enable_aside_main_cards' value='1' ".((isset($theme_options_styles['enable_aside_main_cards']))? 'checked' : '').">
-                                        <span class='checkmark'></span>
-                                        Εμφάνιση αριστερού και κύριου περιεχομένου σε card
-                                    </label>
-                                </div>
-                            </div>
                         </div>
                         <div class='d-flex justify-content-center align-items-start'>
                             <figure class='figure'>
@@ -2283,9 +2368,15 @@ $tool_content .= "
                 <div class='form-wrapper form-edit rounded'>
                     <div class='d-flex justify-content-between align-items-start flex-wrap gap-3'>
                         <div>
+
                             <h2 class='theme_options_legend text-decoration-underline text-heading-h3'>$langPortFolioProfileContainer</h2>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center mb-3'>
+                                <label for='bgColorContainerPortfolioInfo' class='control-label-notes mb-2 me-2'>$langBgColorBasicUserInfo</label>
+                                <input name='bgColorContainerPortfolioInfo' type='text' class='form-control colorpicker' id='bgColorContainerPortfolioInfo' value='$theme_options_styles[bgColorContainerPortfolioInfo]'>
+                            </div>
+                            $logo_imageUploadBriefProfilePortfolio
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
-                                <label for='BriefProfilePortfolioBgColor' class='control-label-notes mb-2 me-2'>$langPortFolioProfileContainer - radial gradient:</label>
+                                <label for='BriefProfilePortfolioBgColor' class='control-label-notes mb-2 me-2'>$langBgGradientBgImageProfileContainerInfo</label>
                                 <input name='BriefProfilePortfolioBgColor' type='text' class='form-control colorpicker' id='BriefProfilePortfolioBgColor' value='$theme_options_styles[BriefProfilePortfolioBgColor]'>
                                 <i class='fa fa-arrow-right ms-3 me-3'></i>
                                 <input aria-label='$langBgColor' name='BriefProfilePortfolioBgColor_gr' type='text' class='form-control colorpicker' id='BriefProfilePortfolioBgColor_gr' value='$theme_options_styles[BriefProfilePortfolioBgColor_gr]'>
@@ -2294,23 +2385,33 @@ $tool_content .= "
                                 <label for='BriefProfilePortfolioTextColor' class='control-label-notes mb-2 me-2'>$langBriefProfilePortfolioTextColor:</label>
                                 <input name='BriefProfilePortfolioTextColor' type='text' class='form-control colorpicker' id='BriefProfilePortfolioTextColor' value='$theme_options_styles[BriefProfilePortfolioTextColor]'>
                             </div>
+
                             <hr>
 
                             <h2 class='theme_options_legend text-decoration-underline mt-4 text-heading-h3'>$langButtonInBriefProfile</h2>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center mb-3'>
+                                <label for='bgColorSectionPortfolioBtns' class='control-label-notes mb-2 me-2'>$langBgColorSectionBasicUserBtns</label>
+                                <input name='bgColorSectionPortfolioBtns' type='text' class='form-control colorpicker' id='bgColorSectionPortfolioBtns' value='$theme_options_styles[bgColorSectionPortfolioBtns]'>
+                            </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
-                                <label for='bgColorPortfolioButtons' class='control-label-notes mb-2 me-2'>$langBgColor:</label>
+                                <label for='bgColorContainerPortfolioButtons' class='control-label-notes mb-2 me-2'>$langBgColorContainerOfBriefBtns</label>
+                                <input name='bgColorContainerPortfolioButtons' type='text' class='form-control colorpicker' id='bgColorContainerPortfolioButtons' value='$theme_options_styles[bgColorContainerPortfolioButtons]'>
+                            </div>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='bgColorPortfolioButtons' class='control-label-notes mb-2 me-2'>$langBgColorButton:</label>
                                 <input name='bgColorPortfolioButtons' type='text' class='form-control colorpicker' id='bgColorPortfolioButtons' value='$theme_options_styles[bgColorPortfolioButtons]'>
                             </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
-                                <label for='textColorPortfolioButtons' class='control-label-notes mb-2 me-2'>$langTextColor:</label>
+                                <label for='textColorPortfolioButtons' class='control-label-notes mb-2 me-2'>$langTextColorButton:</label>
                                 <input name='textColorPortfolioButtons' type='text' class='form-control colorpicker' id='textColorPortfolioButtons' value='$theme_options_styles[textColorPortfolioButtons]'>
                             </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
-                                <label for='bgHoverColorPortfolioButtons' class='control-label-notes mb-2 me-2'>$langHoverWhiteColorButton:</label>
+                                <label for='bgHoverColorPortfolioButtons' class='control-label-notes mb-2 me-2'>$langHoverBgColorButton:</label>
                                 <input name='bgHoverColorPortfolioButtons' type='text' class='form-control colorpicker' id='bgHoverColorPortfolioButtons' value='$theme_options_styles[bgHoverColorPortfolioButtons]'>
                             </div>
 
                             <hr>
+
                             <h2 class='theme_options_legend text-decoration-underline mt-4 text-heading-h3'>$langPortfolioCoursesContainer</h2>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='BgColorWrapperPortfolioCourses' class='control-label-notes mb-2 me-2'>$langBgColor:</label>
@@ -2336,6 +2437,10 @@ $tool_content .= "
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='ColorHyperTexts' class='control-label-notes mb-2 me-2'>$langPHyperTextColor:</label>
                                 <input name='ColorHyperTexts' type='text' class='form-control colorpicker' id='ColorHyperTexts' value='$theme_options_styles[ColorHyperTexts]'>
+                            </div>
+                            <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                                <label for='ColorMutedTexts' class='control-label-notes mb-2 me-2'>$langMytedTextColor:</label>
+                                <input name='ColorMutedTexts' type='text' class='form-control colorpicker' id='ColorMutedTexts' value='$theme_options_styles[ColorMutedTexts]'>
                             </div>
                             <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                                 <label for='ColorRedText' class='control-label-notes mb-2 me-2'>$langRedText:</label>
@@ -3312,11 +3417,19 @@ $tool_content .= "
                         <label for='ColorFocus' class='control-label-notes mb-2 me-2'>$langColorFocus:</label>
                         <input name='ColorFocus' type='text' class='form-control colorpicker' id='ColorFocus' value='$theme_options_styles[ColorFocus]'>
                     </div>
+                    <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                        <label for='boxShadowInputSelect' class='control-label-notes mb-2 me-2'>$langBoxShadowInputSelect:</label>
+                        <input name='boxShadowInputSelect' type='text' class='form-control colorpicker' id='boxShadowInputSelect' value='$theme_options_styles[boxShadowInputSelect]'>
+                    </div>
                     <hr>
                     <h2 class='theme_options_legend text-decoration-underline mt-4 text-heading-h3'>Breadcrumbs</h2>
                     <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
                         <label for='bgColorBreadcrumb' class='control-label-notes mb-2 me-2'>$langBgColor:</label>
                         <input name='bgColorBreadcrumb' type='text' class='form-control colorpicker' id='bgColorBreadcrumb' value='$theme_options_styles[bgColorBreadcrumb]'>
+                    </div>
+                    <div class='form-group mt-4 d-flex justify-content-start align-items-center'>
+                        <label for='BorderColorBreadcrumb' class='control-label-notes mb-2 me-2'>$langBorderTextColor:</label>
+                        <input name='BorderColorBreadcrumb' type='text' class='form-control colorpicker' id='BorderColorBreadcrumb' value='$theme_options_styles[BorderColorBreadcrumb]'>
                     </div>
                     <hr>
                     <div class='d-flex justify-content-between align-items-start flex-wrap gap-3'>
@@ -3578,7 +3691,7 @@ function clone_images($new_theme_id = null) {
     if (!is_dir("$webDir/courses/theme_data/$new_theme_id")) {
         make_dir("$webDir/courses/theme_data/$new_theme_id");
     }
-    $images = array('bgImage','imageUpload','imageUploadSmall','loginImg','loginImgL','imageUploadFooter','imageUploadForm', 'imageUploadRegistration', 'imageUploadFaq', 'RightColumnCourseBgImage','faviconUpload','contactUpload');
+    $images = array('bgImage','imageUpload','imageUploadSmall','loginImg','loginImgL','imageUploadFooter','imageUploadForm', 'imageUploadRegistration', 'imageUploadFaq', 'RightColumnCourseBgImage','faviconUpload','contactUpload', 'imageUploadBriefProfilePortfolio', 'loginBgImage');
     foreach($images as $image) {
         if (isset($_POST[$image])) {
             $image_name = $_POST[$image];
@@ -3594,7 +3707,7 @@ function upload_images($new_theme_id = null) {
     if (!is_dir("$webDir/courses/theme_data/$theme_id")) {
         make_dir("$webDir/courses/theme_data/$theme_id", 0755);
     }
-    $images = array('bgImage','imageUpload','imageUploadSmall','loginImg','loginImgL','imageUploadFooter','imageUploadForm', 'imageUploadRegistration', 'imageUploadFaq', 'RightColumnCourseBgImage','faviconUpload','contactUpload');
+    $images = array('bgImage','imageUpload','imageUploadSmall','loginImg','loginImgL','imageUploadFooter','imageUploadForm', 'imageUploadRegistration', 'imageUploadFaq', 'RightColumnCourseBgImage','faviconUpload','contactUpload', 'imageUploadBriefProfilePortfolio', 'loginBgImage');
     foreach($images as $image) {
         if (isset($_FILES[$image]) && is_uploaded_file($_FILES[$image]['tmp_name'])) {
             $file_name = $_FILES[$image]['name'];
