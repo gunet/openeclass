@@ -663,7 +663,6 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
             $tool_content .= "<div class='col-12'><div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><span>" . $GLOBALS['langCopyFiles'] . "</span></div></div>";
 
             require_once 'upgrade/functions.php';
-            load_global_messages();
 
             $url_prefix_map = [
                 $config_data['urlServer'] . 'modules/ebook/show.php/' . $course_data['code'] =>
@@ -2375,6 +2374,8 @@ function certificate_criterion_map_function(&$data, $maps) {
                     break;
         case 'learning path':
         case 'learning path duration':
+        case 'learning path progress measure':
+        case 'learning path lesson status':
                     $data['resource'] = $lp_learnPath_map[$data['resource']];
                     $data['module'] = MODULE_ID_LP;
                     break;
@@ -2433,6 +2434,8 @@ function badge_criterion_map_function(&$data, $maps) {
                     break;
         case 'learning path':
         case 'learning path duration':
+        case 'learning path progress measure':
+        case 'learning path lesson status':
                     $data['resource'] = $lp_learnPath_map[$data['resource']];
                     $data['module'] = MODULE_ID_LP;
                     break;

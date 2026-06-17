@@ -27,7 +27,7 @@ function display_certificates(): void
     global $course_id, $tool_content, $head_content, $course_code, $is_editor, $uid,
            $langNoCertificates, $langNoCertificatesStud, $langActive, $langInactive, $langNoThumbnail,
            $langEditChange, $langNewCertificate, $langActivate, $langDeactivate,
-           $webDir, $langTotalPercentCompleteness;
+           $webDir, $langTotalPercentCompleteness, $langDelete, $langConfirmDelete;
 
     if ($is_editor) {
         $sql_cer = Database::get()->queryArray("SELECT id, title, description, active, template FROM certificate WHERE course_id = ?d", $course_id);
@@ -35,23 +35,8 @@ function display_certificates(): void
         $sql_cer = Database::get()->queryArray("SELECT id, title, description, active, template FROM certificate WHERE course_id = ?d AND active = 1", $course_id);
     }
 
-    $head_content .= "<style>
-        .reward-list-card { display:block; border:1px solid #e5e7eb; border-radius:12px; padding:22px 28px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,0.07); margin-bottom:12px; transition:box-shadow 0.2s,transform 0.2s; text-decoration:none !important; color:inherit !important; cursor:pointer; }
-        .reward-list-card:hover { box-shadow:0 8px 28px rgba(0,0,0,0.13); transform:translateY(-2px); }
-        .reward-img-col { flex-shrink:0; width:72px; display:flex; align-items:center; justify-content:center; }
-        .reward-title-col { flex-shrink:0; min-width:180px; }
-        .reward-bar-col { flex-grow:1; }
-        .reward-bar-inner { width:75%; }
-        @media (max-width:575.98px) {
-            .reward-list-card { padding:16px 18px; }
-            .reward-img-col { width:100%; justify-content:flex-start; }
-            .reward-title-col { width:100%; min-width:0; }
-            .reward-bar-col { width:100%; }
-            .reward-bar-inner { width:100%; }
-        }
-    </style>";
 
-    $tool_content .= "<div class='col-12 mt-4 px-3 px-md-4'>";
+    $tool_content .= "<div class='col-12 mt-4'>";
 
     if ($is_editor) {
         $tool_content .= "
@@ -92,25 +77,34 @@ function display_certificates(): void
                 $pct = $total > 0 ? round($done / $total * 100) : 0;
                 $right_html = "
                     <div class='reward-bar-inner'>
-                        <div style='font-size:13px;color:#6b7280;margin-bottom:8px;'>$langTotalPercentCompleteness</div>
+                        <div class='text_muted_cl' style='font-size:13px; margin-bottom:8px;'>$langTotalPercentCompleteness</div>
                         <div class='d-flex align-items-center gap-3'>
-                            <div style='flex-grow:1;height:5px;background:#e5e7eb;border-radius:3px;overflow:hidden;'>
-                                <div style='height:100%;width:{$pct}%;background:#2563eb;border-radius:3px;'></div>
+                            <div class='progress_bar_certificates'>
+                                <div class='progress_bar_fill_certificates' style='width:{$pct}%;'></div>
                             </div>
-                            <span style='font-size:14px;font-weight:600;color:#374151;min-width:40px;text-align:right;'>{$pct}%</span>
+                            <span class='text_muted_cl' style='font-size:14px;font-weight:600;min-width:40px;text-align:right;'>{$pct}%</span>
                         </div>
                     </div>";
             } else {
-                $vis_label = $data->active ? $langDeactivate : $langActivate;
-                $right_html = "
-                    <div class='d-flex gap-2'>
-                        <a href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;certificate_id=$data->id&amp;edit=1' class='btn submitAdminBtn btn-sm'>
-                            <i class='fa fa-pencil'></i>&nbsp;$langEditChange
-                        </a>
-                        <a href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;certificate_id=$data->id&amp;vis=" . ($data->active ? '0' : '1') . "' class='". ($data->active ? 'btn btn-danger btn-sm text-decoration-none' : 'btn btn-success btn-sm text-decoration-none') ."'>
-                            $vis_label
-                        </a>
-                    </div>";
+                $right_html = action_button(array(
+                    array(
+                        'title' => $langEditChange,
+                        'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;certificate_id=$data->id&amp;edit=1",
+                        'icon' => 'fa-pencil'
+                    ),
+                    array(
+                        'title' => $data->active ? $langDeactivate : $langActivate,
+                        'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;certificate_id=$data->id&amp;vis=" . ($data->active ? '0' : '1'),
+                        'icon' => $data->active ? 'fa-eye-slash' : 'fa-eye'
+                    ),
+                    array(
+                        'title' => $langDelete,
+                        'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;del_cert=$data->id",
+                        'icon' => 'fa-xmark',
+                        'class' => 'delete',
+                        'confirm' => $langConfirmDelete
+                    ),
+                ));
             }
 
             $cert_url = "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;certificate_id=$data->id";
@@ -152,8 +146,8 @@ function display_certificates(): void
 function display_badges(): void
 {
     global $course_id, $tool_content, $head_content, $course_code, $is_editor, $uid,
-           $langNoBadges, $langNoBadgesStud, $langEditChange,
-           $langActivate, $langDeactivate, $langNewBadge,
+           $langNoBadges, $langNoBadgesStud, $langEditChange, $langDelete,
+           $langActivate, $langDeactivate, $langNewBadge, $langConfirmDelete,
            $langActive, $langInactive, $urlServer, $langTotalPercentCompleteness;
 
     if ($is_editor) {
@@ -162,23 +156,7 @@ function display_badges(): void
         $sql_cer = Database::get()->queryArray("SELECT id, title, description, active, icon FROM badge WHERE course_id = ?d AND active = 1 AND bundle >= 0", $course_id);
     }
 
-    $head_content .= "<style>
-        .reward-list-card { display:block; border:1px solid #e5e7eb; border-radius:12px; padding:22px 28px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,0.07); margin-bottom:12px; transition:box-shadow 0.2s,transform 0.2s; text-decoration:none !important; color:inherit !important; cursor:pointer; }
-        .reward-list-card:hover { box-shadow:0 8px 28px rgba(0,0,0,0.13); transform:translateY(-2px); }
-        .reward-img-col { flex-shrink:0; width:72px; display:flex; align-items:center; justify-content:center; }
-        .reward-title-col { flex-shrink:0; min-width:180px; }
-        .reward-bar-col { flex-grow:1; }
-        .reward-bar-inner { width:75%; }
-        @media (max-width:575.98px) {
-            .reward-list-card { padding:16px 18px; }
-            .reward-img-col { width:100%; justify-content:flex-start; }
-            .reward-title-col { width:100%; min-width:0; }
-            .reward-bar-col { width:100%; }
-            .reward-bar-inner { width:100%; }
-        }
-    </style>";
-
-    $tool_content .= "<div class='col-12 mt-4 px-3 px-md-4'>";
+    $tool_content .= "<div class='col-12 mt-4'>";
 
     if ($is_editor) {
         $tool_content .= "
@@ -211,25 +189,34 @@ function display_badges(): void
                 $pct = $total > 0 ? round($done / $total * 100) : 0;
                 $right_html = "
                     <div class='reward-bar-inner'>
-                        <div style='font-size:13px;color:#6b7280;margin-bottom:8px;'>$langTotalPercentCompleteness</div>
+                        <div class='text_muted_cl' style='font-size:13px;margin-bottom:8px;'>$langTotalPercentCompleteness</div>
                         <div class='d-flex align-items-center gap-3'>
-                            <div style='flex-grow:1;height:5px;background:#e5e7eb;border-radius:3px;overflow:hidden;'>
-                                <div style='height:100%;width:{$pct}%;background:#2563eb;border-radius:3px;'></div>
+                            <div class='progress_bar_badges'>
+                                <div class='progress_bar_fill_badges' style='width:{$pct}%;'></div>
                             </div>
-                            <span style='font-size:14px;font-weight:600;color:#374151;min-width:40px;text-align:right;'>{$pct}%</span>
+                            <span class='text_muted_cl' style='font-size:14px;font-weight:600;min-width:40px;text-align:right;'>{$pct}%</span>
                         </div>
                     </div>";
             } else {
-                $vis_label = $data->active ? $langDeactivate : $langActivate;
-                $right_html = "
-                    <div class='d-flex gap-2'>
-                        <a href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id=$data->id&amp;edit=1' class='btn submitAdminBtn btn-sm'>
-                            <i class='fa fa-pencil'></i>&nbsp;$langEditChange
-                        </a>
-                        <a href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id=$data->id&amp;vis=" . ($data->active ? '0' : '1') . "' class='". ($data->active ? 'btn btn-danger btn-sm text-decoration-none' : 'btn btn-success btn-sm text-decoration-none') ."'>
-                            $vis_label
-                        </a>
-                    </div>";
+                $right_html = action_button(array(
+                    array(
+                        'title' => $langEditChange,
+                        'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id=$data->id&amp;edit=1",
+                        'icon' => 'fa-pencil'
+                    ),
+                    array(
+                        'title' => $data->active ? $langDeactivate : $langActivate,
+                        'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id=$data->id&amp;vis=" . ($data->active ? '0' : '1'),
+                        'icon' => $data->active ? 'fa-eye-slash' : 'fa-eye'
+                    ),
+                    array(
+                        'title' => $langDelete,
+                        'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;del_badge=$data->id",
+                        'icon' => 'fa-xmark',
+                        'class' => 'delete',
+                        'confirm' => $langConfirmDelete
+                    )
+                ));
             }
 
             $badge_url = "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id=$data->id";
@@ -286,31 +273,6 @@ function display_points_games(): void
     } else {
         $sql_cer = Database::get()->queryArray("SELECT id, title, description, active, starts, expires FROM points_game WHERE course_id = ?d AND active = 1 ORDER BY starts DESC", $course_id);
     }
-
-    $head_content .= "<style>
-        .pg-list-card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: box-shadow 0.2s; margin-bottom: 12px; }
-        .pg-list-card-link:hover .pg-list-card { box-shadow: 0 4px 16px rgba(0,0,0,0.10); }
-        .pg-list-badge { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 48px; height: 48px; flex-shrink: 0; }
-        .pg-list-badge span { border-radius: 4px; display: block; }
-        .pg-list-title { font-size: 16px; font-weight: 700; color: #1f2937; }
-        .pg-list-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #6b7280; }
-        .pg-list-sep { color: #d1d5db; }
-        .pg-list-active { color: #6b7280; font-weight: 600; }
-        .pg-list-inactive { color: #6b7280; font-weight: 600; }
-        .pg-list-date { font-size: 13px; color: #111827; font-weight: 600; white-space: nowrap; }
-        .pg-list-bar-outer { height: 7px; background: #e5e7eb; border-radius: 4px; overflow: hidden; flex-grow: 1; min-width: 60px; }
-        .pg-list-bar-inner { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #2563eb, #7c3aed); }
-        .pg-list-bar-label { font-size: 12px; color: #6b7280; margin-bottom: 5px; }
-        .pg-list-bar-pct { font-size: 12px; color: #374151; font-weight: 600; white-space: nowrap; }
-        @media (max-width: 575.98px) {
-            .pg-list-card { padding: 14px 16px; }
-            .pg-list-date { width: 100%; margin-top: 4px; }
-        }
-        .pg-list-desc { font-size: 13px; color: #4b5563; margin-top: 10px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-        .pg-list-desc:hover { -webkit-line-clamp: unset; overflow: visible; }
-        .pg-list-more { font-size: 13px; font-weight: 600; color: #2563eb; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; }
-        .pg-list-more:hover { text-decoration: underline; color: #1d4ed8; }
-    </style>";
 
     $tool_content .= "<div class='col-12 mt-4'>";
 
@@ -399,21 +361,29 @@ function display_points_games(): void
 
             if ($is_editor) {
                 $tool_content .= action_button(array(
-                    array('title' => $langEditChange,
+                    array(
+                        'title' => $langEditChange,
                         'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;points_game_id=$data->id&amp;edit=1",
-                        'icon' => 'fa-edit'),
-                    array('title' => $data->active ? $langDeactivate : $langActivate,
+                        'icon' => 'fa-edit'
+                    ),
+                    array(
+                        'title' => $data->active ? $langDeactivate : $langActivate,
                         'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;points_game_id=$data->id&amp;vis=" . ($data->active ? '0' : '1'),
-                        'icon' => 'fa-power-off'),
-                    array('title' => $langResetPointsGame,
+                        'icon' => $data->active ? 'fa-eye-slash' : 'fa-eye'
+                    ),
+                    array(
+                        'title' => $langResetPointsGame,
                         'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;reset_points_game=$data->id",
                         'icon' => 'fa-arrows-rotate',
-                        'confirm' => $langConfirmResetPointsGame),
-                    array('title' => $langPurge,
+                        'confirm' => $langConfirmResetPointsGame
+                    ),
+                    array(
+                        'title' => $langPurge,
                         'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;purge_points_game=$data->id",
                         'icon' => 'fa-trash-can',
                         'class' => 'delete',
-                        'confirm' => $langConfirmPurgePointsGame)
+                        'confirm' => $langConfirmPurgePointsGame
+                    )
                 ));
             }
 
@@ -439,34 +409,10 @@ function display_points_games(): void
 function display_course_completion(): void
 {
     global $course_id, $tool_content, $head_content, $course_code, $is_editor, $uid, $urlServer,
-           $langEditChange, $langCourseCompletionNotActivated, $langActivateCourseCompletion,
-           $langAttendanceActList, $langCompleted, $langSurveyNotStarted, $langActive, $langInactive,
+           $langDelete, $langCourseCompletionNotActivated, $langActivateCourseCompletion,
+           $langCriteria, $langCompleted, $langSurveyNotStarted, $langActive, $langInactive,
            $langRubricCrit, $langNoActivCert, $langActivate, $langDeactivate, $langTotalPercentCompleteness,
-           $langsActivities, $langYouHaveCompleted, $langFrom2;
-
-    $head_content .= "<style>
-        .progress-activity-card {
-            border: 1px solid #e5e7eb; border-radius: 10px; padding: 18px; background: #fff;
-            height: 100%; display: flex; flex-direction: column;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.07); transition: box-shadow 0.2s;
-        }
-        .progress-activity-card-link:hover .progress-activity-card { box-shadow: 0 4px 16px rgba(0,0,0,0.11); transform: translateY(-1px); }
-        .progress-activity-icon {
-            width: 44px; height: 44px; border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            flex-shrink: 0; color: #fff; font-size: 20px;
-        }
-        .progress-activity-type-label { font-size: 12px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.06em; }
-        .progress-activity-name { font-size: 15px; font-weight: 600; color: #1f2937; margin: 10px 0 4px; flex-grow: 1; }
-        .progress-activity-criteria { font-size: 13px; color: #6b7280; margin-bottom: 4px; }
-        .progress-activity-status { display: inline-flex !important; align-items: center !important; gap: 5px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-top: auto; align-self: flex-start; }
-        .status-completed { border: 1.5px solid #16a34a !important; color: #16a34a !important; background: transparent !important; }
-        .status-not-started { border: 1.5px solid #f97316 !important; color: #ea580c !important; background: transparent !important; }
-        .cc-donut-wrap { position: relative; width: 90px; height: 90px; flex-shrink: 0; }
-        .cc-donut-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #1f2937; }
-        .cc-pill-active { display: inline-block; padding: 3px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; background: transparent; color: #16a34a; border: 1.5px solid #16a34a; }
-        .cc-pill-inactive { display: inline-block; padding: 3px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; background: transparent; color: #dc2626; border: 1.5px solid #dc2626; }
-    </style>";
+           $langsActivities, $langYouHaveCompleted, $langFrom2, $langCourseCompletion, $langConfirmDelete;
 
     $data = Database::get()->querySingle("SELECT id, title, description, active, icon FROM badge
                                          WHERE course_id = ?d AND bundle = -1 AND unit_id = 0", $course_id);
@@ -483,7 +429,7 @@ function display_course_completion(): void
                         <i class='fa fa-trophy fa-3x text-muted mb-3'></i>
                         <p class='text-muted'>$langCourseCompletionNotActivated</p>
                         <a href='{$_SERVER['SCRIPT_NAME']}?course={$course_code}&amp;tab=course_completion&amp;newcc=1' class='btn submitAdminBtn'>
-                            <i class='fa fa-power-off'></i>&nbsp;&nbsp;$langActivateCourseCompletion                        </a>
+                            <i class='fa fa-power-off'></i>&nbsp;&nbsp;$langActivateCourseCompletion</a>
                     </div>
                 </div>
             </div>";
@@ -491,8 +437,7 @@ function display_course_completion(): void
     }
 
     // Fetch criteria
-    $all_criteria = Database::get()->queryArray(
-        "SELECT id, activity_type, threshold, operator FROM badge_criterion WHERE badge = ?d", $data->id);
+    $all_criteria = Database::get()->queryArray("SELECT id, activity_type, threshold, operator FROM badge_criterion WHERE badge = ?d", $data->id);
     $total = count($all_criteria);
 
     // Completed criteria for current user
@@ -507,16 +452,18 @@ function display_course_completion(): void
         }
     }
 
-    $vis_label = $data->active ? $langDeactivate : $langActivate;
-    $editor_btns = $is_editor ? "
-        <div class='d-flex gap-2'>
-            <a href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id={$data->id}&amp;edit=1' class='btn submitAdminBtn btn-sm'>
-                <i class='fa fa-pencil'></i>&nbsp;$langEditChange
-            </a>
-            <a href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id={$data->id}&amp;vis=" . ($data->active ? '0' : '1') . "' class='". ($data->active ? 'btn btn-danger btn-sm' : 'btn btn-success btn-sm text-decoration-none') ."'>
-                $vis_label
-            </a>
-        </div>" : '';
+    $editor_btns = action_button(array(
+        array('title' => $data->active ? $langDeactivate : $langActivate,
+             'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id={$data->id}&amp;vis=" . ($data->active ? '0' : '1'),
+             'icon' => 'fa-power-off'
+        ),
+        array('title' => $langDelete,
+             'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;del_badge=$data->id&amp;tab=course_completion",
+             'icon' => 'fa-xmark',
+             'class' => 'delete',
+             'confirm' => $langConfirmDelete
+        ),
+    ));
 
     $done = count($done_ids);
     $pct  = $total > 0 ? round($done / $total * 100) : 0;
@@ -537,85 +484,89 @@ function display_course_completion(): void
         : "<span class='cc-pill-inactive'>$langInactive</span>";
 
     $sub_text = $is_editor
-        ? "$total $langAttendanceActList"
+        ? "$total $langCriteria"
         : "$langYouHaveCompleted $done $langFrom2 $total $langsActivities";
 
     // Summary card
     if ($is_editor) {
         $tool_content .= "
-        <div onclick=\"window.location.href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id=$data->id'\" style='cursor:pointer;'>
-            <div class='col-12 mt-4'>
-                <div class='card rounded-3'>
-                    <div class='card-body p-4'>
-                        <div class='d-flex align-items-center justify-content-between gap-3 flex-wrap'>
-                            $status_pill
-                            $editor_btns
+            <div onclick=\"window.location.href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id=$data->id'\" style='cursor:pointer;'>        
+                <div class='col-12 mt-4'>
+                    <div class='card rounded-3'>                
+                        <div class='card-body p-4'>                          
+                            <div class='d-flex align-items-center justify-content-between gap-3 flex-wrap' >
+                                <div>
+                                    <div class='text-heading-h4 mb-2'>$langCourseCompletion</div>          
+                                    $status_pill
+                                </div>
+                                <div class='reward-bar-col d-flex align-items-center justify-content-end' onclick='event.stopPropagation();'>
+                                    $editor_btns
+                                </div>                            
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>";
+            </div>";
     } else {
+        $tool_content .= "
+            <div class='col-12 mt-4'>
+                <div class='card rounded-3'>
+                    <div class='card-body p-4'>
+                        <div class='d-flex justify-content-center align-items-center gap-4'>
+                            <div class='cc-donut-wrap'>
+                                $donut_svg
+                                <div class='cc-donut-pct'>{$pct}%</div>
+                            </div>
+                            <div>
+                                <div class='default-dark-text' style='font-size:17px;font-weight:700;margin-bottom:4px;'>$langTotalPercentCompleteness</div>
+                                <div class='text_muted_cl' style='font-size:13px;margin-bottom:10px;'>$sub_text</div>                            
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>";
+    }
+
+    if (!$is_editor || isset($_GET['badge_id'])) { // Activities card
         $tool_content .= "
         <div class='col-12 mt-4'>
             <div class='card rounded-3'>
                 <div class='card-body p-4'>
-                    <div class='d-flex justify-content-center align-items-center gap-4'>
-                        <div class='cc-donut-wrap'>
-                            $donut_svg
-                            <div class='cc-donut-pct'>{$pct}%</div>
-                        </div>
-                        <div>
-                            <div style='font-size:17px;font-weight:700;color:#1f2937;margin-bottom:4px;'>$langTotalPercentCompleteness</div>
-                            <div style='font-size:13px;color:#6b7280;margin-bottom:10px;'>$sub_text</div>
-                            $status_pill
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>";
-    }
-
-    // Activities card
-    $tool_content .= "
-        <div class='col-12 mt-4'>
-            <div class='card rounded-3'>
-                <div class='card-body p-4'>
                     <div class='d-flex justify-content-between align-items-center mb-3'>
-                        <h2 class='text-heading-h3 mb-0'>$langAttendanceActList</h2>
+                        <h2 class='text-heading-h3 mb-0'>$langCriteria</h2>
                     </div>";
 
-    if ($total > 0) {
-        $tool_content .= "<div class='row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mt-1'>";
+        if ($total > 0) {
+            $tool_content .= "<div class='row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mt-1'>";
 
-        foreach ($all_criteria as $criterion) {
-            $resource_data = get_resource_details('badge', $criterion->id);
-            $activity_style = get_activity_style($criterion->activity_type);
-            $activity_title = q($resource_data['title']);
-            $activity_type_label = q($resource_data['type']);
+            foreach ($all_criteria as $criterion) {
+                $resource_data = get_resource_details('badge', $criterion->id);
+                $activity_style = get_activity_style($criterion->activity_type);
+                $activity_title = q($resource_data['title']);
+                $activity_type_label = q($resource_data['type']);
 
-            if (!empty($criterion->operator) && $criterion->threshold !== null) {
-                $op = get_operators();
-                $op_content = $op[$criterion->operator] ?? $criterion->operator;
-                $threshold = (int)$criterion->threshold == $criterion->threshold ? (int)$criterion->threshold : $criterion->threshold;
-                $criteria_html = "<div class='progress-activity-criteria'>$langRubricCrit: $op_content $threshold</div>";
-            } else {
-                $criteria_html = '';
-            }
+                if (!empty($criterion->operator) && $criterion->threshold !== null) {
+                    $op = get_operators();
+                    $op_content = $op[$criterion->operator] ?? $criterion->operator;
+                    $threshold = (int)$criterion->threshold == $criterion->threshold ? (int)$criterion->threshold : $criterion->threshold;
+                    $criteria_html = "<div class='progress-activity-criteria'>$langRubricCrit: $op_content $threshold</div>";
+                } else {
+                    $criteria_html = '';
+                }
 
-            $is_done = in_array($criterion->id, $done_ids);
-            if ($is_editor) {
-                $act_status_pill = '';
-            } elseif ($is_done) {
-                $act_status_pill = "<div style='display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;margin-top:auto;align-self:flex-start;border:1.5px solid #16a34a;color:#16a34a;background:transparent;'><i class='fa fa-check-circle'></i> $langCompleted</div>";
-            } else {
-                $act_status_pill = "<div style='display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;margin-top:auto;align-self:flex-start;border:1.5px solid #f97316;color:#ea580c;background:transparent;'><i class='fa fa-clock-o'></i> $langSurveyNotStarted</div>";
-            }
+                $is_done = in_array($criterion->id, $done_ids);
+                if ($is_editor) {
+                    $act_status_pill = '';
+                } elseif ($is_done) {
+                    $act_status_pill = "<div style='display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;margin-top:auto;align-self:flex-start;border:1.5px solid #16a34a;color:#16a34a;background:transparent;'><i class='fa fa-check-circle'></i> $langCompleted</div>";
+                } else {
+                    $act_status_pill = "<div style='display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;margin-top:auto;align-self:flex-start;border:1.5px solid #f97316;color:#ea580c;background:transparent;'><i class='fa fa-clock-o'></i> $langSurveyNotStarted</div>";
+                }
 
-            $act_url = $resource_data['url'] ?? null;
-            $act_link_open  = $act_url ? "<a class='progress-activity-card-link' href='{$urlServer}{$act_url}' style='display:block;text-decoration:none;color:inherit;height:100%;'>" : '';
-            $act_link_close = $act_url ? "</a>" : '';
-            $tool_content .= "
+                $act_url = $resource_data['url'] ?? null;
+                $act_link_open = $act_url ? "<a class='progress-activity-card-link' href='{$urlServer}{$act_url}' style='display:block;text-decoration:none;color:inherit;height:100%;'>" : '';
+                $act_link_close = $act_url ? "</a>" : '';
+                $tool_content .= "
                 <div class='col'>
                     {$act_link_open}<div class='progress-activity-card'>
                         <div class='d-flex align-items-center gap-3 mb-2'>
@@ -629,12 +580,12 @@ function display_course_completion(): void
                         $act_status_pill
                     </div>{$act_link_close}
                 </div>";
+            }
+            $tool_content .= "</div>";
+        } else {
+            $tool_content .= "<p class='text-center text-muted'>$langNoActivCert</p>";
         }
-        $tool_content .= "</div>";
-    } else {
-        $tool_content .= "<p class='text-center text-muted'>$langNoActivCert</p>";
     }
-
     $tool_content .= "
                 </div>
             </div>
@@ -649,7 +600,7 @@ function display_course_completion(): void
 function display_activities($element, $id, $unit_id = 0) {
 
     global $tool_content, $course_code, $is_editor, $action_bar,
-           $langNoActivCert, $langTitle, $langType,
+           $langNoActivCert, $langTitle, $langType, $langRefreshProgress,
            $langOfAssignment, $langExerciseAsModuleLabel, $langOfBlog,
            $langMediaAsModuleLabel, $langOfEBook, $langOfPoll, $langWiki,
            $langNumInForum, $langOfBlogComments, $langConfirmDelete,
@@ -661,8 +612,8 @@ function display_activities($element, $id, $unit_id = 0) {
            $langNoUnitPrerequisite, $langAssignmentParticipation, $langAttendance,
            $langPointsGameRecActivities, $langPointsGameOneTimeActivities, $langPointsGameNoRecActivities,
            $langPointsGameNoOneTimeActivities, $langPoints, $langForumParticipation,
-           $langRubricCrit, $head_content, $uid, $langCompleted,
-           $langSurveyNotStarted, $urlServer, $langAttendanceActList;
+           $langRubricCrit, $head_content, $uid, $langCompleted, $langExport,
+           $langSurveyNotStarted, $urlServer, $langCriteria, $langRefreshProgressInfo;
 
     load_js('bootstrap-table');
     
@@ -673,27 +624,6 @@ function display_activities($element, $id, $unit_id = 0) {
         act_confirm();
     });
     </script>";
-
-    $head_content .= "<style>
-        .progress-activity-card {
-            border: 1px solid #e5e7eb; border-radius: 10px; padding: 18px; background: #fff;
-            height: 100%; display: flex; flex-direction: column;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.07); transition: box-shadow 0.2s;
-        }
-        .progress-activity-card-link:hover .progress-activity-card { box-shadow: 0 4px 16px rgba(0,0,0,0.11); transform: translateY(-1px); }
-        .progress-activity-icon {
-            width: 44px; height: 44px; border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            flex-shrink: 0; color: #fff; font-size: 20px;
-        }
-        .progress-activity-type-label { font-size: 12px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.06em; }
-        .progress-activity-name { font-size: 15px; font-weight: 600; color: #1f2937; margin: 10px 0 4px; flex-grow: 1; }
-        .progress-activity-criteria { font-size: 13px; color: #6b7280; margin-bottom: 4px; }
-        .progress-activity-status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-top: auto; align-self: flex-start; }
-        .status-completed { border: 1.5px solid #16a34a; color: #16a34a; background: transparent; }
-        .status-not-started { border: 1.5px solid #f97316; color: #ea580c; background: transparent; }
-        .progress-activity-criterion-type { font-size: 11px; color: #d1d5db; font-weight: 500; }
-    </style>";
 
     if ($unit_id) {
         $link_id = "course=$course_code&amp;manage=1&amp;unit_id=$unit_id&amp;badge_id=$id";
@@ -722,10 +652,21 @@ function display_activities($element, $id, $unit_id = 0) {
                     'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code",
                     'icon' => 'fa-reply',
                     'level' => 'primary',
-                    'show'  =>  $unit_id ? false : true)
-            ),
-            false
-        );
+                    'show'  => !$unit_id),
+                array('title' => $langRefreshProgress,
+                    'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;refresh=true",
+                    'icon' => 'fa-refresh',
+                    'link-attrs' => "title='$langRefreshProgressInfo'",
+                    'level' => 'primary-label',
+                    'show' => $element != 'points_game'
+                ),
+                array('title' => "$langExport",
+                    'url' => "dumpcertificateresults.php?$link_id",
+                    'icon' => 'fa-file-excel',
+                    'level' => 'primary-label',
+                    'show' => $element != 'points_game'
+                )
+            ));
     $tool_content .= $action_bar;
     if ($unit_id) {
         // check if unit completion is enabled
@@ -782,7 +723,7 @@ function display_activities($element, $id, $unit_id = 0) {
             'class' => ''),
         array('title' => $langOfBlog,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . BlogEvent::ACTIVITY,
-            'icon' => 'fa fa-columns fa-fw',
+            'icon' => 'fa fa-globe fa-fw',
             'show' => ($unit_id == 0),
             'class' => ''),
         array('title' => $langOfBlogComments,
@@ -805,22 +746,22 @@ function display_activities($element, $id, $unit_id = 0) {
             'class' => ''),
         array('title' => $langOfLearningPath,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=lp",
-            'icon' => 'fa fa-ellipsis-h fa-fw',
+            'icon' => 'fa fa-solid fa-timeline fa-fw',
             'class' => '',
             'show' => $element != 'points_game'),
         array('title' => $langOfLearningPathDuration,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=lpduration",
-            'icon' => 'fa fa-ellipsis-h fa-fw',
+            'icon' => 'fa fa-solid fa-timeline fa-fw',
             'class' => '',
             'show' => $element != 'points_game'),
         array('title' => $langOfLearningPathProgressMeasure,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=lpprogressmeasure",
-            'icon' => 'fa fa-ellipsis-h fa-fw',
+            'icon' => 'fa fa-solid fa-timeline fa-fw',
             'class' => '',
             'show' => $element != 'points_game'),
         array('title' => $langOfLearningPathLessonStatus,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=lplessonstatus",
-            'icon' => 'fa fa-ellipsis-h fa-fw',
+            'icon' => 'fa fa-solid fa-timeline fa-fw',
             'class' => '',
             'show' => $element != 'points_game'),
         /*array('title' => $langOfLikesSocial,
@@ -833,19 +774,19 @@ function display_activities($element, $id, $unit_id = 0) {
               'class' => ''),*/
         array('title' => $langDocumentAsModuleLabel,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=document",
-            'icon' => 'fa fa-folder-open fa-fw',
+            'icon' => 'fa fa-regular fa-folder fa-fw',
             'class' => ''),
         array('title' => $langMediaAsModuleLabel,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=multimedia",
-            'icon' => 'fa fa-edit space-after-icon',
+            'icon' => 'fa fa-film space-after-icon',
             'class' => ''),
         array('title' => $langOfEBook,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=ebook",
-            'icon' => 'fa fa-book fa-fw',
+            'icon' => 'fa fa-solid fa-book fa-fw',
             'class' => ''),
         array('title' => $langOfPoll,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=poll",
-            'icon' => 'fa fa-question-circle fa-fw',
+            'icon' => 'fa fa-solid fa-question fa-fw',
             'class' => ''),
         array('title' => $langWiki,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . WikiEvent::ACTIVITY,
@@ -858,18 +799,18 @@ function display_activities($element, $id, $unit_id = 0) {
             'show' => $element != 'points_game'),
         array('title' => $langOfGradebook,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . GradebookEvent::ACTIVITY,
-            'icon' => 'fa fa-sort-numeric-desc space-after-icon',
+            'icon' => 'fa fa-solid fa-a space-after-icon',
+            'show' => ($unit_id == 0) && ($element != 'points_game'),
+            'class' => ''),
+        array('title' => $langAttendance,
+            'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . AttendanceEvent::ACTIVITY,
+            'icon' => 'fa fa-clipboard-user space-after-icon',
             'show' => ($unit_id == 0) && ($element != 'points_game'),
             'class' => ''),
         array('title' => $langOfCourseCompletion,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . CourseCompletionEvent::ACTIVITY,
             'icon' => 'fa fa-trophy',
-            'show' => $cc_enable && !$cc_is_current && $element != 'points_game'),
-        array('title' => $langAttendance,
-            'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . AttendanceEvent::ACTIVITY,
-            'icon' => 'fa fa-sort-numeric-desc space-after-icon',
-            'show' => ($unit_id == 0) && ($element != 'points_game'),
-            'class' => '')),
+            'show' => $cc_enable && !$cc_is_current && $element != 'points_game')),
         array(
             'secondary_title' => $langAdd,
             'secondary_icon' => 'fa-plus',
@@ -881,7 +822,7 @@ function display_activities($element, $id, $unit_id = 0) {
         $addRecActivityBtn = action_button(array(
             array('title' => $langOfBlog,
                 'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act_rec=" . BlogEvent::ACTIVITY,
-                'icon' => 'fa fa-columns fa-fw',
+                'icon' => 'fa fa-globe fa-fw',
                 'show' => ($unit_id == 0),
                 'class' => ''),
             array('title' => $langOfBlogComments,
@@ -1089,7 +1030,7 @@ function display_activities($element, $id, $unit_id = 0) {
                     <div class='card rounded-3'>
                         <div class='card-body p-4'>
                             <div class='d-flex justify-content-between align-items-center mb-3'>
-                                <h2 class='text-heading-h3 mb-0'>$langAttendanceActList</h2>";
+                                <h2 class='text-heading-h3 mb-0'>$langCriteria</h2>";
                             if ($is_editor) {
                                 $tool_content .= "<div>$addActivityBtn</div>";
                             }
@@ -1132,7 +1073,7 @@ function display_activities($element, $id, $unit_id = 0) {
                                         $status_pill = "<div class='progress-activity-status status-not-started'><i class='fa fa-clock-o'></i> $langSurveyNotStarted</div>";
                                     }
 
-                                    $editor_btns = $is_editor ? "<div class='mt-1 pt-2 text-end' onclick='event.stopPropagation()'>" .
+                                    $editor_btns = $is_editor ? "<div class='text-end' onclick='event.stopPropagation()'>" .
                                         action_button(array(
                                             array('title' => $langEditChange, 'icon' => 'fa-edit',
                                                 'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;act_mod=$details->id",
@@ -1147,22 +1088,26 @@ function display_activities($element, $id, $unit_id = 0) {
                                         $act_link_open  = "<div onclick=\"window.location.href='{$urlServer}{$act_url}'\" class='progress-activity-card-link' style='cursor:pointer;display:block;height:100%;'>";
                                         $act_link_close = "</div>";
                                     } else {
-                                        $act_link_open  = $act_url ? "<a class='progress-activity-card-link' href='{$urlServer}{$act_url}' style='display:block;text-decoration:none;color:inherit;height:100%;'>" : '';
+                                        $act_link_open  = $act_url ? "<a class='progress-activity-card-link' href='{$urlServer}$act_url' style='display:block;text-decoration:none;color:inherit;height:100%;'>" : '';
                                         $act_link_close = $act_url ? "</a>" : '';
                                     }
                                     $tool_content .= "
                                         <div class='col'>
                                             {$act_link_open}<div class='progress-activity-card'>
-                                                <div class='d-flex align-items-center gap-3 mb-2'>
-                                                    <div class='progress-activity-icon' style='background:{$activity_style['color']};'>
-                                                        <i class='fa {$activity_style['icon']}'></i>
+                                                <div class='d-flex justify-content-between align-items-center gap-3 flex-wrap'>
+                                                    <div class='d-flex align-items-center gap-3 mb-2'>
+                                                        <div class='progress-activity-icon' style='background:{$activity_style['color']};'>
+                                                            <i class='fa {$activity_style['icon']}'></i>
+                                                        </div>
+                                                        <span class='progress-activity-type-label text-nowrap me-4'>$activity_type_label</span>
                                                     </div>
-                                                    <span class='progress-activity-type-label'>$activity_type_label</span>
+                                                    $editor_btns
                                                 </div>
-                                                <div class='progress-activity-name'>$activity_title</div>
+                                                <div class='progress-activity-name'>
+                                                    $activity_title
+                                                </div>
                                                 $criteria_html
-                                                $status_pill
-                                                $editor_btns
+                                                $status_pill                                                
                                             </div>{$act_link_close}
                                         </div>";
                                 }
@@ -1337,6 +1282,7 @@ function display_activities($element, $id, $unit_id = 0) {
                 </div>
             </div>";
     }
+
 }
 
 /**
@@ -1465,7 +1411,8 @@ function insert_activity($element, $element_id, $activity, $unit_id = 0, $unit_r
  * @param type $points_game_id
  * @param type $activity
  */
-function insert_rec_activity($points_game_id, $activity) {
+function insert_rec_activity($points_game_id, $activity): void
+{
     switch ($activity) {
         case BlogEvent::ACTIVITY:
             display_blog_rec_act_form($points_game_id);
@@ -1696,7 +1643,8 @@ function display_modification_rec_activity($points_game_id, $activity_id) {
  * @param type $activity_id
  * @param int $unit_id
  */
-function display_modification_activity($element, $element_id, $activity_id, $unit_id = 0) {
+function display_modification_activity($element, $element_id, $activity_id, $unit_id = 0): void
+{
     global $tool_content, $course_code, $langModify, $langOperator, $langUsedCertRes, $langImgFormsDes, $langPoints, $langValue;
 
     if ($element == 'certificate') {
@@ -1733,9 +1681,9 @@ function display_modification_activity($element, $element_id, $activity_id, $uni
         $tool_content .= "<input type='hidden' name='$element_name' value='$element_id'>";
         $tool_content .= "<input type='hidden' name='activity_id' value='$activity_id'>";
         $tool_content .= "<div class='form-group mt-3'>";
-        $tool_content .= "<label for='name' class='col-sm-1 control-label-notes'>$langOperator:</label>";
+        $tool_content .= "<label for='name' class='col-sm-2 control-label-notes'>$langOperator:</label>";
         $tool_content .= "<span class='col-sm-2'>" . selection($operators, 'cert_operator', $data->operator) . "</span>";
-        $tool_content .= "<label for='name' class='col-sm-1 control-label-notes'>$langValue:</label>";
+        $tool_content .= "<label for='name' class='col-sm-2 control-label-notes'>$langValue:</label>";
         $tool_content .= "<span class='col-sm-2'><input class='form-control mt-3' type='text' name='cert_threshold' value='$data->threshold'></span>";
         if ($element == 'points_game') {
             $tool_content .= "<label for='name' class='col-sm-1 control-label-notes'>$langPoints:</label>";
@@ -1754,7 +1702,7 @@ function display_modification_activity($element, $element_id, $activity_id, $uni
 }
 
 /**
- * @brief assignments display form
+ * @brief assignment display form
  * @param type $element
  * @param type $element_id
  * @param int $unit_id
@@ -1764,7 +1712,7 @@ function display_available_assignments($element, $element_id, $activity_type, $u
 
     global $course_id, $tool_content, $langNoAssign, $course_code,
            $langTitle, $langGroupWorkDeadline_of_Submission,
-           $langAddModulesButton, $langChoice, $langParticipateSimple, $langPoints,
+           $langAddModulesButton, $langChoice, $langPoints,
            $langOperator, $langGradebookGrade, $urlServer, $langSelect, $langPollFillText;
 
     if ($element == 'certificate') {
@@ -1877,7 +1825,8 @@ function display_available_assignments($element, $element_id, $activity_type, $u
  * @param int $unit_id
  * @param int $unit_resource_id
  */
-function display_available_exercises($element, $element_id, $unit_id = 0, $unit_resource_id = 0) {
+function display_available_exercises($element, $element_id, $unit_id = 0, $unit_resource_id = 0): void
+{
 
     global $course_id, $course_code, $tool_content, $urlServer, $langExercices,
             $langNoExercises, $langChoice, $langAddModulesButton, $langPoints,
@@ -2579,7 +2528,7 @@ function display_available_lps($element, $element_id, $activity_type, int $unit_
                 $lp_id = $entry['id'];
                 $comments = empty($entry['comment']) ? '' : "<div style='margin-top: 10px;' class='text-muted'>". $entry['comment']. "</div>";
                 $tool_content .= "<tr>";
-                $tool_content .= "<td>&nbsp;".icon('fa-ellipsis-h')."&nbsp;&nbsp;<a href='{$urlServer}modules/learnPath/viewer.php?course=$course_code&amp;path_id=$lp_id&amp;module_id=$m_id->module_id'>" . q($entry['name']) . "</a>" . $comments . "</td>";
+                $tool_content .= "<td>&nbsp;".icon('fa-timeline')."&nbsp;&nbsp;<a href='{$urlServer}modules/learnPath/viewer.php?course=$course_code&amp;path_id=$lp_id&amp;module_id=$m_id->module_id'>" . q($entry['name']) . "</a>" . $comments . "</td>";
                 if ($show_threshold) {
                     $tool_content .= "<td>". selection(get_operators(), "operator[$lp_id]") . "</td>";
                     $tool_content .= "<td><input aria-label='$langPollFillText' class='form-control' type='text' name='threshold[$lp_id]' value=''></td>";
@@ -2903,7 +2852,8 @@ function display_available_ebooks($element, $element_id, $unit_id = 0, $unit_res
  * @param int $unit_id
  * @param int $unit_resource_id
  */
-function display_available_polls($element, $element_id, $unit_id = 0, int $unit_resource_id = 0) {
+function display_available_polls($element, $element_id, $unit_id = 0, int $unit_resource_id = 0): void
+{
 
     global $course_id, $course_code, $urlServer, $tool_content, $langPoints, $langPollFillText,
             $langPollNone, $langQuestionnaire, $langChoice, $langAddModulesButton, $langSelect;
@@ -2998,7 +2948,8 @@ function display_available_polls($element, $element_id, $unit_id = 0, int $unit_
  * @param type $element_id
  * @param int $unit_id
  */
-function display_available_wiki($element, $element_id, $unit_id = 0) {
+function display_available_wiki($element, $element_id, $unit_id = 0): void
+{
 
     global $tool_content, $langResourceAlreadyAdded, $langPoints,
     $langAddModulesButton, $langChoice, $langTitle, $langWikiPages,
@@ -3071,7 +3022,8 @@ function display_available_wiki($element, $element_id, $unit_id = 0) {
  * @param type $element_id
  * @param int $unit_id
  */
-function display_available_participation($element, $element_id, $unit_id = 0) {
+function display_available_participation($element, $element_id, $unit_id = 0): void
+{
 
     global $tool_content, $course_code, $langHours,
            $langTitle, $langChoice, $langAddModulesButton,
@@ -3122,7 +3074,8 @@ function display_available_participation($element, $element_id, $unit_id = 0) {
  * @param type $element
  * @param int $unit_id
  */
-function display_available_gradebooks($element, $element_id, $unit_id = 0) {
+function display_available_gradebooks($element, $element_id, $unit_id = 0): void
+{
 
     global $course_id, $tool_content, $langNoGradeBooks, $course_code, $urlServer,
            $langAvailableGradebooks, $langStart, $langFinish, $langChoice,
@@ -3186,7 +3139,8 @@ function display_available_gradebooks($element, $element_id, $unit_id = 0) {
  * @param $element_id
  * @param int $unit_id
  */
-function display_available_coursecompletiongrade($element, $element_id, $unit_id = 0) {
+function display_available_coursecompletiongrade($element, $element_id, $unit_id = 0): void
+{
 
     global $tool_content, $langAddModulesButton, $langCourseCompletion,
            $course_code, $langTitle, $langValue, $langResourceAlreadyAdded,
@@ -3235,7 +3189,8 @@ function display_available_coursecompletiongrade($element, $element_id, $unit_id
  * @param int $element_id
  * @param int $unit_id
  */
-function display_available_attendances($element, $element_id, $unit_id = 0) {
+function display_available_attendances($element, $element_id, $unit_id = 0): void
+{
 
     global $course_id, $tool_content, $langNoAttendances, $course_code, $urlServer,
            $langAvailableAttendances, $langStart, $langFinish, $langChoice,
@@ -3302,7 +3257,7 @@ function display_available_attendances($element, $element_id, $unit_id = 0) {
 function display_points_game_settings($element_id): void
 {
     global $tool_content, $head_content, $course_id, $course_code, $langEditChange,
-           $langLeaderboardActivation, $langLeaderboardAnonymization,
+           $langLeaderboard, $langLeaderboardAnonymization,
            $is_editor, $langPointsGameLevels, $langPointsGameLevelRequiredPoints,
            $langIsActive, $langTypeInactive, $langPoints, $langLevel, $langForNextLevel, $langCompletion,
            $langStart, $uid;
@@ -3357,7 +3312,7 @@ function display_points_game_settings($element_id): void
                                     </div>
                                     $desc_html
                                     <div class='d-flex align-items-center gap-2 mt-2 flex-wrap'>
-                                        <span class='secondary-title' style='font-size:13px; font-weight: bold;'>$langLeaderboardActivation:</span>
+                                        <span class='secondary-title' style='font-size:13px; font-weight: bold;'>$langLeaderboard:</span>
                                         $lb_badge
                                         <span class='secondary-title' style='font-size:13px; font-weight: bold;'>$langLeaderboardAnonymization:</span>
                                         $anon_badge
@@ -3497,33 +3452,6 @@ function display_points_game_settings($element_id): void
 
     $tool_content .= "
     </div>"; // end col-12
-
-    $head_content .= "<style>
-        .pg-level-badge-icon {
-            width: 54px; height: 54px; border-radius: 14px;
-            background: linear-gradient(135deg, #14b8a6, #6366f1);
-            display: flex; align-items: center; justify-content: center;
-            color: #fff; font-size: 22px; flex-shrink: 0;
-        }
-        .pg-stat-label { font-size: 11px; color: #9ca3af; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
-        .pg-stat-val { font-size: 16px; font-weight: 700; color: #1f2937; }
-        .pg-progress-label { font-size: 12px; font-weight: 600; color: #6b7280; }
-        .pg-progress-bar-outer { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
-        .pg-progress-bar-inner { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #2563eb, #7c3aed); transition: width 0.4s; }
-        .pg-progress-text { font-size: 11px; color: #6b7280; }
-        .pg-progress-pct { font-size: 11px; color: #6b7280; font-weight: 600; }
-        .pg-lvl-icon {
-            width: 54px; height: 54px; border-radius: 12px;
-            display: flex; align-items: center; justify-content: center;
-            color: #fff; font-size: 20px; margin: 0 auto 6px;
-        }
-        .pg-lvl-name { font-size: 12px; font-weight: 600; color: #374151; }
-        .pg-lvl-pts { font-size: 11px; color: #9ca3af; }
-        .pg-stat-col { min-width: 80px; }
-        @media (max-width: 575.98px) {
-            .pg-stat-col { flex: 1 1 30%; min-width: 70px; }
-        }
-    </style>";
 }
 
 /**
@@ -3545,7 +3473,6 @@ function display_settings($element, $element_id, $unit_id = 0): void
     $issuer = $data->issuer;
     $title = $data->title;
     $description = $data->description;
-    $message = $data->message;
 
     if ($bundle != -1) {
         if ($element == 'badge') {
@@ -3553,11 +3480,10 @@ function display_settings($element, $element_id, $unit_id = 0): void
             $badge_icon = $badge_details[key($badge_details)];
             $img_html = "<img src='" . $urlServer . BADGE_TEMPLATE_PATH . q($badge_icon) . "' style='width:80px;height:auto;'>";
         } else {
-            $template_details = get_certificate_template($data->template);
-            $template_filename = $template_details[key($template_details)];
-            //$thumbnail_filename = preg_replace('/.html/', '_thumbnail.png', $template_filename);
             $thumbnail_filename = certificate_thumbnails($data->template);
-            $img_html = "<img src='{$thumbnail_filename}' style='width:65%;height:auto;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.10);'>";
+            $img_html = "<a href='$_SERVER[SCRIPT_NAME]?course_code=$course_code&certificate_id=$element_id&preview=1' target=_blank>
+                            <img src='{$thumbnail_filename}' style='width:25%;height:auto;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.10);'>
+                        </a>";
         }
 
         $desc_html   = !empty($description) ? "<div style='font-size:14px;margin-top:6px;'>" . q($description) . "</div>" : '';
@@ -3570,38 +3496,38 @@ function display_settings($element, $element_id, $unit_id = 0): void
 
         if ($element == 'certificate') {
             $tool_content .= "
-            <div class='col-12 mt-4'>
-                <div class='card rounded-3'>
-                    <div class='card-body p-4'>
-                        " . (!empty($img_html) ? "<div style='text-align:center;margin-bottom:20px;'>$img_html</div>" : '') . "
-                        <div class='d-flex justify-content-between align-items-start gap-3'>
-                            <div style='font-size:18px;font-weight:700;'>$title</div>
-                            $edit_btn
+                <div class='col-12 mt-4'>
+                    <div class='card rounded-3'>
+                        <div class='card-body p-4'>                                            
+                            <div class='d-flex justify-content-between align-items-start gap-3'>
+                                <h3>$title</h3>
+                                $edit_btn
+                            </div>
+                            $desc_html
+                            $issuer_html
+                            " . (!empty($img_html) ? "<div style='text-align:center;margin-bottom:20px;'>$img_html</div>" : '') . "                        
                         </div>
-                        $desc_html
-                        $issuer_html
                     </div>
-                </div>
-            </div>";
+                </div>";
         } else {
             $tool_content .= "
-            <div class='col-12 mt-4'>
-                <div class='card rounded-3'>
-                    <div class='card-body p-4'>
-                        <div class='d-flex flex-column flex-sm-row align-items-sm-center gap-3'>
-                            <div style='flex-shrink:0;width:80px;display:flex;align-items:center;justify-content:center;'>$img_html</div>
-                            <div style='flex-grow:1;'>
-                                <div class='d-flex justify-content-between align-items-start gap-3'>
-                                    <div style='font-size:18px;font-weight:700;'>$title</div>
-                                    $edit_btn
+                <div class='col-12 mt-4'>
+                    <div class='card rounded-3'>
+                        <div class='card-body p-4'>
+                            <div class='d-flex flex-column flex-sm-row align-items-sm-center gap-3'>
+                                <div style='flex-shrink:0;width:80px;display:flex;align-items:center;justify-content:center;'>$img_html</div>
+                                <div style='flex-grow:1;'>
+                                    <div class='d-flex justify-content-between align-items-start gap-3'>
+                                        <div style='font-size:18px;font-weight:700;'>$title</div>
+                                        $edit_btn
+                                    </div>
+                                    $desc_html
+                                    $issuer_html
                                 </div>
-                                $desc_html
-                                $issuer_html
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>";
+                </div>";
         }
     }
 }
@@ -3615,7 +3541,7 @@ function points_game_settings($points_game_id = 0) {
     global $tool_content, $head_content, $course_id, $course_code, $langAdd,
         $langPointsGameLevelName, $langPointsGameLevelRequiredPoints,
         $language, $langTitle, $langDescription, $langSubmit, $langPointsGameLevels, $langSettingSelect,
-        $langInsert, $langStartDate, $langEndDate, $langLeaderboardActivation, $langLeaderboardAnonymization, $langDelete; 
+        $langInsert, $langStartDate, $langEndDate, $langLeaderboard, $langLeaderboardAnonymization, $langDelete;
 
     load_js('bootstrap-datetimepicker');
 
@@ -3739,7 +3665,7 @@ function points_game_settings($points_game_id = 0) {
                             <label class='label-container' for='enable_leaderboard'>
                                 <input type='checkbox' name='enable_leaderboard' id='enable_leaderboard' value='1' $enable_checked>
                                 <span class='checkmark'></span>
-                                $langLeaderboardActivation
+                                $langLeaderboard
                             </label>
                         </div>
 
@@ -4162,29 +4088,6 @@ function student_view_progress() {
     require_once 'Game.php';
     require_once 'PointsGame.php';
 
-    $head_content .= "<style>
-        #progress_circle {
-            display: flex;
-            width: 130px;
-            height: 130px;
-            border-radius: 50%;
-            background: conic-gradient(#0073E6 var(--progress), #E8EDF8 0deg);
-            font-size: 0;
-        }
-        #progress_circle::after {
-            content: attr(data-progress) '%';
-            display: flex;
-            justify-content: center;
-            flex-direction: column;
-            width: 100%;
-            margin: 10px;
-            border-radius: 50%;
-            background: white;
-            font-size: 2rem;
-            text-align: center;
-        }
-    </style>";
-
     // check for completeness in order to refresh user data
     Game::checkCompleteness($uid, $course_id);
     $found = false;
@@ -4326,7 +4229,7 @@ function student_view_progress() {
                 $tool_content .= "<div class='col-12'>";
                 $tool_content .= "<a style='display:inline-block; width: 100%' href='index.php?course=$course_code&amp;certificate_id=$certificate->certificate&amp;u=$certificate->user'>";
                 $tool_content .= "<div class='col-12 certificate_panel border-card m-auto d-block p-3'>
-                        <h4 class='text-center'>$certificate->title</h4>
+                        <div class='text-heading-h4 text-center'>$certificate->title</div>
                         <div class='row'>
                             <div class='col-sm-12 certificate_panel_date text-success text-center'>$dateAssigned</div>
                             <div class='col-sm-12 certificate_panel_issuer text-center'>$certificate->issuer</div>
@@ -4416,7 +4319,8 @@ function student_view_progress() {
 /**
  * Display leaderboard accordion for a points game
  */
-function display_leaderboard_accordion($points_game_id) {
+function display_leaderboard_accordion($points_game_id): void
+{
     global $tool_content, $head_content, $course_code, $course_id, $langNoUserList, $langLevel,
            $langLeaderboard, $langCompletion, $is_editor, $uid, $langAnonymous,
            $langForNextLevel, $langPoints, $urlAppend;
@@ -4451,69 +4355,6 @@ function display_leaderboard_accordion($points_game_id) {
                                             upp.total_points DESC,
                                             u.surname ASC,
                                             u.givenname ASC", $points_game_id, $course_id);
-
-    $head_content .= "<style>
-        .lb-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-        .lb-row {
-            display: flex;
-            align-items: center;
-            gap: 24px;
-            padding: 14px 20px;
-            border-radius: 12px;
-            background: #fff;
-            border: 1px solid #e5e7eb;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            transition: box-shadow 0.2s;
-            flex-wrap: wrap;
-        }
-        .lb-row:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.09); }
-        .lb-row.lb-current-user { background: #f3f4f6; border-color: #d1d5db; font-weight: 700; }
-        .lb-rank { font-size: 16px; font-weight: 700; color: #374151; flex: 1 1 0; text-align: center; }
-        .lb-avatar-wrap { display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-width: 0; }
-        .lb-avatar {
-            width: 42px; height: 42px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0;
-        }
-        .lb-username { font-size: 14px; color: #374151; word-break: break-all; }
-        .lb-username-link { font-size: 14px; color: #2563eb; text-decoration: none; word-break: break-all; }
-        .lb-username-link:hover { text-decoration: underline; }
-        .lb-level-wrap { display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; }
-        .lb-level-badge-star {
-            width: 28px; height: 28px; border-radius: 5px;
-            background: #f59e0b;
-            display: flex; align-items: center; justify-content: center;
-            color: #fff; font-size: 14px; flex-shrink: 0;
-        }
-        .lb-level-text { font-size: 13px; color: #374151; white-space: nowrap; }
-        .lb-points-wrap { flex: 1 1 0; text-align: center; }
-        .lb-points-val { font-size: 16px; font-weight: 700; color: #2563eb; }
-        .lb-points-val a { color: inherit; text-decoration: none; }
-        .lb-points-val a:hover { text-decoration: underline; }
-        .lb-points-label { font-size: 11px; color: #9ca3af; }
-        .lb-progress-wrap { flex: 2 1 0; min-width: 0; }
-        .lb-progress-bar-outer { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
-        .lb-progress-bar-inner { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #2563eb, #7c3aed); transition: width 0.4s; }
-        .lb-progress-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
-        .lb-progress-text-val { font-size: 11px; color: #6b7280; }
-        .lb-progress-pct { font-size: 11px; color: #6b7280; font-weight: 600; }
-        .lb-pagination { display: flex; gap: 6px; align-items: center; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
-        .lb-page-btn {
-            padding: 5px 13px; border-radius: 6px; border: 1px solid #d1d5db;
-            background: #fff; color: #374151; font-size: 13px; cursor: pointer;
-            transition: background 0.15s, color 0.15s;
-        }
-        .lb-page-btn:hover { background: #f3f4f6; }
-        .lb-page-btn.lb-page-active { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 700; }
-        @media (max-width: 575.98px) {
-            .lb-row { gap: 10px; padding: 12px 14px; }
-            .lb-rank { flex: 0 0 28px; font-size: 14px; }
-            .lb-avatar-wrap { flex: 1 1 auto; min-width: 0; }
-            .lb-level-wrap { flex: 1 1 45%; }
-            .lb-points-wrap { flex: 1 1 45%; }
-            .lb-progress-wrap { flex: 1 1 100%; }
-        }
-    </style>";
 
     $tool_content .= "
         <div class='card rounded-3 mt-4'>
@@ -4639,7 +4480,8 @@ function display_leaderboard_accordion($points_game_id) {
  * @brief display users points game progress
  * @param type $points_game_id
  */
-function display_users_points_game_progress ($points_game_id) {
+function display_users_points_game_progress ($points_game_id): void
+{
     global $tool_content, $course_code, $course_id, $langNoUserList, $langSurnameName, $langID, $langProgress, $is_editor, $uid, $langAnonymous;
 
     $anon = false;
@@ -4737,14 +4579,16 @@ function display_users_points_game_progress ($points_game_id) {
 }
 
 /**
- * @brief display users progress (teacher view)
+ * @brief display users' progress (teacher view)
  * @param type $element
  * @param type $element_id
  */
-function display_users_progress($element, $element_id) {
+function display_users_progress($element, $element_id): void
+{
 
     global $tool_content, $head_content, $course_id, $langNoCertificateUsers,  $langUsersS,
-           $langAmShort, $langProgress, $langUsersCertResults, $langCompletion, $urlAppend;
+           $langAmShort, $langProgress, $langUsersCertResults, $langCompletion,
+           $urlAppend, $course_code;
 
     if ($element == 'certificate') {
         $sql = Database::get()->queryArray("SELECT user.surname, user.givenname, user.am, user, completed, completed_criteria, total_criteria, assigned
@@ -4800,36 +4644,6 @@ function display_users_progress($element, $element_id) {
                                             AND reviewer = 0
                                             AND course_id = ?d", $course_id)->total;
 
-    $head_content .= "<style>
-        .up-lb-list { display: flex; flex-direction: column; gap: 10px; }
-        .up-lb-row {
-            display: flex; align-items: center; gap: 20px; padding: 14px 20px;
-            border-radius: 12px; background: #fff; border: 1px solid #e5e7eb;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05); flex-wrap: wrap;
-        }
-        .up-lb-rank { font-size: 16px; font-weight: 700; color: #374151; flex: 0 0 38px; text-align: center; }
-        .up-lb-avatar-wrap { display: flex; align-items: center; gap: 10px; flex: 1 1 160px; min-width: 0; }
-        .up-lb-avatar {
-            width: 42px; height: 42px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0;
-        }
-        .up-lb-username { font-size: 14px; color: #374151; }
-        .up-lb-username-link { font-size: 14px; color: #2563eb; text-decoration: none; }
-        .up-lb-username-link:hover { text-decoration: underline; }
-        .up-lb-progress-wrap { flex: 3 1 200px; min-width: 0; }
-        .up-lb-bar-outer { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
-        .up-lb-bar-inner { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #2563eb, #7c3aed); transition: width 0.4s; }
-        .up-lb-bar-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
-        .up-lb-bar-label { font-size: 11px; color: #6b7280; }
-        .up-lb-bar-pct { font-size: 11px; color: #6b7280; font-weight: 600; }
-        @media (max-width: 575.98px) {
-            .up-lb-row { gap: 10px; padding: 12px 14px; }
-            .up-lb-rank { flex: 0 0 28px; font-size: 14px; }
-            .up-lb-avatar-wrap { flex: 1 1 auto; }
-            .up-lb-progress-wrap { flex: 1 1 100%; }
-        }
-    </style>";
 
     $avatar_colors = ['#2563eb','#7c3aed','#db2777','#ea580c','#16a34a','#0891b2','#b45309','#0e7490','#6d28d9','#059669'];
 
@@ -4884,7 +4698,7 @@ function display_users_progress($element, $element_id) {
                     </div>
                 </div>
                 <div class='up-lb-progress-wrap'>
-                    $progress_col
+                    <a href='$_SERVER[SCRIPT_NAME]?course=$course_code&$param_name=$element_id&u=$user_data->user'>$progress_col</a>
                 </div>
             </div>";
             $cnt++;
@@ -4928,11 +4742,12 @@ function get_activity_style($activity_type) {
  * @param type $element_id
  * @param type $user_id
  */
-function display_user_progress_details($element, $element_id, $user_id) {
+function display_user_progress_details($element, $element_id, $user_id): void
+{
 
-    global $tool_content, $langNoUserActivity, $langAttendanceActList, $langpublisher, $langTotalPercentCompleteness,
+    global $tool_content, $langNoUserActivity, $langCriteria, $langpublisher, $langTotalPercentCompleteness,
            $langCertAddress, $langRubricCrit, $langCompleted, $langSurveyNotStarted, $head_content,
-           $urlServer, $webDir;
+           $urlServer, $webDir, $course_code, $is_editor;
 
     $element_title = get_cert_title($element, $element_id);
     $resource_data = array();
@@ -4994,7 +4809,14 @@ function display_user_progress_details($element, $element_id, $user_id) {
             $thumbnail_filename = preg_replace('/.html/', '_thumbnail.png', $template_filename);
             if (file_exists($webDir . CERT_TEMPLATE_PATH . $thumbnail_filename)) {
                 $cert_thumbnail_url = $urlServer . CERT_TEMPLATE_PATH . q($thumbnail_filename);
-                $img_html = "<img src='$cert_thumbnail_url' style='width:65%;height:auto;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.10);'>";
+                if ($is_editor) {
+                    $img_html = "<img src='$cert_thumbnail_url' style='width:25%;height:auto;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.10);'>";
+                } else {
+                    $img_html = "<a href='$_SERVER[SCRIPT_NAME]?course=$course_code&certificate_id=$element_id&u=$user_id&p=1' target='_blank'>
+                                <img src='$cert_thumbnail_url' style='width:25%;height:auto;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.10);'>
+                             </a>";
+                }
+
             }
         }
     }
@@ -5017,12 +4839,12 @@ function display_user_progress_details($element, $element_id, $user_id) {
 
     // Info card elements
     $cert_desc   = get_cert_desc($element, $element_id);
-    $desc_html   = !empty($cert_desc) ? "<div style='font-size:14px;color:#6b7280;margin-top:6px;'>" . $cert_desc . "</div>" : '';
+    $desc_html   = !empty($cert_desc) ? "<div class='text_muted_cl' style='font-size:14px;margin-top:6px;'>" . $cert_desc . "</div>" : '';
     $issuer_html = '';
     if ($bundle != -1) {
         $issuer = get_cert_issuer($element, $element_id);
         if (!empty($issuer)) {
-            $issuer_html = "<div style='font-size:13px;color:#6b7280;margin-top:6px;'><span style='font-weight:600;'>$langpublisher:</span> " . q($issuer) . "</div>";
+            $issuer_html = "<div class='text_muted_cl' style='font-size:13px;margin-top:6px;'><span style='font-weight:600;'>$langpublisher:</span> " . q($issuer) . "</div>";
         }
     }
     $cert_link_html = !empty($cert_public_link) ? "<div style='margin-top:8px;font-size:13px;'>$cert_public_link</div>" : '';
@@ -5033,11 +4855,10 @@ function display_user_progress_details($element, $element_id, $user_id) {
         $tool_content .= "
         <div class='col-12 mt-4'>
             <div class='card rounded-3'>
-                <div class='card-body p-4'>" .
-                    (!empty($img_html) ? "<div style='text-align:center;margin-bottom:20px;'>$img_html</div>" : '') . "
+                <div class='card-body p-4'>                     
                     <div style='font-size:18px;font-weight:700;'>$element_title</div>
                     $desc_html
-                    $issuer_html
+                    $issuer_html " . (!empty($img_html) ? "<div style='text-align:center;margin-bottom:20px;'>$img_html</div>" : '') . "
                     $cert_link_html
                 </div>
             </div>
@@ -5049,12 +4870,15 @@ function display_user_progress_details($element, $element_id, $user_id) {
             <div class='card rounded-3'>
                 <div class='card-body p-4'>
                     <div class='d-flex flex-column flex-sm-row align-items-sm-center gap-3'>
-                        <div style='flex-shrink:0;width:80px;display:flex;align-items:center;justify-content:center;'>$img_html</div>
+                        <div style='flex-shrink:0;width:80px;display:flex;align-items:center;justify-content:center;'>
+                            $img_html
+                        </div>
                         <div>
                             <div style='font-size:18px;font-weight:700;'>$element_title</div>
                             $desc_html
                             $issuer_html
-                            $cert_link_html                        </div>
+                            $cert_link_html                        
+                        </div>
                     </div>
                 </div>
             </div>
@@ -5069,75 +4893,19 @@ function display_user_progress_details($element, $element_id, $user_id) {
                     <div class='d-flex flex-column flex-sm-row align-items-sm-center gap-3'>
                         <div class='cc-donut-wrap'>$donut_svg<div class='cc-donut-pct'>{$pct}%</div></div>
                         <div>
-                            <div style='font-size:17px;font-weight:700;color:#1f2937;margin-bottom:4px;'>$langTotalPercentCompleteness</div>
-                            <div style='font-size:13px;color:#6b7280;'>$completed_num / $total_num $langAttendanceActList</div>
+                            <div class='default-dark-text' style='font-size:17px;font-weight:700;margin-bottom:4px;'>$langTotalPercentCompleteness</div>
+                            <div class='text_muted_cl' style='font-size:13px;'>$completed_num / $total_num $langCriteria</div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>";
 
-	$head_content .= "<style>
-        .progress-activity-card {
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
-            padding: 18px;
-            background: #fff;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.07);
-            transition: box-shadow 0.2s;
-        }
-        .progress-activity-card-link:hover .progress-activity-card { box-shadow: 0 4px 16px rgba(0,0,0,0.11); transform: translateY(-1px); }
-        .progress-activity-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            color: #fff;
-            font-size: 20px;
-        }
-        .progress-activity-type-label {
-            font-size: 12px;
-            font-weight: 700;
-            color: #9ca3af;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-        }
-        .progress-activity-name {
-            font-size: 15px;
-            font-weight: 600;
-            color: #1f2937;
-            margin: 10px 0 4px;
-            flex-grow: 1;
-        }
-        .progress-activity-criteria { font-size: 13px; color: #6b7280; margin-bottom: 12px; }
-        .progress-activity-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-            margin-top: auto;
-            align-self: flex-start;
-        }
-        .status-completed { border: 1.5px solid #16a34a; color: #16a34a; background: transparent; }
-        .status-not-started { border: 1.5px solid #f97316; color: #ea580c; background: transparent; }
-        .cc-donut-wrap { position: relative; width: 90px; height: 90px; flex-shrink: 0; }
-        .cc-donut-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #1f2937; }
-    </style>";
-
 	$tool_content .= "
         <div class='col-12 mt-3'>
             <div class='card rounded-3'>
                 <div class='card-body p-4'>
-                    <h2 class='text-heading-h3 mb-3'>$langAttendanceActList</h2>
+                    <h2 class='text-heading-h3 mb-3'>$langCriteria</h2>
                     <div class='row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3'>";
     // completed criteria
 	foreach ($sql as $user_criterion) {
@@ -5267,6 +5035,82 @@ function criteria_with_operators() {
                  CourseCompletionEvent::ACTIVITY,
                  AttendanceEvent::ACTIVITY);
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 function display_user_points_game_details($points_game_id, $user_id) {

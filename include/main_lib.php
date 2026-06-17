@@ -4454,7 +4454,7 @@ function getSerializedMessage($message, $lang=null) {
         $lang = $language;
     }
 
-    $data = @unserialize($message);
+    $data = @unserialize($message, ["allowed_classes" => false]);
     // Message is simple string, not serialized array - just return it
     if ($data === false) {
         return $message;
@@ -4463,7 +4463,9 @@ function getSerializedMessage($message, $lang=null) {
     } else {
         if (isset($data[$lang])) {
             return $data[$lang]; // return requested language if possible...
-        } elseif (isset($data['en'])) {
+        } elseif ($lang != $language && isset($data[$language])) {
+			return $data[$language]; // return default language (if different than requested) if possible...
+		} elseif (isset($data['en'])) {
             return $data['en']; // ... else return English message if possible...
         } elseif (isset($data['el'])) {
             return $data['el']; // ... else return Greek message
@@ -4958,11 +4960,12 @@ function login_hook($options) {
 
 function showSecondFactorUserProfile(){
     global $langSFAConf;
+
     $connector = secondfaApp::getsecondfa();
-    if($connector->isEnabled() == true ){
+    if($connector->isEnabled()) {
         return "<div class='form-group'>
-                  <label class='col-sm-2 control-label'>" . $langSFAConf . "</label>
-                  <div class='col-sm-4'>". secondfaApp::showUserProfile($_SESSION['uid']) . "</div>
+                  <strong>" . $langSFAConf . "</strong>
+                  <div class='col-sm-12'>". secondfaApp::showUserProfile($_SESSION['uid']) . "</div>
                 </div>";
     } else {
         return "";
@@ -4975,9 +4978,10 @@ function showSecondFactorUserProfile(){
  * @param  POST variables
  * @return string
  */
-function saveSecondFactorUserProfile(){
+function saveSecondFactorUserProfile() {
+
     $connector = secondfaApp::getsecondfa();
-    if($connector->isEnabled() == true ){
+    if($connector->isEnabled()){
         return secondfaApp::saveUserProfile($_SESSION['uid']);
     } else {
         return "";
@@ -4990,17 +4994,20 @@ function saveSecondFactorUserProfile(){
  *
  * @return string
  */
-function showSecondFactorChallenge(){
+function showSecondFactorChallenge() {
     global $langSFAType;
+
     $connector = secondfaApp::getsecondfa();
-    if($connector->isEnabled() == true ){
+    if($connector->isEnabled()) {
         $challenge = secondfaApp::showChallenge($_SESSION['uid']);
-        if ($challenge!=""){
-            return "<div class='form-group'>
-                    <label class='col-sm-2 control-label'>" . $langSFAType . "</label>
-                    <div class='col-sm-4'>". $challenge . "</div>
+        if ($challenge!="") {
+            return "<div class='col-sm-12 control-label-notes mb-2'>
+                        $langSFAType
+                    </div>
+                    <div class='col-sm-4'>
+                        $challenge
                     </div>";
-        }else{
+        } else {
             return "";
         }
     } else {
@@ -5561,7 +5568,7 @@ function get_suppressed_words_data($action = 'words') {
 }
 
 /**
- * Return a set of strings from a messages file for a specific language.
+ * Return a set of strings from a message file for a specific language.
  *
  * This function returns for a given language code and a set of language variables
  * their values from the respective messages file.
@@ -5571,19 +5578,43 @@ function get_suppressed_words_data($action = 'words') {
  * @return array $arr The array with the values of the language variables for the given language.
  */
 function load_lang_strings(string $lang, array $strings) : array {
-    global $language_codes;
+    global $language_codes, $webDir;
+
+    //add global variables to suppress warnings for undefined variables in messages.inc.php files
+    $siteName = $GLOBALS['siteName'];
+    $InstitutionUrl = $GLOBALS['InstitutionUrl'];
+    $Institution = $GLOBALS['Institution'];
+
     $arr = array();
     
     if (isset($language_codes[$lang])) {
-        if (file_exists('lang/'.$lang.'/messages.inc.php')) {
-            include 'lang/'.$lang.'/messages.inc.php';
-            
-            foreach ($strings as $str) {
-                if (isset($$str)) {
-                    $arr[$str] = $$str;
-                }
+        //add common.inc.php to prevent warnings for variables that are undefined in messages.inc.php
+        include "$webDir/lang/$lang/common.inc.php";
+        
+        $extra_messages = "config/{$language_codes[$lang]}.inc.php";
+        if (file_exists($extra_messages)) {
+            include $extra_messages;
+        } else {
+            $extra_messages = false;
+        }
+
+        include "$webDir/lang/$lang/messages.inc.php";
+
+        if (file_exists('config/config.php')) {
+            if(get_config('show_always_collaboration') and get_config('show_collaboration')){
+              include "$webDir/lang/$lang/messages_collaboration.inc.php";
             }
         }
+        if ($extra_messages) {
+            include $extra_messages;
+        }
+            
+        foreach ($strings as $str) {
+            if (isset($$str)) {
+                $arr[$str] = $$str;
+            }
+        }
+        
     }
 
     return $arr;
