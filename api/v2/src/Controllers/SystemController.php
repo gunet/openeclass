@@ -32,6 +32,62 @@ use OpenApi\Attributes as OA;
 class SystemController
 {
     #[OA\Get(
+        path: "/jwks",
+        summary: "JSON Web Key Set",
+        description: "Returns the public keys used to sign JWTs (RS256). Used by external services to verify auth_tokens issued by this installation.",
+        operationId: "getJwks",
+        tags: ["System"],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: "JWKS containing the RSA public key(s)",
+                content: new OA\JsonContent(
+                    type: "object",
+                    properties: [
+                        new OA\Property(
+                            property: "keys",
+                            type: "array",
+                            items: new OA\Items(
+                                type: "object",
+                                properties: [
+                                    new OA\Property(property: "kty", type: "string", example: "RSA"),
+                                    new OA\Property(property: "alg", type: "string", example: "RS256"),
+                                    new OA\Property(property: "kid", type: "string"),
+                                    new OA\Property(property: "e", type: "string"),
+                                    new OA\Property(property: "n", type: "string"),
+                                    new OA\Property(property: "use", type: "string", example: "sig")
+                                ]
+                            )
+                        )
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 500,
+                description: "Failed to generate JWKS (OpenSSL misconfiguration)",
+                content: new OA\JsonContent(ref: "#/components/schemas/Error")
+            )
+        ]
+    )]
+    public function jwks(Request $request, Response $response): Response
+    {
+        try {
+            require_once 'modules/lti/classes/JwksHelper.php';
+            \JwksHelper::verifyPrivateKeyExists();
+            $jwks = \JwksHelper::getJwks();
+
+            $response->getBody()->write(json_encode($jwks, JSON_UNESCAPED_SLASHES));
+            return $response
+                ->withHeader('Content-Type', 'application/json')
+                ->withHeader('Cache-Control', 'public, max-age=3600');
+        } catch (\Exception $e) {
+            $error = ErrorResponse::internalError('Failed to generate JWKS');
+            $response->getBody()->write(json_encode($error));
+            return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
+        }
+    }
+
+    #[OA\Get(
         path: "/health",
         summary: "Health check endpoint",
         description: "Check if the API is healthy and operational",

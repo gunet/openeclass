@@ -63,6 +63,9 @@ $app->get('/api/v2/health', [SystemController::class, 'health']);
 // System info endpoint - no authentication required
 $app->get('/api/v2/system/info', [SystemController::class, 'info']);
 
+// JWKS endpoint - no authentication required (public keys for JWT verification)
+$app->get('/api/v2/jwks', [SystemController::class, 'jwks']);
+
 // OAuth2 token endpoint - no authentication required
 $app->post('/api/v2/oauth/token', [AuthController::class, 'token']);
 
