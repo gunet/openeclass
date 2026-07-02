@@ -984,7 +984,7 @@ function get_badge_icon($badge_id) {
 
     $r = Database::get()->querySingle("SELECT name, filename FROM badge_icon WHERE id = ?d", $badge_id);
 
-    return [$r->name => $r->filename];
+    return [getSerializedMessage($r->name) => $r->filename];
 
 }
 
@@ -1006,13 +1006,38 @@ function get_badge_filename($badge_id) {
  * @brief get available badge icons
  * @return string
  */
+function get_badge_categories() {
+    $categories = array();
+    $c = Database::get()->queryArray("SELECT id, name FROM badge_icon_category");
+    foreach ($c as $data) {
+        $categories[$data->id] = getSerializedMessage($data->name);
+    }
+    return $categories;
+}
+
+function get_badge_icon_categories() {
+    $categories = array();
+    $c = Database::get()->queryArray("SELECT id, category FROM badge_icon");
+    foreach ($c as $data) {
+        $categories[$data->id] = $data->category;
+    }
+    return $categories;
+}
+function get_badge_filenames() {
+    $badges = array();
+    $b = Database::get()->queryArray("SELECT id, filename FROM badge_icon");
+    foreach ($b as $data) {
+        $badges[$data->id] = $data->filename;
+    }
+    return $badges;
+}
 function get_badge_icons() {
 
     $badges = array();
 
     $b = Database::get()->queryArray("SELECT id, name FROM badge_icon");
     foreach ($b as $data) {
-        $badges[$data->id] = $data->name;
+        $badges[$data->id] = getSerializedMessage($data->name);
     }
     return $badges;
 }
@@ -1092,7 +1117,7 @@ function has_certificate_completed($uid, $element, $element_id) {
  * @param type $config
  * @return type
  */
-function add_points_game($title, $description, $startdate, $enddate, $level_names, $level_required_points, $config) {
+function add_points_game($title, $description, $startdate, $enddate, $level_names, $level_required_points, $config, $level_icons = []) {
     global $course_id;
 
     $new_id = Database::get()->query("INSERT INTO points_game
@@ -1104,12 +1129,16 @@ function add_points_game($title, $description, $startdate, $enddate, $level_name
                                 expires = ?t,
                                 config = ?s", $course_id, $title, $description, 0, $startdate, $enddate, json_encode($config, JSON_UNESCAPED_UNICODE))->lastInsertID;
 
+    $icons = array_values($level_icons);
+    $i = 0;
     foreach ($level_names as $level_name) {
         $level_req_points = current($level_required_points);
         next($level_required_points);
-        Database::get()->query("INSERT INTO points_game_levels (points_game, friendly_name, required_points) VALUES (?d,?s,?d)", 
-                            $new_id, $level_name, $level_req_points);
-    }       
+        $icon = !empty($icons[$i]) ? (int)$icons[$i] : null;
+        Database::get()->query("INSERT INTO points_game_levels (points_game, friendly_name, required_points, icon) VALUES (?d,?s,?d,?d)",
+                            $new_id, $level_name, $level_req_points, $icon);
+        $i++;
+    }
 
     return $new_id;
 }
@@ -1184,7 +1213,7 @@ function add_certificate($table, $title, $description, $message, $icon, $issuer,
  * @param type $startdate
  * @param type $enddate
  */
-function modify_points_game($points_game_id, $title, $description, $startdate, $enddate, $level_names, $level_required_points, $config) {
+function modify_points_game($points_game_id, $title, $description, $startdate, $enddate, $level_names, $level_required_points, $config, $level_icons = []) {
 
     global $course_id;
     Database::get()->query("UPDATE points_game SET title = ?s,
@@ -1198,11 +1227,15 @@ function modify_points_game($points_game_id, $title, $description, $startdate, $
     $check_levels = Database::get()->querySingle("SELECT count(id) as cnt FROM user_points_game_points WHERE points_game = ?d AND current_level IS NOT NULL", $points_game_id);
     if ($check_levels->cnt == 0) {
         Database::get()->query("DELETE FROM points_game_levels WHERE points_game = ?d", $points_game_id);
+        $icons = array_values($level_icons);
+        $i = 0;
         foreach ($level_names as $level_name) {
             $level_req_points = current($level_required_points);
             next($level_required_points);
-            Database::get()->query("INSERT INTO points_game_levels (points_game, friendly_name, required_points) VALUES (?d,?s,?d)", 
-                $points_game_id, $level_name, $level_req_points);
+            $icon = !empty($icons[$i]) ? (int)$icons[$i] : null;
+            Database::get()->query("INSERT INTO points_game_levels (points_game, friendly_name, required_points, icon) VALUES (?d,?s,?d,?d)",
+                $points_game_id, $level_name, $level_req_points, $icon);
+            $i++;
         }
     }
 }
@@ -1408,7 +1441,7 @@ function delete_certificate($element, $element_id): bool
                 return false;
             }
         }
-        if ($delete_cert) {  // delete certificate activities
+        if ($delete_cert || count($r) == 0) {  // delete certificate activities. When there are no activities simply delete the certificate
             foreach ($r as $act) {
                 delete_activity('certificate', $element_id, $act->id);
             }
@@ -1427,7 +1460,7 @@ function delete_certificate($element, $element_id): bool
                 return false;
             }
         }
-        if ($delete_badge) {  // delete badge activities
+        if ($delete_badge || count($r) == 0) {  // delete badge activities. When there are no activities simply delete badge
             foreach ($r as $act) {
                 delete_activity('badge', $element_id, $act->id);
             }
@@ -1881,7 +1914,7 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
         } else {
             $cert_file = $q->filename;
         }
-        
+
         $student_name = uid_to_name($user);
         $orientation = $q->orientation;
         $cert_link = $langCertAuthenticity . ":&nbsp;&nbsp;&nbsp;" . certificate_link($certificate_id, $user, true);
@@ -1891,10 +1924,23 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
         $certificate_title = get_cert_title('certificate', $certificate_id);
         $certificate_issuer = get_cert_issuer('certificate', $certificate_id);
         $certificate_message = get_cert_message('certificate', $certificate_id);
-        $q = Database::get()->querySingle("SELECT filename, orientation FROM certificate_template
-                                                    JOIN certificate ON certificate_template.id = certificate.template
-                                               AND certificate.id = ?d", $certificate_id);
-        $cert_file = $q->filename;
+
+        // $q = Database::get()->querySingle("SELECT filename, orientation FROM certificate_template
+        //                                             JOIN certificate ON certificate_template.id = certificate.template
+        //                                        AND certificate.id = ?d", $certificate_id);
+
+        $q = Database::get()->querySingle("SELECT ct.id, ct.filename, ct.orientation FROM certificate_template ct
+                                                    JOIN certificate c ON ct.id = c.template
+                                               AND c.id = ?d", $certificate_id);
+
+        if (!str_contains($q->filename, '.html')) { // new way
+            $newCertificates = true;
+            $cert_path = getFilepaths(true, $q->id, '.html');
+            $cert_file = getFilenames(true, $q->id, '.html');
+        } else { // old way
+            $cert_file = $q->filename;
+        }
+        
         $orientation = $q->orientation;
         $student_name = uid_to_name($user);
         $cert_link = $langCertAuthenticity . ":&nbsp;&nbsp;&nbsp;" . certificate_link($certificate_id, $user, true);
@@ -1902,10 +1948,23 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
         $cert_date = ($cert_date && $cert_date->cert_date) ? $cert_date->cert_date : time();
         $certificate_date = format_locale_date($cert_date, 'full', false);
     } else { // logged out
-        $q = Database::get()->querySingle("SELECT filename, orientation FROM certificate_template
-                                                JOIN certified_users ON certificate_template.id = certified_users.template_id
-                                                AND certified_users.identifier = ?s", $certificate_identifier);
-        $cert_file = $q->filename;
+
+        // $q = Database::get()->querySingle("SELECT filename, orientation FROM certificate_template
+        //                                         JOIN certified_users ON certificate_template.id = certified_users.template_id
+        //                                         AND certified_users.identifier = ?s", $certificate_identifier);
+
+        $q = Database::get()->querySingle("SELECT ct.id, ct.filename, ct.orientation FROM certificate_template ct
+                                            JOIN certified_users cu ON ct.id = cu.template_id
+                                            AND cu.identifier = ?s", $certificate_identifier);
+
+        if (!str_contains($q->filename, '.html')) { // new way
+            $newCertificates = true;
+            $cert_path = getFilepaths(true, $q->id, '.html');
+            $cert_file = getFilenames(true, $q->id, '.html');
+        } else { // old way
+            $cert_file = $q->filename;
+        }
+
         $orientation = $q->orientation;
         $cert_link = $langCertAuthenticity . ":&nbsp;&nbsp;&nbsp;" . $urlServer . "main/out.php?i=" .$certificate_identifier;
         $student_name = $user;

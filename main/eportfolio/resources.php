@@ -473,11 +473,19 @@ if ($userdata) {
                 Database::get()->query("DELETE FROM eportfolio_resource WHERE id = ?d", $er_id);
                 Session::flash('message', $langePortfolioResourceRemoved);
                 Session::flash('alert-class', 'alert-success');
-                redirect_to_home_page("main/eportfolio/resources.php");
+                if (isset($_GET['mycertsview'])) {
+                    redirect_to_home_page("main/mycertificates.php");
+                } else {
+                    redirect_to_home_page("main/eportfolio/resources.php");
+                }
             } else {
                 Session::flash('message', $langGeneralError);
                 Session::flash('alert-class', 'alert-danger');
-                redirect_to_home_page("main/eportfolio/resources.php");
+                if (isset($_GET['mycertsview'])) {
+                    redirect_to_home_page("main/mycertificates.php");
+                } else {
+                    redirect_to_home_page("main/eportfolio/resources.php");
+                }
             }
         }
 
@@ -636,107 +644,10 @@ if ($userdata) {
         $tool_content .= "<div class='col-12'><div class='alert alert-warning alert-dismissible'><i class='fa-solid fa-triangle-exclamation fa-lg'></i><span>$langePortfolioNoResInCollection</span><button type='button' class='btn-close' data-bs-dismiss='alert' aria-label='Close'></button></div></div>";
     } else {
 
-        $active_class = ' class="nav-item"';
-
-        if ($myCertificates) {
-            $myCertificates_li = '<li class="nav-item" role="presentation"><button id="certificatestab" class="nav-link active" data-bs-toggle="tab" data-bs-target="#mycertificates">'.$langCertificates.'</button></li>';
-            if ($active_class != '') {
-                $myCertificates_div_class = 'tab-pane fade show active';
-            } else {
-                $myCertificates_div_class = 'tab-pane fade';
-            }
-            $active_class = '';
-        } else {
-            $myCertificates_li = '';
-        }
-
-        if ($myBadges) {
-            $myBadges_li = '<li class="nav-item" role="presentation"><button id="badgestab" class="nav-link" data-bs-toggle="tab" data-bs-target="#mybadges">'.$langBadges.'</button></li>';
-            if ($active_class != '') {
-                $myBadges_div_class = 'tab-pane fade show active';
-            } else {
-                $myBadges_div_class = 'tab-pane fade';
-            }
-            $active_class = '';
-        } else {
-            $myBadges_li = '';
-        }
-
-        if ($external_achievements) {
-            $external_achievements_li = '<li class="nav-item" role="presentation"><button id="externalachievementstab" class="nav-link" data-bs-toggle="tab" data-bs-target="#externalachievements">'.$langExternalAchievements.'</button></li>';
-            if ($active_class != '') {
-                $external_achievements_div_class = 'tab-pane fade show active';
-            } else {
-                $external_achievements_div_class = 'tab-pane fade';
-            }
-            $active_class = '';
-        } else {
-            $external_achievements_li = '';
-        }
-
-        if ($submissions) {
-            $work_li = '<li class="nav-item" role="presentation"><button id="worktab" class="nav-link" data-bs-toggle="tab" data-bs-target="#works">'.$langWorks.'</button></li>';
-            if ($active_class != '') {
-                $work_div_class = 'tab-pane fade show active';
-            } else {
-                $work_div_class = 'tab-pane fade';
-            }
-            $active_class = '';
-        } else {
-            $work_li = '';
-        }
-
-        if ($docs) {
-            $mydocs_li = '<li class="nav-item" role="presentation"><button id="docstab" class="nav-link" data-bs-toggle="tab" data-bs-target="#mydocs">'.$langDoc.'</button></li>';
-            if ($active_class != '') {
-                $mydocs_div_class = 'tab-pane fade show active';
-            } else {
-                $mydocs_div_class = 'tab-pane fade';
-            }
-            $active_class = '';
-        } else {
-            $mydocs_li = '';
-        }
-
-        if ($blog_posts) {
-            $blog_li = '<li class="nav-item" role="presentation"><button id="blogtab" class="nav-link" data-bs-toggle="tab" data-bs-target="#blog">'.$langBlogPosts.'</button></li>';
-            if ($active_class != '') {
-                $blog_div_class = 'tab-pane fade show active';
-            } else {
-                $blog_div_class = 'tab-pane fade';
-            }
-            $active_class = '';
-        } else {
-            $blog_li = '';
-        }
-
-        if ($notes) {
-            $notes_li = '<li class="nav-item" role="presentation"><button id="notestab" class="nav-link" data-bs-toggle="tab" data-bs-target="#notes">'.$langNotes.'</button></li>';
-            if ($active_class != '') {
-                $notes_div_class = 'tab-pane fade show active';
-            } else {
-                $notes_div_class = 'tab-pane fade';
-            }
-            $active_class = '';
-        } else {
-            $notes_li = '';
-        }
-
-        $tool_content .= '<div class="col-12"><ul class="nav nav-tabs" role="tablist">
-                            '.$myCertificates_li.'
-                            '.$myBadges_li.'
-                            '.$external_achievements_li.'
-                            '.$work_li.'
-                            '.$mydocs_li.'
-                            '.$blog_li.'
-                            '.$notes_li.'
-                          </ul></div>';
-        $tool_content .= '<div class="col-12"><div class="tab-content pb-4">';
 
         //show my certificates collection
         if ($myCertificates) {
-            $tool_content .= '<div id="mycertificates" role="tabpanel" class="'.$myCertificates_div_class.'" aria-labelledby="mycertificatestab">';
-            $tool_content .= "<div class='mt-3'>";
+            $tool_content .= "<div class='col-12 mt-4'><div class='card panelCard px-lg-4 py-lg-3'><div class='card-header border-0 d-flex justify-content-between align-items-center'><h2 class='text-heading-h3'>$langCertificates</h2></div><div class='card-body'>";
 
             foreach ($myCertificates as $mycertificate) {
                 $data = unserialize($mycertificate->data);
@@ -792,19 +703,36 @@ if ($userdata) {
                 $reflection_comments = (!empty($mycertificate->reflection_comments) && ($mycertificate->user_id == $uid)) ? $langReflectionComment.':"'.q($mycertificate->reflection_comments).'"' : '';
                 $cert_date = format_locale_date(strtotime($data['date_created'] ?? ''), null, false);
                 $cert_url = "{$urlServer}main/out.php?i={$identifier}";
+                
+                $certFilename = '';
+                $cert_file = '';
+                $certTemplate = unserialize($mycertificate->data);
+                if ($certTemplate) {
+                    $certFilename = Database::get()->querySingle("SELECT `filename` FROM certificate_template WHERE id = ?d", $certTemplate['template'])->filename;
+                    if (!str_contains($certFilename, '.html')) { // new way
+                        $cert_file = getFilenames(true, $certTemplate['template'], 'thumbnail');
+                    } else { // old way
+                        $f = explode('.html', $certFilename);
+                        if (count($f) > 0) {
+                            $cert_file = $urlServer . "courses/user_progress_data/cert_templates/" . $f[0] . "_thumbnail.png";
+                        }
+                    }
+                }
 
                 $tool_content .= $vis_modal_form."
                 <div class='reward-list-card'>
-                    <div class='d-flex flex-column flex-sm-row align-items-sm-center gap-3'>
-                        <div class='reward-img-col'>
-                            <img src='{$urlServer}resources/img/game/badge.png' alt='certificate'>
+                    <div class='d-flex justify-content-between align-items-center gap-3 flex-wrap'>
+                        <div class='d-flex justify-content-start align-items-center gap-3'>
+                            <div style='width: 100px; height: 100px;'>
+                                <img style='min-width: 100px; height: 100px;' src='{$cert_file}' alt='" . $data['title'] . "'>
+                            </div>
+                            <div>
+                                <div style='margin-bottom:4px;line-height:1.3;'><strong style='font-size:16px;font-weight:600;'>".q($data['title'])."</strong>".$title_vis_icon."</div>
+                                <div class='text_muted_cl' style='font-size:13px;'>".q($data['issuer'] ?? '')." &bull; {$cert_date}</div>
+                                ".($reflection_comments ? "<div style='font-size:12px;color:#9ca3af;font-style:italic;margin-top:4px;'>{$reflection_comments}</div>" : "")."
+                            </div>
                         </div>
-                        <div class='reward-title-col'>
-                            <div style='margin-bottom:4px;line-height:1.3;'><strong style='font-size:16px;font-weight:600;'>".q($data['title'])."</strong>".$title_vis_icon."</div>
-                            <div class='text_muted_cl' style='font-size:13px;'>".q($data['issuer'] ?? '')." &bull; {$cert_date}</div>
-                            ".($reflection_comments ? "<div style='font-size:12px;color:#9ca3af;font-style:italic;margin-top:4px;'>{$reflection_comments}</div>" : "")."
-                        </div>
-                        <div class='reward-bar-col d-flex align-items-center justify-content-end gap-2' onclick='event.stopPropagation();'>
+                        <div class='d-flex align-items-center justify-content-end gap-2' onclick='event.stopPropagation();'>
                             ".action_button(array(
                                 array(
                                     'title' => $langePortfolioRemoveResource,
@@ -814,20 +742,17 @@ if ($userdata) {
                                     'confirm' => $langePortfolioSureToRemoveResource,
                                     'show' => ($mycertificate->user_id == $uid)
                                 )))."
-                            <a href='{$cert_url}' class='btn btn-sm btn-outline-primary'>$langSee</a>
+                            <a href='{$cert_url}' target='_blank' class='btn submitAdminBtn text-decoration-none text-nowrap'>$langSee</a>
                         </div>
                     </div>
                 </div>";
             }
-            $tool_content .= "
-                            </div>
-                          </div>";
+            $tool_content .= "</div></div></div>";
         }
 
         //show mybadges collection
         if ($myBadges) {
-            $tool_content .= '<div id="mybadges" role="tabpanel" class="'.$myBadges_div_class.'" aria-labelledby="mybadgestab">';
-            $tool_content .= "<div class='mt-3'>";
+            $tool_content .= "<div class='col-12 mt-4'><div class='card panelCard px-lg-4 py-lg-3'><div class='card-header border-0 d-flex justify-content-between align-items-center'><h2 class='text-heading-h3'>$langBadges</h2></div><div class='card-body'>";
 
             foreach ($myBadges as $mybadge) {
                 $data = unserialize($mybadge->data);
@@ -944,16 +869,14 @@ if ($userdata) {
                     </div>
                 </div>";
             }
-            $tool_content .= "
-                            </div>
-                          </div>";
+            $tool_content .= "</div></div></div>";
         }
 
         //show external achievements collection
         if ($external_achievements) {
             $reflection_comment_th = ($id == $uid) ? "<th>$langReflectionComment</th>" : "";
 
-            $tool_content .= '<div id="externalachievements" role="tabpanel" class="'.$external_achievements_div_class.'" aria-labelledby="blogtab" style="padding-top:20px">';
+            $tool_content .= "<div class='col-12 mt-4'><div class='card panelCard px-lg-4 py-lg-3'><div class='card-header border-0 d-flex justify-content-between align-items-center'><h2 class='text-heading-h3'>$langExternalAchievements</h2></div><div class='card-body'>";
             $tool_content .= "<div class='table-responsive'>
                                 <table class='table-default'>
                                   <tbody>
@@ -1055,14 +978,13 @@ if ($userdata) {
             }
             $tool_content .= "    </tbody>
                                 </table>
-                              </div>
-                            </div>";
+                              </div></div></div></div>";
         }
 
         //show assignment submissions
         if ($submissions) {
-            $tool_content .= '<div id="works" role="tabpanel" class="'.$work_div_class.'" aria-labelledby="worktab" style="padding-top:20px">';
-            $tool_content .= "<div class='row row-cols-1 row-cols-md-2 g-4'>";
+            $tool_content .= "<div class='col-12 mt-4'><div class='card panelCard px-lg-4 py-lg-3'><div class='card-header border-0 d-flex justify-content-between align-items-center'><h2 class='text-heading-h3'>$langWorks</h2></div><div class='card-body'>";
+            $tool_content .= "<div class='row row-cols-1 g-3'>";
 
             foreach ($submissions as $submission) {
                 $tool_content .= "<div class='col'>";
@@ -1127,7 +1049,7 @@ if ($userdata) {
                 $submission_content = " <div class='well panel border-bottom-default mb-3'>
                                             <div class='panel-group group-section' id='accordion_$submission->id' role='tablist' aria-multiselectable='true'>
                                                 <ul class='list-group list-group-flush'>
-                                                    <li class='list-group-item px-0'>";
+                                                    <li class='list-group-item element px-0'>";
                                 $submission_content .= "<a type='button' class='accordion-btn d-flex justify-content-start align-items-start' data-bs-toggle='collapse' href='#header_more_$submission->id' aria-expanded='false' aria-controls='#header_more_$submission->id'>
                                                             <span class='fa-solid fa-chevron-down'></span>
                                                             $langMore
@@ -1149,7 +1071,7 @@ if ($userdata) {
                                         </div>";
 
 
-
+                $submission_content .= "<div class='d-flex justify-content-start align-items-center gap-5 flex-wrap'>";
                 $submission_content .= "<div class='mb-3'><p class='title-default'>$langSubmit</p> " . format_locale_date(strtotime($data['subm_date'])) . "</div>
                                        <div class='mb-3'><p class='title-default'>$langGradebookGrade</p> ".$data['grade']." / ".$data['max_grade']."</div>
                                        <div class='mb-3'><p class='title-default'>".$langAssignmentType."</p> ".$assignment_type."</div>";
@@ -1159,8 +1081,9 @@ if ($userdata) {
                 } else {
                    $submission_content .= "<div class='mb-3'><a class='link-color TextBold' href='resources.php?action=get&amp;token=".$userdata->eportfolio_token."&amp;type=submission&amp;er_id=$submission->id'>$langWorkFile</a></div>";
                 }
-
+                $submission_content .= "</div>";
                 $reflection_comments = (!empty($submission->reflection_comments) && ($submission->user_id == $uid)) ? $langReflectionComment.':"'.q($submission->reflection_comments).'"' : '';
+
 
                 $submission_footer = "<div class='card-footer border-0 d-flex justify-content-start align-items-center'>                                         
                                               <div class='small-text'>$submission->course_title</div>                                          
@@ -1168,7 +1091,7 @@ if ($userdata) {
                                       <div class='card-footer border-0 d-flex justify-content-start align-items-center'>                                         
                                               <div class='small-text'><em>$reflection_comments</em></div>                                          
                                       </div>";
-                $tool_content .= "<div class='card panelCard card-default px-lg-4 py-lg-3 h-100'>
+                $tool_content .= "<div class='card reward-list-card px-lg-4 py-lg-3 h-100'>
                                     <div class='card-header border-0 d-flex justify-content-between align-items-center gap-3 flex-wrap'>                                        
                                             $submission_header_content                                           
                                             <div>
@@ -1190,15 +1113,14 @@ if ($userdata) {
                                 </div>";
                 $tool_content .= "</div>";
             }
-            $tool_content .= "</div>
-                            </div>";
+            $tool_content .= "</div></div></div></div>";
         }
 
         //show mydocs collection
         if ($docs) {
             $reflection_comment_th = ($id == $uid) ? "<th>$langReflectionComment</th>" : "";
 
-            $tool_content .= '<div id="mydocs" role="tabpanel" class="'.$mydocs_div_class.'" aria-labelledby="blogtab" style="padding-top:20px">';
+            $tool_content .= "<div class='col-12 mt-4'><div class='card panelCard px-lg-4 py-lg-3'><div class='card-header border-0 d-flex justify-content-between align-items-center'><h2 class='text-heading-h3'>$langDoc</h2></div><div class='card-body'>";
             $tool_content .= "<div class='table-responsive'>
                                 <table class='table-default'>
                                   <tbody>
@@ -1298,14 +1220,13 @@ if ($userdata) {
             }
             $tool_content .= "    </tbody>
                                 </table>
-                              </div>
-                            </div>";
+                              </div></div></div></div>";
         }
 
         //show blog_posts
         if ($blog_posts) {
-            $tool_content .= '<div id="blog" role="tabpanel" class="'.$blog_div_class.'" aria-labelledby="blogtab" >';
-            $tool_content .= "<div class='row row-cols-1 row-cols-md-2 g-4'>";
+            $tool_content .= "<div class='col-12 mt-4'><div class='card panelCard px-lg-4 py-lg-3'><div class='card-header border-0 d-flex justify-content-between align-items-center'><h2 class='text-heading-h3'>$langBlogPosts</h2></div><div class='card-body'>";
+            $tool_content .= "<div class='row row-cols-1 g-3'>";
 
             foreach ($blog_posts as $post) {
                 $tool_content .= "<div class='col'>";
@@ -1363,7 +1284,7 @@ if ($userdata) {
                     $vis_modal_form = "";
                 }
 
-                $tool_content .= "<div class='card panelCard card-default px-lg-4 py-lg-3 mt-3 h-100'>
+                $tool_content .= "<div class='card reward-list-card px-lg-4 py-lg-3 mt-3 h-100'>
                                     <div class='card-header border-0 d-flex justify-content-between align-items-center gap-3 flex-wrap'>                                           
                                         <h2 class='text-heading-h3'>".q($data['title']).$title_vis_icon."</h2>"
                                         .$vis_modal_form.                                    
@@ -1392,15 +1313,13 @@ if ($userdata) {
                                 </div>";
             $tool_content .= "</div>";
             }
-            $tool_content .= "
-                            </div>
-                          </div>";
+            $tool_content .= "</div></div></div></div>";
         }
 
         //show personal notes
         if ($notes) {
-            $tool_content .= '<div id="notes" role="tabpanel" class="'.$notes_div_class.'" aria-labelledby="notestab" >';
-            $tool_content .= "<div class='row row-cols-1 row-cols-md-2 g-4'>";
+            $tool_content .= "<div class='col-12 mt-4'><div class='card panelCard px-lg-4 py-lg-3'><div class='card-header border-0 d-flex justify-content-between align-items-center'><h2 class='text-heading-h3'>$langNotes</h2></div><div class='card-body'>";
+            $tool_content .= "<div class='row row-cols-1 g-3'>";
 
             foreach ($notes as $note) {
                 $tool_content .= "<div class='col'>";
@@ -1458,7 +1377,7 @@ if ($userdata) {
                     $vis_modal_form = "";
                 }
 
-                $tool_content .= "<div class='card panelCard card-default px-lg-4 py-lg-3 mt-3 h-100'>
+                $tool_content .= "<div class='card reward-list-card px-lg-4 py-lg-3 mt-3 h-100'>
                                     <div class='card-header border-0 d-flex justify-content-between align-items-center gap-3 flex-wrap'>                                           
                                         <h2 class='text-heading-h3'>".q($data['title']).$title_vis_icon."</h2>"
                                         .$vis_modal_form.                                  
@@ -1487,9 +1406,7 @@ if ($userdata) {
                                 </div>";
             $tool_content .= "</div>";
             }
-            $tool_content .= "
-                            </div>
-                          </div>";
+            $tool_content .= "</div></div></div></div>";
         }
 
         if ($userdata->eportfolio_enable == 1) {
@@ -1498,7 +1415,7 @@ if ($userdata) {
             $social_share = '';
         }
 
-        $tool_content .= $social_share.'</div></div>';
+        $tool_content .= $social_share;
     }
 }
 
