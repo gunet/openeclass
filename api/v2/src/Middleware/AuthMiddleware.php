@@ -119,6 +119,13 @@ class AuthMiddleware implements MiddlewareInterface
                 ];
             }
 
+            // Only access tokens may authenticate API requests. Refresh tokens
+            // (type 'refresh_token', 7-day lifetime) must be exchanged at the token
+            // endpoint, never used directly as Bearer credentials.
+            if (!isset($decoded->type) || $decoded->type !== 'access_token') {
+                throw new Exception('Invalid token type for API access');
+            }
+
             // User tokens
             $requiredClaims = ['user_id', 'username'];
             foreach ($requiredClaims as $claim) {
