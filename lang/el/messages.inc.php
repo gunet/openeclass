@@ -7971,6 +7971,24 @@ $langAddProvider = "Προσθήκη Παρόχου";
 $langAssignAIToModule = "Ρυθμίσεις Νησίδας Λειτουργικότητας Τ.Ν.";
 $langAIModuleDeleted = "Διαγράφηκε η Νησίδα Λειτουργικότητας Τ.Ν.";
 
+// Chatbot
+$langChatbotHomepage = "Chatbot - Γενικός Βοηθός";
+$langChatbotCourse = "Chatbot - Βοηθός Μαθήματος";
+$langChatbotApiHost = "API Host";
+$langChatbotApiHostHelp = "Η διεύθυνση του chatbot service (παρέχεται από την ομάδα chatbot)";
+$langChatbotBotId = "Bot ID";
+$langChatbotBotIdHelp = "Το αναγνωριστικό του bot (παρέχεται από την ομάδα chatbot)";
+$langChatbotServiceKey = "Service Key (JWT)";
+$langChatbotServiceKeyHelp = "Αντιγράψτε αυτό το κλειδί και δώστε το στην ομάδα chatbot. Εμφανίζεται μόνο μία φορά.";
+$langChatbotServiceKeyGenerated = "Δημιουργήθηκε νέο Service Key";
+$langChatbotServiceKeyExists = "Service Key υπάρχει ήδη.";
+$langChatbotCourseKeyRevoked = "Το εύρος μαθημάτων άλλαξε, οπότε το υπάρχον Service Key του βοηθού μαθήματος ακυρώθηκε — δημιουργήστε το ξανά.";
+$langChatbotConfigSaved = "Η ρύθμιση Chatbot αποθηκεύτηκε επιτυχώς";
+$langChatbotConfigDeleted = "Η ρύθμιση Chatbot διαγράφηκε";
+$langChatbotEnabled = "Ενεργοποίηση Chatbot";
+$langChatbotRegenerateKey = "Δημιουργία νέου κλειδιού";
+$langChatbotRegenerateConfirm = "Θέλετε να δημιουργήσετε νέο κλειδί; Το παλιό κλειδί θα ακυρωθεί.";
+
 // AI Free Text Evaluation
 $langAIAssistedGrading = "Αυτόματη Αξιολόγηση με Τ.Ν.";
 $langAIGradingDescription = "Ενεργοποίηση αυτόματης αξιολόγησης απαντήσεων και πρότασης βαθμών με βάση τα κριτήριά σας";

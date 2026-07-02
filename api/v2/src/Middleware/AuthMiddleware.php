@@ -80,51 +80,71 @@ class AuthMiddleware implements MiddlewareInterface
 
         try {
             $decoded = JWT::decode($jwt, new Key($secret_key, 'HS256'));
-            
-            // Validate token structure and required claims
-            $requiredClaims = ['user_id', 'username', 'exp', 'iat'];
+
+            // Validate token timestamps
+            if (!isset($decoded->exp) || !isset($decoded->iat) ||
+                !is_numeric($decoded->exp) || !is_numeric($decoded->iat)) {
+                throw new Exception('Invalid timestamp claims in token');
+            }
+
+            if ($decoded->iat > time() + 300) {
+                throw new Exception('Token issued in the future');
+            }
+
+            if ($decoded->exp < time()) {
+                throw new Exception('Token has expired');
+            }
+
+            // Service tokens (chatbot, integrations)
+            if (isset($decoded->type) && $decoded->type === 'service') {
+                if (empty($decoded->service)) {
+                    throw new Exception('Service token missing service claim');
+                }
+                $storedKey = get_config($decoded->service . '_service_key');
+                if (empty($storedKey) || $storedKey !== $jwt) {
+                    throw new Exception('Service token has been revoked');
+                }
+                return [
+                    'id' => null,
+                    'username' => null,
+                    'email' => null,
+                    'status' => null,
+                    'role' => 'service',
+                    'service' => $decoded->service,
+                    'courses' => isset($decoded->courses) ? (array)$decoded->courses : [],
+                    'all_courses' => !empty($decoded->all_courses),
+                    'bot_id' => $decoded->bot_id ?? null,
+                    'host' => $decoded->host ?? null,
+                    'authenticated_via' => 'jwt_service'
+                ];
+            }
+
+            // User tokens
+            $requiredClaims = ['user_id', 'username'];
             foreach ($requiredClaims as $claim) {
                 if (!isset($decoded->$claim)) {
                     throw new Exception("Token missing required claim: {$claim}");
                 }
             }
-            
-            // Validate user_id is numeric
+
             if (!is_numeric($decoded->user_id) || $decoded->user_id <= 0) {
                 throw new Exception('Invalid user_id in token');
             }
-            
-            // Validate username format
+
             if (!is_string($decoded->username) || strlen($decoded->username) < 1 || strlen($decoded->username) > 255) {
                 throw new Exception('Invalid username in token');
             }
-            
-            // Validate token timestamps
-            if (!is_numeric($decoded->exp) || !is_numeric($decoded->iat)) {
-                throw new Exception('Invalid timestamp claims in token');
-            }
-            
-            // Check if token was issued in the future (clock skew protection)
-            if ($decoded->iat > time() + 300) { // Allow 5 minutes clock skew
-                throw new Exception('Token issued in the future');
-            }
-            
-            // Validate token expiration
-            if ($decoded->exp < time()) {
-                throw new Exception('Token has expired');
-            }
-            
-            
+
             // Check if user exists and is active
             $user = \Database::get()->querySingle(
-                "SELECT * FROM user WHERE id = ?d AND password != ''", 
+                "SELECT * FROM user WHERE id = ?d AND password != ''",
                 $decoded->user_id
             );
-            
+
             if (!$user) {
                 throw new Exception('User not found or inactive');
             }
-            
+
             return [
                 'id' => $user->id,
                 'username' => $user->username,

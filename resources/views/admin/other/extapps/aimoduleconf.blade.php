@@ -105,7 +105,8 @@
                     </div>
                 @elseif (isset($_GET['add_service']) || isset($_GET['edit_service']))
                     <div class='col-lg-9 col-12'>
-                        <div class='form-wrapper form-edit border-0 px-0'>
+                        {{-- Standard AI service form --}}
+                        <div id='standard-service-form' class='form-wrapper form-edit border-0 px-0'>
                             <form class='form-horizontal' action='{{ $_SERVER['SCRIPT_NAME'] }}' method='post'>
                                 @if (isset($_GET['edit_service']))
                                     <input type="hidden" name="ai_service_id" value="{{ $_GET['edit_service'] }}">
@@ -114,25 +115,72 @@
                                     <label for="dropdown" class="form-label">{{ trans('langAIService') }}</label>
                                     <select name='module' class='form-select' id="module">
                                         @foreach ($ai_services as $value => $label)
-                                            <option value='{{ $value }}' @if (isset($ai_service) and $ai_service == $value) selected @endif> {{ $label }}</option>
+                                            <option value='{{ $value }}' @if ((isset($ai_service) and $ai_service == $value) || (isset($_GET['module']) && $_GET['module'] == $value)) selected @endif> {{ $label }}</option>
                                         @endforeach
                                     </select>
                                 </div>
 
+                                <div id='standard-fields'>
+                                    <div class='form-group mt-4'>
+                                        <label for="modelDropdown" class="form-label">{{ trans('langProvider') }} - {{ trans('langLanguageModel') }}</label>
+                                        <select name="provider_model" class="form-select">
+                                            @foreach ($provider_model_data as $id => $name)
+                                                <option value='{{ $id }}' @if (isset($model_data) and $model_data == $name) selected @endif> {{ $name }}</option>"
+                                             @endforeach
+                                        </select>
+                                    </div>
+
+                                    <div class='form-group mt-4' id='courses-list'>
+                                        <label for='select-courses' class='col-12 control-label-notes'>{{ trans('langUseOfService') }}&nbsp;&nbsp;
+                                        <span class='fa fa-info-circle' data-bs-toggle='tooltip' data-bs-placement='right' title='{{ trans('langUseOfServiceInfo') }}'></span></label>
+                                        <div class='col-12'>
+                                            <select id='select-courses' class='form-control' name='ai_courses[]' multiple>
+                                                {!! $courses_content !!}
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class='form-group mt-5'>
+                                        <div class='col-12 d-flex justify-content-end align-items-center'>
+                                            {!! form_buttons(array(
+                                                array(
+                                                    'class' => 'submitAdminBtn',
+                                                    'text' => trans('langSubmit'),
+                                                    'name' => 'submit_service',
+                                                    'value'=> trans('langSubmit')
+                                                )
+                                            )) !!}
+                                            {!! form_buttons(array(
+                                                array(
+                                                    'class' => 'cancelAdminBtn ms-1',
+                                                    'href' => "aimoduleconf.php"
+                                                )
+                                            )) !!}
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        {{-- Chatbot-specific form (shown when chatbot module selected) --}}
+                        <div id='chatbot-form' class='form-wrapper form-edit border-0 px-0 d-none'>
+                            <form class='form-horizontal' action='{{ $_SERVER['SCRIPT_NAME'] }}' method='post'>
+                                <input type='hidden' name='chatbot_module' id='chatbot_module' value=''>
+
                                 <div class='form-group mt-4'>
-                                    <label for="modelDropdown" class="form-label">{{ trans('langProvider') }} - {{ trans('langLanguageModel') }}</label>
-                                    <select name="provider_model" class="form-select">
-                                        @foreach ($provider_model_data as $id => $name)
-                                            <option value='{{ $id }}' @if (isset($model_data) and $model_data == $name) selected @endif> {{ $name }}</option>"
-                                         @endforeach
-                                    </select>
+                                    <label for="chatbot_api_host" class="form-label">{{ trans('langChatbotApiHost') }}</label>
+                                    <input type="text" id="chatbot_api_host" name="chatbot_api_host" class="form-control" placeholder="https://..." value="{{ $chatbot_api_host }}">
                                 </div>
 
-                                <div class='form-group mt-4' id='courses-list'>
-                                    <label for='select-courses' class='col-12 control-label-notes'>{{ trans('langUseOfService') }}&nbsp;&nbsp;
-                                    <span class='fa fa-info-circle' data-bs-toggle='tooltip' data-bs-placement='right' title='{{ trans('langUseOfServiceInfo') }}'></span></label>
+                                <div class='form-group mt-4'>
+                                    <label for="chatbot_bot_id" class="form-label">{{ trans('langChatbotBotId') }}</label>
+                                    <input type="text" id="chatbot_bot_id" name="chatbot_bot_id" class="form-control" value="{{ $chatbot_bot_id }}">
+                                </div>
+
+                                <div class='form-group mt-4 d-none' id='chatbot-courses-list'>
+                                    <label for='select-chatbot-courses' class='col-12 control-label-notes'>{{ trans('langUseOfService') }}</label>
                                     <div class='col-12'>
-                                        <select id='select-courses' class='form-control' name='ai_courses[]' multiple>
+                                        <select id='select-chatbot-courses' class='form-control' name='chatbot_courses[]' multiple>
                                             {!! $courses_content !!}
                                         </select>
                                     </div>
@@ -144,7 +192,7 @@
                                             array(
                                                 'class' => 'submitAdminBtn',
                                                 'text' => trans('langSubmit'),
-                                                'name' => 'submit_service',
+                                                'name' => 'submit_chatbot',
                                                 'value'=> trans('langSubmit')
                                             )
                                         )) !!}
@@ -154,7 +202,6 @@
                                                 'href' => "aimoduleconf.php"
                                             )
                                         )) !!}
-
                                     </div>
                                 </div>
                             </form>
@@ -165,6 +212,78 @@
                         <img class='form-image-modules' src='{!! get_form_image() !!}' alt="{{ trans('langImgFormsDes') }}">
                     </div>
 
+                @elseif (isset($_GET['generate_key']) || isset($_POST['generate_service_key']) || isset($_POST['regenerate_service_key']))
+                    <div class='col-lg-6 col-12'>
+                        <div class='form-wrapper form-edit border-0 px-0'>
+
+                            @if (!empty($key_module_name))
+                                <h3 class='text-heading-h4 mb-3'>{{ $key_module_name }}</h3>
+                            @endif
+
+                            @if (!empty($generated_key))
+                                <div class='alert alert-warning'>
+                                    <i class='fa fa-key'></i> <strong>{{ trans('langChatbotServiceKeyGenerated') }}</strong>
+                                    <div class='mt-3'>
+                                        <textarea class='form-control' rows='4' readonly onclick='this.select()'>{{ $generated_key }}</textarea>
+                                    </div>
+                                    <small class='text-muted mt-2 d-block'>{{ trans('langChatbotServiceKeyHelp') }}</small>
+                                </div>
+                                <div class='mt-4 d-flex justify-content-end'>
+                                    <a href='aimoduleconf.php' class='btn submitAdminBtn'>OK</a>
+                                </div>
+                            @elseif (!empty($key_exists))
+                                <div class='alert alert-info'>
+                                    <i class='fa fa-check-circle'></i> {{ trans('langChatbotServiceKeyExists') }}
+                                </div>
+                                <form method='post' action='{{ $_SERVER['SCRIPT_NAME'] }}'>
+                                    <input type='hidden' name='key_module' value='{{ $key_module }}'>
+                                    <p>{{ trans('langChatbotRegenerateConfirm') }}</p>
+                                    <div class='d-flex justify-content-end align-items-center gap-2'>
+                                        {!! form_buttons(array(
+                                            array(
+                                                'class' => 'submitAdminBtn',
+                                                'text' => trans('langChatbotRegenerateKey'),
+                                                'name' => 'regenerate_service_key',
+                                                'value' => '1'
+                                            )
+                                        )) !!}
+                                        {!! form_buttons(array(
+                                            array(
+                                                'class' => 'cancelAdminBtn ms-1',
+                                                'href' => 'aimoduleconf.php'
+                                            )
+                                        )) !!}
+                                    </div>
+                                </form>
+                            @else
+                                <form method='post' action='{{ $_SERVER['SCRIPT_NAME'] }}'>
+                                    <input type='hidden' name='key_module' value='{{ $key_module }}'>
+                                    <p>{{ trans('langChatbotServiceKeyHelp') }}</p>
+                                    <div class='d-flex justify-content-end align-items-center gap-2'>
+                                        {!! form_buttons(array(
+                                            array(
+                                                'class' => 'submitAdminBtn',
+                                                'text' => trans('langChatbotServiceKey'),
+                                                'name' => 'generate_service_key',
+                                                'value' => '1'
+                                            )
+                                        )) !!}
+                                        {!! form_buttons(array(
+                                            array(
+                                                'class' => 'cancelAdminBtn ms-1',
+                                                'href' => 'aimoduleconf.php'
+                                            )
+                                        )) !!}
+                                    </div>
+                                </form>
+                            @endif
+
+                        </div>
+                    </div>
+
+                    <div class='col-lg-6 col-12 d-none d-md-none d-lg-block text-end'>
+                        <img class='form-image-modules' src='{!! get_form_image() !!}' alt="{{ trans('langImgFormsDes') }}">
+                    </div>
                 @else
                 {{-- list of AI providers --}}
                     <h2 class='text-heading-h3'>
@@ -235,21 +354,27 @@
                                     <td>{{ $ai_module['name'] }}</td>
                                     <td>{{ $ai_module['model_name'] }}</td>
                                     <td>
-                                        @if ($ai_module['ai_module_id'] !== AI_MODULE_CREATE_COURSE)
-                                            @if ($ai_module['all_courses'] == 1)
-                                                {{ trans('langToAllCourses') }}
-                                            @else
-                                                {{ $ai_course_title }}
-                                            @endif
-                                        @else
+                                        @if ((int) $ai_module['ai_module_id'] === AI_MODULE_CREATE_COURSE || (int) $ai_module['ai_module_id'] === AI_MODULE_CHATBOT_HOMEPAGE)
                                             &nbsp;
+                                        @elseif ($ai_module['all_courses'] == 1)
+                                            {{ trans('langToAllCourses') }}
+                                        @else
+                                            {{ $ai_module['course_titles'] }}
                                         @endif
                                     </td>
                                     <td class='option-btn-cell text-end'>
                                         {!!
-                                            action_button(array(
+                                            action_button(array_filter(array(
+                                                !empty($ai_module['is_chatbot']) ? array(
+                                                    'title' => trans('langChatbotServiceKey'),
+                                                    'url' => "$_SERVER[SCRIPT_NAME]?generate_key={$ai_module['ai_module_id']}",
+                                                    'icon' => 'fa-key',
+                                                    'level' => 'primary'
+                                                ) : null,
                                                 array('title' => trans('langEdit'),
-                                                      'url' => "$_SERVER[SCRIPT_NAME]?edit_service=$ai_module[id]",
+                                                      'url' => !empty($ai_module['is_chatbot'])
+                                                          ? "$_SERVER[SCRIPT_NAME]?add_service&module={$ai_module['ai_module_id']}"
+                                                          : "$_SERVER[SCRIPT_NAME]?edit_service=$ai_module[id]",
                                                       'icon' => 'fa-edit'
                                                       ),
                                                 array('title' => trans('langDelete'),
@@ -257,7 +382,7 @@
                                                       'icon' => 'fa-times',
                                                       'class' => 'delete',
                                                       'confirm' => trans('langConfirmDelete'))
-                                              ))
+                                              )))
                                         !!}
                                     </td>
                                 </tr>
@@ -364,11 +489,27 @@
                 }
             });
 
+            var chatbotModuleIds = @json($chatbot_module_ids ?? []);
+
             $('#module').change(function () {
-                if ($('#module').val() == 3) {
-                    $('#courses-list').hide();
+                var val = parseInt($(this).val());
+                if (chatbotModuleIds.indexOf(val) !== -1) {
+                    $('#standard-fields').addClass('d-none');
+                    $('#chatbot-form').removeClass('d-none');
+                    $('#chatbot_module').val(val);
+                    if (val == {{ AI_MODULE_CHATBOT_COURSE }}) {
+                        $('#chatbot-courses-list').removeClass('d-none');
+                    } else {
+                        $('#chatbot-courses-list').addClass('d-none');
+                    }
                 } else {
-                    $('#courses-list').show();
+                    $('#standard-fields').removeClass('d-none');
+                    $('#chatbot-form').addClass('d-none');
+                    if (val == 3) {
+                        $('#courses-list').hide();
+                    } else {
+                        $('#courses-list').show();
+                    }
                 }
             }).change();
 
@@ -421,10 +562,17 @@
             });
 
             slimSelectFun (
-                    '#select-courses', 
-                    '{{ js_escape(trans('langSearch')) }}', 
-                    '{{ js_escape(trans('langWelcomeSelect')) }}', 
-                    '{{ js_escape(trans('langSelectAll')) }}', 
+                    '#select-courses',
+                    '{{ js_escape(trans('langSearch')) }}',
+                    '{{ js_escape(trans('langWelcomeSelect')) }}',
+                    '{{ js_escape(trans('langSelectAll')) }}',
+                    '{{ js_escape(trans('langListChoices')) }}'
+                );
+            slimSelectFun (
+                    '#select-chatbot-courses',
+                    '{{ js_escape(trans('langSearch')) }}',
+                    '{{ js_escape(trans('langWelcomeSelect')) }}',
+                    '{{ js_escape(trans('langSelectAll')) }}',
                     '{{ js_escape(trans('langListChoices')) }}'
                 );
             $('#selectAll').click(function(e) {
@@ -447,6 +595,18 @@
                 doSelectedCourses();
             });
             doSelectedCourses();
+
+            // Keep the chatbot course selector consistent: drop the 'all courses' (0)
+            // option once specific courses are chosen, and restore it when none remain.
+            $('#select-chatbot-courses').change(function() {
+                let vals = $(this).val() || [];
+                if (vals.length > 1 && vals.indexOf('0') > -1) {
+                    vals.splice(vals.indexOf('0'), 1);
+                    $(this).val(vals).trigger('change');
+                } else if (vals.length === 0) {
+                    $(this).val(['0']).trigger('change');
+                }
+            });
         });
 
     </script>

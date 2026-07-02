@@ -40,24 +40,24 @@ class AIService {
      * @return bool True if AI is enabled for the current course
      */
     public function isEnabledForCourse($ai_module_id): bool {
-        $q = Database::get()->querySingle("SELECT ai_modules.id, ai_module_id, name, model_name, all_courses, enabled FROM ai_modules 
-                    JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id 
-                        AND ai_module_id = ?d 
-                        AND enabled = 1", $ai_module_id);
-        if ($q) {
-            if ($q->all_courses == 1) {
-                return true;
-            } else {
-                $q2 = Database::get()->querySingle("SELECT * FROM ai_courses WHERE course_id = ?d AND ai_module = ?d", $this->courseId, $q->id);
-                if ($q2) {
-                    return true;
-                } else {
-                    return false;
-                }
-            }
+        // Chatbot modules have no AI provider (ai_provider_id = 0); they are
+        // enabled by the existence of their ai_modules row, so skip the provider JOIN.
+        if (in_array($ai_module_id, [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE])) {
+            $q = Database::get()->querySingle("SELECT id, all_courses FROM ai_modules WHERE ai_module_id = ?d", $ai_module_id);
         } else {
+            $q = Database::get()->querySingle("SELECT ai_modules.id, all_courses FROM ai_modules
+                        JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id
+                        WHERE ai_module_id = ?d AND enabled = 1", $ai_module_id);
+        }
+
+        if (!$q) {
             return false;
         }
+        if ($q->all_courses == 1) {
+            return true;
+        }
+        $q2 = Database::get()->querySingle("SELECT * FROM ai_courses WHERE course_id = ?d AND ai_module = ?d", $this->courseId, $q->id);
+        return (bool)$q2;
     }
 
     /**
@@ -189,12 +189,14 @@ class AIService {
     public static function getAIServices(): array {
 
         global $langCourseCreate, $langQuestionPool, $langExercises,
-               $langEvaluationFreeText, $langSyllabus;
+               $langEvaluationFreeText, $langSyllabus, $langChatbotHomepage, $langChatbotCourse;
 
         return [
             AI_MODULE_QUESTION_POOL => "$langExercises - $langQuestionPool",
             AI_MODULE_FREE_TEXT_EVALUATION => "$langExercises - $langEvaluationFreeText",
-            AI_MODULE_CREATE_COURSE => "$langCourseCreate - $langSyllabus (syllabus)"
+            AI_MODULE_CREATE_COURSE => "$langCourseCreate - $langSyllabus (syllabus)",
+            AI_MODULE_CHATBOT_HOMEPAGE => $langChatbotHomepage,
+            AI_MODULE_CHATBOT_COURSE => $langChatbotCourse
         ];
     }
 

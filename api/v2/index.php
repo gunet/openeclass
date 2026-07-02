@@ -74,6 +74,7 @@ $app->group('/api/v2', function (RouteCollectorProxy $group) {
     // Courses
     $group->get('/courses', [CourseController::class, 'list']);
     $group->get('/courses/{id}', [CourseController::class, 'get']);
+    $group->get('/courses/{id}/export', [CourseController::class, 'export']);
     $group->post('/courses', [CourseController::class, 'create']);
     $group->put('/courses/{id}', [CourseController::class, 'update']);
     $group->delete('/courses/{id}', [CourseController::class, 'delete']);

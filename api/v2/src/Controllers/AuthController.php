@@ -216,6 +216,38 @@ class AuthController
     }
     
     
+    /**
+     * Generate a long-lived service token for trusted backend integrations.
+     *
+     * @param string $service  Service identifier, also used for revocation lookup
+     *                         (the token is valid only while it matches the
+     *                         "{service}_service_key" config entry).
+     * @param array  $claims   Extra claims merged into the payload, e.g.
+     *                         'courses' (array of course ids the token may access),
+     *                         'all_courses' (bool), 'bot_id', 'host'.
+     */
+    public static function generateServiceToken(string $service, array $claims = []): string
+    {
+        $secretKey = base64_decode(get_config('code_key'));
+        if (empty($secretKey)) {
+            throw new \Exception('JWT secret key (code_key) not configured');
+        }
+
+        $issuedAt = time();
+        $expirationTime = $issuedAt + (50 * 365 * 24 * 3600);
+
+        $payload = array_merge([
+            'iss' => 'openeclass-api-v2',
+            'aud' => 'openeclass-api-v2',
+            'iat' => $issuedAt,
+            'exp' => $expirationTime,
+            'type' => 'service',
+            'service' => $service,
+        ], $claims);
+
+        return JWT::encode($payload, $secretKey, 'HS256');
+    }
+
     private function oauthError(Response $response, string $error, string $description = '', int $status = 400): Response
     {
         $errorResponse = [

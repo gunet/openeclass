@@ -283,6 +283,164 @@ class CourseController
         $response->getBody()->write(json_encode($error));
         return $response->withStatus(501)->withHeader('Content-Type', 'application/json');
     }
+
+    #[OA\Get(
+        path: "/courses/{id}/export",
+        summary: "Export course archive",
+        description: "Generate and download a ZIP archive of the course including all content, documents, and metadata. This is a synchronous operation that may take time for large courses.",
+        operationId: "exportCourse",
+        tags: ["Courses"],
+        parameters: [
+            new OA\Parameter(
+                name: "id",
+                in: "path",
+                description: "Course ID",
+                required: true,
+                schema: new OA\Schema(type: "integer", example: 123)
+            )
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: "Course archive ZIP file",
+                content: new OA\MediaType(
+                    mediaType: "application/zip"
+                )
+            ),
+            new OA\Response(
+                response: 404,
+                description: "Course not found",
+                content: new OA\JsonContent(ref: "#/components/schemas/Error")
+            ),
+            new OA\Response(
+                response: 403,
+                description: "Access denied",
+                content: new OA\JsonContent(ref: "#/components/schemas/Error")
+            ),
+            new OA\Response(
+                response: 500,
+                description: "Export failed",
+                content: new OA\JsonContent(ref: "#/components/schemas/Error")
+            )
+        ],
+        security: [["bearerAuth" => []]]
+    )]
+    public function export(Request $request, Response $response, array $args): Response
+    {
+        global $webDir;
+
+        $courseId = (int)$args['id'];
+        $user = $request->getAttribute('user');
+
+        try {
+            $course = \Database::get()->querySingle(
+                "SELECT * FROM course WHERE id = ?d AND visible != ?d",
+                $courseId, COURSE_INACTIVE
+            );
+
+            if (!$course) {
+                $error = ErrorResponse::notFound('Course', $courseId);
+                $response->getBody()->write(json_encode($error));
+                return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
+            }
+
+            if (!$this->canExportCourse($user, $courseId)) {
+                $error = ErrorResponse::forbidden('Access denied - export requires admin or service role');
+                $response->getBody()->write(json_encode($error));
+                return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
+            }
+
+            set_time_limit(0);
+
+            require_once 'modules/course_info/archive_functions.php';
+
+            $token = bin2hex(random_bytes(16));
+            $basedir = "$webDir/courses/archive/$token/$course->code";
+            make_dir($basedir);
+
+            $backup_date = date('Ymd-His');
+            $backup_date_short = date('Ymd');
+            $archivedir = "$basedir/$backup_date";
+            make_dir($archivedir);
+
+            archiveTables($courseId, $archivedir);
+
+            $zipfile = "$webDir/courses/archive/$token/$course->code-$backup_date_short.zip";
+
+            $zip = new \ZipArchive;
+            if ($zip->open($zipfile, \ZipArchive::CREATE) !== true) {
+                $error = ErrorResponse::internalError('Failed to create archive');
+                $response->getBody()->write(json_encode($error));
+                return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
+            }
+
+            $zip->addGlob("$archivedir/*", GLOB_NOSORT, [
+                'remove_path' => "$webDir/courses/archive/$token"
+            ]);
+            addDir($zip, "$webDir/courses/$course->code", "$course->code/$backup_date/html");
+            addDir($zip, "$webDir/video/$course->code", "$course->code/$backup_date/video_files");
+            $zip->close();
+            removeDir($basedir);
+
+            if (!file_exists($zipfile)) {
+                $error = ErrorResponse::internalError('Archive creation failed');
+                $response->getBody()->write(json_encode($error));
+                return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
+            }
+
+            $fileSize = filesize($zipfile);
+            $filename = "$course->code-$backup_date_short.zip";
+
+            $response = $response
+                ->withHeader('Content-Type', 'application/zip')
+                ->withHeader('Content-Disposition', "attachment; filename=\"$filename\"")
+                ->withHeader('Content-Length', (string)$fileSize)
+                ->withHeader('Cache-Control', 'no-cache');
+
+            $stream = new \Slim\Psr7\Stream(fopen($zipfile, 'rb'));
+            unlink($zipfile);
+            removeDir(dirname($zipfile));
+
+            return $response->withBody($stream);
+
+        } catch (\Exception $e) {
+            $error = ErrorResponse::internalError('Export failed: ' . $e->getMessage());
+            $response->getBody()->write(json_encode($error));
+            return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
+        }
+    }
+
+    private function canExportCourse($user, $courseId): bool
+    {
+        if ($user['role'] === 'admin') {
+            return true;
+        }
+
+        // Service tokens are limited to the courses baked into their scope.
+        if ($user['role'] === 'service') {
+            return $this->serviceCanAccessCourse($user, $courseId);
+        }
+
+        $enrollment = \Database::get()->querySingle(
+            "SELECT * FROM course_user WHERE user_id = ?d AND course_id = ?d AND status = ?d",
+            $user['id'], $courseId, USER_TEACHER
+        );
+
+        return (bool)$enrollment;
+    }
+
+    /**
+     * Whether a service token may access a given course, based on the
+     * 'courses' / 'all_courses' claims baked into the token.
+     */
+    private function serviceCanAccessCourse($user, $courseId): bool
+    {
+        if (!empty($user['all_courses'])) {
+            return true;
+        }
+        $courses = array_map('intval', (array)($user['courses'] ?? []));
+        return in_array((int)$courseId, $courses, true);
+    }
     
     private function formatCourseData($course): array
     {
@@ -340,13 +498,18 @@ class CourseController
         if ($user['role'] === 'admin') {
             return true;
         }
-        
+
+        // Service tokens are limited to the courses baked into their scope.
+        if ($user['role'] === 'service') {
+            return $this->serviceCanAccessCourse($user, $courseId);
+        }
+
         // Check if user is enrolled in the course
         $enrollment = \Database::get()->querySingle(
             "SELECT * FROM course_user WHERE user_id = ?d AND course_id = ?d",
             $user['id'], $courseId
         );
-        
+
         return (bool)$enrollment;
     }
 }
