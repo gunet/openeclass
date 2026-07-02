@@ -128,7 +128,25 @@ class CourseController
                 $params[] = $searchTerm;
                 $params[] = $searchTerm;
             }
-            
+
+            // Optional "accessible" filter: limit the listing to the courses the
+            // caller can actually reach — enrolled courses for a user, scoped
+            // courses for a service token. Off by default (lists all courses).
+            $accessibleOnly = filter_var($queryParams['accessible'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            if ($accessibleOnly) {
+                $accessibleIds = $this->accessibleCourseIds($user);
+                if ($accessibleIds !== null) {  // null = unrestricted (admin / all_courses service)
+                    if (empty($accessibleIds)) {
+                        $conditions[] = "1 = 0";
+                    } else {
+                        $conditions[] = "c.id IN (" . implode(', ', array_fill(0, count($accessibleIds), '?d')) . ")";
+                        foreach ($accessibleIds as $cid) {
+                            $params[] = $cid;
+                        }
+                    }
+                }
+            }
+
             $whereClause = implode(' AND ', $conditions);
             
             // Get total count
@@ -419,6 +437,34 @@ class CourseController
                 removeDir($tokenDir);
             }
         }
+    }
+
+    /**
+     * The set of course ids the caller can access, for the "accessible" listing
+     * filter. Returns null when the caller is unrestricted (admin, or an
+     * all_courses service token) so the listing is left unfiltered; otherwise an
+     * array of course ids (possibly empty) to restrict to.
+     */
+    private function accessibleCourseIds($user): ?array
+    {
+        $role = $user['role'] ?? null;
+
+        if ($role === 'admin') {
+            return null;
+        }
+
+        if ($role === 'service') {
+            if (!empty($user['all_courses'])) {
+                return null;
+            }
+            return array_values(array_filter(array_map('intval', (array)($user['courses'] ?? []))));
+        }
+
+        // Regular user: courses they are enrolled in.
+        $rows = \Database::get()->queryArray(
+            "SELECT course_id FROM course_user WHERE user_id = ?d", $user['id'] ?? 0
+        );
+        return array_map(function ($r) { return (int)$r->course_id; }, $rows);
     }
 
     private function canExportCourse($user, $courseId): bool
