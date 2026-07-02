@@ -7411,3 +7411,21 @@ $langDSpaceMetadataProfileHelp = "Which metadata schema the repository uses. Cho
 $langDSpaceProfileDublinCore = "Dublin Core (default)";
 $langDSpaceProfileLom = "LOM (Learning Object Metadata)";
 $langExtRepoRichPreview = "Rich preview";
+
+// Chatbot
+$langChatbotHomepage = "Chatbot - General Assistant";
+$langChatbotCourse = "Chatbot - Course Assistant";
+$langChatbotApiHost = "API Host";
+$langChatbotApiHostHelp = "The chatbot service address (provided by the chatbot team)";
+$langChatbotBotId = "Bot ID";
+$langChatbotBotIdHelp = "The bot identifier (provided by the chatbot team)";
+$langChatbotServiceKey = "Service Key (JWT)";
+$langChatbotServiceKeyHelp = "Copy this key and give it to the chatbot team. It is shown only once.";
+$langChatbotServiceKeyGenerated = "New Service Key generated";
+$langChatbotServiceKeyExists = "Service Key already exists.";
+$langChatbotCourseKeyRevoked = "The course scope changed, so the existing course assistant Service Key was revoked — please regenerate it.";
+$langChatbotConfigSaved = "Chatbot configuration saved successfully";
+$langChatbotConfigDeleted = "Chatbot configuration deleted";
+$langChatbotEnabled = "Enable Chatbot";
+$langChatbotRegenerateKey = "Generate new key";
+$langChatbotRegenerateConfirm = "Generate a new key? The old key will be invalidated.";
