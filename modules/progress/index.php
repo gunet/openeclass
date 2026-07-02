@@ -311,7 +311,7 @@ if ($is_editor) {
                     return false;
                 }
         
-                if ($prev !== null && $points < $prev) {
+                if ($prev !== null && $points <= $prev) {
                     return false;
                 }
         
@@ -319,7 +319,7 @@ if ($is_editor) {
             }
         
             return true;
-        });
+        }, $langGamePointsLevelsAscRuleError);
         $v->rule('ascendingLevels', 'level_item_req_points');
         $v->rule('required', array('title', 'startdatepicker', 'enddatepicker'));
         $v->rule('dateFormat', 'startdatepicker', 'd-m-Y H:i');
@@ -337,13 +337,13 @@ if ($is_editor) {
             }
 
             return $end > $start;
-        });
+        }, $langPointsGameEndDateAfterStartDate);
         $v->rule('endAfterStart', 'enddatepicker');
         $v->labels(array(
             'title' => "$langTheField $langTitle",
             'startdatepicker' => "$langTheField $langStartDate",
             'enddatepicker' => "$langTheField $langEndDate",
-            'level_item_req_points' => "$langTheField $langPointsGameLevelRequiredPoints",
+            'level_item_req_points' => "$langPointsGameLevels:"
         ));
         if($v->validate()) {
             $startdate = date_format(date_create_from_format('d-m-Y H:i', $_POST['startdatepicker']), 'Y-m-d H:i');
@@ -352,7 +352,7 @@ if ($is_editor) {
                 'enable_leaderboard' => !empty($_POST['enable_leaderboard']) ? 1 : 0,
                 'anonymize_leaderboard' => !empty($_POST['anonymize_leaderboard']) ? 1 : 0
             ];
-            add_points_game($_POST['title'], $_POST['description'], $startdate, $enddate, $_POST['level_item_name'], $_POST['level_item_req_points'], $config_arr);
+            add_points_game($_POST['title'], $_POST['description'], $startdate, $enddate, $_POST['level_item_name'], $_POST['level_item_req_points'], $config_arr, $_POST['level_item_icon'] ?? []);
             Session::flash('message',$langNewPointsGameSuc);
             Session::flash('alert-class', 'alert-success');
             redirect_to_home_page("modules/progress/index.php?course=$course_code&tab=points");
@@ -393,7 +393,7 @@ if ($is_editor) {
                     return false;
                 }
         
-                if ($prev !== null && $points < $prev) {
+                if ($prev !== null && $points <= $prev) {
                     return false;
                 }
         
@@ -401,7 +401,7 @@ if ($is_editor) {
             }
         
             return true;
-        });
+        }, $langGamePointsLevelsAscRuleError);
         $v->rule('ascendingLevels', 'level_item_req_points');
         $v->rule('required', array('title', 'startdatepicker', 'enddatepicker'));
         $v->rule('dateFormat', 'startdatepicker', 'd-m-Y H:i');
@@ -419,12 +419,13 @@ if ($is_editor) {
             }
 
             return $end > $start;
-        });
+        }, $langPointsGameEndDateAfterStartDate);
         $v->rule('endAfterStart', 'enddatepicker');
         $v->labels(array(
             'title' => "$langTheField $langTitle",
             'startdatepicker' => "$langTheField $langStartDate",
             'enddatepicker' => "$langTheField $langEndDate",
+            'level_item_req_points' => "$langPointsGameLevels:"
         ));
         if($v->validate()) {
             $startdate = date_format(date_create_from_format('d-m-Y H:i', $_POST['startdatepicker']), 'Y-m-d H:i');
@@ -433,7 +434,7 @@ if ($is_editor) {
                 'enable_leaderboard' => !empty($_POST['enable_leaderboard']) ? 1 : 0,
                 'anonymize_leaderboard' => !empty($_POST['anonymize_leaderboard']) ? 1 : 0
             ];
-            modify_points_game($_POST['points_game_id'], $_POST['title'], $_POST['description'], $startdate, $enddate, $_POST['level_item_name'], $_POST['level_item_req_points'], $config_arr);
+            modify_points_game($_POST['points_game_id'], $_POST['title'], $_POST['description'], $startdate, $enddate, $_POST['level_item_name'], $_POST['level_item_req_points'], $config_arr, $_POST['level_item_icon'] ?? []);
             Session::flash('message',$langQuotaSuccess);
             Session::flash('alert-class', 'alert-success');
             redirect_to_home_page("modules/progress/index.php?course=$course_code&tab=points");
