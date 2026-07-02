@@ -355,7 +355,8 @@ class CourseController
             require_once 'modules/course_info/archive_functions.php';
 
             $token = bin2hex(random_bytes(16));
-            $basedir = "$webDir/courses/archive/$token/$course->code";
+            $tokenDir = "$webDir/courses/archive/$token";
+            $basedir = "$tokenDir/$course->code";
             make_dir($basedir);
 
             $backup_date = date('Ymd-His');
@@ -365,48 +366,58 @@ class CourseController
 
             archiveTables($courseId, $archivedir);
 
-            $zipfile = "$webDir/courses/archive/$token/$course->code-$backup_date_short.zip";
+            // Never hand user credentials or personal data to the external chatbot
+            // service: drop the sensitive table dumps before packaging the archive.
+            foreach (['user'] as $sensitiveTable) {
+                $dump = "$archivedir/$sensitiveTable";
+                if (file_exists($dump)) {
+                    unlink($dump);
+                }
+            }
+
+            $zipfile = "$tokenDir/$course->code-$backup_date_short.zip";
 
             $zip = new \ZipArchive;
             if ($zip->open($zipfile, \ZipArchive::CREATE) !== true) {
-                $error = ErrorResponse::internalError('Failed to create archive');
-                $response->getBody()->write(json_encode($error));
-                return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
+                throw new \Exception('Failed to open archive for writing');
             }
 
-            $zip->addGlob("$archivedir/*", GLOB_NOSORT, [
-                'remove_path' => "$webDir/courses/archive/$token"
-            ]);
-            addDir($zip, "$webDir/courses/$course->code", "$course->code/$backup_date/html");
-            addDir($zip, "$webDir/video/$course->code", "$course->code/$backup_date/video_files");
+            // Mirror doArchive(): treat a failure to add any part as fatal rather
+            // than silently serving a truncated ZIP.
+            $ok = $zip->addGlob("$archivedir/*", GLOB_NOSORT, ['remove_path' => $tokenDir]);
+            $ok = addDir($zip, "$webDir/courses/$course->code", "$course->code/$backup_date/html") && $ok;
+            $ok = addDir($zip, "$webDir/video/$course->code", "$course->code/$backup_date/video_files") && $ok;
             $zip->close();
-            removeDir($basedir);
 
-            if (!file_exists($zipfile)) {
-                $error = ErrorResponse::internalError('Archive creation failed');
-                $response->getBody()->write(json_encode($error));
-                return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
+            if (!$ok || !file_exists($zipfile)) {
+                throw new \Exception('Failed to build course archive');
             }
 
             $fileSize = filesize($zipfile);
             $filename = "$course->code-$backup_date_short.zip";
 
-            $response = $response
+            // Open the handle before the finally block removes the on-disk copy;
+            // the OS keeps the bytes readable through the open descriptor.
+            $stream = new \Slim\Psr7\Stream(fopen($zipfile, 'rb'));
+
+            return $response
                 ->withHeader('Content-Type', 'application/zip')
                 ->withHeader('Content-Disposition', "attachment; filename=\"$filename\"")
                 ->withHeader('Content-Length', (string)$fileSize)
-                ->withHeader('Cache-Control', 'no-cache');
-
-            $stream = new \Slim\Psr7\Stream(fopen($zipfile, 'rb'));
-            unlink($zipfile);
-            removeDir(dirname($zipfile));
-
-            return $response->withBody($stream);
+                ->withHeader('Cache-Control', 'no-cache')
+                ->withBody($stream);
 
         } catch (\Exception $e) {
-            $error = ErrorResponse::internalError('Export failed: ' . $e->getMessage());
+            error_log('Course export failed (course ' . $courseId . '): ' . $e->getMessage());
+            $error = ErrorResponse::internalError('Export failed');
             $response->getBody()->write(json_encode($error));
             return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
+        } finally {
+            // Remove the working directory (table dumps plus the zip) on every exit
+            // path so nothing sensitive lingers under the web root.
+            if (isset($tokenDir) && is_dir($tokenDir)) {
+                removeDir($tokenDir);
+            }
         }
     }
 
