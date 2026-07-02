@@ -258,7 +258,15 @@ class EnrollmentController
     public function myEnrollments(Request $request, Response $response): Response
     {
         $user = $request->getAttribute('user');
-        
+
+        // Service tokens have no associated user; return a clean 403 rather than
+        // querying enrollments with a null id.
+        if (($user['role'] ?? null) === 'service') {
+            $error = ErrorResponse::forbidden('This endpoint requires a user token');
+            $response->getBody()->write(json_encode($error));
+            return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
+        }
+
         // Reuse the listUserEnrollments logic
         $args = ['user_id' => $user['id']];
         return $this->listUserEnrollments($request, $response, $args);

@@ -172,7 +172,15 @@ class UserController
     public function me(Request $request, Response $response): Response
     {
         $user = $request->getAttribute('user');
-        
+
+        // Service tokens have no associated user; return a clean 403 rather than
+        // querying with a null id.
+        if (($user['role'] ?? null) === 'service') {
+            $error = ErrorResponse::forbidden('This endpoint requires a user token');
+            $response->getBody()->write(json_encode($error));
+            return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
+        }
+
         try {
             $userRecord = \Database::get()->querySingle(
                 "SELECT * FROM user WHERE id = ?d",
