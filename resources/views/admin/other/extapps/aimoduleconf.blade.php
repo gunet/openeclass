@@ -181,7 +181,7 @@
                                     <label for='select-chatbot-courses' class='col-12 control-label-notes'>{{ trans('langUseOfService') }}</label>
                                     <div class='col-12'>
                                         <select id='select-chatbot-courses' class='form-control' name='chatbot_courses[]' multiple>
-                                            {!! $courses_content !!}
+                                            {!! $chatbot_courses_content !!}
                                         </select>
                                     </div>
                                 </div>
@@ -212,7 +212,7 @@
                         <img class='form-image-modules' src='{!! get_form_image() !!}' alt="{{ trans('langImgFormsDes') }}">
                     </div>
 
-                @elseif (isset($_GET['generate_key']) || isset($_POST['generate_service_key']) || isset($_POST['regenerate_service_key']))
+                @elseif (isset($_GET['generate_key']))
                     <div class='col-lg-6 col-12'>
                         <div class='form-wrapper form-edit border-0 px-0'>
 

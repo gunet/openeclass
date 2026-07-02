@@ -80,6 +80,33 @@ function generate_chatbot_service_token($module) {
     return $key;
 }
 
+/**
+ * Build the <option> list for the course-chatbot course selector, pre-selecting
+ * the course chatbot's currently configured scope (or "all courses" if unset).
+ * Kept separate from the standard AI-service selector so a chatbot's scope never
+ * leaks into standard service creation.
+ */
+function chatbot_courses_options($courses_list) {
+    global $langToAllCourses;
+
+    $selections = array();
+    $all_selected = 'selected';
+    $courseModule = Database::get()->querySingle(
+        "SELECT id, all_courses FROM ai_modules WHERE ai_module_id = ?d", AI_MODULE_CHATBOT_COURSE);
+    if ($courseModule && !$courseModule->all_courses) {
+        foreach (Database::get()->queryArray("SELECT course_id FROM ai_courses WHERE ai_module = ?d", $courseModule->id) as $r) {
+            $selections[] = $r->course_id;
+        }
+        $all_selected = '';
+    }
+    $html = "<option value='0' $all_selected><h2>$langToAllCourses</h2></option>";
+    foreach ($courses_list as $c) {
+        $some_selected = in_array($c->id, $selections) ? 'selected' : '';
+        $html .= "<option value='$c->id' $some_selected>" . q($c->title) . " (" . q($c->code) . ")</option>";
+    }
+    return $html;
+}
+
 if (isset($_GET['edit_provider'])) {
     $toolName = $langAddProvider;
     $navigation[] = array('url' => 'aimoduleconf.php', 'name' => $langAINode);
@@ -300,21 +327,33 @@ if (isset($_GET['edit_provider'])) {
     }
     Session::Messages($langAIConfigSaved, 'alert-success');
     redirect_to_home_page('modules/admin/aimoduleconf.php');
+} else if (isset($_POST['generate_service_key']) || isset($_POST['regenerate_service_key'])) {
+    // Generate on POST, then redirect (POST-redirect-GET): a browser refresh of the
+    // resulting page must not re-generate and revoke the key already handed out.
+    $module = intval($_POST['key_module'] ?? 0);
+    if (!in_array($module, [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE])) {
+        Session::Messages($langFieldsMissing, 'alert-warning');
+        redirect_to_home_page('modules/admin/aimoduleconf.php');
+        exit;
+    }
+    $newKey = generate_chatbot_service_token($module);
+    Session::flash('chatbot_new_key', $newKey);
+    redirect_to_home_page('modules/admin/aimoduleconf.php?generate_key=' . $module);
+    exit;
 } else if (isset($_GET['generate_key'])) {
     $toolName = $langChatbotServiceKey;
     $navigation[] = array('url' => 'aimoduleconf.php', 'name' => $langAINode);
-    $module = intval($_GET['generate_key']) ?: AI_MODULE_CHATBOT_HOMEPAGE;
+    $module = intval($_GET['generate_key']);
+    if (!in_array($module, [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE])) {
+        Session::Messages($langFieldsMissing, 'alert-warning');
+        redirect_to_home_page('modules/admin/aimoduleconf.php');
+        exit;
+    }
     $data['key_module'] = $module;
     $data['key_module_name'] = AIService::getAIServices()[$module] ?? '';
+    // A freshly generated key is shown once, via one-time session flash from the POST above.
+    $data['generated_key'] = Session::has('chatbot_new_key') ? Session::get('chatbot_new_key') : null;
     $data['key_exists'] = !empty(get_config(chatbot_service_name($module) . '_service_key'));
-} else if (isset($_POST['generate_service_key']) || isset($_POST['regenerate_service_key'])) {
-    $toolName = $langChatbotServiceKey;
-    $navigation[] = array('url' => 'aimoduleconf.php', 'name' => $langAINode);
-    $module = intval($_POST['key_module'] ?? AI_MODULE_CHATBOT_HOMEPAGE) ?: AI_MODULE_CHATBOT_HOMEPAGE;
-    $data['key_module'] = $module;
-    $data['key_module_name'] = AIService::getAIServices()[$module] ?? '';
-    $data['generated_key'] = generate_chatbot_service_token($module);
-    $data['key_exists'] = true;
 } else if (isset($_GET['add_provider'])) {
     $toolName = $langAddProvider;
     $navigation[] = array('url' => 'aimoduleconf.php', 'name' => $langAINode);
@@ -336,26 +375,16 @@ if (isset($_GET['edit_provider'])) {
                                                     WHERE visible != " . COURSE_INACTIVE . "
                                                  ORDER BY title");
 
-    // When editing the course chatbot, pre-select its currently configured scope
-    // so a routine save doesn't silently widen it back to all courses.
-    $selections = array();
-    $all_selected = 'selected';
-    if (isset($_GET['module']) && $_GET['module'] == AI_MODULE_CHATBOT_COURSE) {
-        $courseModule = Database::get()->querySingle(
-            "SELECT id, all_courses FROM ai_modules WHERE ai_module_id = ?d", AI_MODULE_CHATBOT_COURSE);
-        if ($courseModule && !$courseModule->all_courses) {
-            foreach (Database::get()->queryArray("SELECT course_id FROM ai_courses WHERE ai_module = ?d", $courseModule->id) as $r) {
-                $selections[] = $r->course_id;
-            }
-            $all_selected = '';
-        }
-    }
-    $courses_content = "<option value='0' $all_selected><h2>$langToAllCourses</h2></option>";
+    // Standard AI service form: always defaults to all courses.
+    $courses_content = "<option value='0' selected><h2>$langToAllCourses</h2></option>";
     foreach ($courses_list as $c) {
-        $some_selected = in_array($c->id, $selections) ? 'selected' : '';
-        $courses_content .= "<option value='$c->id' $some_selected>" . q($c->title) . " (" . q($c->code) . ")</option>";
+        $courses_content .= "<option value='$c->id'>" . q($c->title) . " (" . q($c->code) . ")</option>";
     }
     $data['courses_content'] = $courses_content;
+
+    // Chatbot course form gets its own pre-selected option list (see helper), so a
+    // chatbot's scope never leaks into standard AI-service creation.
+    $data['chatbot_courses_content'] = chatbot_courses_options($courses_list);
 
     $provider_model_data = [];
     $data['ai_services'] = AIService::getAIServices();
@@ -414,6 +443,8 @@ if (isset($_GET['edit_provider'])) {
     $data['chatbot_api_host'] = get_config('chatbot_api_host') ?? '';
     $data['chatbot_bot_id'] = get_config('chatbot_bot_id') ?? '';
     $data['chatbot_module_ids'] = [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE];
+    // The chatbot form is JS-toggled in this view too, so its selector needs its own options.
+    $data['chatbot_courses_content'] = chatbot_courses_options($courses_list);
 } else { // list
     $providerDisplayNames = AIProviderFactory::getProviderDisplayNames();
     $data['q'] = $q = Database::get()->queryArray("SELECT * FROM ai_providers");
