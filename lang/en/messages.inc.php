@@ -1590,6 +1590,10 @@ $langTheUser = 'The user';
 $langDestination = 'Recipient:';
 $langAsProf = "as a ".$langsTeacher;
 $langTel = 'Phone';
+$langActivateBorder = "Activate border";
+$langPlatformView = "Platform view";
+$langComponents = "Components";
+$langGenSettings = "Settings";
 $langPassSameAuth = "Your password is the same of the account authentication service.";
 $langLdapRequest = "There is already a request for the user";
 $langLDAPUser = 'LDAP user';
@@ -4575,6 +4579,7 @@ $langePortfolioDisabled = 'e-portfolio feature is disabled by the platform\'s ad
 $langUserePortfolioDisabled = 'This user has disabled the e-portfolio feature.';
 $langePortfolioDisableWarning = 'Your e-portfolio is disabled, therefore it is not accessible to platform\s users and guests';
 $langAddResePortfolio = 'Add to e-Portfolio';
+$langDelResePortfolio = 'Delete from e-Portfolio';
 $langAddGroupWorkSubePortfolio = 'Add submission of group "%s" to e-Portfolio';
 $langResourcesCollection = 'Resources collection';
 $langePortfolioResourceAdded = 'The resource was successfully added to your collection';
@@ -4683,6 +4688,36 @@ $langCommentsBlog = "Blog comments";
 $langCommentsCourse = "$langsCourse comments";
 $langOfLikesSocial = "Social links likes";
 $langOfLikesForum = "Forum Likes";
+$langLinkColorCopyrights = "Copyright link color";
+$langHoverLinkColorCopyrights = "Copyright hovered link color";
+
+$langBgColorAlertInfo = "Background color to alert-info";
+$langBorderTextColorAlertInfo = "Border color to alert-info";
+$langTextColorAlertInfo = "Text color to alert-info";
+$langLinkColorAlertInfo = "Text link color in alert-info";
+$langLinkHoverColorAlertInfo = "Text hovered link color in alert-info";
+
+$langBgColorAlertWarning = "Background color to alert-warning";
+$langBorderTextColorAlertWarning = "Border color to alert-warning";
+$langTextColorAlertWarning = "Text color to alert-warning";
+$langLinkColorAlertWarning = "Text link color in alert-warning";
+$langLinkHoverColorAlertWarning = "Text hovered link color in alert-warning";
+
+$langBgColorAlertSuccess = "Background color to alert-success";
+$langBorderTextColorAlertSuccess = "Border color to alert-success";
+$langTextColorAlertSuccess = "Text color to alert-success";
+$langLinkColorAlertSuccess = "Text link color in alert-success";
+$langLinkHoverColorAlertSuccess = "Text hovered link color in alert-success";
+
+$langBgColorAlertDanger = "Background color to alert-danger";
+$langBorderTextColorAlertDanger = "Border color to alert-danger";
+$langTextColorAlertDanger = "Text color to alert-danger";
+$langLinkColorAlertDanger = "Text link color in alert-danger";
+$langLinkHoverColorAlertDanger = "Text hovered link color in alert-danger";
+
+$langTextIntroColor = "Intro text color";
+$langBgColorTextIntro = "Background color to the intro text";
+
 $langMult = "Display multimedia";
 $langVideoLink = "Display video link";
 $langEbook = "Ebook access";
@@ -4694,6 +4729,7 @@ $langNoInsCert = "There are no activities";
 $lanfCertNoValMes = "If you don't define a value, activity completion will be take into account";
 $langNoCertificates = 'There are no certificates. You can create a new one by clicking on "New certificate"';
 $langNoBadges = 'There are no badges. You can create a new one by clicking on "New Badge"';
+$langNoPointsGames = 'There are no points games. You can create a new one by clicking on "New points game"';
 $langTemplate = 'Template';
 $langOfAssignment = 'Assignment';
 $langOfBlog = 'blog';
@@ -6997,10 +7033,11 @@ $langActivityMaxPointsInPeriod = "Maximum points for this activity in time perio
 $langActivityMaxPointsTimePeriod = "Time period (days)";
 $langPointsGameLevels = "Levels";
 $langPointsGameLevelName = "Level name";
-$langPointsGameLevelRequiredPoints = "Required points";
+$langGamePointsLevelsAscRuleError = "Wrong levels points. Each level must require more points than the previous one.";
+$langPointsGameEndDateAfterStartDate = "must be later than Start Date";
 $langPointsWon = "Congratulations! You have just won %s points!";
 $langLevelPromoted = "Congratulations! You have just been promoted to level <i>%s</i>!";
-$langNoPointsGames = "There are no points games.";
+$langNoPointsGamesStud = "There are no points games.";
 $langNoCertificatesStud = "There are no certificates.";
 $langNoBadgesStud = "There are no badges.";
 $langOfLearningPathProgressMeasure = "Learning Path progress";
@@ -7274,6 +7311,7 @@ $langCobyLongDescription = "Enable use of Cadmos / Coby LDT in $langsCourses.";
 $langCobyUrl = "Cadmos / Coby URL";
 $langCobySecret = "Shared Secret";
 $langCobySecretInfo = "The shared secret key for authenticating requests to Coby";
+$langGoToCoby = 'Start Coby';
 $langStickyNotes = "Sticky Notes";
 $langStickyNotesTopic = "Topic";
 $langStickyNotesTopics = "Topics";
@@ -7553,6 +7591,16 @@ $langRegisterToCourse = "Enroll in one or more $langsCourses";
 $langRegisterToCollab = "Enroll in one or more $langsCourses";
 $langAddNewCourse = "Add a new $langsCourse";
 $langAddNewCollab = "Add a new $langsCourse";
+
+// My certificates
+$langAddToMyProfile = "Add to my profile";
+$langDelFromMyProfile = "Remove from my profile";
+$langBadgeAddedToMyProfile = "Badge has been added to your profile";
+$langBadgeRemovedToMyProfile = "Badge has been removed from your profile";
+$langCertAddedToMyProfile = "Certificate has been added to your profile";
+$langCertRemovedToMyProfile = "Certificate has been removed from your profile";
+$langExistsInEportofolio = "Added to eportfolio";
+$langExistsInMyProfile = "Added to my profile";
 
 // Cloud Drives
 $langCloudDriveAuthBlocked = "Authorization window was blocked. Please allow popups for this site and try again.";

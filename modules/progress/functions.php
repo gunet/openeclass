@@ -174,6 +174,7 @@ function display_badges(): void
         foreach ($sql_cer as $data) {
             $badge_details = get_badge_icon($data->icon);
             $badge_icon    = $badge_details[key($badge_details)];
+            $icon_name     = key($badge_details);
             $icon_link     = $urlServer . BADGE_TEMPLATE_PATH . $badge_icon;
 
             $pill = $data->active
@@ -225,7 +226,7 @@ function display_badges(): void
                 <div class='reward-list-card' onclick=\"window.location.href='$badge_url'\" style='cursor:pointer;'>
                     <div class='d-flex flex-column flex-sm-row align-items-sm-center gap-3'>
                         <div class='reward-img-col'>
-                            <img src='$icon_link' style='width:64px;height:auto;'>
+                            <img alt='$icon_name' src='$icon_link' style='width:64px;height:auto;'>
                         </div>
                         <div class='reward-title-col'>
                             <div style='font-size:16px;font-weight:700;margin-bottom:8px;'>" . q($data->title) . "</div>
@@ -239,7 +240,7 @@ function display_badges(): void
                 <a href='$badge_url' class='reward-list-card'>
                     <div class='d-flex flex-column flex-sm-row align-items-sm-center gap-3'>
                         <div class='reward-img-col'>
-                            <img src='$icon_link' style='width:64px;height:auto;'>
+                            <img alt='$icon_name' src='$icon_link' style='width:64px;height:auto;'>
                         </div>
                         <div class='reward-title-col'>
                             <div style='font-size:16px;font-weight:700;margin-bottom:8px;'>" . q($data->title) . "</div>
@@ -320,7 +321,12 @@ function display_points_games(): void
                 $user_progress = PointsGame::getNextLevelInfo($uid, $data->id);
                 $current_points = $user_progress['current_points'];
                 $level_num = $user_progress['current_level_num'] ?? '';
-                $pct = $user_progress['progress_percentage'] ?? 0;
+                //$pct = $user_progress['progress_percentage'] ?? 0;
+                $pct = 0;
+                $pointslevels = Database::get()->queryArray("SELECT * FROM points_game_levels WHERE points_game = ?d", $data->id);
+                if (!empty($level_num) && count($pointslevels) > 0) {
+                    $pct = round(($level_num/count($pointslevels))*100, 2);
+                }
                 $level_part = $level_num !== '' && $level_num !== null
                     ? "<span class='pg-list-sep'>|</span><span>$langLevel $level_num</span>"
                     : '';
@@ -380,7 +386,7 @@ function display_points_games(): void
                     array(
                         'title' => $langPurge,
                         'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;purge_points_game=$data->id",
-                        'icon' => 'fa-trash-can',
+                        'icon' => 'fa-solid fa-xmark',
                         'class' => 'delete',
                         'confirm' => $langConfirmPurgePointsGame
                     )
@@ -490,20 +496,14 @@ function display_course_completion(): void
     // Summary card
     if ($is_editor) {
         $tool_content .= "
-            <div onclick=\"window.location.href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id=$data->id'\" style='cursor:pointer;'>        
-                <div class='col-12 mt-4'>
-                    <div class='card rounded-3'>                
-                        <div class='card-body p-4'>                          
-                            <div class='d-flex align-items-center justify-content-between gap-3 flex-wrap' >
-                                <div>
-                                    <div class='text-heading-h4 mb-2'>$langCourseCompletion</div>          
-                                    $status_pill
-                                </div>
-                                <div class='reward-bar-col d-flex align-items-center justify-content-end' onclick='event.stopPropagation();'>
-                                    $editor_btns
-                                </div>                            
-                            </div>
-                        </div>
+            <div class='reward-list-card' onclick=\"window.location.href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;badge_id=$data->id'\" style='cursor:pointer;'>
+                <div class='d-flex flex-column flex-sm-row align-items-sm-center gap-3'>
+                    <div class='reward-title-col'>
+                        <div style='font-size:16px;font-weight:700;margin-bottom:8px;'>$langCourseCompletion</div>
+                        $status_pill
+                    </div>
+                    <div class='reward-bar-col d-flex align-items-center justify-content-end' onclick='event.stopPropagation();'>
+                        $editor_btns
                     </div>
                 </div>
             </div>";
@@ -723,7 +723,7 @@ function display_activities($element, $id, $unit_id = 0) {
             'class' => ''),
         array('title' => $langOfBlog,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . BlogEvent::ACTIVITY,
-            'icon' => 'fa fa-columns fa-fw',
+            'icon' => 'fa fa-globe fa-fw',
             'show' => ($unit_id == 0),
             'class' => ''),
         array('title' => $langOfBlogComments,
@@ -746,22 +746,22 @@ function display_activities($element, $id, $unit_id = 0) {
             'class' => ''),
         array('title' => $langOfLearningPath,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=lp",
-            'icon' => 'fa fa-ellipsis-h fa-fw',
+            'icon' => 'fa fa-solid fa-timeline fa-fw',
             'class' => '',
             'show' => $element != 'points_game'),
         array('title' => $langOfLearningPathDuration,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=lpduration",
-            'icon' => 'fa fa-ellipsis-h fa-fw',
+            'icon' => 'fa fa-solid fa-timeline fa-fw',
             'class' => '',
             'show' => $element != 'points_game'),
         array('title' => $langOfLearningPathProgressMeasure,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=lpprogressmeasure",
-            'icon' => 'fa fa-ellipsis-h fa-fw',
+            'icon' => 'fa fa-solid fa-timeline fa-fw',
             'class' => '',
             'show' => $element != 'points_game'),
         array('title' => $langOfLearningPathLessonStatus,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=lplessonstatus",
-            'icon' => 'fa fa-ellipsis-h fa-fw',
+            'icon' => 'fa fa-solid fa-timeline fa-fw',
             'class' => '',
             'show' => $element != 'points_game'),
         /*array('title' => $langOfLikesSocial,
@@ -774,19 +774,19 @@ function display_activities($element, $id, $unit_id = 0) {
               'class' => ''),*/
         array('title' => $langDocumentAsModuleLabel,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=document",
-            'icon' => 'fa fa-folder-open fa-fw',
+            'icon' => 'fa fa-regular fa-folder fa-fw',
             'class' => ''),
         array('title' => $langMediaAsModuleLabel,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=multimedia",
-            'icon' => 'fa fa-edit space-after-icon',
+            'icon' => 'fa fa-film space-after-icon',
             'class' => ''),
         array('title' => $langOfEBook,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=ebook",
-            'icon' => 'fa fa-book fa-fw',
+            'icon' => 'fa fa-solid fa-book fa-fw',
             'class' => ''),
         array('title' => $langOfPoll,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=poll",
-            'icon' => 'fa fa-question-circle fa-fw',
+            'icon' => 'fa fa-solid fa-question fa-fw',
             'class' => ''),
         array('title' => $langWiki,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . WikiEvent::ACTIVITY,
@@ -799,18 +799,18 @@ function display_activities($element, $id, $unit_id = 0) {
             'show' => $element != 'points_game'),
         array('title' => $langOfGradebook,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . GradebookEvent::ACTIVITY,
-            'icon' => 'fa fa-sort-numeric-desc space-after-icon',
+            'icon' => 'fa fa-solid fa-a space-after-icon',
+            'show' => ($unit_id == 0) && ($element != 'points_game'),
+            'class' => ''),
+        array('title' => $langAttendance,
+            'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . AttendanceEvent::ACTIVITY,
+            'icon' => 'fa fa-clipboard-user space-after-icon',
             'show' => ($unit_id == 0) && ($element != 'points_game'),
             'class' => ''),
         array('title' => $langOfCourseCompletion,
             'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . CourseCompletionEvent::ACTIVITY,
             'icon' => 'fa fa-trophy',
-            'show' => $cc_enable && !$cc_is_current && $element != 'points_game'),
-        array('title' => $langAttendance,
-            'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act=" . AttendanceEvent::ACTIVITY,
-            'icon' => 'fa fa-sort-numeric-desc space-after-icon',
-            'show' => ($unit_id == 0) && ($element != 'points_game'),
-            'class' => '')),
+            'show' => $cc_enable && !$cc_is_current && $element != 'points_game')),
         array(
             'secondary_title' => $langAdd,
             'secondary_icon' => 'fa-plus',
@@ -822,7 +822,7 @@ function display_activities($element, $id, $unit_id = 0) {
         $addRecActivityBtn = action_button(array(
             array('title' => $langOfBlog,
                 'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;add=true&amp;act_rec=" . BlogEvent::ACTIVITY,
-                'icon' => 'fa fa-columns fa-fw',
+                'icon' => 'fa fa-globe fa-fw',
                 'show' => ($unit_id == 0),
                 'class' => ''),
             array('title' => $langOfBlogComments,
@@ -2015,7 +2015,7 @@ function display_available_documents($element, $element_id, $unit_id = 0, $unit_
             $parentpath = dirname($path);
             $dirname =  htmlspecialchars($dirname->filename);
             $parentlink = $urlbase . $parentpath;
-            $parenthtml = "<span class='float-end'><a href='$parentlink'>$langUp " .
+            $parenthtml = "<span class='float-end'><a class='text-nowrap' href='$parentlink'>$langUp " .
                     icon('fa-level-up') . "</a></span>";
             $colspan = 4;
         }
@@ -2036,7 +2036,7 @@ function display_available_documents($element, $element_id, $unit_id = 0, $unit_
         if( !empty($path)) {
         $tool_content .=
                 "<tr>" .
-                "<th colspan='$colspan'><div>$langDirectory: $dirname$parenthtml</div></th>" .
+                "<th colspan='$colspan'><div>$langDirectory: $dirname</div></th><th>$parenthtml</th>" .
                 "</tr>" ;
         }
         $tool_content .=
@@ -2528,7 +2528,7 @@ function display_available_lps($element, $element_id, $activity_type, int $unit_
                 $lp_id = $entry['id'];
                 $comments = empty($entry['comment']) ? '' : "<div style='margin-top: 10px;' class='text-muted'>". $entry['comment']. "</div>";
                 $tool_content .= "<tr>";
-                $tool_content .= "<td>&nbsp;".icon('fa-ellipsis-h')."&nbsp;&nbsp;<a href='{$urlServer}modules/learnPath/viewer.php?course=$course_code&amp;path_id=$lp_id&amp;module_id=$m_id->module_id'>" . q($entry['name']) . "</a>" . $comments . "</td>";
+                $tool_content .= "<td>&nbsp;".icon('fa-timeline')."&nbsp;&nbsp;<a href='{$urlServer}modules/learnPath/viewer.php?course=$course_code&amp;path_id=$lp_id&amp;module_id=$m_id->module_id'>" . q($entry['name']) . "</a>" . $comments . "</td>";
                 if ($show_threshold) {
                     $tool_content .= "<td>". selection(get_operators(), "operator[$lp_id]") . "</td>";
                     $tool_content .= "<td><input aria-label='$langPollFillText' class='form-control' type='text' name='threshold[$lp_id]' value=''></td>";
@@ -3327,7 +3327,42 @@ function display_points_game_settings($element_id): void
         $current_points = $user_progress['current_points'];
         $pct = $user_progress['progress_percentage'] ?? 0;
 
-        // Resolve current level title: assigned level → highest qualifying level → first defined level → fallback
+
+        // level icon
+        $arrLevelColors = [];
+        $pointslevels = Database::get()->queryArray("SELECT * FROM points_game_levels WHERE points_game = ?d", $element_id);
+        if (count($pointslevels) > 0) {
+            $level_colors = ['#14b8a6','#6366f1','#7c3aed','#ef4444','#f97316','#f59e0b','#10b981','#8b5cf6'];
+            $lc_idx = 0;
+            foreach ($pointslevels as $level) {
+                $lc = $level_colors[$lc_idx % count($level_colors)];
+                $arrLevelColors[] = [
+                    'level_title' => $level->friendly_name,
+                    'level_point' => $level->required_points,
+                    'level_color' => $lc
+                ];
+                $lc_idx++;
+            }
+        }
+        $levelCounter = 0;
+        $bgLevelStar = '#9fa0a4';
+        if (count($arrLevelColors) > 0) {
+            foreach ($arrLevelColors as $l) {
+
+                if (isset($arrLevelColors[$levelCounter + 1]) && $current_points >= $l['level_point'] && $current_points < $arrLevelColors[$levelCounter + 1]['level_point']) {
+                    $bgLevelStar = $l['level_color'];
+                    break;
+                }
+
+                if (!isset($arrLevelColors[$levelCounter + 1]) && $current_points >= $l['level_point']) {
+                    $bgLevelStar = $l['level_color'];
+                    break;
+                }
+
+                $levelCounter++;
+            }
+        }
+
         if (!empty($user_progress['current_level_title'])) {
             $current_level_title = $user_progress['current_level_title'];
         } else {
@@ -3345,6 +3380,7 @@ function display_points_game_settings($element_id): void
                      ORDER BY required_points ASC LIMIT 1",
                     $element_id);
                 $current_level_title = $first_level ? $first_level->friendly_name : $langStart;
+                $current_level_title = "-";
             }
         }
 
@@ -3384,8 +3420,8 @@ function display_points_game_settings($element_id): void
                             <div class='card rounded-3 h-100'>
                                 <div class='card-body p-4'>
                                     <div class='d-flex align-items-center gap-3 mb-4 flex-wrap'>
-                                        <div class='pg-level-badge-icon'>
-                                            <i class='fa fa-shield-alt'></i>
+                                        <div class='lb-level-badge-star' style='background: $bgLevelStar; width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;flex-shrink:0;'>
+                                            <i class='fa fa-star'></i>
                                         </div>
                                         <div class='d-flex flex-grow-1 align-items-center flex-wrap gap-2'>
                                             <div class='flex-fill text-center pg-stat-col'>
@@ -3541,7 +3577,7 @@ function points_game_settings($points_game_id = 0) {
     global $tool_content, $head_content, $course_id, $course_code, $langAdd,
         $langPointsGameLevelName, $langPointsGameLevelRequiredPoints,
         $language, $langTitle, $langDescription, $langSubmit, $langPointsGameLevels, $langSettingSelect,
-        $langInsert, $langStartDate, $langEndDate, $langLeaderboard, $langLeaderboardAnonymization, $langDelete;
+        $langInsert, $langStartDate, $langEndDate, $langLeaderboard, $langLeaderboardAnonymization, $langDelete, $langImgFormsDes;
 
     load_js('bootstrap-datetimepicker');
 
@@ -3626,172 +3662,178 @@ function points_game_settings($points_game_id = 0) {
         $display_anon = 'style="display:none;"';
     }
 
-    $tool_content .= "<div class='d-lg-flex gap-4 mt-4'>
-    <div class='flex-grow-1'><div class='form-wrapper form-edit rounded'>
-            <form class='form-horizontal' role='form' method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code'>
-                <div class='form-group'>
-                    <label for='title' class='col-sm-6 control-label-notes'>$langTitle</label>
-                    <div class='col-sm-12'>
-                        <input id='title' class='form-control' type='text' placeholder='$langTitle' name='title' value='$title' required>
-                    </div>
-                </div>
-                <div class='form-group mt-4'>
-                    <label for='description' class='col-sm-6 control-label-notes'>$langDescription</label>
-                    <div class='col-sm-12'>
-                        <textarea id='description' class='form-control' name='description' rows='6'>$description</textarea>
-                    </div>
-                </div>
-
-                <div class='form-group mt-4'>
-                    <label for='startdatepicker' class='col-sm-12 control-label-notes'>$langStartDate:</label>
-                    <div class='col-sm-12'>
-                       <div class='input-group'>
-                           <span class='add-on2'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
-                           <input class='form-control mt-0' name='startdatepicker' id='startdatepicker' type='text' value='$startdate'>
-                       </div>
-                    </div>
-                    <label for='enddatepicker' class='col-sm-12 control-label-notes'>$langEndDate:</label>
-                    <div class='col-sm-12'>
-                       <div class='input-group'>
-                           <span class='add-on2'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
-                           <input class='form-control mt-0' name='enddatepicker' id='enddatepicker' type='text' value='$enddate'>
-                       </div>
-                    </div>
-                </div>
-                <div class='form-group mt-4'>                    
-                    <div class='col-sm-12 mb-3'>
-
-                        <div class='checkbox'>
-                            <label class='label-container' for='enable_leaderboard'>
-                                <input type='checkbox' name='enable_leaderboard' id='enable_leaderboard' value='1' $enable_checked>
-                                <span class='checkmark'></span>
-                                $langLeaderboard
-                            </label>
+    $tool_content .= "
+    <div class='d-lg-flex gap-4 mt-4'>
+        <div class='flex-grow-1'>
+            <div class='form-wrapper form-edit rounded'>
+                <form class='form-horizontal' role='form' method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code'>
+                    <div class='form-group'>
+                        <label for='title' class='col-sm-6 control-label-notes'>$langTitle</label>
+                        <div class='col-sm-12'>
+                            <input id='title' class='form-control' type='text' placeholder='$langTitle' name='title' value='$title' required>
                         </div>
-
                     </div>
-                    <div class='col-sm-12 mb-3' id='anonymize_area' $display_anon>
-
-                        <div class='checkbox'>
-                            <label class='label-container' for='anonymize_leaderboard'>
-                                <input type='checkbox' name='anonymize_leaderboard' id='anonymize_leaderboard' value='1' $anon_checked>
-                                <span class='checkmark'></span>
-                                $langLeaderboardAnonymization
-                            </label>
+                    <div class='form-group mt-4'>
+                        <label for='description' class='col-sm-6 control-label-notes'>$langDescription</label>
+                        <div class='col-sm-12'>
+                            <textarea id='description' class='form-control' name='description' rows='6'>$description</textarea>
                         </div>
-
                     </div>
-                </div>
-                $points_game_hidden";
 
-                //Game levels
-                if ($points_game_id > 0) {
-                    $tool_content .= "
-                        <div class='form-group mt-4'>
-                            <div class='col-sm-12 control-label-notes'>$langPointsGameLevels:</div>
-                            <div class='col-sm-12'>
-                                <div class='table-responsive mt-0'>
-                                    <table class='table-default' id='levels_table'>
-                                        <thead>
-                                            <tr>
-                                                <th style='width:47%'>$langPointsGameLevelName</th>
-                                                <th style='width:47%'>$langPointsGameLevelRequiredPoints</th>
-                                                <th class='text-center option-btn-cell'  style='width:5%' aria-label='$langSettingSelect'>" . icon('fa-gears') . "</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>";
-                                        $attr = "required";
-                                        if ($levels_used) {
-                                            $attr = "disabled";
-                                        }
-                                        $level_i = 1;
-                                        foreach ($levels as $level) {
-                                            $tool_content .= "<tr>
-                                                <td class='form-group'>
-                                                    <input aria-label='$langPointsGameLevelName' type='text' name='level_item_name[]' class='form-control' value='".$level->friendly_name."' $attr>
-                                                </td>
-                                                <td class='form-group'>
-                                                    <input aria-label='$langPointsGameLevelRequiredPoints' type='number' name='level_item_req_points[]' class='form-control' value='".$level->required_points."' min='0' $attr>
-                                                </td>";
-                                                if ($level_i == 1 || $levels_used) {
-                                                    $tool_content .= "<td class='text-center'>
+                    <div class='form-group mt-4'>
+                        <label for='startdatepicker' class='col-sm-12 control-label-notes'>$langStartDate:</label>
+                        <div class='col-sm-12'>
+                        <div class='input-group'>
+                            <span class='add-on2'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
+                            <input class='form-control mt-0' name='startdatepicker' id='startdatepicker' type='text' value='$startdate'>
+                        </div>
+                        </div>
+                        <label for='enddatepicker' class='col-sm-12 control-label-notes mt-4'>$langEndDate:</label>
+                        <div class='col-sm-12'>
+                        <div class='input-group'>
+                            <span class='add-on2'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
+                            <input class='form-control mt-0' name='enddatepicker' id='enddatepicker' type='text' value='$enddate'>
+                        </div>
+                        </div>
+                    </div>
+                    <div class='form-group mt-4'>                    
+                        <div class='col-sm-12 mb-3'>
+
+                            <div class='checkbox'>
+                                <label class='label-container' for='enable_leaderboard'>
+                                    <input type='checkbox' name='enable_leaderboard' id='enable_leaderboard' value='1' $enable_checked>
+                                    <span class='checkmark'></span>
+                                    $langLeaderboard
+                                </label>
+                            </div>
+
+                        </div>
+                        <div class='col-sm-12 mb-3' id='anonymize_area' $display_anon>
+
+                            <div class='checkbox'>
+                                <label class='label-container' for='anonymize_leaderboard'>
+                                    <input type='checkbox' name='anonymize_leaderboard' id='anonymize_leaderboard' value='1' $anon_checked>
+                                    <span class='checkmark'></span>
+                                    $langLeaderboardAnonymization
+                                </label>
+                            </div>
+
+                        </div>
+                    </div>
+                    $points_game_hidden";
+
+                    //Game levels
+                    if ($points_game_id > 0) {
+                        $tool_content .= "
+                            <div class='form-group mt-4'>
+                                <div class='col-sm-12 control-label-notes'>$langPointsGameLevels:</div>
+                                <div class='col-sm-12'>
+                                    <div class='table-responsive mt-0'>
+                                        <table class='table-default' id='levels_table'>
+                                            <thead>
+                                                <tr>
+                                                    <th style='width:47%'>$langPointsGameLevelName</th>
+                                                    <th style='width:47%'>$langPointsGameLevelRequiredPoints</th>
+                                                    <th class='text-center option-btn-cell'  style='width:5%' aria-label='$langSettingSelect'>" . icon('fa-gears') . "</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>";
+                                            $attr = "required";
+                                            if ($levels_used) {
+                                                $attr = "disabled";
+                                            }
+                                            $level_i = 1;
+                                            foreach ($levels as $level) {
+                                                $tool_content .= "<tr>
+                                                    <td class='form-group'>
+                                                        <input aria-label='$langPointsGameLevelName' type='text' name='level_item_name[]' class='form-control' value='".$level->friendly_name."' $attr>
+                                                    </td>
+                                                    <td class='form-group'>
+                                                        <input aria-label='$langPointsGameLevelRequiredPoints' type='number' name='level_item_req_points[]' class='form-control' value='".$level->required_points."' min='0' $attr>
                                                     </td>";
-                                                } else {
-                                                    $tool_content .= "<td class='text-center'>
-                                                        <a href='#' aria-label='$langDelete' class='removeLevel'><span class='fa-solid fa-xmark' style='color:red;'></span></a>
-                                                    </td>";
-                                                }
-                                            $tool_content .= "</tr>";
-                                            $level_i ++;
-                                        }
-                    $tool_content .= "</tbody>
-                                    </table>
+                                                    if ($level_i == 1 || $levels_used) {
+                                                        $tool_content .= "<td class='text-center'>
+                                                        </td>";
+                                                    } else {
+                                                        $tool_content .= "<td class='text-center'>
+                                                            <a href='#' aria-label='$langDelete' class='removeLevel'><span class='fa-solid fa-xmark' style='color:red;'></span></a>
+                                                        </td>";
+                                                    }
+                                                $tool_content .= "</tr>";
+                                                $level_i ++;
+                                            }
+                        $tool_content .= "</tbody>
+                                        </table>
+                                    </div>
+                                </div>";
+                        if (!$levels_used) {
+                            $tool_content .= "<div class='col-12 mt-5 d-flex justify-content-center'>
+                                    <a class='btn submitAdminBtn' id='addLevel'>$langAdd</a>
+                                </div>";
+                        }
+                        $tool_content .= "</div>";
+                    } else {
+                        $tool_content .= "
+                            <div class='form-group mt-4'>
+                                <div class='col-sm-12 control-label-notes'>$langPointsGameLevels:</div>
+                                <div class='col-sm-12'>
+                                    <div class='table-responsive mt-0'>
+                                        <table class='table-default' id='levels_table'>
+                                            <thead>
+                                                <tr>
+                                                    <th style='width:47%'>$langPointsGameLevelName</th>
+                                                    <th style='width:47%'>$langPointsGameLevelRequiredPoints</th>
+                                                    <th class='text-center option-btn-cell'  style='width:5%' aria-label='$langSettingSelect'>" . icon('fa-gears') . "</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td class='form-group'>
+                                                        <input aria-label='$langPointsGameLevelName' type='text' name='level_item_name[]' class='form-control' value='' required>
+                                                    </td>
+                                                    <td class='form-group'>
+                                                        <input aria-label='$langPointsGameLevelRequiredPoints' type='number' name='level_item_req_points[]' class='form-control' value='' min='0' required>
+                                                    </td>
+                                                    <td class='text-center'>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
                                 </div>
-                            </div>";
-                    if (!$levels_used) {
-                        $tool_content .= "<div class='col-12 mt-5 d-flex justify-content-center'>
-                                <a class='btn submitAdminBtn' id='addLevel'>$langAdd</a>
+                                <div class='col-12 mt-5 d-flex justify-content-center'>
+                                    <a class='btn submitAdminBtn' id='addLevel'>$langAdd</a>
+                                </div>
                             </div>";
                     }
-                    $tool_content .= "</div>";
-                } else {
-                    $tool_content .= "
-                        <div class='form-group mt-4'>
-                            <div class='col-sm-12 control-label-notes'>$langPointsGameLevels:</div>
-                            <div class='col-sm-12'>
-                                <div class='table-responsive mt-0'>
-                                    <table class='table-default' id='levels_table'>
-                                        <thead>
-                                            <tr>
-                                                <th style='width:47%'>$langPointsGameLevelName</th>
-                                                <th style='width:47%'>$langPointsGameLevelRequiredPoints</th>
-                                                <th class='text-center option-btn-cell'  style='width:5%' aria-label='$langSettingSelect'>" . icon('fa-gears') . "</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td class='form-group'>
-                                                    <input aria-label='$langPointsGameLevelName' type='text' name='level_item_name[]' class='form-control' value='' required>
-                                                </td>
-                                                <td class='form-group'>
-                                                    <input aria-label='$langPointsGameLevelRequiredPoints' type='number' name='level_item_req_points[]' class='form-control' value='' min='0' required>
-                                                </td>
-                                                <td class='text-center'>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                            <div class='col-12 mt-5 d-flex justify-content-center'>
-                                <a class='btn submitAdminBtn' id='addLevel'>$langAdd</a>
-                            </div>
-                        </div>";
-                }
 
-                $tool_content .= "<div class='form-group mt-5'>
-                    <div class='col-12 d-flex justify-content-end align-items-center'>
+                    $tool_content .= "<div class='form-group mt-5'>
+                        <div class='col-12 d-flex justify-content-end align-items-center'>
 
 
-                           ".form_buttons(array(
-                            array(
-                                    'class' => 'submitAdminBtn',
-                                    'text' => $langSubmit,
-                                    'name' => $name,
-                                    'value'=> $langInsert
-                            ),
-                            array(
-                                'class' => 'cancelAdminBtn ms-1',
-                                'href' => "$_SERVER[SCRIPT_NAME]?course=$course_code"
-                                )
-                            ))."
+                            ".form_buttons(array(
+                                array(
+                                        'class' => 'submitAdminBtn',
+                                        'text' => $langSubmit,
+                                        'name' => $name,
+                                        'value'=> $langInsert
+                                ),
+                                array(
+                                    'class' => 'cancelAdminBtn ms-1',
+                                    'href' => "$_SERVER[SCRIPT_NAME]?course=$course_code"
+                                    )
+                                ))."
 
 
 
+                        </div>
                     </div>
-                </div>
-            </form>
-        </div></div>
+                </form>
+            </div>
+        </div>
+        <div class='d-none d-lg-block'>
+            <img class='form-image-modules' src='".get_form_image()."' alt='$langImgFormsDes'>
+        </div>
     </div>";
 
 }
@@ -3877,17 +3919,18 @@ function certificate_settings($element, $element_id = 0) {
 
                 if ($('#badge_hidden').length > 0) {
                     let data = JSON.parse($('#badge_hidden').val());
+                    let filenames = JSON.parse($('#badge_filenames_hidden').val());
                     select2Data = Object.keys(data).map(key => ({
                         id: key,
                         text: data[key],
-                        image: urlServer + 'courses/user_progress_data/badge_templates/' + data[key] + '.png',
+                        image: urlServer + 'courses/user_progress_data/badge_templates/' + filenames[key],
                         width: 48
                     }));
                     $('#selectWithIcon').select2({
                         data: select2Data,
                         templateResult: formatOption,
                     });
-                    let imgPath = urlServer + 'courses/user_progress_data/badge_templates/' + $('#select2-selectWithIcon-container').text() + '.png';
+                    let imgPath = urlServer + 'courses/user_progress_data/badge_templates/' + filenames[$('#selectWithIcon').val()];
                     $('#selected_icon').attr('src', imgPath);
                     $('#selected_icon').attr('width', 48);
                 }
@@ -3903,7 +3946,8 @@ function certificate_settings($element, $element_id = 0) {
                         let imgPath = certImage[$('#selectWithIcon').val()];
                         $('#selected_icon').attr('src', imgPath);
                     } else if (dataType === 'badge') {
-                        let imgPath = urlServer + 'courses/user_progress_data/badge_templates/' + $('#select2-selectWithIcon-container').text() + '.png';
+                        let filenames = JSON.parse($('#badge_filenames_hidden').val());
+                        let imgPath = urlServer + 'courses/user_progress_data/badge_templates/' + filenames[$('#selectWithIcon').val()];
                         $('#selected_icon').attr('src', imgPath);
                     }
                 });
@@ -3961,7 +4005,7 @@ function certificate_settings($element, $element_id = 0) {
                 <div class='form-group'>
                     <label for='title' class='col-sm-6 control-label-notes'>$langTitle</label>
                     <div class='col-sm-12'>
-                        <input id='title' class='form-control' type='text' placeholder='$langTitle' name='title' value='$title'>
+                        <input id='title' class='form-control' type='text' placeholder='$langTitle' name='title' value='$title' required>
                     </div>
                 </div>
                 <div class='form-group mt-4'>
@@ -3971,34 +4015,127 @@ function certificate_settings($element, $element_id = 0) {
                     </div>
                 </div>
                 <div class='form-group mt-4'>
-                    <label for='selectWithIcon' class='col-sm-6 control-label-notes'>";
+                    <label for='selectWithIcon' class='col-sm-6 control-label-notes pb-2'>";
                     $tool_content .= ($element == 'certificate') ? $langTemplate : $langIcon;
                     $tool_content .= "</label>
                         <div class='col-sm-12'>";
-                            $tool_content .= ($element == 'certificate') ? selection(get_certificate_templates(), 'template', $template, 'id="selectWithIcon" data-type="certificate"',) : selection(get_badge_icons(), 'template', $template, 'id="selectWithIcon"  data-type="badge"');
-//                            if ($element == 'certificate') {
-//                                $tool_content .= "<input id='certificate_hidden' type='hidden' value='".json_encode(get_certificate_templates())."'>";
-//                            }
-//                            if ($element == 'badge') {
-//                                $tool_content .= "<input id='badge_hidden' type='hidden' value='".json_encode(get_badge_icons())."'>";
-//                            }
-                            if ($element == 'certificate' || $element == 'badge') {
+                            if ($element == 'badge') {
+                                $tool_content .= "<style>
+                                    .border-transparent { border-color: transparent !important; }
+                                    @media (min-width: 768px) {
+                                        .col-md-fifth { width: 20%; flex: 0 0 20%; max-width: 20%; }
+                                    }
+                                </style>";
+                                $tool_content .= "<div id='icon_grid' class='border rounded p-2'>";
+                                
+                                $lang_search_str = $GLOBALS['langSearch'] ?? 'Αναζήτηση...';
+                                $cats = get_badge_categories();
+                                $icon_cats = get_badge_icon_categories();
+                                
+                                $tool_content .= "
+                                <div class='row p-2'>
+                                    <div class='d-flex align-items-center flex-row border-bottom pb-3'>
+                                        <img id='selected_badge_preview' src='' alt='Preview' style='max-height: 40px; display: none;'>
+                                        <span id='selected_badge_name' class='ms-2 fw-bold text-primary'></span>
+                                    </div>
+                                </div>
+                                <div class='row mb-3'>
+                                    <div class='col-md-6 mb-2 mb-md-0'>
+                                        <input type='text' id='badgeSearch' class='form-control' placeholder='" . q($lang_search_str) . "'>
+                                    </div>
+                                    <div class='col-md-6'>
+                                        <select id='badgeCategoryFilter' class='form-select form-control'>
+                                            <option value=''>Όλες οι κατηγορίες</option>";
+                                            foreach ($cats as $cid => $cname) {
+                                                $tool_content .= "<option value='$cid'>" . q($cname) . "</option>";
+                                            }
+                                $tool_content .= "  </select>
+                                    </div>
+                                </div>
+                                <div class='row m-0' style='height: 300px; overflow-y: auto;'>";
+
+                                $badges = get_badge_icons();
+                                $filenames = get_badge_filenames();
+                                $first = true;
+                                foreach ($badges as $id => $badgeName) {
+                                    $imgPath = $urlServer . "courses/user_progress_data/badge_templates/" . $filenames[$id];
+                                    $checked = ($template == $id || ($template == '' && $first)) ? "checked" : "";
+                                    $first = false;
+                                    $activeClass = $checked ? "border-primary" : "border-transparent";
+                                    $cat_id = isset($icon_cats[$id]) ? $icon_cats[$id] : '';
+                                    $tool_content .= "
+                                    <div class='col-4 col-md-fifth text-center mb-3 badge-icon-container' data-category='$cat_id'>
+                                        <label class='d-block border p-2 rounded cursor-pointer badge-icon-label $activeClass' style='cursor: pointer; height: 100%; transition: all 0.2s;'>
+                                            <input type='radio' name='template' value='$id' class='d-none badge-icon-radio' $checked>
+                                            <img src='$imgPath' alt='".q($badgeName)."' style='max-width: 100%; height: auto; max-height: 60px;'>
+                                            <div class='mt-2 small fw-bold badge-name'>".q($badgeName)."</div>
+                                        </label>
+                                    </div>";
+                                }
+                                $tool_content .= "</div>"; // close inner scrollable div
+                                $tool_content .= "</div>"; // close #icon_grid
+                                $tool_content .= "<script>
+                                    $(document).ready(function() {
+                                        function updateSelectedPreview() {
+                                            let selectedLabel = $('.badge-icon-radio:checked').closest('.badge-icon-label');
+                                            if (selectedLabel.length) {
+                                                let imgSrc = selectedLabel.find('img').attr('src');
+                                                let badgeName = selectedLabel.find('.badge-name').text();
+                                                $('#selected_badge_preview').attr('src', imgSrc).show();
+                                                $('#selected_badge_name').text(badgeName);
+                                            }
+                                        }
+
+                                        $('.badge-icon-radio').on('change', function() {
+                                            $('.badge-icon-label').removeClass('border-primary').addClass('border-transparent');
+                                            $(this).closest('.badge-icon-label').removeClass('border-transparent').addClass('border-primary');
+                                            updateSelectedPreview();
+                                        });
+
+                                        updateSelectedPreview();
+
+                                        function filterIcons() {
+                                            let term = $('#badgeSearch').val().toLowerCase();
+                                            let cat = $('#badgeCategoryFilter').val();
+                                            $('.badge-icon-container').each(function() {
+                                                let name = $(this).find('.badge-name').text().toLowerCase();
+                                                let iconCat = $(this).data('category').toString();
+                                                let matchName = name.includes(term);
+                                                let matchCat = (cat === '' || cat === iconCat);
+                                                
+                                                if (matchName && matchCat) {
+                                                    $(this).removeClass('d-none');
+                                                } else {
+                                                    $(this).addClass('d-none');
+                                                }
+                                            });
+                                        }
+
+                                        $('#badgeSearch').on('keyup', filterIcons);
+                                        $('#badgeCategoryFilter').on('change', filterIcons);
+                                    });
+                                </script>";
+                            } else {
+                                $tool_content .= selection(get_certificate_templates(), 'template', $template, 'id="selectWithIcon" data-type="certificate"');
                                 $inputId = $element . '_hidden';
-                                $value = ($element == 'certificate') ? json_encode(get_certificate_templates()) : json_encode(get_badge_icons());
+                                $value = json_encode(get_certificate_templates());
                                 $tool_content .= "<input id='$inputId' type='hidden' value='$value'>";
                             }
                             $tool_content .= "<input id='urlServer' type='hidden' value='".$urlServer."'>";
 
                         $tool_content .= "</div>
-                </div>
-                <div class='form-group mt-4'>
-                    <div class='col-sm-2'></div>
-                    <div class='col-sm-10'>
-                        <img id='selected_icon' src='' alt=''>
-                    </div>
-                </div>
+                </div>";
+                if ($element == 'certificate') {
+                    $tool_content .= "
+                    <div class='form-group mt-4'>
+                        <div class='col-sm-2'></div>
+                        <div class='col-sm-10'>
+                            <img id='selected_icon' src='' alt=''>
+                        </div>
+                    </div>";
+                }
 
-                <div class='form-group mt-4'>
+                $tool_content .= "<div class='form-group mt-4'>
                     <label for='message_id' class='col-sm-12 control-label-notes'>$langMessage</label>
                     <div class='col-sm-12'>
                         <textarea id='message_id' class='form-control' name='message' rows='3' maxlength='1200'>$message</textarea>
@@ -4356,6 +4493,23 @@ function display_leaderboard_accordion($points_game_id): void
                                             u.surname ASC,
                                             u.givenname ASC", $points_game_id, $course_id);
 
+
+    $arrLevelColors = [];
+    $pointslevels = Database::get()->queryArray("SELECT * FROM points_game_levels WHERE points_game = ?d", $points_game_id);
+    if (count($pointslevels) > 0) {
+        $level_colors = ['#14b8a6','#6366f1','#7c3aed','#ef4444','#f97316','#f59e0b','#10b981','#8b5cf6'];
+        $lc_idx = 0;
+        foreach ($pointslevels as $level) {
+            $lc = $level_colors[$lc_idx % count($level_colors)];
+            $arrLevelColors[] = [
+                'level_title' => $level->friendly_name,
+                'level_point' => $level->required_points,
+                'level_color' => $lc
+            ];
+            $lc_idx++;
+        }
+    }
+    
     $tool_content .= "
         <div class='card rounded-3 mt-4'>
             <div class='card-body p-4'>
@@ -4390,7 +4544,8 @@ function display_leaderboard_accordion($points_game_id): void
             $user_progress = PointsGame::getNextLevelInfo($user_data->id, $points_game_id);
             $current_points = $user_progress['current_points'];
             $level_num = $user_progress['current_level_num'] ?? null;
-            $level_text = $langLevel . ($level_num !== null ? " $level_num" : '');
+            //$level_text = ($level_num !== null ? "$langLevel $level_num" : '-');
+            $level_text = (($level_num !== null && !empty($user_progress['current_level_title'])) ? $user_progress['current_level_title'] : '-');
             $pct = $user_progress['progress_percentage'] ?? 0;
 
             if (is_null($user_progress['next_level_id'])) {
@@ -4405,12 +4560,31 @@ function display_leaderboard_accordion($points_game_id): void
             }
 
             if ($current_points > 0 && ($is_editor || $user_data->id == $uid)) {
-                $points_html = "<a href='index.php?course=$course_code&amp;points_game_id=$points_game_id&amp;u=$user_data->id'>$current_points</a>";
+                $points_html = "<a class='fs-6 TextBold' href='index.php?course=$course_code&amp;points_game_id=$points_game_id&amp;u=$user_data->id'>$current_points</a>";
             } else {
                 $points_html = $current_points > 0 ? $current_points : '0';
             }
 
-            $badge_html = "<div class='lb-level-badge-star'><i class='fa fa-star'></i></div>";
+            $levelCounter = 0;
+            $bgLevelStar = '#9fa0a4';
+            if (count($arrLevelColors) > 0) {
+                foreach ($arrLevelColors as $l) {
+
+                    if (isset($arrLevelColors[$levelCounter + 1]) && $current_points >= $l['level_point'] && $current_points < $arrLevelColors[$levelCounter + 1]['level_point']) {
+                        $bgLevelStar = $l['level_color'];
+                        break;
+                    }
+
+                    if (!isset($arrLevelColors[$levelCounter + 1]) && $current_points >= $l['level_point']) {
+                        $bgLevelStar = $l['level_color'];
+                        break;
+                    }
+
+                    $levelCounter++;
+                }
+            }
+
+            $badge_html = "<div class='lb-level-badge-star' style='background: $bgLevelStar;'><i class='fa fa-star'></i></div>";
 
             $tool_content .= "
             <div class='$row_class' data-lb-page='$page'>
@@ -4588,7 +4762,7 @@ function display_users_progress($element, $element_id): void
 
     global $tool_content, $head_content, $course_id, $langNoCertificateUsers,  $langUsersS,
            $langAmShort, $langProgress, $langUsersCertResults, $langCompletion,
-           $urlAppend, $course_code;
+           $urlAppend, $course_code, $active_tab;
 
     if ($element == 'certificate') {
         $sql = Database::get()->queryArray("SELECT user.surname, user.givenname, user.am, user, completed, completed_criteria, total_criteria, assigned
@@ -4698,7 +4872,7 @@ function display_users_progress($element, $element_id): void
                     </div>
                 </div>
                 <div class='up-lb-progress-wrap'>
-                    <a href='$_SERVER[SCRIPT_NAME]?course=$course_code&$param_name=$element_id&u=$user_data->user'>$progress_col</a>
+                    <a href='$_SERVER[SCRIPT_NAME]?course=$course_code&$param_name=$element_id&u=$user_data->user&tab=$active_tab'>$progress_col</a>
                 </div>
             </div>";
             $cnt++;
@@ -4798,7 +4972,7 @@ function display_user_progress_details($element, $element_id, $user_id): void
         if ($badge_data && $badge_data->icon) {
             $badge_icon_details = get_badge_icon($badge_data->icon);
             $badge_icon_filename = $badge_icon_details[key($badge_icon_details)];
-            $img_html = "<img src='" . $urlServer . BADGE_TEMPLATE_PATH . q($badge_icon_filename) . "' style='width:80px;height:auto;'>";
+            $img_html = "<img alt='".key($badge_icon_details)."' src='" . $urlServer . BADGE_TEMPLATE_PATH . q($badge_icon_filename) . "' style='width:80px;height:auto;'>";
         }
     } else {
         $cert_data = Database::get()->querySingle("SELECT template FROM certificate WHERE id = ?d", $element_id);
@@ -4808,12 +4982,17 @@ function display_user_progress_details($element, $element_id, $user_id): void
             $template_filename  = $template_details[$template_name];
             $thumbnail_filename = preg_replace('/.html/', '_thumbnail.png', $template_filename);
             if (file_exists($webDir . CERT_TEMPLATE_PATH . $thumbnail_filename)) {
-                $cert_thumbnail_url = $urlServer . CERT_TEMPLATE_PATH . q($thumbnail_filename);
+                $fq = Database::get()->querySingle("SELECT id, `filename` FROM certificate_template WHERE id = ?d", $cert_data->template);
+                if (!str_contains($fq->filename, '.html')) { // new way
+                    $cert_thumbnail_url =getFilenames(true, $fq->id, 'thumbnail');
+                } else { // old way
+                    $cert_thumbnail_url = $urlServer . CERT_TEMPLATE_PATH . q($thumbnail_filename);
+                }
                 if ($is_editor) {
-                    $img_html = "<img src='$cert_thumbnail_url' style='width:25%;height:auto;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.10);'>";
+                    $img_html = "<img alt='$template_name' src='$cert_thumbnail_url' style='width:25%;height:auto;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.10);'>";
                 } else {
                     $img_html = "<a href='$_SERVER[SCRIPT_NAME]?course=$course_code&certificate_id=$element_id&u=$user_id&p=1' target='_blank'>
-                                <img src='$cert_thumbnail_url' style='width:25%;height:auto;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.10);'>
+                                <img alt='$template_name' src='$cert_thumbnail_url' style='width:25%;height:auto;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.10);'>
                              </a>";
                 }
 

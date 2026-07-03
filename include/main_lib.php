@@ -4039,13 +4039,8 @@ function action_bar($options, $page_title_flag = true, $secondary_menu_options =
 
     $out_primary = $out_secondary = array();
     $i=0;
-    $page_title = "";
 
     $temporary_button_class = "";
-
-    if (isset($pageName) and !empty($pageName) and $page_title_flag) {
-        $page_title = "<div class='form-label TextBold text-capitalize mb-0'><span class='fa-solid fa-check text-success pe-2'></span>".q($pageName)."</div>";
-    }
 
     foreach (array_reverse($options) as $option) {
 
@@ -4200,7 +4195,11 @@ function action_bar($options, $page_title_flag = true, $secondary_menu_options =
     $pageTitleActive = "";
     if (($action_button || $out) && $i!=0) {
         if(isset($course_code) and $course_code) {
-            $titleHeader = (!empty($pageName) ? q($pageName) : $toolName);
+            if (isset($_SESSION['mobile'])) {
+                $titleHeader = '';
+            } else {
+                $titleHeader = (!empty($pageName) ? q($pageName) : $toolName);
+            }
             if(!empty($titleHeader)) {
                 return "<div class='col-12 d-md-flex justify-content-md-between align-items-lg-start my-3'>
                             <div class='col-lg-5 col-md-6 col-12'><div class='action-bar-title mb-0'>$titleHeader</div></div>
@@ -4228,7 +4227,12 @@ function action_bar($options, $page_title_flag = true, $secondary_menu_options =
                         </div>";
             }
         } else {
-            $titleHeader = (!empty($pageName) ? q($pageName) : '');
+            if (isset($_SESSION['mobile'])) {
+                $titleHeader = '';
+            } else {
+                $titleHeader = (!empty($pageName) ? q($pageName) : '');
+            }
+
             return "<div class='col-12 d-md-flex justify-content-md-between align-items-lg-start my-4'>
                         <div class='col-lg-5 col-md-6 col-12'><div class='action-bar-title mb-0'>$titleHeader</div></div>
                         <div class='col-lg-7 col-md-6 col-12 action_bar d-flex justify-content-md-end justify-content-start align-items-start px-0 mt-md-0 mt-4'>
@@ -4454,7 +4458,7 @@ function getSerializedMessage($message, $lang=null) {
         $lang = $language;
     }
 
-    $data = @unserialize($message);
+    $data = @unserialize($message, ["allowed_classes" => false]);
     // Message is simple string, not serialized array - just return it
     if ($data === false) {
         return $message;
@@ -4463,7 +4467,9 @@ function getSerializedMessage($message, $lang=null) {
     } else {
         if (isset($data[$lang])) {
             return $data[$lang]; // return requested language if possible...
-        } elseif (isset($data['en'])) {
+        } elseif ($lang != $language && isset($data[$language])) {
+			return $data[$language]; // return default language (if different than requested) if possible...
+		} elseif (isset($data['en'])) {
             return $data['en']; // ... else return English message if possible...
         } elseif (isset($data['el'])) {
             return $data['el']; // ... else return Greek message
@@ -4958,11 +4964,12 @@ function login_hook($options) {
 
 function showSecondFactorUserProfile(){
     global $langSFAConf;
+
     $connector = secondfaApp::getsecondfa();
-    if($connector->isEnabled() == true ){
+    if($connector->isEnabled()) {
         return "<div class='form-group'>
-                  <label class='col-sm-2 control-label'>" . $langSFAConf . "</label>
-                  <div class='col-sm-4'>". secondfaApp::showUserProfile($_SESSION['uid']) . "</div>
+                  <strong>" . $langSFAConf . "</strong>
+                  <div class='col-sm-12'>". secondfaApp::showUserProfile($_SESSION['uid']) . "</div>
                 </div>";
     } else {
         return "";
@@ -4975,9 +4982,10 @@ function showSecondFactorUserProfile(){
  * @param  POST variables
  * @return string
  */
-function saveSecondFactorUserProfile(){
+function saveSecondFactorUserProfile() {
+
     $connector = secondfaApp::getsecondfa();
-    if($connector->isEnabled() == true ){
+    if($connector->isEnabled()){
         return secondfaApp::saveUserProfile($_SESSION['uid']);
     } else {
         return "";
@@ -4990,17 +4998,20 @@ function saveSecondFactorUserProfile(){
  *
  * @return string
  */
-function showSecondFactorChallenge(){
+function showSecondFactorChallenge() {
     global $langSFAType;
+
     $connector = secondfaApp::getsecondfa();
-    if($connector->isEnabled() == true ){
+    if($connector->isEnabled()) {
         $challenge = secondfaApp::showChallenge($_SESSION['uid']);
-        if ($challenge!=""){
-            return "<div class='form-group'>
-                    <label class='col-sm-2 control-label'>" . $langSFAType . "</label>
-                    <div class='col-sm-4'>". $challenge . "</div>
+        if ($challenge!="") {
+            return "<div class='col-sm-12 control-label-notes mb-2'>
+                        $langSFAType
+                    </div>
+                    <div class='col-sm-4'>
+                        $challenge
                     </div>";
-        }else{
+        } else {
             return "";
         }
     } else {

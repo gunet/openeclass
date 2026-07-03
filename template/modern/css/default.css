@@ -4063,6 +4063,20 @@ body .delThemeBtn{
   height: 24px !important;
 }
 
+@media (max-width: 991px) {
+    .portfolio-profile-container {
+        min-height: 96px;
+        padding: 0px 8px 0px 8px;
+        background-color: #F7F9FE;
+    }
+}
+@media (min-width: 992px) {
+    .portfolio-profile-container {
+        min-height: 96px;
+        background-color: #F7F9FE;
+    }
+}
+
 
 /**********************************************************************************************************************/
 /************************************************* HOMEPAGE ***********************************************************/
@@ -7774,6 +7788,15 @@ th.grade-col a{
     .up-lb-progress-wrap { flex: 1 1 100%; }
 }
 
+@media(max-width:1199px) {
+  .no-completed-cert-col {
+    width: 100% !important;
+  }
+  .no-completed-cert-div {
+    flex-wrap: wrap;
+  }
+}
+
 
 
 
@@ -7993,5 +8016,14 @@ th.grade-col a{
 @media(max-width: 991px) {
   .section-portfolio-profile-container-info {
     padding-top: 56px;
+  }
+}
+
+.theme_options_legend {
+  font-size: 16px;
+}
+@media(max-width: 991px) {
+  .theme_creation_panel .card-body{
+    overflow-x: auto;
   }
 }

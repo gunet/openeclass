@@ -107,11 +107,26 @@ function theme_initialization() {
 
         if(!empty($theme_options_styles['BriefProfilePortfolioBgColor']) && !empty($theme_options_styles['BriefProfilePortfolioBgColor_gr'])){
             $new_gradient_str_bpr = "radial-gradient(closest-corner at 30% 60%, $theme_options_styles[BriefProfilePortfolioBgColor], $theme_options_styles[BriefProfilePortfolioBgColor_gr])";
+            // old settings . It will be removed.
+            $styles_str .= "
+                .portfolio-profile-container{
+                    background: $new_gradient_str_bpr;
+                }
+            ";
+            /////////////////////////////////////
+            if (!isset($theme_options_styles['imageUploadBriefProfilePortfolio'])) {
+                $styles_str .= "
+                    .portfolio-profile-container .padding-default{
+                        background: $new_gradient_str_bpr;
+                    }
+                ";
+            }
             if(isset($theme_options_styles['imageUploadBriefProfilePortfolio'])){
                 $urlThData = $urlAppend . 'courses/theme_data/' . $theme_id;
                 $brief_profile_image = "$urlThData/$theme_options_styles[imageUploadBriefProfilePortfolio]";
                 $styles_str .= "
-                    .brief-profile-container-info {
+                    .brief-profile-container-info,
+                    .portfolio-profile-container .padding-default {
                         background-image: linear-gradient(
                                             135deg,
                                             $theme_options_styles[BriefProfilePortfolioBgColor],
@@ -124,7 +139,8 @@ function theme_initialization() {
                     }
 
                     @media (max-width: 991px) {
-                        .brief-profile-container-info {
+                        .brief-profile-container-info,
+                        .portfolio-profile-container .padding-default {
                             background-size:
                                 cover,
                                 cover !important;
@@ -146,6 +162,9 @@ function theme_initialization() {
         if(!empty($theme_options_styles['bgColorContainerPortfolioInfo'])){
             $styles_str .= "
                 .section-portfolio-profile-container-info {
+                    background: $theme_options_styles[bgColorContainerPortfolioInfo] !important;
+                }
+                .portfolio-profile-container{
                     background: $theme_options_styles[bgColorContainerPortfolioInfo] !important;
                 }
             ";
@@ -6864,6 +6883,7 @@ function theme_initialization() {
         if(!empty($theme_options_styles['clBorderPanels'])){
             $styles_str .= "
 
+                .card,
                 .user-info-card,
                 .form-homepage-login,
                 .panelCard,
@@ -6963,6 +6983,10 @@ function theme_initialization() {
 
                 .progress-activity-card {
                     border: 1px solid $theme_options_styles[clBorderPanels];
+                }
+
+                .epf-panel-card {
+                    border: 1px solid $theme_options_styles[clBorderPanels] !important;
                 }
 
 
@@ -7185,6 +7209,10 @@ function theme_initialization() {
 
                 .progress-activity-card {
                     box-shadow: 0 1px 3px $theme_options_styles[BoxShadowPanels];
+                }
+
+                .epf-panel-card {
+                    box-shadow: 0 1px 6px $theme_options_styles[BoxShadowPanels] !important;
                 }
 
             ";
@@ -7943,6 +7971,13 @@ function theme_initialization() {
 
                 @media (max-width: 991px) {
 
+                    .portfolio-profile-container {
+                        padding-top: 56px !important;
+                        padding-left: 0px !important;
+                        padding-bottom: 0px !important;
+                        padding-right: 0px !important;
+                    }
+
                     .section-portfolio-profile-container-info .padding-default {
                         padding-top: 0px !important;
                         padding-left: 0px !important;
@@ -7968,6 +8003,13 @@ function theme_initialization() {
                 }
                 
                 @media (min-width: 992px) {
+
+                    .portfolio-profile-container .padding-default {
+                        margin-top: 28px !important;
+                        margin-bottom: 28px !important;
+                        padding: 45px 45px !important;
+                        border-radius: 32px !important;
+                    }
 
                     .section-portfolio-profile-container-info .padding-default {
                         padding-left: 0px !important;
@@ -8062,6 +8104,11 @@ function theme_initialization() {
         if(!empty($theme_options_styles['enable_aside_main_cards_no_border_radius'])){
             $styles_str .= "
                 @media (min-width: 992px) {
+
+                    .portfolio-profile-container .padding-default {
+                        border-radius: 4px !important;
+                    }
+
                     .main-section .main-container {
                         border-radius: 4px !important;
                     }
