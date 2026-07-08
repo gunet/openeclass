@@ -1583,10 +1583,11 @@ $langActivityMaxPointsInPeriod = "Μέγιστο πλήθος πόντων γι�
 $langActivityMaxPointsTimePeriod = "Χρονική περίοδος (ημέρες)";
 $langPointsGameLevels = "Επίπεδα";
 $langPointsGameLevelName = "Ονομασία";
+$langPointsGameLevelRequiredPoints = "Απαιτούμενοι πόντοι";
 $langGamePointsLevelsAscRuleError = "Σφάλμα στους πόντους των επιπέδων. Κάθε επίπεδο πρέπει να απαιτεί περισσότερους πόντους από το προηγούμενο.";
 $langPointsGameEndDateAfterStartDate = "πρέπει να είναι μεταγενέστερο από το πεδίο Ημερομηνία Έναρξης";
-$langPointsWon = "Συγχαρητήρια! Μόλις κερδίσατε %s πόντους!";
-$langLevelPromoted = "Συγχαρητήρια! Μόλις ανεβήκατε στο επίπεδο <i>%s</i>!";
+$langPointsWon = "%s: Συγχαρητήρια! Μόλις κερδίσατε %s πόντους!";
+$langLevelPromoted = "%s: Συγχαρητήρια! Μόλις ανεβήκατε στο επίπεδο <i>%s</i>!";
 $langCertificate = "Πιστοποιητικό";
 $langCertificates = "Πιστοποιητικά";
 $langNewCertificateSuc = "Το πιστοποιητικό δημιουργήθηκε με επιτυχία";
@@ -8305,6 +8306,10 @@ $langCertAddedToMyProfile = "Το πιστοποιητικό προστέθηκ�
 $langCertRemovedToMyProfile = "Το πιστοποητικό αφαιρέθηκε από το προφίλ σας";
 $langExistsInEportofolio = "Προστέθηκε στο eportfolio";
 $langExistsInMyProfile = "Προστέθηκε στο προφίλ";
+
+// Point games
+$langHasExpired = "Έληξε";
+$langHasNotStarted = "Δεν έχει ξεκινήσει";
 
 // Cloud Drives
 $langCloudDriveAuthBlocked = "Το παράθυρο της Εξουσιοδότησης αποκλείστηκε. Παρακαλούμε επιτρέψτε τα αναδυόμενα παράθυρα για αυτόν τον ιστότοπο και δοκιμάστε ξανά.";

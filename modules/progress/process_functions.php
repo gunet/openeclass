@@ -1117,7 +1117,7 @@ function has_certificate_completed($uid, $element, $element_id) {
  * @param type $config
  * @return type
  */
-function add_points_game($title, $description, $startdate, $enddate, $level_names, $level_required_points, $config) {
+function add_points_game($title, $description, $startdate, $enddate, $level_names, $level_required_points, $level_icons, $config) {
     global $course_id;
 
     $new_id = Database::get()->query("INSERT INTO points_game
@@ -1131,9 +1131,12 @@ function add_points_game($title, $description, $startdate, $enddate, $level_name
 
     foreach ($level_names as $level_name) {
         $level_req_points = current($level_required_points);
+        $level_icon = current($level_icons);
+        $level_icon_val = $level_icon ? $level_icon : null;
         next($level_required_points);
-        Database::get()->query("INSERT INTO points_game_levels (points_game, friendly_name, required_points) VALUES (?d,?s,?d)", 
-                            $new_id, $level_name, $level_req_points);
+        next($level_icons);
+        Database::get()->query("INSERT INTO points_game_levels (points_game, friendly_name, required_points, icon) VALUES (?d,?s,?d,?d)", 
+                            $new_id, $level_name, $level_req_points, $level_icon_val);
     }       
 
     return $new_id;
@@ -1209,7 +1212,7 @@ function add_certificate($table, $title, $description, $message, $icon, $issuer,
  * @param type $startdate
  * @param type $enddate
  */
-function modify_points_game($points_game_id, $title, $description, $startdate, $enddate, $level_names, $level_required_points, $config) {
+function modify_points_game($points_game_id, $title, $description, $startdate, $enddate, $level_names, $level_required_points, $level_icons, $config) {
 
     global $course_id;
     Database::get()->query("UPDATE points_game SET title = ?s,
@@ -1225,9 +1228,12 @@ function modify_points_game($points_game_id, $title, $description, $startdate, $
         Database::get()->query("DELETE FROM points_game_levels WHERE points_game = ?d", $points_game_id);
         foreach ($level_names as $level_name) {
             $level_req_points = current($level_required_points);
+            $level_icon = current($level_icons);
+            $level_icon_val = $level_icon ? $level_icon : null;
             next($level_required_points);
-            Database::get()->query("INSERT INTO points_game_levels (points_game, friendly_name, required_points) VALUES (?d,?s,?d)", 
-                $points_game_id, $level_name, $level_req_points);
+            next($level_icons);
+            Database::get()->query("INSERT INTO points_game_levels (points_game, friendly_name, required_points, icon) VALUES (?d,?s,?d,?d)", 
+                $points_game_id, $level_name, $level_req_points, $level_icon_val);
         }
     }
 }
@@ -1891,7 +1897,7 @@ function get_resource_details($element, $resource_id) {
  */
 function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $certificate_message = null, $certificate_issuer = null, $certificate_date = null, $certificate_template_id = null, $certificate_identifier = null, bool $preview = false) {
 
-    global $webDir, $urlServer, $langCertAuthenticity, $langpublisher, $siteName;
+    global $webDir, $urlServer, $langCertAuthenticity, $langpublisher, $siteName, $urlAppend, $themeimg;
 
     $newCertificates = false;
     $cert_path = '';
@@ -1962,7 +1968,17 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
         $student_name = $user;
     }
 
-    $logo = "<img src='{$webDir}/resources/img/logo-eclass-small-theme.svg'>";
+    $logo_img = $themeimg.'/eclass-new-logo.svg';
+    $theme_id = get_config('theme_options_id');
+    if ($theme_id) {
+        $theme_options = Database::get()->querySingle("SELECT * FROM theme_options WHERE id = ?d", $theme_id);
+        $theme_options_styles = unserialize($theme_options->styles);
+        $urlThemeData = $urlAppend . 'courses/theme_data/' . $theme_id;
+        if (isset($theme_options_styles['imageUpload'])) {
+            $logo_img = "$urlThemeData/{$theme_options_styles['imageUpload']}";
+        }
+    }
+    $logo = "<img src='{$logo_img}'>";
     $platform_title = $siteName;
 
     if (isset($_SESSION['current_user_tenant'])) {
