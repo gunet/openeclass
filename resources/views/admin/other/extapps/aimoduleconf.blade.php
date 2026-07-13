@@ -177,6 +177,11 @@
                                     <input type="text" id="chatbot_bot_id" name="chatbot_bot_id" class="form-control" value="{{ $chatbot_bot_id }}">
                                 </div>
 
+                                <div class='form-group mt-4'>
+                                    <label for="chatbot_public_key" class="form-label">{{ trans('langChatbotPublicKey') }}</label>
+                                    <input type="text" id="chatbot_public_key" name="chatbot_public_key" class="form-control" placeholder="pk_..." value="{{ $chatbot_public_key }}">
+                                </div>
+
                                 <div class='form-group mt-4 d-none' id='chatbot-courses-list'>
                                     <label for='select-chatbot-courses' class='col-12 control-label-notes'>{{ trans('langUseOfService') }}</label>
                                     <div class='col-12'>

@@ -300,6 +300,12 @@ function view($view_file, $view_data = array())
         ";
     }
 
+    // Course assistant chatbot embed (renders only when enabled for the course).
+    if ($course_id and $uid) {
+        require_once 'include/lib/ai/chatbotEmbed.php';
+        $head_content .= chatbot_course_embed_script($course_id, $uid, $currentCourseName ?? '');
+    }
+
     //Check if auth refers to cas or shibboleth and others available auth_ids are disabled.
     $authCase = 0;
     $authNameEnabled = '';

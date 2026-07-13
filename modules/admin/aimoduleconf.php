@@ -144,7 +144,7 @@ if (isset($_GET['edit_provider'])) {
             "SELECT COUNT(*) as cnt FROM ai_modules WHERE ai_module_id IN (?d, ?d)",
             AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE);
         if ($remaining->cnt == 0) {
-            Database::get()->query("DELETE FROM config WHERE `key` IN ('chatbot_api_host', 'chatbot_bot_id')");
+            Database::get()->query("DELETE FROM config WHERE `key` IN ('chatbot_api_host', 'chatbot_bot_id', 'chatbot_public_key')");
         }
         Session::flash('message', $langChatbotConfigDeleted);
     } else {
@@ -205,13 +205,14 @@ if (isset($_GET['edit_provider'])) {
 } else if (isset($_POST['submit_chatbot'])) {
     $api_host = trim($_POST['chatbot_api_host'] ?? '');
     $bot_id = trim($_POST['chatbot_bot_id'] ?? '');
+    $public_key = trim($_POST['chatbot_public_key'] ?? '');
     $chatbot_module = intval($_POST['chatbot_module'] ?? AI_MODULE_CHATBOT_HOMEPAGE);
 
     if (!in_array($chatbot_module, [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE])) {
         $chatbot_module = AI_MODULE_CHATBOT_HOMEPAGE;
     }
 
-    if (empty($api_host) || empty($bot_id)) {
+    if (empty($api_host) || empty($bot_id) || empty($public_key)) {
         Session::Messages($langFieldsMissing, 'alert-warning');
         redirect_to_home_page('modules/admin/aimoduleconf.php?add_service&module=' . $chatbot_module);
         exit;
@@ -220,6 +221,7 @@ if (isset($_GET['edit_provider'])) {
     // Shared backend config used by both chatbot assistants.
     set_config('chatbot_api_host', $api_host);
     set_config('chatbot_bot_id', $bot_id);
+    set_config('chatbot_public_key', $public_key);
 
     // Only touch the module that was actually submitted — the two assistants are
     // configured independently, so saving one must not rewrite the other's scope.
@@ -398,6 +400,7 @@ if (isset($_GET['edit_provider'])) {
     // Chatbot config
     $data['chatbot_api_host'] = get_config('chatbot_api_host') ?? '';
     $data['chatbot_bot_id'] = get_config('chatbot_bot_id') ?? '';
+    $data['chatbot_public_key'] = get_config('chatbot_public_key') ?? '';
     $data['chatbot_module_ids'] = [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE];
 } else if (isset($_GET['edit_service'])) {
     $toolName = $langAssignAIToModule;
@@ -442,6 +445,7 @@ if (isset($_GET['edit_provider'])) {
     // Chatbot config for edit
     $data['chatbot_api_host'] = get_config('chatbot_api_host') ?? '';
     $data['chatbot_bot_id'] = get_config('chatbot_bot_id') ?? '';
+    $data['chatbot_public_key'] = get_config('chatbot_public_key') ?? '';
     $data['chatbot_module_ids'] = [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE];
     // The chatbot form is JS-toggled in this view too, so its selector needs its own options.
     $data['chatbot_courses_content'] = chatbot_courses_options($courses_list);
