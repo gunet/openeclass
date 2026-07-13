@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 /*
  *  ========================================================================
@@ -267,7 +267,10 @@ function display_points_games(): void
            $langActivate, $langDeactivate, $langNewPointsGame,
            $langActive, $langInactive, $langConfirmPurgePointsGame,
            $langPoints, $langLevel, $langReadMore,
-           $uid, $langTotalPercentCompleteness, $urlServer;
+           $uid, $langTotalPercentCompleteness, $urlServer, 
+           $langInProgress, $langHasExpired, $langHasNotStarted;
+
+    $current_time = date('Y-m-d H:i:s', strtotime('now'));
 
     if ($is_editor) {
         $sql_cer = Database::get()->queryArray("SELECT id, title, description, active, starts, expires FROM points_game WHERE course_id = ?d ORDER BY starts DESC", $course_id);
@@ -293,9 +296,25 @@ function display_points_games(): void
 
             $start_date = date_format(date_create_from_format('Y-m-d H:i:s', $data->starts), 'd/m/Y');
             $end_date   = date_format(date_create_from_format('Y-m-d H:i:s', $data->expires), 'd/m/Y');
-            $status_html = $data->active
-                ? "<span class='pg-list-active'>$langActive</span>"
-                : "<span class='pg-list-inactive'>$langInactive</span>";
+            $status_html = '';
+            if ($data->active) {
+                $status_html .= "<span class='badge Primary-600-bg'>$langActive</span>";
+                if ($current_time >= $data->starts && $current_time <= $data->expires) {
+                    $status_html .= "<span class='badge Success-200-bg d-flex align-items-center gap-1'>
+                                        $langInProgress
+                                        <div style='width: 12px; height:12px;' class='spinner-grow text-success' role='status'></div>
+                                        <div style='width: 12px; height:12px;' class='spinner-grow text-danger' role='status'></div>
+                                        <div style='width: 12px; height:12px;' class='spinner-grow text-warning' role='status'></div>
+                                        <div style='width: 12px; height:12px;' class='spinner-grow text-info' role='status'></div>
+                                    </span>";
+                } elseif ($current_time < $data->starts) {
+                    $status_html .= "<span class='badge Warning-200-bg'>$langHasNotStarted</span>";
+                } elseif ($current_time > $data->expires) {
+                    $status_html .= "<span class='badge Accent-200-bg'>$langHasExpired</span>";
+                }
+            } else {
+                $status_html .= "<span class='badge Accent-200-bg'>$langInactive</span>";
+            }
             $desc_html = !empty($data->description)
                 ? "<div class='pg-list-desc' title='" . htmlspecialchars($data->description) . "'>" . htmlspecialchars($data->description) . "</div>"
                 : '';
@@ -351,8 +370,8 @@ function display_points_games(): void
             }
 
             $game_url = "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;points_game_id=$data->id";
-            $pg_link_open  = !$is_editor ? "<a href='$game_url' class='pg-list-card-link' style='display:block;text-decoration:none;color:inherit;'>" : '';
-            $pg_link_close = !$is_editor ? "</a>" : '';
+            $pg_link_open  = (!$is_editor && $current_time >= $data->starts) ? "<a href='$game_url' class='pg-list-card-link' style='display:block;text-decoration:none;color:inherit;'>" : '';
+            $pg_link_close = (!$is_editor && $current_time >= $data->starts) ? "</a>" : '';
 
             $tool_content .= "{$pg_link_open}<div class='pg-list-card'>
                 <div class='d-flex align-items-start gap-3'>
@@ -615,16 +634,93 @@ function display_activities($element, $id, $unit_id = 0) {
            $langPointsGameRecActivities, $langPointsGameOneTimeActivities, $langPointsGameNoRecActivities,
            $langPointsGameNoOneTimeActivities, $langPoints, $langForumParticipation,
            $langRubricCrit, $head_content, $uid, $langCompleted, $langExport,
-           $langSurveyNotStarted, $urlServer, $langCriteria, $langRefreshProgressInfo;
+           $langSurveyNotStarted, $urlServer, $langCriteria, $langRefreshProgressInfo,
+           $langPrint, $langFullScreen, $langNewTab, $langCancel;
+
+    require_once 'include/lib/modalboxhelper.class.php';
+    ModalBoxHelper::loadModalBox(false);
 
     load_js('bootstrap-table');
     
     //fix for delete confirmation not showing due to bootstrap-table plugin
-    $tool_content .= "<script>
-    $(document).on('post-body.bs.table', function () {
-        $('.confirmAction').off('click');
-        act_confirm();
-    });
+    $tool_content .= "
+    <script>
+        $(document).on('post-body.bs.table', function () {
+            $('.confirmAction').off('click');
+            act_confirm();
+        });
+    </script>
+    
+    <script>
+
+        $(document).on('click', '.colorboxframe', function (e) {
+            $('.colorboxframe').colorbox();
+        });
+
+        $(document).on('click', '.fileModal', function (e) {
+            e.preventDefault();
+            var fileURL = $(this).attr('href');
+            var fileTitle = $(this).attr('title') || '';
+
+            // BUTTONS declare
+            var bts = {
+                print: {
+                    label: '$langPrint',
+                    className: 'submitAdminBtn gap-1',
+                    callback: function () {
+                        var iframe = document.getElementById('fileFrame');
+                        iframe.contentWindow.print();
+                    }
+                }
+            };
+
+            if (screenfull.enabled) {
+                bts.fullscreen = {
+                    label: '$langFullScreen',
+                    className: 'submitAdminBtn gap-1',
+                    callback: function () {
+                        screenfull.request(document.getElementById('fileFrame'));
+                        return false;
+                    }
+                };
+            }
+
+            bts.newtab = {
+                label: '$langNewTab',
+                className: 'submitAdminBtn gap-1',
+                callback: function () {
+                    window.open(fileURL, '_blank');
+                    return false;
+                }
+            };
+
+            bts.cancel = {
+                label: '$langCancel',
+                className: 'cancelAdminBtn'
+            };
+
+            bootbox.dialog({
+                size: 'large',
+                title: fileTitle,
+                onEscape: true,
+                backdrop: true,
+                message:
+                    '<div class=\"row\">' +
+                        '<div class=\"col-12\">' +
+                            '<div class=\"iframe-container\" style=\"height:500px;\">' +
+                                '<iframe ' +
+                                    'title=\"' + fileTitle + '\" ' +
+                                    'id=\"fileFrame\" ' +
+                                    'src=\"' + fileURL + '\" ' +
+                                    'style=\"width:100%; height:500px; border:0;\">' +
+                                '</iframe>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>',
+                buttons: bts
+            });
+        });
+        
     </script>";
 
     if ($unit_id) {
@@ -972,11 +1068,59 @@ function display_activities($element, $id, $unit_id = 0) {
                                             $criteria_text = "";
                                         }
                                         $act_url = $resource_data['url'] ?? null;
+                                        $typeResClass = '';
+                                        $fileTitle = '';
+                                        if ($details->activity_type == 'document') {
+                                            $file = Database::get()->querySingle("SELECT * FROM document WHERE id = ?d AND course_id = ?d", $details->resource, $course_id);
+                                            if ($file->format != '.dir') {
+                                                require_once 'include/lib/fileDisplayLib.inc.php';
+                                                require_once 'include/lib/mediaresource.factory.php';
+                                                require_once 'include/lib/multimediahelper.class.php';
+                                                require_once 'modules/document/doc_init.php';
+                                                doc_init();
+                                                $file_obj = MediaResourceFactory::initFromDocument($file);
+                                                $file_obj->setAccessURL(file_url($file->path, $file->filename));
+                                                $file_obj->setPlayURL(file_playurl($file->path, $file->filename));
+                                                $fileObjUrl = ltrim($file_obj->getAccessURL(), '/');
+                                                $act_url = $fileObjUrl ?? null;
+                                                $typeResClass = 'fileURL fileModal';
+                                                $fileTitle = $file_obj->getTitle() ?? '';
+                                            } else {
+                                                $act_url = "modules/document/index.php?course=$course_code&openDir=$file->path";
+                                            }
+                                        } elseif ($details->activity_type == 'video') {
+                                            require_once 'include/lib/mediaresource.factory.php';
+                                            require_once 'include/lib/multimediahelper.class.php';
+                                            $video = Database::get()->querySingle("SELECT * FROM video WHERE id = ?d AND course_id = ?d", $details->resource, $course_id);
+                                            $video_obj = MediaResourceFactory::initFromVideo($video);
+                                            $video_url = parse_url($video_obj->getAccessURL());
+                                            if ($video_url) {
+                                                $act_url = ltrim($video_url['path'], '/') . '?' . $video_url['query'];
+                                            } else {
+                                                $act_url = null;
+                                            }
+                                            $typeResClass = 'colorbox fileURL cboxElement';
+                                        } elseif ($details->activity_type == 'videolink') {
+                                            require_once 'include/lib/mediaresource.factory.php';
+                                            require_once 'include/lib/multimediahelper.class.php';
+                                            $video = Database::get()->querySingle("SELECT * FROM videolink WHERE id = ?d AND course_id = ?d", $details->resource, $course_id);
+                                            $video_obj = MediaResourceFactory::initFromVideoLink($video);
+                                            $video_url = parse_url($video_obj->getPlayURL());
+                                            if ($video_url) {
+                                                $act_url = ltrim($video_url['path'], '/') . '?' . $video_url['query'];
+                                            } else {
+                                                $act_url = null;
+                                            }
+                                            $typeResClass = 'colorboxframe fileURL cboxElement';
+                                        } elseif ($details->activity_type == 'ebook') {
+                                            $act_url = "modules/ebook/show.php?$course_code/$details->resource/";
+                                        }
+
                                         if ($is_editor && $act_url) {
                                             $act_link_open  = "<div onclick=\"window.location.href='{$urlServer}{$act_url}'\" class='progress-activity-card-link' style='cursor:pointer;display:block;height:100%;'>";
                                             $act_link_close = "</div>";
                                         } else {
-                                            $act_link_open  = $act_url ? "<a class='progress-activity-card-link' href='{$urlServer}{$act_url}' style='display:block;text-decoration:none;color:inherit;height:100%;'>" : '';
+                                            $act_link_open  = $act_url ? "<a class='progress-activity-card-link $typeResClass' href='{$urlServer}{$act_url}' title='$fileTitle' style='display:block;text-decoration:none;color:inherit;height:100%;'>" : '';
                                             $act_link_close = $act_url ? "</a>" : '';
                                         }
                                         $editor_btn_one = $is_editor ?
@@ -1096,12 +1240,12 @@ function display_activities($element, $id, $unit_id = 0) {
                                     $tool_content .= "
                                         <div class='col'>
                                             {$act_link_open}<div class='progress-activity-card'>
-                                                <div class='d-flex justify-content-between align-items-center gap-3 flex-wrap'>
-                                                    <div class='d-flex align-items-center gap-3 mb-2'>
+                                                <div class='d-flex justify-content-between align-items-center gap-3'>
+                                                    <div class='d-flex align-items-center gap-3'>
                                                         <div class='progress-activity-icon' style='background:{$activity_style['color']};'>
                                                             <i class='fa {$activity_style['icon']}'></i>
                                                         </div>
-                                                        <span class='progress-activity-type-label text-nowrap me-4'>$activity_type_label</span>
+                                                        <span class='progress-activity-type-label text-wrap me-4' style='line-height: 16px;' '>$activity_type_label</span>
                                                     </div>
                                                     $editor_btns
                                                 </div>
@@ -3262,7 +3406,8 @@ function display_points_game_settings($element_id): void
            $langLeaderboard, $langLeaderboardAnonymization,
            $is_editor, $langPointsGameLevels, $langPointsGameLevelRequiredPoints,
            $langIsActive, $langTypeInactive, $langPoints, $langLevel, $langForNextLevel, $langCompletion,
-           $langStart, $uid, $urlServer;
+           $langStart, $uid, $urlServer, 
+           $langActive, $langInactive, $langInProgress, $langHasExpired, $langHasNotStarted, $langStatus;
 
     $data = Database::get()->querySingle("SELECT title, description, active, starts, expires, config
                             FROM points_game WHERE id = ?d AND course_id = ?d", $element_id, $course_id);
@@ -3273,6 +3418,27 @@ function display_points_game_settings($element_id): void
     $start_date = date_format(date_create_from_format('Y-m-d H:i:s', $data->starts), 'd/m/Y');
     $end_date = date_format(date_create_from_format('Y-m-d H:i:s', $data->expires), 'd/m/Y');
     $config = json_decode($data->config, TRUE);
+
+    $status_game = '';
+    $current_time = date('Y-m-d H:i:s', strtotime('now'));
+    if ($data->active) {
+        $status_game .= "<span class='badge Primary-600-bg'>$langActive</span>";
+        if ($current_time >= $data->starts && $current_time <= $data->expires) {
+            $status_game .= "<span class='badge Success-200-bg d-flex align-items-center gap-1'>
+                                $langInProgress
+                                <div style='width: 12px; height:12px;' class='spinner-grow text-success' role='status'></div>
+                                <div style='width: 12px; height:12px;' class='spinner-grow text-danger' role='status'></div>
+                                <div style='width: 12px; height:12px;' class='spinner-grow text-warning' role='status'></div>
+                                <div style='width: 12px; height:12px;' class='spinner-grow text-info' role='status'></div>
+                            </span>";
+        } elseif ($current_time < $data->starts) {
+            $status_game .= "<span class='badge Warning-200-bg'>$langHasNotStarted</span>";
+        } elseif ($current_time > $data->expires) {
+            $status_game .= "<span class='badge Accent-200-bg'>$langHasExpired</span>";
+        }
+    } else {
+        $status_game .= "<span class='badge Accent-200-bg'>$langInactive</span>";
+    }
 
     $enable_leaderboard = !empty($config['enable_leaderboard']);
     $anonymize_leaderboard = !empty($config['anonymize_leaderboard']);
@@ -3313,9 +3479,14 @@ function display_points_game_settings($element_id): void
                                         </div>
                                     </div>
                                     $desc_html
-                                    <div class='d-flex align-items-center gap-2 mt-2 flex-wrap'>
+                                    <div class='d-flex align-items-center gap-1 flex-wrap mt-3'>
+                                        $status_game
+                                    </div>
+                                    <div class='d-flex align-items-center gap-2 mt-3 flex-wrap'>
                                         <span class='secondary-title' style='font-size:13px; font-weight: bold;'>$langLeaderboard:</span>
                                         $lb_badge
+                                    </div>
+                                    <div class='d-flex align-items-center gap-2 mt-3 flex-wrap'>
                                         <span class='secondary-title' style='font-size:13px; font-weight: bold;'>$langLeaderboardAnonymization:</span>
                                         $anon_badge
                                     </div>
@@ -3604,7 +3775,7 @@ function points_game_settings($points_game_id = 0) {
         $langPointsGameLevelName, $langPointsGameLevelRequiredPoints,
         $language, $langTitle, $langDescription, $langSubmit, $langPointsGameLevels, $langSettingSelect,
         $langInsert, $langStartDate, $langEndDate, $langLeaderboard, $langLeaderboardAnonymization, $langDelete, $langImgFormsDes,
-        $langIcon, $urlServer;
+        $langIcon, $urlServer, $langSelect, $langCancel;
 
     // Build level badge icon data for the picker
     $lbi_rows = Database::get()->queryArray(
@@ -3667,28 +3838,10 @@ function points_game_settings($points_game_id = 0) {
         });
 
         var levelIconFilenames = $icon_filenames_js;
-        var levelIconOptsHtml  = $icon_opts_js;
         var levelIconBaseUrl   = " . json_encode($badge_base_url) . ";
 
-        function updateLevelIconPreview(select) {
-            var val = $(select).val();
-            var img = $(select).siblings('img.level-icon-preview');
-            if (val && levelIconFilenames[val]) {
-                img.attr('src', levelIconBaseUrl + levelIconFilenames[val]).show();
-            } else {
-                img.hide().attr('src', '');
-            }
-        }
-
         $(function() {
-            // Initialise previews for pre-filled rows
-            \$('select.level-icon-select').each(function() { updateLevelIconPreview(this); });
-
-            \$(document).on('change', 'select.level-icon-select', function() {
-                updateLevelIconPreview(this);
-            });
-
-            $('#addLevel').on('click', function() {
+            \$(document).on('click', '#addLevel', function() {
                 \$('#levels_table tbody').append(
                     '<tr>'+
                     '<td class=\'form-group\'>'+
@@ -3698,9 +3851,10 @@ function points_game_settings($points_game_id = 0) {
                     '<input aria-label=\'$langPointsGameLevelRequiredPoints\' type=\'number\' name=\'level_item_req_points[]\' class=\'form-control\' value=\'\' min=\'0\' required>'+
                     '</td>'+
                     '<td class=\'form-group\'>'+
-                    '<div class=\'d-flex align-items-center gap-2\'>'+
-                    '<img class=\'level-icon-preview\' src=\'\' style=\'width:32px;height:32px;object-fit:contain;display:none;\'>'+
-                    '<select name=\'level_item_icon[]\' class=\'form-select form-control level-icon-select\'>' + levelIconOptsHtml + '</select>'+
+                    '<div class=\'d-flex gap-2 align-items-baseline\'>'+
+                    '<img class=\'level-icon-preview select-icon-btn\' src=\'\' style=\'width:32px;height:32px;object-fit:contain;display:none;cursor:pointer;\' title=\'' + ('".q($langSelect)."') + '\'>'+
+                    '<input type=\'hidden\' name=\'level_item_icon[]\' class=\'level-icon-hidden\' value=\'\'>'+
+                    '<button type=\'button\' class=\'btn btn-default select-icon-btn\'><i class=\'fa-solid fa-image\'></i><span class=\'ms-1\'>' + ('".q($langSelect)."') + '</span></button>'+
                     '</div></td>'+
                     '<td class=\'text-center\'>'+
                     '<a href=\'#\' aria-label=\'$langDelete\' class=\'removeLevel\'><span class=\'fa-solid fa-xmark\' style=\'color:red\'></span></a>'+
@@ -3769,14 +3923,14 @@ function points_game_settings($points_game_id = 0) {
                         <div class='col-sm-12'>
                         <div class='input-group'>
                             <span class='add-on2'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
-                            <input class='form-control mt-0' name='startdatepicker' id='startdatepicker' type='text' value='$startdate'>
+                            <input class='form-control mt-0' name='startdatepicker' id='startdatepicker' type='text' value='$startdate' required>
                         </div>
                         </div>
                         <label for='enddatepicker' class='col-sm-12 control-label-notes mt-4'>$langEndDate:</label>
                         <div class='col-sm-12'>
                         <div class='input-group'>
                             <span class='add-on2'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
-                            <input class='form-control mt-0' name='enddatepicker' id='enddatepicker' type='text' value='$enddate'>
+                            <input class='form-control mt-0' name='enddatepicker' id='enddatepicker' type='text' value='$enddate' required>
                         </div>
                         </div>
                     </div>
@@ -3816,9 +3970,9 @@ function points_game_settings($points_game_id = 0) {
                                         <table class='table-default' id='levels_table'>
                                             <thead>
                                                 <tr>
-                                                    <th style='width:30%'>$langPointsGameLevelName</th>
-                                                    <th style='width:20%'>$langPointsGameLevelRequiredPoints</th>
-                                                    <th style='width:45%'>$langIcon</th>
+                                                    <th style='width:45%'>$langPointsGameLevelName</th>
+                                                    <th style='width:30%'>$langPointsGameLevelRequiredPoints</th>
+                                                    <th style='width:20%'>$langIcon</th>
                                                     <th class='text-center option-btn-cell' style='width:5%' aria-label='$langSettingSelect'>" . icon('fa-gears') . "</th>
                                                 </tr>
                                             </thead>
@@ -3830,7 +3984,7 @@ function points_game_settings($points_game_id = 0) {
                                             $level_i = 1;
                                             foreach ($levels as $level) {
                                                 $sel_icon = (int)($level->icon ?? 0);
-                                                $icon_select = "<select name='level_item_icon[]' class='form-select form-control level-icon-select' $attr>" . str_replace("value='$sel_icon'", "value='$sel_icon' selected", $icon_opts_html) . "</select>";
+                                                $attr_hidden = str_replace("required", "", $attr);
                                                 $icon_preview_src = ($sel_icon && isset($level_badge_filenames[$sel_icon])) ? $badge_base_url . $level_badge_filenames[$sel_icon] : '';
                                                 $icon_preview_style = $icon_preview_src ? 'width:32px;height:32px;object-fit:contain;' : 'width:32px;height:32px;object-fit:contain;display:none;';
                                                 $tool_content .= "<tr>
@@ -3841,9 +3995,10 @@ function points_game_settings($points_game_id = 0) {
                                                         <input aria-label='$langPointsGameLevelRequiredPoints' type='number' name='level_item_req_points[]' class='form-control' value='".$level->required_points."' min='0' $attr>
                                                     </td>
                                                     <td class='form-group'>
-                                                        <div class='d-flex align-items-center gap-2'>
-                                                            <img class='level-icon-preview' src='$icon_preview_src' style='$icon_preview_style'>
-                                                            $icon_select
+                                                        <div class='d-flex gap-2 align-items-baseline'>
+                                                            <img class='level-icon-preview select-icon-btn' src='$icon_preview_src' style='$icon_preview_style cursor:pointer;' title='" . $langSelect . "'>
+                                                            <input type='hidden' name='level_item_icon[]' class='level-icon-hidden' value='$sel_icon' $attr_hidden>
+                                                            <button type='button' class='btn btn-default select-icon-btn' $attr style='" . ($sel_icon ? "display:none;" : "") . "'><i class='fa-solid fa-image'></i><span class='ms-1'>" . $langSelect . "</span></button>
                                                         </div>
                                                     </td>";
                                                     if ($level_i == 1 || $levels_used) {
@@ -3876,9 +4031,9 @@ function points_game_settings($points_game_id = 0) {
                                         <table class='table-default' id='levels_table'>
                                             <thead>
                                                 <tr>
-                                                    <th style='width:30%'>$langPointsGameLevelName</th>
-                                                    <th style='width:20%'>$langPointsGameLevelRequiredPoints</th>
-                                                    <th style='width:45%'>$langIcon</th>
+                                                    <th style='width:45%'>$langPointsGameLevelName</th>
+                                                    <th style='width:30%'>$langPointsGameLevelRequiredPoints</th>
+                                                    <th style='width:20%'>$langIcon</th>
                                                     <th class='text-center option-btn-cell' style='width:5%' aria-label='$langSettingSelect'>" . icon('fa-gears') . "</th>
                                                 </tr>
                                             </thead>
@@ -3891,9 +4046,10 @@ function points_game_settings($points_game_id = 0) {
                                                         <input aria-label='$langPointsGameLevelRequiredPoints' type='number' name='level_item_req_points[]' class='form-control' value='' min='0' required>
                                                     </td>
                                                     <td class='form-group'>
-                                                        <div class='d-flex align-items-center gap-2'>
-                                                            <img class='level-icon-preview' src='' style='width:32px;height:32px;object-fit:contain;display:none;'>
-                                                            <select name='level_item_icon[]' class='form-select form-control level-icon-select'>$icon_opts_html</select>
+                                                        <div class='d-flex gap-2 align-items-baseline'>
+                                                            <img class='level-icon-preview select-icon-btn' src='' style='width:32px;height:32px;object-fit:contain;display:none;cursor:pointer;' title='" . $langSelect . "'>
+                                                            <input type='hidden' name='level_item_icon[]' class='level-icon-hidden' value=''>
+                                                            <button type='button' class='btn btn-default select-icon-btn'><i class='fa-solid fa-image'></i><span class='ms-1'>" . $langSelect . "</span></button>
                                                         </div>
                                                     </td>
                                                     <td class='text-center'>
@@ -3938,6 +4094,179 @@ function points_game_settings($points_game_id = 0) {
         </div>
     </div>";
 
+    $modal_content = "";
+    $lang_search_str = $GLOBALS['langSearch'] ?? 'Αναζήτηση...';
+    $cats = get_badge_categories();
+    $icon_cats = get_badge_icon_categories();
+    $badges = get_badge_icons();
+    $filenames = get_badge_filenames();
+    
+    $modal_content .= "
+    <div class='modal fade' id='iconSelectionModal' tabindex='-1' role='dialog' aria-hidden='true'>
+        <div class='modal-dialog modal-lg' role='document'>
+            <div class='modal-content'>
+                <div class='modal-header'>
+                    <h5 class='modal-title'>" . $langIcon . "</h5>
+                    <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='Close'></button>
+                </div>
+                <div class='modal-body'>
+                    <div id='icon_grid_modal' class='border rounded p-2'>
+                        <div class='row p-2'>
+                            <div class='d-flex align-items-center flex-row border-bottom pb-3'>
+                                <img id='modal_selected_badge_preview' src='' alt='Preview' style='max-height: 40px; display: none;'>
+                                <span id='modal_selected_badge_name' class='ms-2 fw-bold text-primary'></span>
+                            </div>
+                        </div>
+                        <div class='row mb-3'>
+                            <div class='col-md-6 mb-2 mb-md-0'>
+                                <input type='text' id='modalBadgeSearch' class='form-control' placeholder='" . q($lang_search_str) . "'>
+                            </div>
+                            <div class='col-md-6'>
+                                <select id='modalBadgeCategoryFilter' class='form-select form-control'>
+                                    <option value=''>Όλες οι κατηγορίες</option>";
+                                    foreach ($cats as $cid => $cname) {
+                                        $modal_content .= "<option value='$cid'>" . q($cname) . "</option>";
+                                    }
+                        $modal_content .= "  </select>
+                            </div>
+                        </div>
+                        <div class='row m-0' style='height: 300px; overflow-y: auto;'>";
+                        
+                        foreach ($badges as $id => $badgeName) {
+                            $imgPath = $urlServer . "courses/user_progress_data/badge_templates/" . $filenames[$id];
+                            $cat_id = isset($icon_cats[$id]) ? $icon_cats[$id] : '';
+                            $modal_content .= "
+                            <div class='col-4 col-md-fifth text-center mb-3 badge-icon-container' data-category='$cat_id'>
+                                <label class='d-block border p-2 rounded cursor-pointer badge-icon-label border-transparent' style='cursor: pointer; height: 100%; transition: all 0.2s;'>
+                                    <input type='radio' name='modal_icon_selection' value='$id' class='d-none badge-icon-radio'>
+                                    <img src='$imgPath' alt='".q($badgeName)."' style='max-width: 100%; height: auto; max-height: 60px;'>
+                                    <div class='mt-2 small fw-bold badge-name'>".q($badgeName)."</div>
+                                </label>
+                            </div>";
+                        }
+                    $modal_content .= "</div>
+                    </div>
+                </div>
+                <div class='modal-footer'>
+                    <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>" . $langCancel . "</button>
+                    <button type='button' class='btn submitAdminBtn' id='saveIconSelection'>" . $langSelect . "</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <style>
+        .border-transparent { border-color: transparent !important; }
+        @media (min-width: 768px) {
+            #iconSelectionModal .col-md-fifth { width: 20%; flex: 0 0 20%; max-width: 20%; }
+        }
+    </style>
+    <script>
+        let currentIconBtn = null;
+        let currentIconHidden = null;
+        let currentIconImg = null;
+        let lastSelectedCategory = null;
+
+        $(document).ready(function() {
+            $(document).on('click', '.select-icon-btn', function(e) {
+                e.preventDefault();
+                currentIconBtn = $(this);
+                let parentDiv = currentIconBtn.closest('.d-flex');
+                currentIconHidden = parentDiv.find('.level-icon-hidden');
+                currentIconImg = parentDiv.find('.level-icon-preview');
+                
+                let currentVal = currentIconHidden.val();
+                
+                // Reset modal selections
+                $('#iconSelectionModal .badge-icon-radio').prop('checked', false);
+                $('#iconSelectionModal .badge-icon-label').removeClass('border-primary').addClass('border-transparent');
+                
+                if (currentVal) {
+                    let radio = $('#iconSelectionModal .badge-icon-radio[value=\"'+currentVal+'\"]');
+                    if (radio.length) {
+                        radio.prop('checked', true);
+                        radio.closest('.badge-icon-label').removeClass('border-transparent').addClass('border-primary');
+                    }
+                }
+                
+                // Apply last selected category filter if available
+                if (lastSelectedCategory !== null) {
+                    $('#modalBadgeCategoryFilter').val(lastSelectedCategory);
+                } else {
+                    $('#modalBadgeCategoryFilter').val('');
+                }
+                
+                updateModalSelectedPreview();
+                filterModalIcons();
+                
+                $('#iconSelectionModal').modal('show');
+            });
+
+            function updateModalSelectedPreview() {
+                let selectedLabel = $('#iconSelectionModal .badge-icon-radio:checked').closest('.badge-icon-label');
+                if (selectedLabel.length) {
+                    let imgSrc = selectedLabel.find('img').attr('src');
+                    let badgeName = selectedLabel.find('.badge-name').text();
+                    $('#modal_selected_badge_preview').attr('src', imgSrc).show();
+                    $('#modal_selected_badge_name').text(badgeName);
+                } else {
+                    $('#modal_selected_badge_preview').hide();
+                    $('#modal_selected_badge_name').text('');
+                }
+            }
+
+            $('#iconSelectionModal').on('change', '.badge-icon-radio', function() {
+                $('#iconSelectionModal .badge-icon-label').removeClass('border-primary').addClass('border-transparent');
+                $(this).closest('.badge-icon-label').removeClass('border-transparent').addClass('border-primary');
+                updateModalSelectedPreview();
+            });
+
+            $('#saveIconSelection').on('click', function() {
+                let selectedRadio = $('#iconSelectionModal .badge-icon-radio:checked');
+                if (selectedRadio.length && currentIconHidden) {
+                    let val = selectedRadio.val();
+                    let imgSrc = selectedRadio.siblings('img').attr('src');
+                    let badgeName = selectedRadio.siblings('.badge-name').text();
+                    
+                    let cat = selectedRadio.closest('.badge-icon-container').data('category');
+                    if (cat !== undefined && cat !== '') {
+                        lastSelectedCategory = cat;
+                    }
+                    
+                    currentIconHidden.val(val);
+                    currentIconImg.attr('src', imgSrc).show();
+                    currentIconBtn.closest('.d-flex').find('button').hide();
+                    
+                    let nameInput = currentIconBtn.closest('tr').find('input[name=\"level_item_name[]\"]');
+                    if (nameInput.length && badgeName) {
+                        nameInput.val(badgeName);
+                    }
+                }
+                $('#iconSelectionModal').modal('hide');
+            });
+
+            function filterModalIcons() {
+                let term = $('#modalBadgeSearch').val().toLowerCase();
+                let cat = $('#modalBadgeCategoryFilter').val();
+                $('#iconSelectionModal .badge-icon-container').each(function() {
+                    let text = $(this).find('.badge-name').text().toLowerCase();
+                    let itemCat = $(this).data('category');
+                    let matchText = term === '' || text.indexOf(term) !== -1;
+                    let matchCat = cat === '' || itemCat == cat;
+                    if (matchText && matchCat) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+            }
+
+            $('#modalBadgeSearch').on('keyup', filterModalIcons);
+            $('#modalBadgeCategoryFilter').on('change', filterModalIcons);
+        });
+    </script>
+    ";
+    
+    $tool_content .= $modal_content;
 }
 
 
@@ -3953,7 +4282,7 @@ function certificate_settings($element, $element_id = 0) {
            $langTitle, $langSubmit, $langInsert, $langCertDeadlineHelp,
            $langDescription, $langpublisher, $langIcon, $langCertificateDeadline,
            $urlServer, $langImgFormsDes, $langSelect,
-           $langAllowBadgeExport, $langAllowBadgeExportHelp;
+           $langAllowBadgeExport, $langAllowBadgeExportHelp, $langLogo, $urlAppend, $langDelete;
 
     load_js('bootstrap-datetimepicker');
     load_js('select2');
@@ -4059,12 +4388,33 @@ function certificate_settings($element, $element_id = 0) {
         });
     </script>";
 
+    $logo_html = '';
     if ($element_id > 0) {      // edit
         $field = ($element == 'certificate') ? 'template' : 'icon';
         $allow_export_field = ($element == 'badge') ? ', allow_export' : '';
         $data = Database::get()->querySingle("SELECT issuer, $field, title, description, message, active, bundle, expires $allow_export_field
                                 FROM $element WHERE id = ?d AND course_id = ?d", $element_id, $course_id);
-                                
+        
+        if ($element == 'certificate') {
+            $certLogo = Database::get()->querySingle("SELECT `logo` FROM $element WHERE id = ?d", $element_id)->logo;
+            if (!is_null($certLogo)) {
+                $logo_html .= "
+                    <p for='filename_id' class='col-sm-12 control-label-notes mb-2'>$langLogo</p>
+                    <div class='form-group d-flex justify-content-start align-items-center gap-3'>
+                        <img style='max-height:100px;max-width:150px;' src='{$urlAppend}courses/{$course_code}/cert_logo/{$certLogo}' alt='{$langLogo}'>
+                        <a class='btn deleteAdminBtn' href='{$urlAppend}modules/progress/index.php?course={$course_code}&cert_id={$element_id}&del_cert_logo={$certLogo}&token=$_SESSION[csrf_token]'>$langDelete</a>
+                    </div>
+                ";
+            } else {
+                $logo_html .= "
+                    <div class='form-group'> 
+                        <label for='filename_id' class='col-sm-12 control-label-notes'>$langLogo</label>
+                        <input id='filename_id' type='file' name='cert_logo'>
+                    </div>
+                ";
+            }
+        }
+                   
         $issuer = $data->issuer ?? '';
         $template = $data->$field ?? '';
         $title = $data->title ?? '';
@@ -4100,11 +4450,22 @@ function certificate_settings($element, $element_id = 0) {
         $statuscertdeadline = '';
         // Default: allow export for new badges
         $check_allow_export = ($element == 'badge') ? " checked" : "";
+
+        if ($element == 'certificate') {
+            $logo_html .= "
+                <div class='form-group'> 
+                    <label for='filename_id' class='col-sm-12 control-label-notes'>$langLogo</label>
+                    <input id='filename_id' type='file' name='cert_logo'>
+                </div>
+            ";
+        }
+
     }
     $tool_content .= "<div class='d-lg-flex gap-4 mt-4'>
     <div class='flex-grow-1'><div class='form-wrapper form-edit rounded'>
-            <form class='form-horizontal' role='form' method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code' onsubmit=\"return checkrequired(this, 'antitle');\">
-                <div class='form-group'>
+            <form class='form-horizontal' role='form' method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code' onsubmit=\"return checkrequired(this, 'antitle');\" enctype='multipart/form-data'>
+                $logo_html
+                <div class='form-group mt-4'>
                     <label for='title' class='col-sm-6 control-label-notes'>$langTitle</label>
                     <div class='col-sm-12'>
                         <input id='title' class='form-control' type='text' placeholder='$langTitle' name='title' value='$title' required>
@@ -4232,7 +4593,7 @@ function certificate_settings($element, $element_id = 0) {
                     <div class='form-group mt-4'>
                         <div class='col-sm-2'></div>
                         <div class='col-sm-10'>
-                            <img id='selected_icon' src='' alt=''>
+                            <img id='selected_icon' src='' alt='' style='max-height:100px;max-width:150px;'>
                         </div>
                     </div>";
                 }

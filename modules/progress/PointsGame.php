@@ -31,7 +31,8 @@ class PointsGame {
                 Database::get()->query("UPDATE user_points_game_points SET current_level = ?d 
                                         WHERE user = ?d AND points_game = ?d", $level->id, $uid, $gid);
                 if (!$is_editor && visible_module(MODULE_ID_PROGRESS,$course_id)) {
-                    Session::Messages(sprintf($langLevelPromoted, $level->friendly_name),'alert-success');
+                    $points_game_title = Database::get()->querySingle("SELECT title FROM points_game WHERE id = ?d", $gid)->title;
+                    Session::Messages(sprintf($langLevelPromoted, $points_game_title, $level->friendly_name),'alert-success');
                 }
             }
         }
@@ -82,15 +83,14 @@ class PointsGame {
             ];
         }
 
-        //user is in max level or no levels exist
-        if(!$next_q) {
+        //user is in max level
+        if($performance['current_level'] && !$next_q) {
             return [
                 'current_points' => $performance['points'],
                 'current_level_id' => $performance['current_level'],
-                'current_level_num' => $performance['current_level'] ? PointsGame::get_level_number($performance['current_level'],$gid) : null,
+                'current_level_num' => PointsGame::get_level_number($performance['current_level'],$gid),
                 'current_level_title' => $performance['current_level_title'],
                 'next_level_id' => null,
-                'next_level_title' => null,
                 'points_needed_for_next' => null,
                 'progress_percentage' => 100
             ];
