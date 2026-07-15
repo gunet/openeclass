@@ -8166,6 +8166,16 @@ function theme_initialization() {
                         padding: 0 !important;
                     }
                 }
+                @media(max-width: 991px) {
+                    .portfolio-profile-container .padding-default,
+                    .main-section .main-container, 
+                    .portfolio-courses-container .padding-default,
+                    .col_maincontent_active,
+                    .ContentLeftNav,
+                    .main-maincontent {
+                        border: 0px !important;
+                    }
+                }
             ";
         }
 
@@ -8251,6 +8261,59 @@ function theme_initialization() {
             $styles_str .= "
                 .form-homepage-login a:not(.sso-btn):hover {
                     color:$theme_options_styles[linkHoverColorCardLogin] !important;
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        ////////////////////// BACKGROUND COLOR TO THE LOGIN BUTTON /////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if (isset($theme_options_styles['bgColorLoginButton'])) {
+            $styles_str .= "
+                @media(min-width: 992px) {
+                    .header-login-text {
+                        border-color: $theme_options_styles[bgColorLoginButton] !important;
+                        background-color: $theme_options_styles[bgColorLoginButton] !important;
+                    }
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        ///////////////////////// TEXT COLOR TO THE LOGIN BUTTON ////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if (isset($theme_options_styles['textColorLoginButton'])) {
+            $styles_str .= "
+                @media (min-width: 992px) {
+                    .header-login-text, 
+                    .header-login-text:hover, 
+                    .header-login-text:focus{
+                        color: $theme_options_styles[textColorLoginButton] !important;
+                    }
+                }
+            ";
+        }
+
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////// BACKGROUND HOVER COLOR TO THE LOGIN BUTTON //////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////////////////
+
+        if (isset($theme_options_styles['bgHoverColorLoginButton'])) {
+            $styles_str .= "
+                @media (min-width: 992px) {
+                    .header-login-text:hover, 
+                    .header-login-text:focus {
+                        border-color: $theme_options_styles[bgHoverColorLoginButton] !important;
+                        background-color: $theme_options_styles[bgHoverColorLoginButton] !important;
+                    }
                 }
             ";
         }
