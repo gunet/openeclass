@@ -15,6 +15,7 @@ use OpenEclass\Api\Controllers\CourseController;
 use OpenEclass\Api\Controllers\UserController;
 use OpenEclass\Api\Controllers\EnrollmentController;
 use OpenEclass\Api\Controllers\SystemController;
+use OpenEclass\Api\Controllers\AiController;
 use OpenEclass\Api\Models\ErrorResponse;
 
 // Create Slim app
@@ -95,7 +96,10 @@ $app->group('/api/v2', function (RouteCollectorProxy $group) {
     
     // System stats (admin only)
     $group->get('/system/stats', [SystemController::class, 'stats']);
-    
+
+    // AI provider config assigned to the calling service token
+    $group->get('/ai/providers', [AiController::class, 'providers']);
+
 })->add(new AuthMiddleware());
 
 // Handle 404 for API routes

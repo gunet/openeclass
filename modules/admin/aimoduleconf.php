@@ -81,6 +81,33 @@ function generate_chatbot_service_token($module) {
 }
 
 /**
+ * Provider options for the chatbot island dropdown, keyed by id. Includes
+ * disabled providers too, so an island already assigned to a now-disabled
+ * provider keeps showing it (rather than silently snapping to "none" on save).
+ */
+function chatbot_provider_options() {
+    $out = [];
+    foreach (Database::get()->queryArray("SELECT id, name, model_name FROM ai_providers ORDER BY name") as $p) {
+        $out[$p->id] = $p->name . ' (' . $p->model_name . ')';
+    }
+    return $out;
+}
+
+/**
+ * Current LLM provider assigned to each chatbot island, keyed by ai_module_id
+ * (0 = none). Used to pre-select the provider dropdown per island.
+ */
+function chatbot_provider_by_module() {
+    $map = [AI_MODULE_CHATBOT_HOMEPAGE => 0, AI_MODULE_CHATBOT_COURSE => 0];
+    $rows = Database::get()->queryArray("SELECT ai_module_id, ai_provider_id FROM ai_modules WHERE ai_module_id IN (?d, ?d)",
+        AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE);
+    foreach ($rows as $r) {
+        $map[(int) $r->ai_module_id] = (int) $r->ai_provider_id;
+    }
+    return $map;
+}
+
+/**
  * Build the <option> list for the course-chatbot course selector, pre-selecting
  * the course chatbot's currently configured scope (or "all courses" if unset).
  * Kept separate from the standard AI-service selector so a chatbot's scope never
@@ -206,6 +233,7 @@ if (isset($_GET['edit_provider'])) {
     $api_host = trim($_POST['chatbot_api_host'] ?? '');
     $bot_id = trim($_POST['chatbot_bot_id'] ?? '');
     $public_key = trim($_POST['chatbot_public_key'] ?? '');
+    $provider_id = intval($_POST['chatbot_provider'] ?? 0);   // LLM provider assigned to this island (0 = none)
     $chatbot_module = intval($_POST['chatbot_module'] ?? AI_MODULE_CHATBOT_HOMEPAGE);
 
     if (!in_array($chatbot_module, [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE])) {
@@ -213,6 +241,13 @@ if (isset($_GET['edit_provider'])) {
     }
 
     if (empty($api_host) || empty($bot_id) || empty($public_key)) {
+        Session::Messages($langFieldsMissing, 'alert-warning');
+        redirect_to_home_page('modules/admin/aimoduleconf.php?add_service&module=' . $chatbot_module);
+        exit;
+    }
+
+    // A non-zero provider must name a real provider row (guards tampered/stale forms).
+    if ($provider_id !== 0 && !Database::get()->querySingle("SELECT id FROM ai_providers WHERE id = ?d", $provider_id)) {
         Session::Messages($langFieldsMissing, 'alert-warning');
         redirect_to_home_page('modules/admin/aimoduleconf.php?add_service&module=' . $chatbot_module);
         exit;
@@ -249,12 +284,12 @@ if (isset($_GET['edit_provider'])) {
         }
 
         if ($existingCourse) {
-            Database::get()->query("UPDATE ai_modules SET all_courses = ?d WHERE id = ?d",
-                $all_courses, $existingCourse->id);
+            Database::get()->query("UPDATE ai_modules SET ai_provider_id = ?d, all_courses = ?d WHERE id = ?d",
+                $provider_id, $all_courses, $existingCourse->id);
             $courseModuleId = $existingCourse->id;
         } else {
-            $q = Database::get()->query("INSERT INTO ai_modules (ai_module_id, ai_provider_id, all_courses) VALUES (?d, 0, ?d)",
-                AI_MODULE_CHATBOT_COURSE, $all_courses);
+            $q = Database::get()->query("INSERT INTO ai_modules (ai_module_id, ai_provider_id, all_courses) VALUES (?d, ?d, ?d)",
+                AI_MODULE_CHATBOT_COURSE, $provider_id, $all_courses);
             $courseModuleId = $q->lastInsertID;
         }
         Database::get()->query("DELETE FROM ai_courses WHERE ai_module = ?d", $courseModuleId);
@@ -281,9 +316,12 @@ if (isset($_GET['edit_provider'])) {
         // Homepage (general) chatbot — no course scope; it never exports courses.
         $existingHomepage = Database::get()->querySingle(
             "SELECT id FROM ai_modules WHERE ai_module_id = ?d", AI_MODULE_CHATBOT_HOMEPAGE);
-        if (!$existingHomepage) {
-            Database::get()->query("INSERT INTO ai_modules (ai_module_id, ai_provider_id, all_courses) VALUES (?d, 0, 1)",
-                AI_MODULE_CHATBOT_HOMEPAGE);
+        if ($existingHomepage) {
+            Database::get()->query("UPDATE ai_modules SET ai_provider_id = ?d WHERE id = ?d",
+                $provider_id, $existingHomepage->id);
+        } else {
+            Database::get()->query("INSERT INTO ai_modules (ai_module_id, ai_provider_id, all_courses) VALUES (?d, ?d, 1)",
+                AI_MODULE_CHATBOT_HOMEPAGE, $provider_id);
         }
     }
 
@@ -402,6 +440,8 @@ if (isset($_GET['edit_provider'])) {
     $data['chatbot_bot_id'] = get_config('chatbot_bot_id') ?? '';
     $data['chatbot_public_key'] = get_config('chatbot_public_key') ?? '';
     $data['chatbot_module_ids'] = [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE];
+    $data['chatbot_provider_by_module'] = chatbot_provider_by_module();
+    $data['chatbot_provider_options'] = chatbot_provider_options();
 } else if (isset($_GET['edit_service'])) {
     $toolName = $langAssignAIToModule;
     $navigation[] = array('url' => 'aimoduleconf.php', 'name' => $langAINode);
@@ -447,6 +487,8 @@ if (isset($_GET['edit_provider'])) {
     $data['chatbot_bot_id'] = get_config('chatbot_bot_id') ?? '';
     $data['chatbot_public_key'] = get_config('chatbot_public_key') ?? '';
     $data['chatbot_module_ids'] = [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE];
+    $data['chatbot_provider_by_module'] = chatbot_provider_by_module();
+    $data['chatbot_provider_options'] = chatbot_provider_options();
     // The chatbot form is JS-toggled in this view too, so its selector needs its own options.
     $data['chatbot_courses_content'] = chatbot_courses_options($courses_list);
 } else { // list

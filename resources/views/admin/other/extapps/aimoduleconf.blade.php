@@ -182,6 +182,16 @@
                                     <input type="text" id="chatbot_public_key" name="chatbot_public_key" class="form-control" placeholder="pk_..." value="{{ $chatbot_public_key }}">
                                 </div>
 
+                                <div class='form-group mt-4'>
+                                    <label for="chatbot_provider" class="form-label">{{ trans('langProvider') }} - {{ trans('langLanguageModel') }}</label>
+                                    <select id="chatbot_provider" name="chatbot_provider" class="form-select">
+                                        <option value="0">-</option>
+                                        @foreach ($chatbot_provider_options as $id => $name)
+                                            <option value='{{ $id }}'>{{ $name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
                                 <div class='form-group mt-4 d-none' id='chatbot-courses-list'>
                                     <label for='select-chatbot-courses' class='col-12 control-label-notes'>{{ trans('langUseOfService') }}</label>
                                     <div class='col-12'>
@@ -495,6 +505,7 @@
             });
 
             var chatbotModuleIds = @json($chatbot_module_ids ?? []);
+            var chatbotProviderByModule = @json($chatbot_provider_by_module ?? []);
 
             $('#module').change(function () {
                 var val = parseInt($(this).val());
@@ -502,6 +513,8 @@
                     $('#standard-fields').addClass('d-none');
                     $('#chatbot-form').removeClass('d-none');
                     $('#chatbot_module').val(val);
+                    // Pre-select the provider assigned to this specific island.
+                    $('#chatbot_provider').val(String(chatbotProviderByModule[val] || 0));
                     if (val == {{ AI_MODULE_CHATBOT_COURSE }}) {
                         $('#chatbot-courses-list').removeClass('d-none');
                     } else {
