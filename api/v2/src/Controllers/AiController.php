@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
 class AiController
@@ -59,7 +60,7 @@ class AiController
                 'endpoint_url' => $provider->endpoint_url,
                 'api_key'      => $provider->api_key,
             ],
-            'meta' => ['version' => '2.0', 'generated_at' => date('c')],
+            'meta' => ['version' => Version::API, 'generated_at' => date('c')],
         ];
         $response->getBody()->write(json_encode($data));
         return $response->withHeader('Content-Type', 'application/json');

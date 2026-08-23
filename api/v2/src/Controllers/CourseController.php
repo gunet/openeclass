@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
 class CourseController
@@ -186,7 +187,7 @@ class CourseController
                     'per_page' => $limit
                 ],
                 'meta' => [
-                    'version' => '2.0',
+                    'version' => Version::API,
                     'generated_at' => date('c')
                 ]
             ];

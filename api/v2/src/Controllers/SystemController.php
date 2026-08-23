@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
 #[OA\Info(
@@ -126,7 +127,7 @@ class SystemController
         $healthData = [
             'status' => $allHealthy ? 'healthy' : 'unhealthy',
             'timestamp' => date('c'),
-            'version' => '2.0.0',
+            'version' => Version::API,
             'checks' => $checks
         ];
         
@@ -150,7 +151,9 @@ class SystemController
                     type: "object",
                     properties: [
                         new OA\Property(property: "api_version", type: "string", example: "2.0.0"),
-                        new OA\Property(property: "openeclass_version", type: "string", example: "4.1"),
+                        new OA\Property(property: "openeclass_version", type: "string", description: "Version of the platform code that is running", example: "4.4"),
+                        new OA\Property(property: "openeclass_db_version", type: "string", description: "Version the database was provisioned or last upgraded to", example: "4.4"),
+                        new OA\Property(property: "site_name", type: "string", example: "Open eClass"),
                         new OA\Property(property: "php_version", type: "string", example: "8.1.0"),
                         new OA\Property(property: "supported_auth", type: "array", items: new OA\Items(type: "string"), example: ["Bearer JWT"]),
                         new OA\Property(property: "documentation_url", type: "string", example: "/api/v2/docs")
@@ -164,8 +167,9 @@ class SystemController
         global $siteName;
         
         $info = [
-            'api_version' => '2.0.0',
-            'openeclass_version' => '4.1',
+            'api_version' => Version::API,
+            'openeclass_version' => Version::platform(),
+            'openeclass_db_version' => Version::platformDatabase(),
             'php_version' => PHP_VERSION,
             'site_name' => $siteName ?? 'OpenEclass',
             'supported_auth' => ['Bearer JWT'],
