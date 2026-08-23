@@ -1,6 +1,5 @@
 <?php
-require_once '../../vendor/autoload.php';
-require_once '../../include/init.php';
+require_once __DIR__ . '/bootstrap.php';
 
 use Slim\Factory\AppFactory;
 use Slim\Routing\RouteCollectorProxy;
@@ -9,6 +8,7 @@ use Slim\Exception\HttpNotFoundException;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Middleware\AuthMiddleware;
+use OpenEclass\Api\Middleware\MaintenanceMiddleware;
 use OpenEclass\Api\Middleware\CorsMiddleware;
 use OpenEclass\Api\Controllers\AuthController;
 use OpenEclass\Api\Controllers\CourseController;
@@ -100,7 +100,7 @@ $app->group('/api/v2', function (RouteCollectorProxy $group) {
     // AI provider config assigned to the calling service token
     $group->get('/ai/providers', [AiController::class, 'providers']);
 
-})->add(new AuthMiddleware());
+})->add(new MaintenanceMiddleware())->add(new AuthMiddleware());
 
 // Handle 404 for API routes
 $app->map(['GET', 'POST', 'PUT', 'DELETE', 'PATCH'], '/{routes:.+}', function (Request $request, Response $response) {
