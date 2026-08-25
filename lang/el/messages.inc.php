@@ -717,6 +717,7 @@ $langMyDocsQuota = 'Όριο αποθηκευτικού χώρου προσωπ�
 $langEmailAnnounce = "Διεύθυνση κοινοποίησης ανακοινώσεων";
 $langEmailBounces = 'Διεύθυνση λήψης σφαλμάτων (bounces)';
 $langPrivacyPolicy = "Πολιτική Απορρήτου";
+$langAccessibility = 'Προσβασιμότητα';
 $langPrivacyPolicyLegend = "Αλλαγή Πολιτικής Απορρήτου";
 $langText = "Κείμενο";
 $langUserConsent = "Συναίνεση $langsOfStudent";
@@ -4188,7 +4189,7 @@ $langUserAlreadyRegistered = "Ενας χρήστης με ίδιο όνομα /
                 Δεν μπορείτε να τον (την) ξαναγράψετε.";
 $langAddedToCourse = "είναι ήδη γραμμένος στην πλατφόρμα αλλά όχι σε αυτό το $langsCourse. Τώρα έγινε.";
 $langGroupUserManagement = "Διαχείριση ομάδας χρηστών";
-$langRegDone = "Οι αλλαγές σας κατοχυρώθηκαν.";
+$langRegDone = "Οι αλλαγές καταχωρήθηκαν.";
 $langPassTooEasy = "Το συνθηματικό σας είναι πολύ απλό. Χρησιμοποιήστε ένα συνθηματικό σαν και αυτό";
 $langChoiceLesson = "Επιλογή $langsOfCourses";
 $langRegCourses = "Εγγραφή σε $langsCourse";
@@ -6519,6 +6520,8 @@ $langePortfolioComplBelow60 = "Συνεχίστε να συμπληρώνετε 
   Widgets
  * ***************************************** */
 $langWidgets = "Μικροεφαρμογές";
+$langWidgetsUser = "Μικροεφαρμογές Χρήστη";
+$langWidgetsCourse = "Μικροεφαρμογές Μαθήματος";
 $langMyWidgets = "Οι μικροεφαρμογές μου";
 $langCourseWidgets = "Mικροεφαρμογές $langsOfCourse";
 $langInstalledWidgets = "Εγκατεστημένες Μικροεφαρμογές";
