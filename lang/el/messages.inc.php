@@ -2258,6 +2258,7 @@ $langMatching = "Αντιστοίχιση";
 $langTrueFalse = "Σωστό / Λάθος";
 $langFreeText = "Ελεύθερου Κειμένου";
 $langOral = "Προφορικά";
+$langUploadFile = "Ανέβασμα αρχείου";
 $langSaveOralMsg = "Η απάντησή σας θα αποθηκευτεί προσωρινά. Η τελική αποθήκευση ολοκληρώνεται με την υποβολή της άσκησης. Θέλετε να προχωρήσετε?";
 $langDeleteRecordingOk = "Το αρχείο διαγράφηκε επιτυχώς!";
 $langListenToRecordingAudio = "Ακούστε την ηχογραφημένη απάντησή σας εδώ: ";
@@ -3937,6 +3938,12 @@ $langPollLocked = "Ο περιορισμός πρόσβασης ενεργοπο
 $langPollUnlocked = "Ο περιορισμός πρόσβασης άρθηκε με επιτυχία!";
 $langPollSubmitted = "Ευχαριστούμε για την συμμετοχή σας!";
 $langPollTotalAnswers = "Συνολικός αριθμός συμμετοχών";
+$langPollPerUser = "Ανά χρήστη";
+$langPollPerQuestion = "Ανά ερώτηση";
+$langPollAllQuestions = "Όλες οι ερωτήσεις";
+$langPollAllUsers = "Όλοι οι χρήστες";
+$langPollUsersResponded = "Απάντησαν";
+$langPollSavePrevUserAnswers = "Διατήρηση απαντήσεων από προηγούμενες υποβολές του εκπαιδευόμενου;";
 $langPollNone = "Δεν υπάρχουν διαθέσιμα Ερωτηματολόγια.";
 $langPollInactive = "Το Ερωτηματολόγιο έχει λήξει ή δεν έχει ενεργοποιηθεί ακόμα.";
 $langPollCharts = "Αποτελέσματα Ερωτηματολογίου";
@@ -7856,6 +7863,9 @@ $langCoursePrintSetting = "Ρυθμίσεις εμφάνισης αναφορώ�
 $langCoursePrintHeaderImage = "Εικόνα κεφαλίδας";
 $langCoursePrintFooterImage = "Εικόνα υποσέλιδου";
 $langReportImageNotFound = "Οι εικόνες πρέπει να βρίσκονται στον κατάλογο με τίτλο Report_Images στα Εγγραφα";
+$langOrientationPage = "Προσανατολισμός της σελίδας PDF";
+$langPortraitPage = "Portrait (Κατακόρυφος)";
+$langLandScapePage = "Landscape (Οριζόντιος)";
 
 // AI-related language constants - Greek translations
 $langAI = "AI";
@@ -8353,3 +8363,10 @@ $langExistsInMyProfile = "Προστέθηκε στο προφίλ";
 // Point games
 $langHasExpired = "Έληξε";
 $langHasNotStarted = "Δεν έχει ξεκινήσει";
+
+// Cadmos integration
+$langCadmosPendingCourses = 'Έχετε σχέδια μαθημάτων από το Cadmos έτοιμα προς δημιουργία.';
+$langCadmosCreatingCourse = 'Δημιουργία μαθήματος από σχέδιο Cadmos';
+$langCadmosSelectCourse = 'Επιλογή σχεδίου Cadmos';
+$langCadmosCreatePending = 'Δημιουργία μαθήματος από Cadmos';
+$langCadmosNoPendingCourses = 'Δεν βρέθηκαν σχέδια μαθημάτων από το Cadmos προς δημιουργία.';

@@ -23,7 +23,7 @@
 */
 
 /* version */
-define('ECLASS_VERSION', '4.4.1');
+define('ECLASS_VERSION', '4.5-dev');
 
 /* course status */
 define('COURSE_CLOSED', 0);
@@ -168,6 +168,7 @@ define('SETTING_COURSE_IMAGE_PRINT_FOOTER_ALIGNMENT', 31); /* course image foote
 define('SETTING_COURSE_IMAGE_PRINT_HEADER_WIDTH', 32); /* course image header width */
 define('SETTING_COURSE_IMAGE_PRINT_FOOTER_WIDTH', 33); /* course image footer width */
 define('SETTING_COURSE_H5P_USERS_UPLOADING_ENABLE', 34); /* course H5P users uploading enable */
+define('SETTING_COURSE_REPORT_VIEW_TYPE', 200);
 
 // Available user settings
 define('SETTING_FORUM_POST_VIEW', 1);
@@ -186,6 +187,7 @@ define('DRAG_AND_DROP_MARKERS', 10);
 define('CALCULATED', 11);
 define('ORDERING', 12);
 define('ORAL', 13);
+define('UPLOAD_FILE', 14);
 
 // exercise view type
 define('SINGLE_PAGE_TYPE', 1);
@@ -256,6 +258,7 @@ define('MYDOCS', 4);
 define('MYSESSIONS',5);
 define('SESSION_REFERENCE',6);
 define('ORAL_QUESTION',7);
+define('UPLOAD_FILE_QUESTION', 8);
 
 // path for certificates / badges templates
 define('CERT_TEMPLATE_PATH', "/courses/user_progress_data/cert_templates/");

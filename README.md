@@ -1,4 +1,4 @@
-# The Open eClass Platform 4.4.1
+# The Open eClass Platform 4.5 (under development)
 
 http://www.openeclass.org/
 
@@ -25,7 +25,7 @@ GUnet eLearning Group
 August 2026
 
 
-# Πλατφόρμα Open eClass 4.4.1
+# Πλατφόρμα Open eClass 4.5 (υπό ανάπτυξη)
 
 http://www.openeclass.org/
 
