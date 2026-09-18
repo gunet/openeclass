@@ -17,6 +17,7 @@ syntax: regexp
 
 ^composer\.phar
 ^storage/views/
+^storage/api/
 ^vendor/
 ^laravel/vendor/
 ^laravel/.env

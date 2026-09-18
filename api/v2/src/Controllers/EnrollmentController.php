@@ -273,8 +273,36 @@ class EnrollmentController
     }
     
     /**
-     * Placeholder methods for enrollment management
+     * Placeholder methods for enrollment management.
+     *
+     * They answer 501 rather than doing anything, but they still carry their
+     * OpenAPI attribute: RouteLoader builds the route table from those attributes,
+     * so an unannotated method is an endpoint that does not exist.
      */
+    #[OA\Post(
+        path: "/courses/{course_id}/enrollments",
+        summary: "Enroll a user in a course",
+        description: "Not implemented yet. Always answers 501.",
+        operationId: "enrollUser",
+        tags: ["Enrollments"],
+        parameters: [
+            new OA\Parameter(
+                name: "course_id",
+                in: "path",
+                description: "Course ID",
+                required: true,
+                schema: new OA\Schema(type: "integer", example: 123)
+            )
+        ],
+        responses: [
+            new OA\Response(
+                response: 501,
+                description: "Enrollment is not implemented",
+                content: new OA\JsonContent(ref: "#/components/schemas/Error")
+            )
+        ],
+        security: [["bearerAuth" => []]]
+    )]
     public function enroll(Request $request, Response $response, array $args): Response
     {
         $error = ErrorResponse::create('NOT_IMPLEMENTED', 'User enrollment not implemented yet');
@@ -282,6 +310,37 @@ class EnrollmentController
         return $response->withStatus(501)->withHeader('Content-Type', 'application/json');
     }
     
+    #[OA\Delete(
+        path: "/courses/{course_id}/enrollments/{user_id}",
+        summary: "Remove a user from a course",
+        description: "Not implemented yet. Always answers 501.",
+        operationId: "unenrollUser",
+        tags: ["Enrollments"],
+        parameters: [
+            new OA\Parameter(
+                name: "course_id",
+                in: "path",
+                description: "Course ID",
+                required: true,
+                schema: new OA\Schema(type: "integer", example: 123)
+            ),
+            new OA\Parameter(
+                name: "user_id",
+                in: "path",
+                description: "User ID",
+                required: true,
+                schema: new OA\Schema(type: "integer", example: 789)
+            )
+        ],
+        responses: [
+            new OA\Response(
+                response: 501,
+                description: "Unenrollment is not implemented",
+                content: new OA\JsonContent(ref: "#/components/schemas/Error")
+            )
+        ],
+        security: [["bearerAuth" => []]]
+    )]
     public function unenroll(Request $request, Response $response, array $args): Response
     {
         $error = ErrorResponse::create('NOT_IMPLEMENTED', 'User unenrollment not implemented yet');
