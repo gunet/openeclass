@@ -16,6 +16,35 @@ class UserController
     /** eclass_stud_reg: registration produces a live account. */
     private const REGISTRATION_DIRECT = 2;
 
+    /**
+     * The auth-method names `user.password` holds in place of a hash when an
+     * account authenticates externally. Mirrors $auth_ids in
+     * modules/auth/auth.inc.php, minus 'eclass' which is the local method --
+     * password_is_editable() (modules/auth/lostpass.php) is `!in_array()` over the
+     * same list. Copied rather than read from the global, because the v2 bootstrap
+     * loads neither file and $GLOBALS['auth_ids'] is simply absent here.
+     */
+    private const EXTERNAL_AUTH_METHODS = [
+        'pop3', 'imap', 'ldap', 'db', 'shibboleth', 'cas', 'facebook', 'twitter',
+        'google', 'live', 'yahoo', 'linkedin', 'lti_publish', 'oauth2', 'keycloak',
+    ];
+
+    /** Fields PATCH /users/{id} accepts: request key => [column, type]. */
+    private const PATCHABLE_FIELDS = [
+        'username' => ['username', 'string'],
+        'password' => ['password', 'string'],
+        'first_name' => ['givenname', 'string'],
+        'last_name' => ['surname', 'string'],
+        'email' => ['email', 'string'],
+        'student_id' => ['am', 'string'],
+        'phone' => ['phone', 'string'],
+        'description' => ['description', 'string'],
+        'lang' => ['lang', 'string'],
+        'email_public' => ['email_public', 'bool'],
+        'phone_public' => ['phone_public', 'bool'],
+        'departments' => [null, 'departments'],
+    ];
+
     #[OA\Get(
         path: "/users",
         summary: "List users",
@@ -743,10 +772,36 @@ class UserController
         return $response->withStatus($status)->withHeader('Content-Type', 'application/json');
     }
 
-    #[OA\Put(
+    /**
+     * Partial update of a user.
+     *
+     * PATCH rather than PUT: the caller sends only what changes. There is no
+     * replace-semantics counterpart, so an absent field is never "clear this".
+     *
+     * Merge-patch with one deliberate departure from RFC 7386: an explicit `null`
+     * is rejected rather than read as "delete this field". Clients routinely
+     * serialise "unset" as null, and on a user record that would silently wipe an
+     * address or a student id. Clearing a field is spelled `""`.
+     *
+     * The field locks are the ones main/profile/profile.php applies -- external
+     * authentication, block_username_change, disable_name_surname_change,
+     * disable_am_change, disable_email_change, restrict_owndep. profile.php
+     * enforces them by quietly overwriting the submitted value with the stored one
+     * (profile.php:185-200); here a locked field in the body is a 422 instead, so a
+     * client is told its change was refused rather than believing it took.
+     *
+     * Not handled, each needing its own decision: status/role changes (a privilege
+     * operation, not a profile edit), the profile picture, custom profile fields,
+     * and existing tokens are not revoked when the password changes.
+     */
+    #[OA\Patch(
         path: "/users/{id}",
         summary: "Update a user",
-        description: "Not implemented yet. Always answers 501.",
+        description: "Partial update -- send only the fields that change. Omitted fields are "
+            . "left untouched; an explicit null is rejected, and \"\" clears a field. Callers "
+            . "may patch themselves; administrators may patch anyone. Fields the platform has "
+            . "locked (external authentication, or one of the disable_*_change settings) are "
+            . "refused with 422 rather than silently ignored.",
         operationId: "updateUser",
         tags: ["Users"],
         parameters: [
@@ -758,22 +813,402 @@ class UserController
                 schema: new OA\Schema(type: "integer", example: 789)
             )
         ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: "username", type: "string", maxLength: 190),
+                    new OA\Property(property: "password", type: "string", format: "password"),
+                    new OA\Property(property: "first_name", type: "string", maxLength: 255),
+                    new OA\Property(property: "last_name", type: "string", maxLength: 255),
+                    new OA\Property(property: "email", type: "string", format: "email", maxLength: 255),
+                    new OA\Property(property: "student_id", type: "string", maxLength: 100),
+                    new OA\Property(property: "phone", type: "string", maxLength: 20),
+                    new OA\Property(property: "description", type: "string"),
+                    new OA\Property(property: "lang", type: "string", example: "el"),
+                    new OA\Property(property: "email_public", type: "boolean"),
+                    new OA\Property(property: "phone_public", type: "boolean"),
+                    new OA\Property(property: "departments", type: "array", items: new OA\Items(type: "integer"))
+                ]
+            )
+        ),
         responses: [
             new OA\Response(
-                response: 501,
-                description: "User update is not implemented",
-                content: new OA\JsonContent(ref: "#/components/schemas/Error")
-            )
+                response: 200,
+                description: "Updated user",
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: "data", ref: "#/components/schemas/User"),
+                    new OA\Property(property: "meta", ref: "#/components/schemas/Meta")
+                ])
+            ),
+            new OA\Response(response: 403, description: "Not your profile, and you are not an administrator", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 404, description: "User not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 409, description: "Username or email already in use", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 422, description: "Validation failed, or a locked field was supplied", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 501, description: "Email verification is required but this endpoint cannot send mail", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 500, description: "Update failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
         security: [["bearerAuth" => []]]
     )]
     public function update(Request $request, Response $response, array $args): Response
     {
-        $error = ErrorResponse::create('NOT_IMPLEMENTED', 'User update not implemented yet');
-        $response->getBody()->write(json_encode($error));
-        return $response->withStatus(501)->withHeader('Content-Type', 'application/json');
+        $userId = (int) $args['id'];
+        $currentUser = $request->getAttribute('user');
+        $isAdmin = ($currentUser['role'] ?? null) === 'admin';
+
+        if (!$isAdmin && (int) ($currentUser['id'] ?? 0) !== $userId) {
+            return $this->jsonError($response, 403, ErrorResponse::forbidden('You can only update your own profile'));
+        }
+
+        try {
+            $target = \Database::get()->querySingle('SELECT * FROM user WHERE id = ?d', $userId);
+
+            if (!$target) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('User', $userId));
+            }
+
+            $body = $request->getParsedBody();
+            if (!is_array($body) || $body === []) {
+                return $this->jsonError($response, 422, ErrorResponse::validationError(
+                    'Supply at least one field to update',
+                    ['fields' => array_keys(self::PATCHABLE_FIELDS)]
+                ));
+            }
+
+            $unknown = array_diff(array_keys($body), array_keys(self::PATCHABLE_FIELDS));
+            if ($unknown) {
+                // A typo that silently changes nothing is worse than a refusal.
+                return $this->jsonError($response, 422, ErrorResponse::validationError(
+                    'Unknown field(s) in request body',
+                    ['unknown' => array_values($unknown), 'accepted' => array_keys(self::PATCHABLE_FIELDS)]
+                ));
+            }
+
+            $locked = $this->lockedUserFields($target);
+            $refused = array_intersect(array_keys($body), array_keys($locked));
+            if ($refused) {
+                return $this->jsonError($response, 422, ErrorResponse::validationError(
+                    'One or more fields cannot be changed on this account',
+                    array_intersect_key($locked, array_flip($refused))
+                ));
+            }
+
+            [$changes, $errors] = $this->collectUserPatch($body, $target);
+
+            if ($errors) {
+                return $this->jsonError($response, 422, ErrorResponse::validationError('Update data is invalid', $errors));
+            }
+
+            $conflict = $this->userPatchConflict($changes, $userId);
+            if ($conflict !== null) {
+                return $this->jsonError($response, 409, ErrorResponse::conflict($conflict[0], $conflict[1]));
+            }
+
+            // Same reasoning as registration: a new address on a platform that
+            // verifies would need a mail this endpoint cannot send, leaving the
+            // account pointing at an unconfirmed address.
+            if (array_key_exists('email', $changes)
+                && $changes['email'] !== $target->email
+                && get_config('email_verification_required')
+            ) {
+                return $this->jsonError($response, 501, ErrorResponse::create(
+                    'NOT_IMPLEMENTED',
+                    'This platform verifies email addresses, and this endpoint cannot yet send the verification mail. Change the address through the web profile.'
+                ));
+            }
+
+            return $this->applyUserPatch($response, $userId, $changes);
+        } catch (\Throwable $e) {
+            error_log('API v2 user update failed: ' . $e->getMessage());
+
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Failed to update user'));
+        }
     }
-    
+
+    /**
+     * Which fields this account may not change, and why.
+     *
+     * Mirrors main/profile/profile.php:55-89. The two *_prevent_autoset_change
+     * settings also consult $_SESSION['auth_user_info'], which a token-authenticated
+     * request does not have, so only their config half applies here.
+     *
+     * @return array<string,string> field => reason
+     */
+    private function lockedUserFields(object $target): array
+    {
+        $locked = [];
+
+        $externalAuth = in_array($target->password, self::EXTERNAL_AUTH_METHODS, true);
+
+        if ($externalAuth) {
+            $locked['username'] = 'Account uses external authentication';
+            $locked['password'] = 'Account uses external authentication';
+        } elseif (get_config('block_username_change')) {
+            $locked['username'] = 'Username changes are disabled on this platform';
+        }
+
+        if (in_array($target->password, ['shibboleth', 'cas', 'ldap'], true) || get_config('disable_name_surname_change')) {
+            $locked['first_name'] = 'Name changes are disabled on this platform';
+            $locked['last_name'] = 'Name changes are disabled on this platform';
+        }
+
+        if (get_config('disable_am_change')) {
+            $locked['student_id'] = 'Student id changes are disabled on this platform';
+        }
+
+        if (get_config('disable_email_change')) {
+            $locked['email'] = 'Email changes are disabled on this platform';
+        }
+
+        if (get_config('restrict_owndep')) {
+            $locked['departments'] = 'Department changes are disabled on this platform';
+        }
+
+        return $locked;
+    }
+
+    /**
+     * Normalise and validate the submitted fields.
+     *
+     * @return array{0:array<string,mixed>,1:array<string,list<string>>} [changes, errors]
+     */
+    private function collectUserPatch(array $body, object $target): array
+    {
+        $changes = [];
+        $errors = [];
+
+        foreach ($body as $field => $value) {
+            if ($value === null) {
+                // Documented departure from RFC 7386 merge-patch.
+                $errors[$field][] = 'null is not accepted; use "" to clear a field';
+                continue;
+            }
+
+            [$column, $type] = self::PATCHABLE_FIELDS[$field];
+
+            if ($type === 'departments') {
+                if (!is_array($value)) {
+                    $errors[$field][] = 'Must be an array of department ids';
+                    continue;
+                }
+                $ids = [];
+                foreach ($value as $department) {
+                    if (!is_numeric($department) || (int) $department <= 0) {
+                        $errors[$field][] = 'Department ids must be positive integers';
+                        continue 2;
+                    }
+                    $ids[] = (int) $department;
+                }
+                $changes[$field] = array_values(array_unique($ids));
+                continue;
+            }
+
+            if ($type === 'bool') {
+                if (!is_bool($value)) {
+                    $errors[$field][] = 'Must be true or false';
+                    continue;
+                }
+                $changes[$field] = $value ? 1 : 0;
+                continue;
+            }
+
+            if (!is_scalar($value)) {
+                $errors[$field][] = 'Must be a string';
+                continue;
+            }
+
+            $changes[$field] = $field === 'password' ? (string) $value : trim((string) $value);
+        }
+
+        if ($errors) {
+            return [$changes, $errors];
+        }
+
+        $errors = $this->validateUserPatch($changes, $target);
+
+        return [$changes, $errors];
+    }
+
+    /**
+     * @param array<string,mixed> $changes
+     * @return array<string,list<string>>
+     */
+    private function validateUserPatch(array $changes, object $target): array
+    {
+        $errors = [];
+        $limits = ['first_name' => 255, 'last_name' => 255, 'email' => 255, 'phone' => 20, 'student_id' => 100, 'username' => 190];
+
+        foreach ($limits as $field => $max) {
+            if (isset($changes[$field]) && mb_strlen((string) $changes[$field]) > $max) {
+                $errors[$field][] = sprintf('Must be at most %d characters', $max);
+            }
+        }
+
+        if (isset($changes['username'])) {
+            $changes['username'] = canonicalize_whitespace($changes['username']);
+            if ($changes['username'] === '') {
+                $errors['username'][] = 'Username cannot be empty';
+            }
+        }
+
+        foreach (['first_name', 'last_name'] as $field) {
+            if (isset($changes[$field]) && $changes[$field] === '') {
+                $errors[$field][] = 'Cannot be empty';
+            }
+        }
+
+        if (isset($changes['email']) && $changes['email'] !== '' && !valid_email($changes['email'])) {
+            $errors['email'][] = 'Email address is not valid';
+        }
+
+        if (isset($changes['email']) && $changes['email'] === '' && get_config('email_required')) {
+            $errors['email'][] = 'An email address is required on this platform';
+        }
+
+        if (isset($changes['student_id']) && $changes['student_id'] === '' && get_config('am_required')) {
+            $errors['student_id'][] = 'A student id is required on this platform';
+        }
+
+        if (isset($changes['password'])) {
+            $minimum = (int) get_config('min_password_len');
+            if ($changes['password'] === '') {
+                $errors['password'][] = 'A password is required';
+            } elseif ($minimum > 0 && mb_strlen($changes['password'], 'UTF-8') < $minimum) {
+                $errors['password'][] = sprintf('Password must be at least %d characters', $minimum);
+            }
+        }
+
+        if (isset($changes['lang'])
+            && (!isset($GLOBALS['language_codes'][$changes['lang']]) || !is_dir('lang/' . $changes['lang']))
+        ) {
+            $errors['lang'][] = 'Unknown language code';
+        }
+
+        foreach ($changes['departments'] ?? [] as $department) {
+            $exists = \Database::get()->querySingle(
+                'SELECT id FROM hierarchy WHERE id = ?d AND allow_user = 1',
+                $department
+            );
+            if (!$exists) {
+                $errors['departments'][] = sprintf('Department %d does not exist or does not accept users', $department);
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param array<string,mixed> $changes
+     * @return array{0:string,1:array<string,string>}|null
+     */
+    private function userPatchConflict(array $changes, int $userId): ?array
+    {
+        if (isset($changes['username'])) {
+            $collation = get_config('case_insensitive_usernames')
+                ? 'COLLATE utf8mb4_general_ci'
+                : 'COLLATE utf8mb4_bin';
+
+            $taken = \Database::get()->querySingle(
+                "SELECT id FROM user WHERE username $collation = ?s AND id <> ?d",
+                $changes['username'], $userId
+            );
+            if ($taken) {
+                return ['That username is already taken', ['field' => 'username']];
+            }
+        }
+
+        // Kept in step with registration: without it the uniqueness rule enforced on
+        // create would be one PATCH away from being bypassed.
+        if (isset($changes['email']) && $changes['email'] !== '') {
+            $duplicate = \Database::get()->querySingle(
+                'SELECT id FROM user WHERE email = ?s AND id <> ?d',
+                $changes['email'], $userId
+            );
+            if ($duplicate) {
+                return ['That email address is already registered', ['field' => 'email']];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Write only the columns that were supplied.
+     *
+     * user_hook() is deliberately not called on a department change: profile.php
+     * does not call it either, and doing so here would silently autoenroll the user
+     * into that department's courses as a side effect of a profile edit.
+     *
+     * @param array<string,mixed> $changes
+     */
+    private function applyUserPatch(Response $response, int $userId, array $changes): Response
+    {
+        $assignments = [];
+        $params = [];
+
+        foreach ($changes as $field => $value) {
+            if ($field === 'departments') {
+                continue;
+            }
+
+            [$column, $type] = self::PATCHABLE_FIELDS[$field];
+
+            if ($field === 'password') {
+                $assignments[] = "$column = ?s";
+                $params[] = password_hash($value, PASSWORD_DEFAULT);
+                continue;
+            }
+
+            $assignments[] = $type === 'bool' ? "$column = ?d" : "$column = ?s";
+            $params[] = $value;
+        }
+
+        $committed = \Database::get()->transaction(function () use ($assignments, $params, $changes, $userId) {
+            if ($assignments) {
+                $params[] = $userId;
+                $result = \Database::get()->query(
+                    'UPDATE user SET ' . implode(', ', $assignments) . ' WHERE id = ?d',
+                    ...$params
+                );
+
+                if ($result === null) {
+                    throw new \RuntimeException('user update failed');
+                }
+            }
+
+            if (isset($changes['departments'])) {
+                require_once 'include/lib/user.class.php';
+                (new \User())->refresh($userId, $changes['departments']);
+            }
+
+            return \Database::TRANSACTION_SUCCESS;
+        });
+
+        if (!$committed) {
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Failed to update user'));
+        }
+
+        $updated = \Database::get()->querySingle('SELECT * FROM user WHERE id = ?d', $userId);
+
+        if (!$updated) {
+            error_log('API v2 user update: user ' . $userId . ' vanished after update');
+
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Failed to update user'));
+        }
+
+        $payload = [
+            'data' => $this->formatDetailedUserData($updated),
+            'meta' => [
+                'version' => Version::API,
+                'generated_at' => date('c'),
+            ],
+        ];
+
+        $response->getBody()->write(json_encode($payload));
+
+        return $response->withHeader('Content-Type', 'application/json');
+    }
+
     private function formatUserData($user): array
     {
         return [

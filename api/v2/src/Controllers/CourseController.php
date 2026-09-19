@@ -308,10 +308,10 @@ class CourseController
         return $response->withStatus(501)->withHeader('Content-Type', 'application/json');
     }
     
-    #[OA\Put(
+    #[OA\Patch(
         path: "/courses/{id}",
         summary: "Update a course",
-        description: "Not implemented yet. Always answers 501.",
+        description: "Not implemented yet. Always answers 501. Partial update: send only the fields that change.",
         operationId: "updateCourse",
         tags: ["Courses"],
         parameters: [
