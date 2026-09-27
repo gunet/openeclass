@@ -7498,6 +7498,7 @@ $langChatbotBotId = "Bot ID";
 $langChatbotBotIdHelp = "The bot identifier (provided by the chatbot team)";
 $langChatbotPublicKey = "Public Key (provided by the chatbot team)";
 $langChatbotWindowTitle = "Open eClass Tutor";
+$langChatbotGeneralWindowTitle = "Open eClass Assistant";
 $langChatbotServiceKey = "Service Key (JWT)";
 $langChatbotServiceKeyHelp = "Copy this key and give it to the chatbot team. It is shown only once.";
 $langChatbotServiceKeyGenerated = "New Service Key generated";

@@ -169,17 +169,17 @@
 
                                 <div class='form-group mt-4'>
                                     <label for="chatbot_api_host" class="form-label">{{ trans('langChatbotApiHost') }}</label>
-                                    <input type="text" id="chatbot_api_host" name="chatbot_api_host" class="form-control" placeholder="https://..." value="{{ $chatbot_api_host }}">
+                                    <input type="text" id="chatbot_api_host" name="chatbot_api_host" class="form-control" placeholder="https://...">
                                 </div>
 
                                 <div class='form-group mt-4'>
                                     <label for="chatbot_bot_id" class="form-label">{{ trans('langChatbotBotId') }}</label>
-                                    <input type="text" id="chatbot_bot_id" name="chatbot_bot_id" class="form-control" value="{{ $chatbot_bot_id }}">
+                                    <input type="text" id="chatbot_bot_id" name="chatbot_bot_id" class="form-control">
                                 </div>
 
                                 <div class='form-group mt-4'>
                                     <label for="chatbot_public_key" class="form-label">{{ trans('langChatbotPublicKey') }}</label>
-                                    <input type="text" id="chatbot_public_key" name="chatbot_public_key" class="form-control" placeholder="pk_..." value="{{ $chatbot_public_key }}">
+                                    <input type="text" id="chatbot_public_key" name="chatbot_public_key" class="form-control" placeholder="pk_...">
                                 </div>
 
                                 <div class='form-group mt-4'>
@@ -509,6 +509,7 @@
 
             var chatbotModuleIds = @json($chatbot_module_ids ?? []);
             var chatbotProviderByModule = @json($chatbot_provider_by_module ?? []);
+            var chatbotConfigByModule = @json($chatbot_config_by_module ?? []);
 
             $('#module').change(function () {
                 var val = parseInt($(this).val());
@@ -518,6 +519,11 @@
                     $('#chatbot_module').val(val);
                     // Pre-select the provider assigned to this specific island.
                     $('#chatbot_provider').val(String(chatbotProviderByModule[val] || 0));
+                    // Each island is a separate bot, with its own embed settings.
+                    var chatbotConfig = chatbotConfigByModule[val] || {};
+                    $('#chatbot_api_host').val(chatbotConfig.api_host || '');
+                    $('#chatbot_bot_id').val(chatbotConfig.bot_id || '');
+                    $('#chatbot_public_key').val(chatbotConfig.public_key || '');
                     if (val == {{ AI_MODULE_CHATBOT_COURSE }}) {
                         $('#chatbot-courses-list').removeClass('d-none');
                     } else {

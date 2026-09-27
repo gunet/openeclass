@@ -8010,6 +8010,7 @@ $langChatbotBotId = "Bot ID";
 $langChatbotBotIdHelp = "Το αναγνωριστικό του bot (παρέχεται από την ομάδα chatbot)";
 $langChatbotPublicKey = "Public Key (παρέχεται από την ομάδα chatbot)";
 $langChatbotWindowTitle = "Open eClass Tutor";
+$langChatbotGeneralWindowTitle = "Βοηθός Open eClass";
 $langChatbotServiceKey = "Service Key (JWT)";
 $langChatbotServiceKeyHelp = "Αντιγράψτε αυτό το κλειδί και δώστε το στην ομάδα chatbot. Εμφανίζεται μόνο μία φορά.";
 $langChatbotServiceKeyGenerated = "Δημιουργήθηκε νέο Service Key";

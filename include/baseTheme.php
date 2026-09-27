@@ -307,11 +307,17 @@ function view($view_file, $view_data = array())
         ";
     }
 
-    // Course assistant chatbot embed (renders only when enabled for the course).
+    // Chatbot embed: the course assistant where it is enabled for the course,
+    // otherwise the public general assistant (each renders only when configured).
+    require_once 'include/lib/ai/chatbotEmbed.php';
+    $chatbot_script = '';
     if ($course_id and $uid) {
-        require_once 'include/lib/ai/chatbotEmbed.php';
-        $head_content .= chatbot_course_embed_script($course_id, $uid, $currentCourseName ?? '');
+        $chatbot_script = chatbot_course_embed_script($course_id, $uid, $currentCourseName ?? '');
     }
+    if ($chatbot_script === '') {
+        $chatbot_script = chatbot_general_embed_script($language);
+    }
+    $head_content .= $chatbot_script;
 
     //Check if auth refers to cas or shibboleth and others available auth_ids are disabled.
     $authCase = 0;

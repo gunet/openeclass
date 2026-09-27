@@ -24,6 +24,7 @@ require_once 'modules/admin/extconfig/externals.php';
 require_once 'modules/admin/extconfig/aiapp.php';
 require_once 'include/lib/ai/AIProviderFactory.php';
 require_once 'include/lib/ai/services/AIService.php';
+require_once 'include/lib/ai/chatbotEmbed.php';
 require_once 'vendor/autoload.php';
 
 use OpenEclass\Api\Controllers\AuthController;
@@ -38,11 +39,17 @@ load_js('slimselect');
 const AI_KEY_DURATION_TIME = 365*24*60*60; // one year (in seconds)
 
 /**
- * Map a chatbot ai_module_id to its service name (used as the JWT `service`
- * claim and the "{service}_service_key" revocation lookup key).
+ * Embed settings of each chatbot island, keyed by ai_module_id. Used to fill
+ * the chatbot form with the settings of the island being configured.
  */
-function chatbot_service_name($module) {
-    return ($module == AI_MODULE_CHATBOT_COURSE) ? 'chatbot_course' : 'chatbot_general';
+function chatbot_config_by_module() {
+    $map = [];
+    foreach ([AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE] as $module) {
+        foreach (['api_host', 'bot_id', 'public_key'] as $field) {
+            $map[$module][$field] = chatbot_config($module, $field);
+        }
+    }
+    return $map;
 }
 
 /**
@@ -57,8 +64,8 @@ function chatbot_service_name($module) {
  * any previously issued token for the same service stops validating.
  */
 function generate_chatbot_service_token($module) {
-    $host = get_config('chatbot_api_host') ?: '';
-    $botId = get_config('chatbot_bot_id') ?: '';
+    $host = chatbot_config($module, 'api_host');
+    $botId = chatbot_config($module, 'bot_id');
     $service = chatbot_service_name($module);
 
     if ($module == AI_MODULE_CHATBOT_COURSE) {
@@ -160,15 +167,13 @@ if (isset($_GET['edit_provider'])) {
     Database::get()->query("DELETE FROM ai_courses WHERE ai_module = ?d", $_GET['delete_service']);
     // Clean up chatbot config when a chatbot module is removed
     if ($module && in_array($module->ai_module_id, [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE])) {
-        // Revoke this chatbot's service token (empty value fails the middleware check)
-        set_config(chatbot_service_name($module->ai_module_id) . '_service_key', '');
-        // Drop the shared host/bot id once no chatbot module remains
-        $remaining = Database::get()->querySingle(
-            "SELECT COUNT(*) as cnt FROM ai_modules WHERE ai_module_id IN (?d, ?d)",
-            AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE);
-        if ($remaining->cnt == 0) {
-            Database::get()->query("DELETE FROM config WHERE `key` IN ('chatbot_api_host', 'chatbot_bot_id', 'chatbot_public_key')");
-        }
+        $service = chatbot_service_name($module->ai_module_id);
+        // Drop this island's embed settings
+        Database::get()->query("DELETE FROM config WHERE `key` IN (?s, ?s, ?s)",
+            $service . '_api_host', $service . '_bot_id', $service . '_public_key');
+        // Revoke its service token (empty value fails the middleware check). Done last,
+        // since set_config also refreshes the config cache after the delete above.
+        set_config($service . '_service_key', '');
         Session::flash('message', $langChatbotConfigDeleted);
     } else {
         Session::flash('message', $langAIModuleDeleted);
@@ -249,10 +254,11 @@ if (isset($_GET['edit_provider'])) {
         exit;
     }
 
-    // Shared backend config used by both chatbot assistants.
-    set_config('chatbot_api_host', $api_host);
-    set_config('chatbot_bot_id', $bot_id);
-    set_config('chatbot_public_key', $public_key);
+    // Each assistant is a separate bot on the chatbot side, with its own embed settings.
+    $service = chatbot_service_name($chatbot_module);
+    set_config($service . '_api_host', $api_host);
+    set_config($service . '_bot_id', $bot_id);
+    set_config($service . '_public_key', $public_key);
 
     // Only touch the module that was actually submitted — the two assistants are
     // configured independently, so saving one must not rewrite the other's scope.
@@ -428,9 +434,7 @@ if (isset($_GET['edit_provider'])) {
     $data['currentModelName'] = $currentModelName = '';
 
     // Chatbot config
-    $data['chatbot_api_host'] = get_config('chatbot_api_host') ?? '';
-    $data['chatbot_bot_id'] = get_config('chatbot_bot_id') ?? '';
-    $data['chatbot_public_key'] = get_config('chatbot_public_key') ?? '';
+    $data['chatbot_config_by_module'] = chatbot_config_by_module();
     $data['chatbot_module_ids'] = [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE];
     $data['chatbot_provider_by_module'] = chatbot_provider_by_module();
     $data['chatbot_provider_options'] = chatbot_provider_options();
@@ -475,9 +479,7 @@ if (isset($_GET['edit_provider'])) {
     $data['courses_content'] = $courses_content;
 
     // Chatbot config for edit
-    $data['chatbot_api_host'] = get_config('chatbot_api_host') ?? '';
-    $data['chatbot_bot_id'] = get_config('chatbot_bot_id') ?? '';
-    $data['chatbot_public_key'] = get_config('chatbot_public_key') ?? '';
+    $data['chatbot_config_by_module'] = chatbot_config_by_module();
     $data['chatbot_module_ids'] = [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE];
     $data['chatbot_provider_by_module'] = chatbot_provider_by_module();
     $data['chatbot_provider_options'] = chatbot_provider_options();
@@ -518,7 +520,7 @@ if (isset($_GET['edit_provider'])) {
         $ai_module_data[] = [ 'id' => $modules_data->id,
                               'ai_module_id' => $modules_data->ai_module_id,
                               'module_name' => $ai_services[$modules_data->ai_module_id] ?? '-',
-                              'name' => $is_chatbot ? (get_config('chatbot_api_host') ?: '-') : ($modules_data->name ?? '-'),
+                              'name' => $is_chatbot ? (chatbot_config($modules_data->ai_module_id, 'api_host') ?: '-') : ($modules_data->name ?? '-'),
                               'model_name' => $is_chatbot ? '-' : ($modules_data->model_name ?? '-'),
                               'all_courses' => $modules_data->all_courses,
                               'enabled' => $is_chatbot ? 1 : ($modules_data->enabled ?? 0),

@@ -1,9 +1,80 @@
 <?php
 
-/* Course assistant chatbot embed: renders the widget <script> on course pages
- * and mints the short-lived RS256 auth_token the chatbot verifies via JWKS. */
+/* Chatbot embeds: renders the widget <script> for the public general assistant
+ * and for the course assistant, which also gets a short-lived RS256 auth_token
+ * the chatbot verifies via JWKS. */
 
 use Firebase\JWT\JWT;
+
+/**
+ * Map a chatbot ai_module_id to its service name (used as the JWT `service`
+ * claim and as the prefix of that assistant's config keys).
+ */
+function chatbot_service_name($module) {
+    return ($module == AI_MODULE_CHATBOT_COURSE) ? 'chatbot_course' : 'chatbot_general';
+}
+
+/**
+ * Per-assistant embed setting ('api_host', 'bot_id' or 'public_key'), stored as "{service}_{field}".
+ */
+function chatbot_config($module, $field): string {
+    return get_config(chatbot_service_name($module) . '_' . $field) ?: '';
+}
+
+/**
+ * Build the module <script> that loads the widget from $apiHost and opens the bubble.
+ */
+function chatbot_render_embed($apiHost, array $config): string {
+    $config['theme'] = [
+        'button'     => ['backgroundColor' => '#4a5978', 'iconColor' => '#ffffff'],
+        'chatWindow' => ['backgroundColor' => '#f8f8f8', 'accentColor' => '#4a5978'],
+    ];
+
+    $importUrl = rtrim($apiHost, '/') . '/embed/v1/index.js';
+    // JSON_HEX_* prevents a "</script>" in a name/title breaking out of the inline script.
+    $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+               | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+
+    return "\n<script type=\"module\">\n"
+         . "  import eclassBot from " . json_encode($importUrl, $jsonFlags) . ";\n"
+         . "  eclassBot.initBubble(" . json_encode($config, $jsonFlags) . ");\n"
+         . "</script>\n";
+}
+
+/**
+ * Public general assistant: no user or course context, so no auth_token.
+ */
+function chatbot_general_embed_script($lang): string {
+    global $langChatbotGeneralWindowTitle;
+
+    try {
+        $apiHost   = chatbot_config(AI_MODULE_CHATBOT_HOMEPAGE, 'api_host');
+        $botId     = chatbot_config(AI_MODULE_CHATBOT_HOMEPAGE, 'bot_id');
+        $publicKey = chatbot_config(AI_MODULE_CHATBOT_HOMEPAGE, 'public_key');
+        if (empty($apiHost) || empty($botId) || empty($publicKey)) {
+            return '';
+        }
+
+        // The ai_modules row is what enables the assistant.
+        if (!Database::get()->querySingle("SELECT id FROM ai_modules WHERE ai_module_id = ?d", AI_MODULE_CHATBOT_HOMEPAGE)) {
+            return '';
+        }
+
+        return chatbot_render_embed($apiHost, [
+            'botId'     => $botId,
+            'apiHost'   => $apiHost,
+            'publicKey' => $publicKey,
+            'title'     => $langChatbotGeneralWindowTitle ?: 'Open eClass Assistant',
+            'prefilledVariables' => [
+                'lang' => (string) $lang,
+            ],
+        ]);
+
+    } catch (\Throwable $e) {
+        error_log('General chatbot embed failed: ' . $e->getMessage());
+        return '';
+    }
+}
 
 function chatbot_course_embed_script($course_id, $uid, $course_name = ''): string {
     global $langChatbotWindowTitle;
@@ -15,9 +86,9 @@ function chatbot_course_embed_script($course_id, $uid, $course_name = ''): strin
     try {
         // Cheap cached config check first, so unconfigured installs skip building
         // AIService (which queries ai_providers) on the hot course-page path.
-        $apiHost   = get_config('chatbot_api_host');
-        $botId     = get_config('chatbot_bot_id');
-        $publicKey = get_config('chatbot_public_key');
+        $apiHost   = chatbot_config(AI_MODULE_CHATBOT_COURSE, 'api_host');
+        $botId     = chatbot_config(AI_MODULE_CHATBOT_COURSE, 'bot_id');
+        $publicKey = chatbot_config(AI_MODULE_CHATBOT_COURSE, 'public_key');
         if (empty($apiHost) || empty($botId) || empty($publicKey)) {
             return '';
         }
@@ -57,7 +128,7 @@ function chatbot_course_embed_script($course_id, $uid, $course_name = ''): strin
             'course_id' => (int) $course_id,
         ], $pk['key'], 'RS256', $pk['kid']);
 
-        $config = [
+        return chatbot_render_embed($apiHost, [
             'botId'     => $botId,
             'apiHost'   => $apiHost,
             'publicKey' => $publicKey,
@@ -68,21 +139,7 @@ function chatbot_course_embed_script($course_id, $uid, $course_name = ''): strin
                 'user_name'   => $userName,
                 'auth_token'  => $authToken,
             ],
-            'theme' => [
-                'button'     => ['backgroundColor' => '#4a5978', 'iconColor' => '#ffffff'],
-                'chatWindow' => ['backgroundColor' => '#f8f8f8', 'accentColor' => '#4a5978'],
-            ],
-        ];
-
-        $importUrl = rtrim($apiHost, '/') . '/embed/v1/index.js';
-        // JSON_HEX_* prevents a "</script>" in a name/title breaking out of the inline script.
-        $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
-                   | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
-
-        return "\n<script type=\"module\">\n"
-             . "  import eclassBot from " . json_encode($importUrl, $jsonFlags) . ";\n"
-             . "  eclassBot.initBubble(" . json_encode($config, $jsonFlags) . ");\n"
-             . "</script>\n";
+        ]);
 
     } catch (\Throwable $e) {
         error_log('Chatbot embed failed (course ' . $course_id . '): ' . $e->getMessage());
