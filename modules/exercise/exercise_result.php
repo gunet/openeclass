@@ -316,7 +316,6 @@ $displayScore = $objExercise->selectScore();
 $gradePass = $objExercise->getPassingGrade();
 $exerciseAttemptsAllowed = $objExercise->selectAttemptsAllowed();
 $calc_grade_method = $objExercise->getCalcGradeMethod();
-$exerciseFeedback = $objExercise->getFeedback();
 $userAttempts = Database::get()->querySingle("SELECT COUNT(*) AS count FROM exercise_user_record WHERE eid = ?d AND uid= ?d", $exercise_user_record->eid, $uid)->count;
 
 $cur_date = new DateTime("now");
@@ -507,6 +506,10 @@ $canonicalized_message_range .= "
 
     if ($showScore) {
         $tool_content .= "<p><h5>$langTotalScore</h5> $canonicalized_message_range&nbsp;&nbsp;$message_range $grade_icon</p>";
+        // exercise feedback (if any)
+        if (!empty($objExercise->calculate_feedback($canonical_score))) {
+            $tool_content .= "<h5 class='p-0 m-1 text-primary'>" . $objExercise->calculate_feedback($canonical_score) . "</h5>";
+        }
     }
 
     $tool_content .= "</div>"; // left end
@@ -631,7 +634,7 @@ if (count($exercise_question_ids) > 0) {
                               </div>";
         }
 
-        $tool_content .= "</div><div class='col-2 text-end d-flex flex-column'>" . $answer_text;
+        $tool_content .= "</div><div class='col-2 text-end d-flex flex-column'>";
         if ($answerType == FREE_TEXT or $answerType == ORAL or $answerType == UPLOAD_FILE) {
             $choice = purify($choice);
             if (!empty($choice)) {
@@ -642,6 +645,7 @@ if (count($exercise_question_ids) > 0) {
                 }
             }
         } else {
+            $tool_content .= $answer_text;
             if (($showScore) and (!is_null($choice))) {
                 if ($answerType == MULTIPLE_ANSWER && $question_weight < 0 && $calc_grade_method == 1) {
                     $qw_legend1 = "<span class='Accent-200-cl'>$question_weight</span>";
