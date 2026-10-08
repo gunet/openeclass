@@ -380,6 +380,7 @@ $langCourseDel = "Διαγραφή $langsOfCourse";
 $langCourseDelSuccess = "Το $langsCourse διαγράφηκε με επιτυχία!";
 $langCourseDelConfirm = "Επιβεβαίωση Διαγραφής $langOfCourse";
 $langCourseDelConfirm2 = "Θέλετε σίγουρα να διαγράψετε το $langsCourse";
+$langCourseDelConfirm3 = "Θέλετε σίγουρα να διαγράψετε τα επιλεγμένα μαθήματα;";
 $langNoticeDel = "ΣΗΜΕΙΩΣΗ: Η διαγραφή του $langsOfCourse θα διαγράψει επίσης τους εγγεγραμμένους " . $langsOfStudentss . " από το $langsCourse, την αντιστοιχία του $langsOfCourse στη $langsFaculty, καθώς και όλο το υλικό του $langsOfCourse.";
 
 // edit course
@@ -959,6 +960,7 @@ $langFirst = "Πρώτη";
 $langTotalResults = "συνολικά αποτελέσματα";
 $langDisplayed = "Εμφανίζονται";
 $langTill = "έως";
+$langTill2 = "Έως";
 $langAnnouncementActivePeriod = "Διάστημα εμφάνισης";
 $langAnnHasPublished = "Έχει δημοσιευθεί ανακοίνωση στο $langsCourse";
 $langInvalidEmailRecipients = 'Παραλήπτες με μη έγκυρη διεύθυνση e-mail';
@@ -2194,6 +2196,7 @@ $langExercisePreventCopy = 'Αποτροπή αντιγραφής κειμένο
 $langExercisePreventCopyExplanation = 'Αποτροπή αντιγραφής και επικόλλησης κειμένου από την οθόνη κατά την εκτέλεση της άσκησης';
 $langStricterExamRestriction = "Αυστηρός περιορισμός";
 $langExerciseWillBeCanceledInStrictMode = "Η εξέταση ακυρώνεται σε παράλληλες ενέργειες χρηστών όπως ανακατεύθυνση σε νέα σελίδα ή άνοιγμα νέου παραθύρου";
+$langStrictModeExceptForQtypes = "Δεν περιλαμβάνονται οι τύποι ερωτήσεων (Προφορικά, Ανέβασμα αρχείου)";
 $langExerciseNoCalcGradeMethod = "Κανονικός";
 $langExerciseCBCalcGradeMethod = "Με βαθμό βεβαιότητας";
 $langExerciseCBCalcGradeMethodLegend = "Κατά την εκτέλεση της άσκησης ο $langsStudent θα πρέπει να επιλέξει επιπλέον τον βαθμό βεβαιότητας της απάντησης του. Ισχύει μόνο για τις ερωτήσεις 'Πολλαπλής επιλογής' και 'Σωστό / Λάθος'";
@@ -2207,6 +2210,38 @@ $langSEBInfo2 = "Πρώτα, θα πρέπει να εγκαταστήσετε �
 $langSafeExamBrowserInfo = "Η άσκηση εκτελείται μόνο μέσω του Safe Exam Browser.";
 $langSafeExamBrowserLegend = "Οι χρήστες θα χρειαστεί να εγκαταστήσουν τον Safe Exam Browser στον υπολογιστή τους. Υποστηρίζεται μόνο σε Windows, MacOS και iOS";
 $langSafeExamBrowserQuitMessage = "Κλείσιμο και επιστροφή";
+$langBasicItems = "Βασικά στοιχεία";
+$langBasicItemsInfo = "Τίτλος, Περιγραφή, Εμφάνιση ερωτήσεων & απαντήσεων";
+$langTimeAndConstraint = "Χρονική διάρκεια & Περιορισμός";
+$langTimeAndConstraintInfo = "Χρονική διάρκεια, Χρονικός περιορισμός";
+$langGradingMethos = "Μέθοδοι βαθμολόγησης ";
+$langGradingMethodsInfo = "Βαθμολογία, Κλίμακα, Βαθμός βεβαιότητας";
+$langReviewFeedback = "Μήνυμα ολοκλήρωσης & Ανατροφοδότηση";
+$langReviewFeedbackInfo = "Μηνύματα, Κείμενο ανατροφοδότησης";
+$langFeedbackTooltipText = "Το μήνυμα που θα εμφανιστεί στον εκπαιδευόμενο.";
+$langFeedbackTooltipGrade = "Θα εμφανίζεται για βαθμολογίες μικρότερες ή ίσες από αυτήν την τιμή.";
+$langReviewFeedbackText = "Κείμενο ανατροφοδότησης";
+$langFeedbackScale = "Κλίμακα ανατροφοδότησης";
+$langFeedbackScaleInfo = "Κάθε σημείο είναι το κατώτατο όριο του μηνύματος.";
+$langReviewAccess = "Πρόσβαση & Ανάθεση";
+$langReviewAccessInfo = "Χρήστες, Ομάδες, Έλεγχος πρόσβασης";
+$langReviewUserAttemps = "Προσπάθειες χρηστών";
+$langReviewUserAttempsInfo = "Προσωρινή αποθήκευση, Περιορισμός προσπαθειών, Εμφάνιση αποτελεσμάτων";
+$langReviewAdvancedSettings = "Ρυθμίσεις εξέτασης";
+$langReviewAdvancedSettingsInfo = "Ενεργοποίηση εξέτασης, Αποτροπή αντιγραφής κειμένου";
+$langMultipleChoiceQuestions = "Ερωτήσεις πολλαπλής επιλογής";
+$langDisplayForGrade = "Εμφανίζεται για βαθμό";
+$langFeedbackFromGrade = "Από βαθμό";
+$langAddRange = "Προσθήκη εύρους";
+$langNewLimit = "Νέο όριο";
+$langNoFeedbackMessagesDefined = "Δεν έχουν οριστεί μηνύματα ανατροφοδότησης.";
+$langCountsForGrade = "Ισχύει για βαθμό";
+$langFeedbackRangeBelow = 'έως κάτω από';
+$langFeedbackRangeAndAbove = 'και πάνω';
+$langFeedbackMessage = 'Μήνυμα';
+$langViewShowQuestions = "Εμφάνιση ερωτήσεων";
+$langViewShowAnswers = "Εμφάνιση απαντήσεων";
+
 // admin.php
 $langExerciseManagement = "Διαχείριση Άσκησης";
 $langExerciseModify = "Τροποποίηση Άσκησης";
@@ -2253,6 +2288,7 @@ $langFillBlanks = "Συμπλήρωση Κενών";
 $langFillBlanksStrict = "Αυστηρή Ταυτοποίηση";
 $langFillBlanksTolerant = "Χαλαρή Ταυτοποίηση";
 $langFillBlanksStrictExample = "(Αθήνα ≠ αθηνα ≠ ΑΘΗΝΑ)";
+$langFillBlanksAnswerWidth = "Προσαρμογή πλάτους κενού στο μήκος της απάντησης";
 $langFillBlanksTolerantExample = "(Αθήνα = αθηνα = ΑΘΗΝΑ)";
 $langFillFromSelectedWords = "Επιλογή από προκαθορισμένες απαντήσεις";
 $langMatching = "Αντιστοίχιση";
@@ -7282,6 +7318,7 @@ $langColmoocPartner = "Συνομιλητής";
 
 // Learning Analytics
 $langLearningAnalytics = 'Μαθησιακή Αναλυτική';
+$langMonitoringScenarios = "Σενάρια Παρακολούθησης";
 $langRequiredTitle = 'Το πεδίο "Τίτλος" ';
 $langRequiredStartDate = 'Το πεδίο "Έναρξη"';
 $langRequiredEndDate = 'Το πεδίο "Λήξη"';
@@ -7324,6 +7361,8 @@ $langAnalyticsMinValue = 'Κατώτερη τιμή';
 $langAnalyticsMaxValue = 'Ανώτερη τιμή';
 $langAnalyticsResourceNotAvailable = 'Δεν υπάρχουν διαθέσιμες πηγές.';
 $langAnalyticsStatus = 'Επίπεδο';
+$langAnalyticsDifficultyLevel = "Κριτήρια";
+$langAnalyticsDifficultyLevelInfo = "Ρυθμίστε τα όρια δυσκολίας για κάθε τύπο περιεχομένου.";
 
 // h5p
 $langH5p = "Περιεχόμενο H5P";
@@ -8450,3 +8489,17 @@ $langEduApiMissingSubject = "Ενημέρωση: Σπουδαστές εκτός
 $langEduApiMissingGreeting = "Αγαπητέ/ή εκπαιδευτή,";
 $langEduApiMissingIntro = "Οι παρακάτω σπουδαστές είναι εγγεγραμμένοι στο μάθημα <strong>%s</strong> αλλά δεν εμφανίζονται πλέον στα τρέχοντα δεδομένα του Edu-API:";
 $langEduApiMissingOutro = "Παρακαλούμε ελέγξτε αν οι σπουδαστές αυτοί πρέπει να παραμείνουν εγγεγραμμένοι ή να αφαιρεθούν από το μάθημα.";
+$langEduApiSyncCourse = "Συγχρονισμός από Edu-API";
+$langEduApiSyncCourseConfirm = "Οι χρήστες του μαθήματος θα συγχρονιστούν με τα δεδομένα του Edu-API. Νέοι σπουδαστές και εκπαιδευτές θα προστεθούν και θα εγγραφούν. Κανένας χρήστης δεν θα απεγγραφεί, οι σπουδαστές που λείπουν από τα δεδομένα του Edu-API απλώς θα αναφερθούν.";
+$langEduApiAcademicSession = "Ακαδημαϊκή Περίοδος";
+$langEduApiLastSync = "Τελευταίος συγχρονισμός";
+$langEduApiCourseSyncCompleted = "Ολοκληρώθηκε ο συγχρονισμός χρηστών του μαθήματος για την περίοδο";
+$langEduApiCourseNotMapped = "Το μάθημα δεν είναι συνδεδεμένο με μάθημα του Edu-API.";
+$langEduApiMissingStudentsLabel = "Εγγεγραμμένοι σπουδαστές που λείπουν από τα δεδομένα του Edu-API:";
+
+//Course renewal
+$langDelstats = "Με την επιλογή αυτή διαγράφονται τα αναλυτικά ημερήσια logs επισκέψεων και διάρκειας παραμονής των χρηστών στο μάθημα, ενώ διατηρούνται τα μηνιαία συγκεντρωτικά στατιστικά στοιχεία.";
+$langNoCourseSelected = "Δεν έχετε επιλέξει κανένα μάθημα.";
+$langSelectCourses = "Επιλογή Μαθημάτων";
+$langSelectedCourses = "Έχουν επιλεγεί";
+$langShowHide = "Εμφάνιση/Απόκρυψη";
