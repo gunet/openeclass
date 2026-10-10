@@ -20,6 +20,7 @@
 
 namespace OpenEclass\Api\Routing;
 
+use OpenApi\Annotations\OpenApi;
 use OpenApi\Annotations\PathItem;
 use OpenApi\Generator;
 use OpenEclass\Api\Services\ServiceAccounts;
@@ -345,8 +346,32 @@ final class RouteLoader
             );
         }
 
+        $scopes = self::listedScopes($operation);
+
+        // A misspelt scope would close the route to every service account without
+        // a word; report it, so bin/routes.php fails on it.
+        foreach ($scopes as $scope) {
+            if (!isset(ServiceAccounts::SCOPES[$scope])) {
+                $this->problems[] = sprintf(
+                    '%s: %s %s requires unknown scope "%s"; see ServiceAccounts::SCOPES',
+                    $source, strtoupper((string) $operation->method), (string) $operation->path, $scope
+                );
+            }
+        }
+
+        return $scopes;
+    }
+
+    /**
+     * Every scope the operation's security requirements list, once each.
+     *
+     * @param \OpenApi\Annotations\Operation $operation
+     * @return list<string>
+     */
+    private static function listedScopes($operation): array
+    {
         $scopes = [];
-        foreach ($operation->security as $requirement) {
+        foreach ((array) $operation->security as $requirement) {
             foreach ((array) $requirement as $schemeScopes) {
                 foreach ((array) $schemeScopes as $scope) {
                     if (is_string($scope) && $scope !== '') {
@@ -356,18 +381,49 @@ final class RouteLoader
             }
         }
 
-        // A misspelt scope would close the route to every service account without
-        // a word; report it, so bin/routes.php fails on it.
-        foreach (array_keys($scopes) as $scope) {
-            if (!isset(ServiceAccounts::SCOPES[$scope])) {
-                $this->problems[] = sprintf(
-                    '%s: %s %s requires unknown scope "%s"; see ServiceAccounts::SCOPES',
-                    $source, strtoupper((string) $operation->method), (string) $operation->path, $scope
-                );
-            }
+        return array_keys($scopes);
+    }
+
+    /**
+     * Put each secured operation's scope requirement at the top of its
+     * description, for the published spec.
+     *
+     * Swagger UI shows scopes only for oauth2 and openIdConnect schemes; for an
+     * http bearer scheme it draws the padlock and nothing else, although the
+     * scopes are in the document. Writing them into the description, from the
+     * same attribute RequireScopes enforces, makes them visible without
+     * misdescribing how tokens are obtained.
+     */
+    public static function describeScopes(OpenApi $openapi): void
+    {
+        if (Generator::isDefault($openapi->paths) || !is_array($openapi->paths)) {
+            return;
         }
 
-        return array_keys($scopes);
+        foreach ($openapi->paths as $pathItem) {
+            if (!$pathItem instanceof PathItem) {
+                continue;
+            }
+
+            foreach (self::VERBS as $verb) {
+                $operation = $pathItem->{$verb};
+                $security = $operation === null || Generator::isDefault($operation) ? null : $operation->security;
+
+                if (Generator::isDefault($security) || !is_array($security) || $security === []) {
+                    continue;
+                }
+
+                $scopes = self::listedScopes($operation);
+                $line = $scopes
+                    ? '**Service accounts:** requires the `' . implode('`, `', $scopes) . '` scope'
+                        . (count($scopes) > 1 ? 's.' : '.')
+                    : '**Service accounts:** not available.';
+
+                $operation->description = Generator::isDefault($operation->description)
+                    ? $line
+                    : $line . "\n\n" . $operation->description;
+            }
+        }
     }
 
     /**

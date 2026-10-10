@@ -50,6 +50,7 @@ $app->get(API_V2_BASE_PATH . '/docs[/]', function (Request $request, Response $r
 $app->get(API_V2_BASE_PATH . '/docs/openapi.json', function (Request $request, Response $response) {
     try {
         $openapi = \OpenApi\Generator::scan(API_V2_SOURCES);
+        RouteLoader::describeScopes($openapi);
 
         $response->getBody()->write($openapi->toJson());
         return $response->withHeader('Content-Type', 'application/json');
