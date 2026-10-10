@@ -29,6 +29,19 @@ class UserController
         'google', 'live', 'yahoo', 'linkedin', 'lti_publish', 'oauth2', 'keycloak',
     ];
 
+    /** POST /admin/users `status` => user.status. */
+    private const ACCOUNT_STATUSES = [
+        'student' => USER_STUDENT,
+        'teacher' => USER_TEACHER,
+    ];
+
+    /** POST /admin/users `email_verified` => user.verified_mail. */
+    private const EMAIL_VERIFICATION_STATES = [
+        'verified' => EMAIL_VERIFIED,
+        'unverified' => EMAIL_UNVERIFIED,
+        'pending' => EMAIL_VERIFICATION_REQUIRED,
+    ];
+
     /** Fields PATCH /users/{id} accepts: request key => [column, type]. */
     private const PATCHABLE_FIELDS = [
         'username' => ['username', 'string'],
@@ -458,7 +471,15 @@ class UserController
                 return $this->recordAccountRequest($response, $input);
             }
 
-            return $this->createAccount($response, $input);
+            // EMAIL_UNVERIFIED for the reason given in recordAccountRequest().
+            return $this->createAccount($response, $input, [
+                'status' => USER_STUDENT,
+                'password' => password_hash($input['password'], PASSWORD_DEFAULT),
+                'verified_mail' => EMAIL_UNVERIFIED,
+                'expires_at' => date('Y-m-d H:i:s', time() + (int) get_config('account_duration')),
+                'disable_course_registration' => 0,
+                'force_password_change' => false,
+            ]);
         } catch (\Throwable $e) {
             // Throwable, not Exception: a failed Database::query() returns null
             // rather than throwing, so the guards below surface as Error/
@@ -467,6 +488,282 @@ class UserController
 
             return $this->jsonError($response, 500, ErrorResponse::internalError('Registration failed'));
         }
+    }
+
+    /**
+     * Administrative account creation.
+     *
+     * A port of modules/admin/newuseradmin.php. Like that page, it creates a live
+     * account whatever `user_registration` and `eclass_stud_reg` say, and lets the
+     * caller set what the page sets: status, authentication method, the email
+     * verification state, expiry, course registration and a forced password change.
+     *
+     * Who may call it is the page's own gate, $require_usermanage_user. Every admin
+     * privilege passes it (init.php sets is_usermanage_user for all four), and a
+     * department manager is confined to the subtrees of its own departments, as
+     * validateNode($depid, isDepartmentAdmin()) does there. The page runs that check
+     * only for eclass-authenticated accounts; here it runs for every account.
+     *
+     * Kept from self-registration where newuseradmin.php is looser: a duplicate
+     * email address is refused (login falls back to the address, see
+     * registrationConflict()), and min_password_len is enforced.
+     *
+     * Not carried over: the welcome mail (it carries the plaintext password, and
+     * needs the language stack the v2 bootstrap leaves out), approving a pending
+     * user_request (`rid`), custom profile fields, and promoting an existing user
+     * to teacher (`type=prof`).
+     */
+    #[OA\Post(
+        path: "/admin/users",
+        summary: "Create a user as an administrator",
+        description: "Creates a live account the way an administrator does from the admin "
+            . "pages, regardless of whether self-registration is enabled. Any administrator "
+            . "may call it; a department manager may only place the account in departments "
+            . "under its own. No welcome email is sent.",
+        operationId: "adminCreateUser",
+        tags: ["Users"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["username", "first_name", "last_name", "departments"],
+                properties: [
+                    new OA\Property(property: "username", type: "string", maxLength: 190, example: "student123"),
+                    new OA\Property(property: "first_name", type: "string", maxLength: 255, example: "John"),
+                    new OA\Property(property: "last_name", type: "string", maxLength: 255, example: "Doe"),
+                    new OA\Property(property: "email", type: "string", format: "email", maxLength: 255, description: "Required when email_required is set."),
+                    new OA\Property(property: "student_id", type: "string", maxLength: 100, description: "Required for students when am_required is set."),
+                    new OA\Property(property: "phone", type: "string", maxLength: 20),
+                    new OA\Property(property: "lang", type: "string", example: "el", description: "Defaults to the platform's default language."),
+                    new OA\Property(property: "departments", type: "array", items: new OA\Items(type: "integer"), description: "Hierarchy node ids, at least one.", example: [4]),
+                    new OA\Property(property: "status", type: "string", enum: ["student", "teacher"], default: "student"),
+                    new OA\Property(property: "auth_method", type: "string", default: "eclass", description: "\"eclass\", or an external method enabled on the platform (ldap, cas, shibboleth, ...).", example: "eclass"),
+                    new OA\Property(property: "password", type: "string", format: "password", description: "Required for, and only accepted with, auth_method eclass. Must meet min_password_len."),
+                    new OA\Property(property: "email_verified", type: "string", enum: ["verified", "unverified", "pending"], default: "unverified", description: "\"pending\" blocks login until the address is verified."),
+                    new OA\Property(property: "expires_at", type: "string", format: "date-time", description: "ISO 8601 with an offset; fractional seconds allowed. Defaults to one year from now, as the admin page does.", example: "2027-10-10T00:00:00+03:00"),
+                    new OA\Property(property: "course_registration_enabled", type: "boolean", default: true),
+                    new OA\Property(property: "force_password_change", type: "boolean", default: false, description: "Only with auth_method eclass.")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: "Account created",
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: "data", ref: "#/components/schemas/User"),
+                    new OA\Property(property: "meta", ref: "#/components/schemas/Meta")
+                ])
+            ),
+            new OA\Response(response: 401, description: "Missing or invalid token", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 403, description: "Not an administrator", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 409, description: "Username or email already in use", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 422, description: "Validation failed, or a department outside the caller's scope", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 500, description: "Account creation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
+        ],
+        security: [["bearerAuth" => []]]
+    )]
+    public function adminCreate(Request $request, Response $response): Response
+    {
+        $currentUser = $request->getAttribute('user');
+        $callerId = (int) ($currentUser['id'] ?? 0);
+
+        // role 'admin' is any row in `admin`, whatever its privilege; service
+        // tokens carry no user id and never pass.
+        if (($currentUser['role'] ?? null) !== 'admin' || $callerId <= 0) {
+            return $this->jsonError($response, 403, ErrorResponse::forbidden('Administrator access required'));
+        }
+
+        $privilege = (int) get_admin_rights($callerId);
+        if (!in_array($privilege, [ADMIN_USER, POWER_USER, USERMANAGE_USER, DEPARTMENTMANAGE_USER], true)) {
+            return $this->jsonError($response, 403, ErrorResponse::forbidden('Administrator access required'));
+        }
+        $scopedTo = $privilege === DEPARTMENTMANAGE_USER ? $callerId : null;
+
+        $body = $request->getParsedBody();
+        if (!is_array($body)) {
+            $body = [];
+        }
+
+        $input = $this->collectAdminAccountInput($body);
+        $errors = $this->validateAdminAccountInput($input, $scopedTo);
+
+        if ($errors) {
+            return $this->jsonError($response, 422, ErrorResponse::validationError('Account data is invalid', $errors));
+        }
+
+        try {
+            $conflict = $this->registrationConflict($input);
+            if ($conflict !== null) {
+                return $this->jsonError($response, 409, ErrorResponse::conflict($conflict[0], $conflict[1]));
+            }
+
+            return $this->createAccount($response, $input, [
+                'status' => self::ACCOUNT_STATUSES[$input['status']],
+                // An externally authenticated account stores its method's name in
+                // place of a hash, as newuseradmin.php does with $auth_ids.
+                'password' => $input['auth_method'] === 'eclass'
+                    ? password_hash($input['password'], PASSWORD_DEFAULT)
+                    : $input['auth_method'],
+                'verified_mail' => self::EMAIL_VERIFICATION_STATES[$input['email_verified']],
+                'expires_at' => $input['expires_at'],
+                'disable_course_registration' => $input['course_registration_enabled'] ? 0 : 1,
+                'force_password_change' => $input['force_password_change'],
+            ]);
+        } catch (\Throwable $e) {
+            error_log('API v2 admin account creation failed: ' . $e->getMessage());
+
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Account creation failed'));
+        }
+    }
+
+    /**
+     * The registration fields plus the ones only an administrator sets. Values
+     * that fail to parse are kept as they came, for validateAdminAccountInput() to
+     * report; expires_at is null when it does not parse.
+     */
+    private function collectAdminAccountInput(array $body): array
+    {
+        $input = $this->collectRegistrationInput($body, self::REGISTRATION_DIRECT);
+
+        $input['status'] = $body['status'] ?? 'student';
+        $input['auth_method'] = $body['auth_method'] ?? 'eclass';
+        $input['email_verified'] = $body['email_verified'] ?? 'unverified';
+        $input['course_registration_enabled'] = $body['course_registration_enabled'] ?? true;
+        $input['force_password_change'] = $body['force_password_change'] ?? false;
+
+        // newuseradmin.php defaults to a year from now, not account_duration.
+        $input['expires_at'] = date('Y-m-d H:i:s', strtotime('now + 1 year'));
+        if (array_key_exists('expires_at', $body)) {
+            $input['expires_at'] = is_string($body['expires_at'])
+                ? $this->parseDateTime($body['expires_at'])
+                : null;
+        }
+
+        return $input;
+    }
+
+    /**
+     * An ISO 8601 date-time with an offset ("Z" included, fractional seconds
+     * optional), as a 'Y-m-d H:i:s' in PHP's zone -- the DB session runs in that
+     * zone (database.php sets time_zone from date('P')).
+     *
+     * @return string|null null when the value does not parse, or names a date that
+     *                     does not exist (createFromFormat would roll 02-31 over
+     *                     into March and report it only as a warning)
+     */
+    private function parseDateTime(string $value): ?string
+    {
+        foreach (['!Y-m-d\TH:i:sP', '!Y-m-d\TH:i:s.uP'] as $format) {
+            $parsed = \DateTimeImmutable::createFromFormat($format, $value);
+            // false when clean on PHP 8.2+, an array of zero counts before that.
+            $problems = \DateTimeImmutable::getLastErrors();
+
+            if ($parsed && !($problems && ($problems['warning_count'] || $problems['error_count']))) {
+                return $parsed->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param int|null $scopedTo the department manager's user id, null when unscoped
+     * @return array<string,list<string>> field => messages, empty when valid
+     */
+    private function validateAdminAccountInput(array $input, ?int $scopedTo): array
+    {
+        $errors = $this->accountFieldErrors($input, 100);
+
+        if (!is_string($input['status']) || !isset(self::ACCOUNT_STATUSES[$input['status']])) {
+            $errors['status'][] = 'Must be one of: ' . implode(', ', array_keys(self::ACCOUNT_STATUSES));
+        } elseif ($input['status'] === 'student' && get_config('am_required') && $input['am'] === '') {
+            // newuseradmin.php asks for a student id from students only.
+            $errors['student_id'][] = 'A student id is required';
+        }
+
+        if (!is_string($input['email_verified']) || !isset(self::EMAIL_VERIFICATION_STATES[$input['email_verified']])) {
+            $errors['email_verified'][] = 'Must be one of: ' . implode(', ', array_keys(self::EMAIL_VERIFICATION_STATES));
+        }
+
+        if ($input['expires_at'] === null) {
+            $errors['expires_at'][] = 'Must be an ISO 8601 date-time with an offset, e.g. 2027-10-10T00:00:00+03:00 or 2027-10-10T00:00:00.000Z';
+        }
+
+        foreach (['course_registration_enabled', 'force_password_change'] as $flag) {
+            if (!is_bool($input[$flag])) {
+                $errors[$flag][] = 'Must be a boolean';
+            }
+        }
+
+        if (!is_string($input['auth_method']) || !in_array($input['auth_method'], $this->activeAuthMethods(), true)) {
+            $errors['auth_method'][] = 'Not an authentication method enabled on this platform';
+        } elseif ($input['auth_method'] === 'eclass') {
+            $errors = array_merge_recursive($errors, $this->passwordErrors($input['password']));
+        } else {
+            // The admin form disables both fields for external methods.
+            if ($input['password'] !== '') {
+                $errors['password'][] = 'Only accepted with auth_method eclass';
+            }
+            if ($input['force_password_change'] === true) {
+                $errors['force_password_change'][] = 'Only accepted with auth_method eclass';
+            }
+        }
+
+        if (!$input['departments']) {
+            $errors['departments'][] = 'At least one department is required';
+        }
+
+        foreach ($input['departments'] as $department) {
+            // Any node will do -- the allow_user restriction is for self-service
+            // pickers, and the admin page offers the whole tree.
+            if (!\Database::get()->querySingle('SELECT id FROM hierarchy WHERE id = ?d', $department)) {
+                $errors['departments'][] = sprintf('Department %d does not exist', $department);
+                continue;
+            }
+
+            // validateNode()'s subtree test, on the nested set directly: the node
+            // must lie within one of the departments the manager is assigned.
+            if ($scopedTo !== null) {
+                $inScope = \Database::get()->querySingle(
+                    'SELECT node.id FROM hierarchy node
+                        JOIN hierarchy root ON node.lft BETWEEN root.lft AND root.rgt
+                        JOIN admin ON admin.department_id = root.id
+                        WHERE node.id = ?d AND admin.user_id = ?d AND admin.privilege = ?d
+                        LIMIT 1',
+                    $department, $scopedTo, DEPARTMENTMANAGE_USER
+                );
+                if (!$inScope) {
+                    $errors['departments'][] = sprintf('Department %d is outside the departments you manage', $department);
+                }
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * get_auth_active_methods() (modules/auth/auth.inc.php), by name rather than
+     * id. The v2 bootstrap does not load that file.
+     *
+     * @return list<string>
+     */
+    private function activeAuthMethods(): array
+    {
+        // Ids follow $auth_ids: 1 is eclass, then EXTERNAL_AUTH_METHODS in order.
+        $names = array_merge(['eclass'], self::EXTERNAL_AUTH_METHODS);
+
+        $active = [];
+        $rows = \Database::get()->queryArray(
+            "SELECT auth_id FROM auth WHERE auth_default <> 0 AND (auth_settings <> '' OR auth_id = 1)"
+        );
+        foreach ($rows ?: [] as $row) {
+            $name = $names[(int) $row->auth_id - 1] ?? null;
+            if ($name !== null) {
+                $active[] = $name;
+            }
+        }
+
+        return $active;
     }
 
     /**
@@ -507,6 +804,50 @@ class UserController
      */
     private function validateRegistrationInput(array $input, int $mode): array
     {
+        // user.am is VARCHAR(100), user_request.am only VARCHAR(20).
+        $errors = $this->accountFieldErrors($input, $mode === self::REGISTRATION_BY_REQUEST ? 20 : 100);
+
+        if (get_config('am_required') && $input['am'] === '') {
+            $errors['student_id'][] = 'A student id is required';
+        }
+
+        // newuser.php collects no password in request mode, and the approving
+        // administrator sets one, so only a direct registration needs it.
+        if ($mode === self::REGISTRATION_DIRECT) {
+            $errors = array_merge_recursive($errors, $this->passwordErrors($input['password']));
+        }
+
+        // user_request.faculty_id holds one node, so a request cannot carry the
+        // several that a direct registration can.
+        if ($mode === self::REGISTRATION_BY_REQUEST && count($input['departments']) > 1) {
+            $errors['departments'][] = 'An account request records a single department';
+        }
+
+        foreach ($input['departments'] as $department) {
+            // buildUserNodePickerIndirect() offers only `allow_user` nodes
+            // (hierarchy.class.php), so accepting any id here would let an
+            // unauthenticated caller attach itself to a node the UI never offers --
+            // and user_hook() then autoenrolls it into that node's courses.
+            $exists = \Database::get()->querySingle(
+                'SELECT id FROM hierarchy WHERE id = ?d AND allow_user = 1',
+                $department
+            );
+            if (!$exists) {
+                $errors['departments'][] = sprintf('Department %d does not exist or does not accept users', $department);
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * The checks both account-creating endpoints share: required names, the
+     * username, email_required, email syntax, column lengths and the language.
+     *
+     * @return array<string,list<string>> field => messages, empty when valid
+     */
+    private function accountFieldErrors(array $input, int $amMax): array
+    {
         $errors = [];
 
         if ($input['username'] === '') {
@@ -531,22 +872,6 @@ class UserController
             $errors['email'][] = 'Email address is not valid';
         }
 
-        if (get_config('am_required') && $input['am'] === '') {
-            $errors['student_id'][] = 'A student id is required';
-        }
-
-        // newuser.php collects no password in request mode, and the approving
-        // administrator sets one, so only a direct registration needs it.
-        if ($mode === self::REGISTRATION_DIRECT) {
-            $minimum = (int) get_config('min_password_len');
-
-            if ($input['password'] === '') {
-                $errors['password'][] = 'A password is required';
-            } elseif ($minimum > 0 && mb_strlen($input['password'], 'UTF-8') < $minimum) {
-                $errors['password'][] = sprintf('Password must be at least %d characters', $minimum);
-            }
-        }
-
         // Without these, an over-long value becomes a "Data too long" insert
         // failure under strict mode instead of a 422.
         $limits = [
@@ -554,8 +879,7 @@ class UserController
             'surname' => ['last_name', 255],
             'email' => ['email', 255],
             'phone' => ['phone', 20],
-            // user.am is VARCHAR(100), user_request.am only VARCHAR(20).
-            'am' => ['student_id', $mode === self::REGISTRATION_BY_REQUEST ? 20 : 100],
+            'am' => ['student_id', $amMax],
         ];
         foreach ($limits as $field => [$label, $max]) {
             if (mb_strlen($input[$field]) > $max) {
@@ -563,31 +887,29 @@ class UserController
             }
         }
 
-        // user_request.faculty_id holds one node, so a request cannot carry the
-        // several that a direct registration can.
-        if ($mode === self::REGISTRATION_BY_REQUEST && count($input['departments']) > 1) {
-            $errors['departments'][] = 'An account request records a single department';
-        }
-
         if (!isset($GLOBALS['language_codes'][$input['lang']]) || !is_dir('lang/' . $input['lang'])) {
             $errors['lang'][] = 'Unknown language code';
         }
 
-        foreach ($input['departments'] as $department) {
-            // buildUserNodePickerIndirect() offers only `allow_user` nodes
-            // (hierarchy.class.php), so accepting any id here would let an
-            // unauthenticated caller attach itself to a node the UI never offers --
-            // and user_hook() then autoenrolls it into that node's courses.
-            $exists = \Database::get()->querySingle(
-                'SELECT id FROM hierarchy WHERE id = ?d AND allow_user = 1',
-                $department
-            );
-            if (!$exists) {
-                $errors['departments'][] = sprintf('Department %d does not exist or does not accept users', $department);
-            }
+        return $errors;
+    }
+
+    /**
+     * @return array<string,list<string>> ['password' => messages], empty when valid
+     */
+    private function passwordErrors(string $password): array
+    {
+        $minimum = (int) get_config('min_password_len');
+
+        if ($password === '') {
+            return ['password' => ['A password is required']];
         }
 
-        return $errors;
+        if ($minimum > 0 && mb_strlen($password, 'UTF-8') < $minimum) {
+            return ['password' => [sprintf('Password must be at least %d characters', $minimum)]];
+        }
+
+        return [];
     }
 
     /**
@@ -679,33 +1001,30 @@ class UserController
     }
 
     /**
-     * eclass_stud_reg = 2: create the account. The follow-up writes are the ones
-     * newuser.php performs; user_hook() in particular is what applies the
+     * Create a live account: eclass_stud_reg = 2 self-registration, and
+     * POST /admin/users. The follow-up writes are the ones newuser.php and
+     * newuseradmin.php perform; user_hook() in particular is what applies the
      * autoenroll rules, and skipping it fails silently.
+     *
+     * $account carries what the two callers decide differently:
+     *   status, password (a hash, or an external auth-method name),
+     *   verified_mail, expires_at ('Y-m-d H:i:s'), disable_course_registration,
+     *   force_password_change.
      */
-    private function createAccount(Response $response, array $input): Response
+    private function createAccount(Response $response, array $input, array $account): Response
     {
-        // create() has already refused the only case that would need
-        // EMAIL_VERIFICATION_REQUIRED -- verification on with an address supplied.
-        // What reaches here is either a platform that does not verify, or a
-        // registration carrying no address at all; newuser.php stores
-        // EMAIL_UNVERIFIED for both, which means a verification-required platform
-        // still admits address-less accounts. That is its rule, not a new one.
-        $verifiedMail = EMAIL_UNVERIFIED;
-
-        $hash = password_hash($input['password'], PASSWORD_DEFAULT);
-        $duration = (int) get_config('account_duration');
         $userId = null;
 
-        $committed = \Database::get()->transaction(function () use ($input, $hash, $verifiedMail, $duration, &$userId) {
+        $committed = \Database::get()->transaction(function () use ($input, $account, &$userId) {
             $result = \Database::get()->query(
                 "INSERT INTO user (surname, givenname, username, password, email,
                         status, am, phone, registered_at, expires_at,
-                        lang, verified_mail, whitelist, description)
-                    VALUES (?s, ?s, ?s, ?s, ?s, " . USER_STUDENT . ", ?s, ?s, " . \DBHelper::timeAfter() . ",
-                        DATE_ADD(NOW(), INTERVAL ?d SECOND), ?s, ?d, '', '')",
-                $input['surname'], $input['givenname'], $input['username'], $hash, $input['email'],
-                $input['am'], $input['phone'], $duration, $input['lang'], $verifiedMail
+                        lang, verified_mail, whitelist, description, disable_course_registration)
+                    VALUES (?s, ?s, ?s, ?s, ?s, ?d, ?s, ?s, " . \DBHelper::timeAfter() . ",
+                        ?t, ?s, ?d, '', '', ?d)",
+                $input['surname'], $input['givenname'], $input['username'], $account['password'], $input['email'],
+                $account['status'], $input['am'], $input['phone'], $account['expires_at'], $input['lang'],
+                $account['verified_mail'], $account['disable_course_registration']
             );
 
             if (!$result) {
@@ -717,6 +1036,10 @@ class UserController
             }
 
             $userId = (int) $result->lastInsertID;
+
+            if ($account['force_password_change']) {
+                set_user_option($userId, 'force_password_change', '1');
+            }
 
             \Database::get()->query('INSERT IGNORE INTO personal_calendar_settings(user_id) VALUES (?d)', $userId);
 
@@ -735,7 +1058,7 @@ class UserController
         });
 
         if (!$committed || !$userId) {
-            return $this->jsonError($response, 500, ErrorResponse::internalError('Registration failed'));
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Account creation failed'));
         }
 
         $created = \Database::get()->querySingle('SELECT * FROM user WHERE id = ?d', $userId);
@@ -743,9 +1066,9 @@ class UserController
         if (!$created) {
             // Reading properties off null is only a warning in PHP 8, so without
             // this the caller would get 201 and a body of nulls.
-            error_log('API v2 registration: user ' . $userId . ' vanished after insert');
+            error_log('API v2 account creation: user ' . $userId . ' vanished after insert');
 
-            return $this->jsonError($response, 500, ErrorResponse::internalError('Registration failed'));
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Account creation failed'));
         }
 
         $payload = [
