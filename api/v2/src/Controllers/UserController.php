@@ -525,8 +525,8 @@ class UserController
         description: "Creates a live account the way an administrator does from the admin "
             . "pages, regardless of whether self-registration is enabled. Any administrator "
             . "may call it; a department manager may only place the account in departments "
-            . "under its own; a service account needs the users:create scope and is not "
-            . "limited to any department. No welcome email is sent.",
+            . "under its own; a service account is not limited to any department. No welcome "
+            . "email is sent.",
         operationId: "adminCreateUser",
         tags: ["Users"],
         requestBody: new OA\RequestBody(
