@@ -5,9 +5,11 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\ServiceAccounts;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
+#[OA\OpenApi(openapi: "3.1.0")]
 #[OA\Info(
     title: "OpenEclass API v2",
     version: "2.0.0",
@@ -27,6 +29,11 @@ use OpenApi\Attributes as OA;
 #[OA\SecurityScheme(
     securityScheme: "bearerAuth",
     type: "http",
+    description: "A user's token from POST /oauth/token, or a service-account token issued by "
+        . "an administrator under External Tools. A user's access follows their role. A "
+        . "service account may call only operations whose security requirement lists scopes, "
+        . "and only when its token carries every one of them; it is refused with 403 "
+        . "INSUFFICIENT_SCOPE otherwise.",
     scheme: "bearer",
     bearerFormat: "JWT"
 )]
@@ -191,7 +198,7 @@ class SystemController
         description: "Retrieve system usage statistics (Admin only)",
         operationId: "getSystemStats",
         tags: ["System"],
-        security: [["bearerAuth" => []]],
+        security: [["bearerAuth" => ["system:read"]]],
         responses: [
             new OA\Response(
                 response: 200,
@@ -231,8 +238,8 @@ class SystemController
     {
         $user = $request->getAttribute('user');
         
-        // Check if user is admin
-        if (!$user || $user['role'] !== 'admin') {
+        // Admins, and service accounts holding system:read (RequireScopes)
+        if (!$user || ($user['role'] !== 'admin' && !ServiceAccounts::isServiceAccount($user))) {
             $error = ErrorResponse::forbidden('Admin access required');
             $response->getBody()->write(json_encode($error));
             return $response->withStatus(403)->withHeader('Content-Type', 'application/json');

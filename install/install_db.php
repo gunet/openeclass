@@ -2942,6 +2942,23 @@ $db->query("CREATE TABLE `api_token_course` (
     FOREIGN KEY (`token_id`) REFERENCES `api_token` (`id`) ON DELETE CASCADE)
     $tbl_options");
 
+// API v2 service accounts: see api/v2/src/Services/ServiceAccounts.php
+$db->query("CREATE TABLE `api_service_account` (
+    `id` int(11) NOT NULL AUTO_INCREMENT,
+    `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    `scopes` text CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `allowed_ips` text CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `enabled` tinyint NOT NULL DEFAULT 1,
+    `expires_at` datetime DEFAULT NULL,
+    `jti` varchar(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+    `token_issued_at` datetime DEFAULT NULL,
+    `created_by` int(11) DEFAULT NULL,
+    `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `last_used_at` datetime DEFAULT NULL,
+    PRIMARY KEY (`id`)) $tbl_options");
+
 $db->query("CREATE TABLE ai_providers (
     `id` smallint NOT NULL AUTO_INCREMENT,
     `name` text CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

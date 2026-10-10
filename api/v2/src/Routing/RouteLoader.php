@@ -22,6 +22,7 @@ namespace OpenEclass\Api\Routing;
 
 use OpenApi\Annotations\PathItem;
 use OpenApi\Generator;
+use OpenEclass\Api\Services\ServiceAccounts;
 use Slim\Interfaces\RouteCollectorProxyInterface;
 
 /**
@@ -48,6 +49,9 @@ use Slim\Interfaces\RouteCollectorProxyInterface;
  *            auth middleware; no security key (or an empty one, OpenAPI's way of
  *            saying "public") leaves it open. This already matched the hand-written
  *            grouping exactly for all 15 annotated routes.
+ *   scopes   the list inside that requirement, `[["bearerAuth" => ["users:create"]]]`.
+ *            A service-account token must carry every one of them (RequireScopes);
+ *            an empty list closes the route to service accounts.
  *
  * Route order matters to FastRoute: it refuses a static route that an already
  * registered variable route would shadow ("/users/me" after "/users/{id}"). The
@@ -89,7 +93,7 @@ final class RouteLoader
 
     private ?string $cacheFile;
 
-    /** @var list<array{method:string,pattern:string,handler:array{0:string,1:string},name:?string,secured:bool,source:string}>|null */
+    /** @var list<array{method:string,pattern:string,handler:array{0:string,1:string},name:?string,secured:bool,scopes:list<string>,source:string}>|null */
     private ?array $routes = null;
 
     /** @var list<string> */
@@ -119,8 +123,11 @@ final class RouteLoader
      *        applied to routes that declare `security`. Slim invokes middleware
      *        last-added-first, so the last entry is the outermost: pass
      *        [MaintenanceMiddleware, AuthMiddleware] to have auth run first.
+     * @param (callable(list<string>): \Psr\Http\Server\MiddlewareInterface)|null $scopeMiddleware
+     *        builds the per-route scope check from the route's scopes. It is added
+     *        before $authMiddleware, so it runs innermost, once the caller is known.
      */
-    public function register(RouteCollectorProxyInterface $app, array $authMiddleware = []): void
+    public function register(RouteCollectorProxyInterface $app, array $authMiddleware = [], ?callable $scopeMiddleware = null): void
     {
         foreach ($this->routes() as $route) {
             $slimRoute = $app->map([$route['method']], $this->basePath . $route['pattern'], $route['handler']);
@@ -130,6 +137,11 @@ final class RouteLoader
             }
 
             if ($route['secured']) {
+                if ($scopeMiddleware !== null) {
+                    // `?? []`: a table cached before scopes existed fails closed.
+                    $slimRoute->add($scopeMiddleware($route['scopes'] ?? []));
+                }
+
                 foreach ($authMiddleware as $middleware) {
                     $slimRoute->add($middleware);
                 }
@@ -144,7 +156,7 @@ final class RouteLoader
     /**
      * The route table, from cache when it is still current.
      *
-     * @return list<array{method:string,pattern:string,handler:array{0:string,1:string},name:?string,secured:bool,source:string}>
+     * @return list<array{method:string,pattern:string,handler:array{0:string,1:string},name:?string,secured:bool,scopes:list<string>,source:string}>
      */
     public function routes(): array
     {
@@ -171,7 +183,7 @@ final class RouteLoader
      * Scan the sources, ignoring any cache, and make the result this instance's
      * table.
      *
-     * @return list<array{method:string,pattern:string,handler:array{0:string,1:string},name:?string,secured:bool,source:string}>
+     * @return list<array{method:string,pattern:string,handler:array{0:string,1:string},name:?string,secured:bool,scopes:list<string>,source:string}>
      */
     public function discover(): array
     {
@@ -257,7 +269,7 @@ final class RouteLoader
      *
      * @param \OpenApi\Annotations\Operation $operation
      *
-     * @return array{method:string,pattern:string,handler:array{0:string,1:string},name:?string,secured:bool,source:string}|null
+     * @return array{method:string,pattern:string,handler:array{0:string,1:string},name:?string,secured:bool,scopes:list<string>,source:string}|null
      */
     private function toRoute(string $verb, $operation): ?array
     {
@@ -304,8 +316,58 @@ final class RouteLoader
             'handler' => [$fqcn, $method],
             'name' => Generator::isDefault($operation->operationId) ? null : (string) $operation->operationId,
             'secured' => $this->isSecured($operation),
+            'scopes' => $this->requiredScopes($operation, $source),
             'source' => $source,
         ];
+    }
+
+    /**
+     * The scopes a security requirement lists, e.g. ["users:create"] from
+     * `security: [["bearerAuth" => ["users:create"]]]`.
+     *
+     * OpenAPI reads several requirement objects as alternatives (any one will do).
+     * v2 has a single scheme, so that never arises; were it to, every listed scope
+     * is required rather than any -- the stricter reading -- and it is reported.
+     *
+     * @param \OpenApi\Annotations\Operation $operation
+     * @return list<string>
+     */
+    private function requiredScopes($operation, string $source): array
+    {
+        if (!$this->isSecured($operation)) {
+            return [];
+        }
+
+        if (count($operation->security) > 1) {
+            $this->problems[] = sprintf(
+                '%s: %s %s lists alternative security requirements; all their scopes are required',
+                $source, strtoupper((string) $operation->method), (string) $operation->path
+            );
+        }
+
+        $scopes = [];
+        foreach ($operation->security as $requirement) {
+            foreach ((array) $requirement as $schemeScopes) {
+                foreach ((array) $schemeScopes as $scope) {
+                    if (is_string($scope) && $scope !== '') {
+                        $scopes[$scope] = true;
+                    }
+                }
+            }
+        }
+
+        // A misspelt scope would close the route to every service account without
+        // a word; report it, so bin/routes.php fails on it.
+        foreach (array_keys($scopes) as $scope) {
+            if (!isset(ServiceAccounts::SCOPES[$scope])) {
+                $this->problems[] = sprintf(
+                    '%s: %s %s requires unknown scope "%s"; see ServiceAccounts::SCOPES',
+                    $source, strtoupper((string) $operation->method), (string) $operation->path, $scope
+                );
+            }
+        }
+
+        return array_keys($scopes);
     }
 
     /**

@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\ServiceAccounts;
 use OpenApi\Attributes as OA;
 
 class EnrollmentController
@@ -65,7 +66,7 @@ class EnrollmentController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["enrollments:read"]]]
     )]
     public function listCourseEnrollments(Request $request, Response $response, array $args): Response
     {
@@ -179,7 +180,7 @@ class EnrollmentController
                 )
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["enrollments:read"]]]
     )]
     public function listUserEnrollments(Request $request, Response $response, array $args): Response
     {
@@ -187,7 +188,8 @@ class EnrollmentController
         $currentUser = $request->getAttribute('user');
         
         // Users can only view their own enrollments unless they're admin
-        if ($currentUser['role'] !== 'admin' && $currentUser['id'] !== $userId) {
+        if ($currentUser['role'] !== 'admin' && !ServiceAccounts::isServiceAccount($currentUser)
+                && $currentUser['id'] !== $userId) {
             $error = ErrorResponse::forbidden('You can only view your own enrollments');
             $response->getBody()->write(json_encode($error));
             return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
@@ -301,7 +303,7 @@ class EnrollmentController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["enrollments:write"]]]
     )]
     public function enroll(Request $request, Response $response, array $args): Response
     {
@@ -339,7 +341,7 @@ class EnrollmentController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["enrollments:write"]]]
     )]
     public function unenroll(Request $request, Response $response, array $args): Response
     {
@@ -350,8 +352,8 @@ class EnrollmentController
     
     private function canViewEnrollments($user, $courseId): bool
     {
-        // Admin can view all enrollments
-        if ($user['role'] === 'admin') {
+        // Admin can view all enrollments, and so can a service account with enrollments:read
+        if ($user['role'] === 'admin' || ServiceAccounts::isServiceAccount($user)) {
             return true;
         }
         

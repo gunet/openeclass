@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\ServiceAccounts;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
@@ -84,7 +85,7 @@ class CourseController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["courses:read"]]]
     )]
     public function list(Request $request, Response $response): Response
     {
@@ -233,7 +234,7 @@ class CourseController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["courses:read"]]]
     )]
     public function get(Request $request, Response $response, array $args): Response
     {
@@ -299,7 +300,7 @@ class CourseController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["courses:create"]]]
     )]
     public function create(Request $request, Response $response): Response
     {
@@ -330,7 +331,7 @@ class CourseController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["courses:update"]]]
     )]
     public function update(Request $request, Response $response, array $args): Response
     {
@@ -361,7 +362,7 @@ class CourseController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["courses:delete"]]]
     )]
     public function delete(Request $request, Response $response, array $args): Response
     {
@@ -409,7 +410,7 @@ class CourseController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["courses:export"]]]
     )]
     public function export(Request $request, Response $response, array $args): Response
     {
@@ -517,7 +518,7 @@ class CourseController
     {
         $role = $user['role'] ?? null;
 
-        if ($role === 'admin') {
+        if ($role === 'admin' || ServiceAccounts::isServiceAccount($user)) {
             return null;
         }
 
@@ -537,7 +538,9 @@ class CourseController
 
     private function canExportCourse($user, $courseId): bool
     {
-        if ($user['role'] === 'admin') {
+        // A service account reaches here only with the route's scope
+        // (RequireScopes), and its scopes carry no course restriction.
+        if ($user['role'] === 'admin' || ServiceAccounts::isServiceAccount($user)) {
             return true;
         }
 
@@ -619,8 +622,8 @@ class CourseController
     
     private function hasAccessToCourse($user, $courseId): bool
     {
-        // Admin can access all courses
-        if ($user['role'] === 'admin') {
+        // Admin can access all courses, and so can a service account with courses:read
+        if ($user['role'] === 'admin' || ServiceAccounts::isServiceAccount($user)) {
             return true;
         }
 

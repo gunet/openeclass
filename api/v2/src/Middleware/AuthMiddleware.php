@@ -9,6 +9,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\ServiceAccounts;
 use Exception;
 
 class AuthMiddleware implements MiddlewareInterface
@@ -93,6 +94,12 @@ class AuthMiddleware implements MiddlewareInterface
 
             if ($decoded->exp < time()) {
                 throw new Exception('Token has expired');
+            }
+
+            // Service accounts created under External Tools: the row decides
+            // whether the token still counts, and which scopes it keeps.
+            if (isset($decoded->type) && $decoded->type === ServiceAccounts::TOKEN_TYPE) {
+                return ServiceAccounts::authenticate($decoded);
             }
 
             // Service tokens (chatbot, integrations)

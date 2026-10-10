@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\ServiceAccounts;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
@@ -41,6 +42,9 @@ class UserController
         'unverified' => EMAIL_UNVERIFIED,
         'pending' => EMAIL_VERIFICATION_REQUIRED,
     ];
+
+    /** PATCH /users/{id} fields that decide who can sign in as the account. */
+    private const CREDENTIAL_FIELDS = ['username', 'password', 'email'];
 
     /** Fields PATCH /users/{id} accepts: request key => [column, type]. */
     private const PATCHABLE_FIELDS = [
@@ -115,14 +119,15 @@ class UserController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["users:read"]]]
     )]
     public function list(Request $request, Response $response): Response
     {
         $user = $request->getAttribute('user');
         
-        // Only admins can list all users
-        if ($user['role'] !== 'admin') {
+        // Only admins can list all users -- and service accounts, which reach
+        // here only with users:read (RequireScopes).
+        if ($user['role'] !== 'admin' && !ServiceAccounts::isServiceAccount($user)) {
             $error = ErrorResponse::forbidden('Admin access required');
             $response->getBody()->write(json_encode($error));
             return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
@@ -289,7 +294,7 @@ class UserController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["users:read"]]]
     )]
     public function get(Request $request, Response $response, array $args): Response
     {
@@ -297,7 +302,8 @@ class UserController
         $currentUser = $request->getAttribute('user');
         
         // Users can only view their own profile unless they're admin
-        if ($currentUser['role'] !== 'admin' && $currentUser['id'] !== $userId) {
+        if ($currentUser['role'] !== 'admin' && !ServiceAccounts::isServiceAccount($currentUser)
+                && $currentUser['id'] !== $userId) {
             $error = ErrorResponse::forbidden('You can only view your own profile');
             $response->getBody()->write(json_encode($error));
             return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
@@ -519,7 +525,8 @@ class UserController
         description: "Creates a live account the way an administrator does from the admin "
             . "pages, regardless of whether self-registration is enabled. Any administrator "
             . "may call it; a department manager may only place the account in departments "
-            . "under its own. No welcome email is sent.",
+            . "under its own; a service account needs the users:create scope and is not "
+            . "limited to any department. No welcome email is sent.",
         operationId: "adminCreateUser",
         tags: ["Users"],
         requestBody: new OA\RequestBody(
@@ -560,24 +567,31 @@ class UserController
             new OA\Response(response: 422, description: "Validation failed, or a department outside the caller's scope", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Account creation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["users:create"]]]
     )]
     public function adminCreate(Request $request, Response $response): Response
     {
         $currentUser = $request->getAttribute('user');
-        $callerId = (int) ($currentUser['id'] ?? 0);
 
-        // role 'admin' is any row in `admin`, whatever its privilege; service
-        // tokens carry no user id and never pass.
-        if (($currentUser['role'] ?? null) !== 'admin' || $callerId <= 0) {
-            return $this->jsonError($response, 403, ErrorResponse::forbidden('Administrator access required'));
-        }
+        if (ServiceAccounts::isServiceAccount($currentUser)) {
+            // Only with users:create (RequireScopes), and with no department
+            // restriction: a service account's scopes are platform-wide.
+            $scopedTo = null;
+        } else {
+            $callerId = (int) ($currentUser['id'] ?? 0);
 
-        $privilege = (int) get_admin_rights($callerId);
-        if (!in_array($privilege, [ADMIN_USER, POWER_USER, USERMANAGE_USER, DEPARTMENTMANAGE_USER], true)) {
-            return $this->jsonError($response, 403, ErrorResponse::forbidden('Administrator access required'));
+            // role 'admin' is any row in `admin`, whatever its privilege; the
+            // chatbot's service tokens carry no user id and never pass.
+            if (($currentUser['role'] ?? null) !== 'admin' || $callerId <= 0) {
+                return $this->jsonError($response, 403, ErrorResponse::forbidden('Administrator access required'));
+            }
+
+            $privilege = (int) get_admin_rights($callerId);
+            if (!in_array($privilege, [ADMIN_USER, POWER_USER, USERMANAGE_USER, DEPARTMENTMANAGE_USER], true)) {
+                return $this->jsonError($response, 403, ErrorResponse::forbidden('Administrator access required'));
+            }
+            $scopedTo = $privilege === DEPARTMENTMANAGE_USER ? $callerId : null;
         }
-        $scopedTo = $privilege === DEPARTMENTMANAGE_USER ? $callerId : null;
 
         $body = $request->getParsedBody();
         if (!is_array($body)) {
@@ -1164,20 +1178,21 @@ class UserController
                     new OA\Property(property: "meta", ref: "#/components/schemas/Meta")
                 ])
             ),
-            new OA\Response(response: 403, description: "Not your profile, and you are not an administrator", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 403, description: "Not your profile and you are not an administrator, or a service account tried to change an administrator's username, password or email", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 404, description: "User not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 409, description: "Username or email already in use", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 422, description: "Validation failed, or a locked field was supplied", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 501, description: "Email verification is required but this endpoint cannot send mail", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Update failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["users:update"]]]
     )]
     public function update(Request $request, Response $response, array $args): Response
     {
         $userId = (int) $args['id'];
         $currentUser = $request->getAttribute('user');
-        $isAdmin = ($currentUser['role'] ?? null) === 'admin';
+        // A service account reaches here only with users:update (RequireScopes).
+        $isAdmin = ($currentUser['role'] ?? null) === 'admin' || ServiceAccounts::isServiceAccount($currentUser);
 
         if (!$isAdmin && (int) ($currentUser['id'] ?? 0) !== $userId) {
             return $this->jsonError($response, 403, ErrorResponse::forbidden('You can only update your own profile'));
@@ -1204,6 +1219,18 @@ class UserController
                 return $this->jsonError($response, 422, ErrorResponse::validationError(
                     'Unknown field(s) in request body',
                     ['unknown' => array_values($unknown), 'accepted' => array_keys(self::PATCHABLE_FIELDS)]
+                ));
+            }
+
+            // The sign-in fields of an administrator are out of a service account's
+            // reach: resetting one of them (or the email a reset goes to) would turn
+            // users:update into a way of signing in as that administrator.
+            if (ServiceAccounts::isServiceAccount($currentUser)
+                && array_intersect(array_keys($body), self::CREDENTIAL_FIELDS)
+                && get_admin_rights($userId) >= 0
+            ) {
+                return $this->jsonError($response, 403, ErrorResponse::forbidden(
+                    'A service account cannot change the username, password or email of an administrator'
                 ));
             }
 

@@ -6,6 +6,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Middleware\AuthMiddleware;
 use OpenEclass\Api\Middleware\MaintenanceMiddleware;
+use OpenEclass\Api\Middleware\RequireScopes;
 use OpenEclass\Api\Middleware\CorsMiddleware;
 use OpenEclass\Api\Models\ErrorResponse;
 use OpenEclass\Api\Routing\RouteLoader;
@@ -64,13 +65,20 @@ $app->get(API_V2_BASE_PATH . '/docs/openapi.json', function (Request $request, R
 // Middleware order mirrors the previous $group->add() chain: Slim runs the
 // last-added first, so AuthMiddleware wraps MaintenanceMiddleware and the caller's
 // role is known by the time maintenance mode is checked.
+//
+// RequireScopes goes innermost on each secured route, holding the scopes its
+// attribute lists; it refuses service-account tokens that lack one.
 $routes = new RouteLoader(
     API_V2_SOURCES,
     API_V2_BASE_PATH,
     dirname(__DIR__, 2) . '/storage/api/routes.php'
 );
 
-$routes->register($app, [new MaintenanceMiddleware(), new AuthMiddleware()]);
+$routes->register(
+    $app,
+    [new MaintenanceMiddleware(), new AuthMiddleware()],
+    static fn (array $scopes) => new RequireScopes($scopes)
+);
 
 // Handle 404 for API routes
 $app->map(['GET', 'POST', 'PUT', 'DELETE', 'PATCH'], '/{routes:.+}', function (Request $request, Response $response) {

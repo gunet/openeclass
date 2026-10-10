@@ -1,0 +1,293 @@
+<?php
+/*
+ *  ========================================================================
+ *  * Open eClass
+ *  * E-learning and Course Management System
+ *  * ========================================================================
+ *  * Copyright 2003-2024, Greek Universities Network - GUnet
+ *  *
+ *  * Open eClass is an open platform distributed in the hope that it will
+ *  * be useful (without any warranty), under the terms of the GNU (General
+ *  * Public License) as published by the Free Software Foundation.
+ *  * The full license can be read in "/info/license/license_gpl.txt".
+ *  *
+ *  * Contact address: GUnet Asynchronous eLearning Group
+ *  *                  e-mail: info@openeclass.org
+ *  * ========================================================================
+ *
+ */
+
+/**
+ * @file apiserviceaccounts.php
+ * @brief Manage API v2 service accounts (External Tools > API v2 Service Accounts).
+ *
+ * A service account is a named credential another system uses to call API v2,
+ * limited to the scopes ticked here. Its token is shown once, right after it is
+ * issued -- on create, on regenerate, and whenever the scopes change, since the
+ * scopes are carried in the token. Issuing a token revokes the previous one.
+ * See api/v2/src/Services/ServiceAccounts.php for how the API checks them.
+ *
+ * GET  (none)                    list
+ * GET  ?action=create            empty form
+ * GET  ?action=edit&id=N         form for account N
+ * POST ?action=store             create, then show its token
+ * POST ?action=update&id=N       save; a scope change issues a new token
+ * POST ?action=regenerate&id=N   issue a new token
+ * POST ?action=delete&id=N       delete
+ */
+
+$require_admin = true;
+$require_help = true;
+$helpTopic = 'external_tools';
+
+require_once '../../include/baseTheme.php';
+require_once 'modules/admin/extconfig/externals.php';
+
+use OpenEclass\Api\Services\ServiceAccounts;
+
+$toolName = $langApiServiceAccounts;
+$navigation[] = ['url' => 'index.php', 'name' => $langAdmin];
+$navigation[] = ['url' => 'extapp.php', 'name' => $langExtAppConfig];
+
+load_js('bootstrap-datetimepicker');
+load_js('tools.js');
+
+$self = $_SERVER['SCRIPT_NAME'];
+$action = $_GET['action'] ?? '';
+$id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+
+/** Form fields re-filled from the session after a failed submission. */
+const SERVICE_ACCOUNT_FIELDS = ['name', 'description', 'scopes', 'allowed_ips', 'expires_at', 'enabled'];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+        csrf_token_error();
+    }
+
+    $account = $id ? service_account_find($id) : null;
+    if (in_array($action, ['update', 'regenerate', 'delete'], true) && !$account) {
+        Session::flash('message', $langApiServiceAccountNotFound);
+        Session::flash('alert-class', 'alert-danger');
+        redirect_to_home_page('modules/admin/apiserviceaccounts.php');
+    }
+
+    if ($action === 'store' || $action === 'update') {
+        [$fields, $errors] = service_account_form_input($action === 'store');
+        if ($errors) {
+            Session::flashPost()->Messages($errors, 'alert-danger');
+            redirect_to_home_page('modules/admin/apiserviceaccounts.php?action='
+                . ($action === 'store' ? 'create' : 'edit&id=' . $id));
+        }
+
+        if ($action === 'store') {
+            $newId = Database::get()->query('INSERT INTO api_service_account
+                    SET name = ?s, description = ?s, scopes = ?s, allowed_ips = ?s,
+                        enabled = ?d, expires_at = ?t, created_by = ?d,
+                        created_at = ' . DBHelper::timeAfter() . ', updated_at = ' . DBHelper::timeAfter(),
+                $fields['name'], $fields['description'], $fields['scopes'], $fields['allowed_ips'],
+                $fields['enabled'], $fields['expires_at'], $uid)->lastInsertID;
+            if (!service_account_flash_token($newId, $fields['name'])) {
+                // An account without a token is no use to anyone; do not keep it.
+                Database::get()->query('DELETE FROM api_service_account WHERE id = ?d', $newId);
+                redirect_to_home_page('modules/admin/apiserviceaccounts.php');
+            }
+            Session::flash('message', $langApiServiceAccountCreated);
+        } else {
+            Database::get()->query('UPDATE api_service_account
+                    SET name = ?s, description = ?s, scopes = ?s, allowed_ips = ?s,
+                        enabled = ?d, expires_at = ?t, updated_at = ' . DBHelper::timeAfter() . '
+                    WHERE id = ?d',
+                $fields['name'], $fields['description'], $fields['scopes'], $fields['allowed_ips'],
+                $fields['enabled'], $fields['expires_at'], $id);
+            // The scopes travel in the token, so a token issued under the old
+            // ones has to be replaced; the API would otherwise narrow it to what
+            // the row still grants, but never widen it.
+            if ($fields['scopes'] !== implode(' ', ServiceAccounts::rowScopes($account))
+                    && !service_account_flash_token($id, $fields['name'])) {
+                redirect_to_home_page('modules/admin/apiserviceaccounts.php');
+            }
+            Session::flash('message', $langApiServiceAccountUpdated);
+        }
+        Session::flash('alert-class', 'alert-success');
+    } elseif ($action === 'regenerate') {
+        if (!service_account_flash_token($id, $account->name)) {
+            redirect_to_home_page('modules/admin/apiserviceaccounts.php');
+        }
+        Session::flash('message', $langApiServiceAccountRegenerated);
+        Session::flash('alert-class', 'alert-success');
+    } elseif ($action === 'delete') {
+        Database::get()->query('DELETE FROM api_service_account WHERE id = ?d', $id);
+        Session::flash('message', $langApiServiceAccountDeleted);
+        Session::flash('alert-class', 'alert-success');
+    }
+
+    redirect_to_home_page('modules/admin/apiserviceaccounts.php');
+}
+
+$data['scopeGroups'] = service_account_scope_groups();
+
+if ($action === 'create' || $action === 'edit') {
+    $account = null;
+    if ($action === 'edit') {
+        $account = service_account_find($id);
+        if (!$account) {
+            Session::flash('message', $langApiServiceAccountNotFound);
+            Session::flash('alert-class', 'alert-danger');
+            redirect_to_home_page('modules/admin/apiserviceaccounts.php');
+        }
+    }
+
+    $data['account'] = $account;
+    $data['values'] = service_account_form_values($account);
+    $data['formAction'] = $self . '?action=' . ($account ? 'update&id=' . $account->id : 'store');
+    $data['action_bar'] = action_bar([
+        ['title' => $langBack, 'url' => $self, 'icon' => 'fa-reply', 'level' => 'primary'],
+    ]);
+    $pageName = $account ? $langEditChange . ': ' . $account->name : $langApiServiceAccountNew;
+    view('admin.other.extapps.apiserviceaccounts_form', $data);
+} else {
+    $data['accounts'] = Database::get()->queryArray('SELECT *,
+            (expires_at IS NOT NULL AND expires_at < NOW()) AS has_expired
+        FROM api_service_account ORDER BY name');
+    $data['issuedToken'] = Session::has('api_service_account_token') ? Session::get('api_service_account_token') : null;
+    $data['toolEnabled'] = ServiceAccounts::toolEnabled();
+    $data['longDescription'] = ExtAppManager::getApp(ServiceAccounts::APP_NAME)->getLongDescription();
+    $data['action_bar'] = action_bar([
+        ['title' => $langApiServiceAccountNew, 'url' => $self . '?action=create',
+         'icon' => 'fa-plus-circle', 'level' => 'primary-label', 'button-class' => 'btn-success'],
+        ['title' => $langBack, 'url' => 'extapp.php', 'icon' => 'fa-reply', 'level' => 'primary'],
+    ]);
+    view('admin.other.extapps.apiserviceaccounts_index', $data);
+}
+
+function service_account_find(int $id): ?object
+{
+    return Database::get()->querySingle('SELECT * FROM api_service_account WHERE id = ?d', $id) ?: null;
+}
+
+/**
+ * Issue a new token for an account and keep it for the next page only, which
+ * is the one time it is shown.
+ *
+ * @return bool false when no token could be issued (e.g. code_key is missing);
+ *              the error is already flashed
+ */
+function service_account_flash_token(int $id, string $name): bool
+{
+    global $langApiServiceAccountTokenFailed;
+
+    try {
+        $token = ServiceAccounts::issueToken($id);
+    } catch (Exception $e) {
+        error_log('API v2 service account token for ' . $id . ': ' . $e->getMessage());
+        Session::flash('message', $langApiServiceAccountTokenFailed);
+        Session::flash('alert-class', 'alert-danger');
+        return false;
+    }
+
+    Session::flash('api_service_account_token', ['name' => $name, 'token' => $token]);
+    return true;
+}
+
+/**
+ * @return array{0: array, 1: list<string>} the row's column values, and errors
+ */
+function service_account_form_input(bool $creating): array
+{
+    global $langApiServiceAccountNameRequired, $langApiServiceAccountScopesRequired,
+        $langApiServiceAccountInvalidIp, $langApiServiceAccountInvalidDate;
+
+    $errors = [];
+
+    $name = canonicalize_whitespace(trim((string) ($_POST['name'] ?? '')));
+    if ($name === '' || mb_strlen($name) > 255) {
+        $errors[] = $langApiServiceAccountNameRequired;
+    }
+
+    $scopes = ServiceAccounts::normaliseScopes((array) ($_POST['scopes'] ?? []));
+    if (!$scopes) {
+        $errors[] = $langApiServiceAccountScopesRequired;
+    }
+
+    $ips = preg_split('/[\s,]+/', (string) ($_POST['allowed_ips'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
+    foreach ($ips as $ip) {
+        if (!isIPv4($ip) && !isIPv4cidr($ip) && !isIPv6($ip) && !isIPv6cidr($ip)) {
+            $errors[] = sprintf($langApiServiceAccountInvalidIp, q($ip));
+        }
+    }
+
+    $expiresAt = null;
+    $expiresInput = trim((string) ($_POST['expires_at'] ?? ''));
+    if ($expiresInput !== '') {
+        $parsed = DateTime::createFromFormat('!d-m-Y H:i', $expiresInput);
+        $problems = DateTime::getLastErrors();
+        if (!$parsed || ($problems && ($problems['warning_count'] || $problems['error_count']))) {
+            $errors[] = $langApiServiceAccountInvalidDate;
+        } else {
+            $expiresAt = $parsed->format('Y-m-d H:i:s');
+        }
+    }
+
+    return [[
+        'name' => $name,
+        'description' => trim((string) ($_POST['description'] ?? '')),
+        'scopes' => implode(' ', $scopes),
+        'allowed_ips' => implode(' ', array_map([ServiceAccounts::class, 'normaliseAddress'], $ips)),
+        'expires_at' => $expiresAt,
+        // A new account starts enabled; the form offers the switch only on edit.
+        'enabled' => $creating || !empty($_POST['enabled']) ? 1 : 0,
+    ], $errors];
+}
+
+/**
+ * What the form shows: what was just submitted if it failed validation,
+ * otherwise the stored account, otherwise the defaults for a new one.
+ */
+function service_account_form_values(?object $account): array
+{
+    $values = [
+        'name' => $account->name ?? '',
+        'description' => $account->description ?? '',
+        'scopes' => $account ? ServiceAccounts::rowScopes($account) : [],
+        'allowed_ips' => $account->allowed_ips ?? '',
+        'expires_at' => $account && $account->expires_at ? date('d-m-Y H:i', strtotime($account->expires_at)) : '',
+        'enabled' => $account ? (bool) $account->enabled : true,
+    ];
+
+    if (Session::has('name')) {
+        foreach (SERVICE_ACCOUNT_FIELDS as $field) {
+            $old = Session::get($field);
+            if ($field === 'scopes') {
+                $values[$field] = is_array($old) ? $old : [];
+            } elseif ($field === 'enabled') {
+                $values[$field] = (bool) $old;
+            } else {
+                $values[$field] = is_string($old) ? $old : '';
+            }
+        }
+    }
+
+    return $values;
+}
+
+/**
+ * @return array<string, array{label: string, scopes: array<string, string>}>
+ *         group prefix => heading and its scopes with their labels
+ */
+function service_account_scope_groups(): array
+{
+    $groups = [];
+    foreach (ServiceAccounts::GROUPS as $prefix => $label) {
+        $groups[$prefix] = ['label' => $GLOBALS[$label] ?? $prefix, 'scopes' => []];
+    }
+    foreach (ServiceAccounts::SCOPES as $scope => $label) {
+        $prefix = strstr($scope, ':', true);
+        $text = $GLOBALS[$label] ?? $scope;
+        if (in_array($scope, ServiceAccounts::NOT_YET_AVAILABLE, true)) {
+            $text .= ' (' . $GLOBALS['langApiScopeNotAvailableYet'] . ')';
+        }
+        $groups[$prefix]['scopes'][$scope] = $text;
+    }
+
+    return $groups;
+}

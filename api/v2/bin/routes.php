@@ -75,7 +75,7 @@ if (in_array('--json', $options, true)) {
     exit($problems ? 1 : 0);
 }
 
-$widths = ['method' => 6, 'pattern' => 7, 'handler' => 7];
+$widths = ['method' => 6, 'pattern' => 7, 'handler' => 7, 'name' => 4];
 
 // Rows are built first so the columns can be sized to the widest entry.
 $rows = [];
@@ -87,6 +87,8 @@ foreach ($routes as $route) {
         'handler' => substr((string) strrchr('\\' . $class, '\\'), 1) . '::' . $method . '()',
         'auth' => $route['secured'] ? 'bearer' : 'public',
         'name' => $route['name'] ?? '-',
+        // Required of service-account tokens; a bearer route listing none is closed to them.
+        'scopes' => $route['secured'] ? (implode(' ', $route['scopes'] ?? []) ?: '(none)') : '',
     ];
 }
 
@@ -97,14 +99,14 @@ foreach ($rows as $row) {
 }
 
 printf(
-    "%-{$widths['method']}s  %-{$widths['pattern']}s  %-{$widths['handler']}s  %-6s  %s\n",
-    'METHOD', 'PATTERN', 'HANDLER', 'AUTH', 'NAME'
+    "%-{$widths['method']}s  %-{$widths['pattern']}s  %-{$widths['handler']}s  %-6s  %-{$widths['name']}s  %s\n",
+    'METHOD', 'PATTERN', 'HANDLER', 'AUTH', 'NAME', 'SCOPES'
 );
 
 foreach ($rows as $row) {
     printf(
-        "%-{$widths['method']}s  %-{$widths['pattern']}s  %-{$widths['handler']}s  %-6s  %s\n",
-        $row['method'], $row['pattern'], $row['handler'], $row['auth'], $row['name']
+        "%-{$widths['method']}s  %-{$widths['pattern']}s  %-{$widths['handler']}s  %-6s  %-{$widths['name']}s  %s\n",
+        $row['method'], $row['pattern'], $row['handler'], $row['auth'], $row['name'], $row['scopes']
     );
 }
 
