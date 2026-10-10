@@ -51,6 +51,34 @@
             background: #2c5aa0;
             border-color: #2c5aa0;
         }
+        /* OpenEclass branding in place of the Swagger logo. The platform's own
+           logo for dark headers: white lettering on the blue bar. */
+        .swagger-ui .topbar .topbar-wrapper .link svg {
+            display: none;
+        }
+        .swagger-ui .topbar .topbar-wrapper .link {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            text-decoration: none;
+        }
+        .swagger-ui .topbar .topbar-wrapper .link::before {
+            content: '';
+            width: 150px;
+            height: 36px;
+            /* --eclass-logo is set in window.onload, from the platform's base URL */
+            background: var(--eclass-logo) no-repeat left center / contain;
+        }
+        .swagger-ui .topbar .topbar-wrapper .link::after {
+            content: 'API v2';
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        /* The colours above are for light mode only; see keepLight below. */
+        .dark-mode-toggle {
+            display: none !important;
+        }
         /* Hide the download URL form */
         .swagger-ui .download-url-wrapper {
             display: none !important;
@@ -63,8 +91,29 @@
     <script src="https://unpkg.com/swagger-ui-dist@5.33.0/swagger-ui-standalone-preset.js"></script>
     <script>
         window.onload = function() {
+            // The platform root, worked out from this page's address so it holds
+            // with or without a trailing slash and for installs in a subfolder.
+            const platformBase = window.location.pathname.replace(/api\/v2\/docs\/?.*$/, '');
+            document.documentElement.style.setProperty(
+                '--eclass-logo', "url('" + platformBase + "resources/img/default_dark_logo.svg')"
+            );
+
+            // Swagger UI 5 adds a dark-mode class to <html> from the system
+            // preference, which overrides the OpenEclass colours above. Keep the
+            // page light.
+            // Only touch the class when it is there: classList.remove() rewrites the
+            // attribute even when nothing changes, which would retrigger the observer.
+            const keepLight = () => {
+                if (document.documentElement.classList.contains('dark-mode')) {
+                    document.documentElement.classList.remove('dark-mode');
+                }
+            };
+            new MutationObserver(keepLight).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+            keepLight();
+
             const ui = SwaggerUIBundle({
-                url: './openapi.json',
+                // Absolute, so /api/v2/docs without a trailing slash finds it too.
+                url: platformBase + 'api/v2/docs/openapi.json',
                 dom_id: '#swagger-ui',
                 deepLinking: true,
                 presets: [
@@ -98,6 +147,13 @@
                     usePkceWithAuthorizationCodeGrant: false
                 },
                 onComplete: function() {
+                    // The logo leads back to the platform rather than to swagger.io.
+                    const brand = document.querySelector('.swagger-ui .topbar-wrapper .link');
+                    if (brand) {
+                        brand.href = platformBase;
+                        brand.setAttribute('aria-label', 'Open eClass');
+                    }
+
                     // Create modal styles
                     const modalStyles = `
                         <style>

@@ -18,7 +18,7 @@ use OpenApi\Attributes as OA;
         name: "OpenEclass Development Team"
     ),
     license: new OA\License(
-        name: "GPL v2",
+        name: "GPL-2.0-or-later",
         url: "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html"
     )
 )]
