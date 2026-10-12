@@ -64,6 +64,30 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: "Unit",
+    title: "Course Unit",
+    description: "A learning unit (course_units row) belonging to a course",
+    type: "object",
+    required: ["id", "title"],
+    properties: [
+        new OA\Property(property: "id", type: "integer", description: "Unique unit identifier", example: 42),
+        new OA\Property(property: "title", type: "string", description: "Unit title", example: "Week 1: Introduction"),
+        new OA\Property(property: "comments", type: "string", description: "Unit description / comments (HTML)", example: "<p>Reading and exercises for the first week.</p>"),
+        new OA\Property(property: "start_week", type: "string", format: "date", nullable: true, description: "Date the unit becomes available (null = always)", example: "2024-10-01"),
+        new OA\Property(property: "finish_week", type: "string", format: "date", nullable: true, description: "Date the unit stops being highlighted (null = none)", example: "2024-10-07"),
+        new OA\Property(property: "visible", type: "boolean", description: "Whether the unit is visible to students", example: true),
+        new OA\Property(property: "public", type: "boolean", description: "Whether the unit is public", example: false),
+        new OA\Property(property: "order", type: "integer", description: "Display order of the unit within the course", example: 1),
+        new OA\Property(
+            property: "assignment",
+            type: "string",
+            enum: ["all", "specific_users", "specific_groups"],
+            description: "Who the unit is assigned to: all enrolled users, specific users, or members of specific groups",
+            example: "all"
+        )
+    ]
+)]
+#[OA\Schema(
     schema: "Meta",
     title: "Meta Information",
     description: "Response metadata",
