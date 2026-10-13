@@ -667,6 +667,98 @@ class UnitController
         }
     }
 
+    #[OA\Delete(
+        path: "/courses/{id}/units/{unit_id}",
+        summary: "Delete a course unit",
+        description: "Delete a unit from a course, together with its assignment "
+            . "targeting, resources, tags and prerequisite units. Requires course "
+            . "editor rights (course teacher or editor).",
+        operationId: "deleteCourseUnit",
+        tags: ["Units"],
+        parameters: [
+            new OA\Parameter(
+                name: "id",
+                in: "path",
+                description: "Course ID the unit belongs to",
+                required: true,
+                schema: new OA\Schema(type: "integer", example: 123)
+            ),
+            new OA\Parameter(
+                name: "unit_id",
+                in: "path",
+                description: "Unit ID to delete",
+                required: true,
+                schema: new OA\Schema(type: "integer", example: 42)
+            )
+        ],
+        responses: [
+            new OA\Response(response: 204, description: "Unit deleted (no content)"),
+            new OA\Response(response: 403, description: "Access denied - editor rights required", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 404, description: "Course or Unit not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 500, description: "Unit deletion failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
+        ],
+        security: [["bearerAuth" => []]]
+    )]
+    public function delete(Request $request, Response $response, array $args): Response
+    {
+        $courseId = (int)$args['id'];
+        $unitId = (int)$args['unit_id'];
+        $user = $request->getAttribute('user');
+
+        try {
+            // 1. Course must exist and be active.
+            $course = \Database::get()->querySingle(
+                "SELECT id FROM course WHERE id = ?d AND visible != ?d",
+                $courseId, COURSE_INACTIVE
+            );
+            if (!$course) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Course', $courseId));
+            }
+
+            // 2. Unit must exist in this course.
+            $unit = \Database::get()->querySingle(
+                "SELECT id FROM course_units WHERE id = ?d AND course_id = ?d",
+                $unitId, $courseId
+            );
+            if (!$unit) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Unit', $unitId));
+            }
+
+            // 3. Only course editors delete delete content.
+            if (!$this->isCourseEditor($user, $courseId)) {
+                return $this->jsonError($response, 403, ErrorResponse::forbidden('Editor rights required for this course'));
+            }
+
+            // 4. Remove the unit
+            \Database::get()->transaction(function () use ($courseId, $unitId) {
+                \Database::get()->query("DELETE FROM course_units_to_specific WHERE unit_id = ?d", $unitId);
+                \Database::get()->query("DELETE FROM unit_resources WHERE unit_id = ?d", $unitId);
+                \Database::get()->query(
+                    "DELETE FROM tag_element_module WHERE course_id = ?d AND module_id = ?d AND element_id = ?d",
+                    $courseId, MODULE_ID_UNITS, $unitId
+                );
+                // Prerequisite unit in either direction.
+                \Database::get()->query(
+                    "DELETE FROM unit_prerequisite WHERE unit_id = ?d OR prerequisite_unit = ?d",
+                    $unitId, $unitId
+                );
+                \Database::get()->query(
+                    "DELETE FROM course_units WHERE id = ?d AND course_id = ?d",
+                    $unitId, $courseId
+                );
+
+                return \Database::TRANSACTION_SUCCESS;
+            });
+
+            // 204 nothing to return.
+            return $response->withStatus(204);
+
+        } catch (\Exception $e) {
+            error_log('Unit deletion failed (course ' . $courseId . ', unit ' . $unitId . '): ' . $e->getMessage());
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Unit deletion failed'));
+        }
+    }
+
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
