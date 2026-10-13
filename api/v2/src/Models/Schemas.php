@@ -84,6 +84,13 @@ use OpenApi\Attributes as OA;
             enum: ["all", "specific_users", "specific_groups"],
             description: "Who the unit is assigned to: all enrolled users, specific users, or members of specific groups",
             example: "all"
+        ),
+        new OA\Property(
+            property: "tags",
+            type: "array",
+            items: new OA\Items(type: "string"),
+            description: "Tags/labels attached to the unit (empty array when none)",
+            example: ["homework", "week-1"]
         )
     ]
 )]
