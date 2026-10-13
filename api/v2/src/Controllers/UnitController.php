@@ -383,6 +383,294 @@ class UnitController
         }
     }
 
+    #[OA\Patch(
+        path: "/courses/{id}/units/{unit_id}",
+        summary: "Update a course unit",
+        description: "Update an existing unit in a course. Requires course editor "
+            . "rights (course teacher or editor). The assignment targeting is sent in "
+            . "the request body: assign_to_specific selects who the unit is for, and "
+            . "assignees carries the user ids (type 1) or group ids (type 2). For type "
+            . "0 (everyone) assignees is ignored.",
+        operationId: "updateCourseUnit",
+        tags: ["Units"],
+        parameters: [
+            new OA\Parameter(
+                name: "id",
+                in: "path",
+                description: "Course ID the unit is created in",
+                required: true,
+                schema: new OA\Schema(type: "integer", example: 123)
+            ),
+            new OA\Parameter(
+                name: "unit_id",
+                in: "path",
+                description: "Unit ID that will be updated.",
+                required: true,
+                schema: new OA\Schema(type: "integer", example: 123)
+            )
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["title", "assign_to_specific"],
+                properties: [
+                    new OA\Property(property: "title", type: "string", maxLength: 255, example: "Week 1: Introduction"),
+                    new OA\Property(property: "comments", type: "string", description: "Unit description (HTML allowed)", example: "<p>Reading for the first week.</p>"),
+                    new OA\Property(property: "start_week", type: "string", format: "date", nullable: true, description: "YYYY-MM-DD, or null for always available", example: "2024-10-01"),
+                    new OA\Property(property: "finish_week", type: "string", format: "date", nullable: true, example: "2024-10-07"),
+                    new OA\Property(property: "visible", type: "boolean", default: true, example: true),
+                    new OA\Property(
+                        property: "assign_to_specific",
+                        type: "integer",
+                        enum: [0, 1, 2],
+                        description: "0 = all enrolled users, 1 = specific users, 2 = specific groups",
+                        example: 1
+                    ),
+                    new OA\Property(
+                        property: "assignees",
+                        type: "array",
+                        items: new OA\Items(type: "integer"),
+                        description: "User ids when assign_to_specific=1, group ids when =2. Ignored when =0. "
+                            . "User ids must be enrolled in the course; group ids must belong to it.",
+                        example: [12, 34]
+                    ),
+                    new OA\Property(
+                        property: "tags",
+                        type: "array",
+                        items: new OA\Items(type: "string"),
+                        description: "Tags/labels attached to the unit (empty array when none)",
+                        example: ["homework", "week-1"]
+                    )
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: "Unit updated",
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: "data", ref: "#/components/schemas/Unit"),
+                    new OA\Property(property: "meta", ref: "#/components/schemas/Meta")
+                ])
+            ),
+            new OA\Response(response: 403, description: "Access denied - editor rights required", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 404, description: "Course or Unit not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 422, description: "Validation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 500, description: "Unit update failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
+        ],
+        security: [["bearerAuth" => []]]
+    )]
+    public function update(Request $request, Response $response, array $args): Response
+    {
+        $courseId = (int)$args['id'];
+        $unitId = (int)$args['unit_id'];
+        $user = $request->getAttribute('user');
+
+        try {
+            // 1. Course must exist and be active.
+            $course = \Database::get()->querySingle(
+                "SELECT id FROM course WHERE id = ?d AND visible != ?d",
+                $courseId, COURSE_INACTIVE
+            );
+            if (!$course) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Course', $courseId));
+            }
+
+            // 2. Unit must be exist in the course.
+            $unit = \Database::get()->querySingle(
+                "SELECT * FROM course_units WHERE id = ?d AND course_id = ?d",
+                $unitId, $courseId
+            );
+            if (!$unit) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Unit', $unitId));
+            }
+
+            // 3. Only course editors (teacher or editor=1) may create content.
+            if (!$this->isCourseEditor($user, $courseId)) {
+                return $this->jsonError($response, 403, ErrorResponse::forbidden('Editor rights required for this course'));
+            }
+
+            $body = $request->getParsedBody();
+            if (!is_array($body)) {
+                $body = [];
+            }
+
+            // 4. Validate the payload.
+            $errors = [];
+
+            // Store the title raw; escaping is the responsibility of the output
+            // layer (q() on render), exactly as the web unit editor does.
+            $title = is_string($body['title'] ?? null) ? trim($body['title']) : $unit->title;
+            if ($title === '') {
+                $errors['title'][] = 'The title field is required';
+            } elseif (mb_strlen($title) > 255) {
+                $errors['title'][] = 'The title must be at most 255 characters';
+            }
+
+            $assign = $body['assign_to_specific'] ?? (int)$unit->assign_to_specific;
+            if (!in_array($assign, [0, 1, 2], true)) {
+                $errors['assign_to_specific'][] = 'Must be one of: 0 (all), 1 (specific users), 2 (specific groups)';
+            }
+
+            $comments = is_string($body['comments'] ?? null) ? $body['comments'] : $unit->comments;
+            $startWeek = array_key_exists('start_week', $body)
+                            ? $this->normalizeDate($body['start_week'] ?? null, 'start_week', $errors)
+                            : $unit->start_week;
+            $finishWeek = array_key_exists('finish_week', $body)
+                            ? $this->normalizeDate($body['finish_week'] ?? null, 'finish_week', $errors)
+                            : $unit->finish_week;
+            $visible = array_key_exists('visible', $body) ? (filter_var($body['visible'], FILTER_VALIDATE_BOOLEAN) ? 1 : 0) : $unit->visible;
+            // Tags: must be an array of non-empty strings.
+            $tags = [];
+            if (array_key_exists('tags', $body)) {
+                if (!is_array($body['tags'])) {
+                    $errors['tags'][] = 'Must be an array of strings';
+                } else {
+                    foreach ($body['tags'] as $t) {
+                        if (!is_string($t)) {
+                            $errors['tags'][] = 'Each tag must be a string';
+                            break;
+                        }
+                        $t = trim($t);
+                        if ($t === '') {
+                            continue;
+                        }
+                        if (mb_strlen($t) > 255) {
+                            $errors['tags'][] = 'Each tag must be at most 255 characters';
+                            break;
+                        }
+                        $tags[] = $t;
+                    }
+                    $tags = array_values(array_unique($tags));
+                }
+            } else {
+                $tags_u = \Database::get()->queryArray("SELECT t.name FROM tag t
+                                                        JOIN tag_element_module tem ON tem.tag_id=t.id
+                                                        WHERE tem.module_id = ?d
+                                                        AND tem.element_id = ?d", MODULE_ID_UNITS, $unit->id);
+
+                foreach ($tags_u as $tag) {
+                    $tags[] = $tag->name;
+                }
+            }
+
+            // Assignees: required and course-scoped for types 1 and 2.
+            $assignees = [];
+            if (($assign === 1 || $assign === 2) && isset($body['assign_to_specific'])) {
+                $raw = $body['assignees'] ?? null;
+                if (!is_array($raw) || $raw === []) {
+                    $errors['assignees'][] = 'A non-empty array of ids is required when assign_to_specific is 1 or 2';
+                } else {
+                    $ids = array_values(array_unique(array_filter(
+                        array_map('intval', $raw),
+                        fn($id) => $id > 0
+                    )));
+                    $valid = $assign === 1 ? $this->filterEnrolledUserIds($courseId, $ids) : $this->filterCourseGroupIds($courseId, $ids);
+                    $unknown = array_diff($ids, $valid);
+                    if ($unknown) {
+                        $field = $assign === 1 ? 'users not enrolled in this course' : 'groups not in this course';
+                        $errors['assignees'][] = 'Unknown ' . $field . ': ' . implode(', ', $unknown);
+                    }
+                    $assignees = $valid;
+                }
+            } elseif (($assign === 1 || $assign === 2) && !isset($body['assign_to_specific'])) {
+                $oldIds = [];
+                if ($assign === 1) {
+                    $res = \Database::get()->queryArray("SELECT user_id FROM course_units_to_specific WHERE unit_id = ?d", $unit->id);
+                    foreach ($res as $r) {
+                        $oldIds[] = $r->user_id;
+                    }
+                } else {
+                    $res = \Database::get()->queryArray("SELECT group_id FROM course_units_to_specific WHERE unit_id = ?d", $unit->id);
+                    foreach ($res as $r) {
+                        $oldIds[] = $r->group_id;
+                    }
+                }
+                $valid = $assign === 1 ? $this->filterEnrolledUserIds($courseId, $oldIds) : $this->filterCourseGroupIds($courseId, $oldIds);
+                $assignees = $valid;
+            }
+
+            if ($errors) {
+                return $this->jsonError($response, 422, ErrorResponse::validationError('Unit data is invalid', $errors));
+            }
+
+            // 4. Insert the unit and its assignment rows atomically.
+            require_once 'modules/tags/eclasstag.class.php';
+            \Database::get()->transaction(function () use ($courseId, $title, $comments, $startWeek, $finishWeek, $visible, $assign, $assignees, $tags, $user, &$unitId) {
+
+                $result = \Database::get()->query(
+                    "UPDATE course_units SET
+                        title = ?s, comments = ?s, start_week = ?s, finish_week = ?s,
+                        visible = ?d, assign_to_specific = ?d, course_id = ?d
+                        WHERE id = ?d",
+                    $title, $comments, $startWeek, $finishWeek, $visible, $assign, $courseId, $unitId
+                );
+
+                // Type 1 -> user_id rows, type 2 -> group_id rows (mirrors unit_assign_to()).
+                \Database::get()->query("DELETE FROM course_units_to_specific WHERE unit_id = ?d", $unitId);
+                if ($assign === 1) {
+                    foreach ($assignees as $uid) {
+                        \Database::get()->query(
+                            "INSERT INTO course_units_to_specific (user_id, unit_id) VALUES (?d, ?d)",
+                            $uid, $unitId
+                        );
+                    }
+                } elseif ($assign === 2) {
+                    foreach ($assignees as $gid) {
+                        \Database::get()->query(
+                            "INSERT INTO course_units_to_specific (group_id, unit_id) VALUES (?d, ?d)",
+                            $gid, $unitId
+                        );
+                    }
+                }
+
+                // Attach tags through the shared eClassTag helper.
+                \Database::get()->query("DELETE FROM tag_element_module WHERE course_id = ?d 
+                                            AND module_id = ?d AND element_id = ?d", $courseId, MODULE_ID_UNITS, $unitId);
+                
+                foreach ($tags as $tagName) {
+                    $tagObj = new \eClassTag($tagName);
+                    $tagId = $tagObj->findOrCreate();
+                    if ($tagId) {
+                        \Database::get()->query(
+                            "INSERT INTO tag_element_module (course_id, module_id, element_id, user_id, `date`, tag_id)
+                             VALUES (?d, ?d, ?d, ?d, NOW(), ?d)",
+                            $courseId, MODULE_ID_UNITS, $unitId, $user['id'], $tagId
+                        );
+                    }
+                }
+
+                return \Database::TRANSACTION_SUCCESS;
+            });
+
+            // 5. Return the updated unit.
+            $unit = \Database::get()->querySingle(
+                "SELECT id, title, comments, start_week, finish_week, visible, public, `order`, assign_to_specific
+                   FROM course_units WHERE id = ?d",
+                $unitId
+            );
+
+            $responseData = [
+                'data' => $this->formatUnit($unit),
+                'meta' => [
+                    'version' => Version::API,
+                    'generated_at' => date('c')
+                ]
+            ];
+
+            $response->getBody()->write(json_encode($responseData));
+            return $response->withStatus(200)->withHeader('Content-Type', 'application/json');
+
+        } catch (\Exception $e) {
+            error_log('Unit update failed (course ' . $courseId . '): ' . $e->getMessage());
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Unit update failed'));
+        }
+    }
+
+    //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
     /**
      * Keep only the ids that are enrolled in the course (any status).
      *
