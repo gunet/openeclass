@@ -759,6 +759,103 @@ class UnitController
         }
     }
 
+    #[OA\Get(
+        path: "/courses/{id}/units/{unit_id}",
+        summary: "Show course unit details",
+        description: "Show the unit details from a course, together with its assignment.",
+        operationId: "showCourseUnitDetails",
+        tags: ["Units"],
+        parameters: [
+            new OA\Parameter(
+                name: "id",
+                in: "path",
+                description: "Course ID the unit belongs to",
+                required: true,
+                schema: new OA\Schema(type: "integer", example: 123)
+            ),
+            new OA\Parameter(
+                name: "unit_id",
+                in: "path",
+                description: "Unit ID belongs to course ID",
+                required: true,
+                schema: new OA\Schema(type: "integer", example: 42)
+            )
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Successful response with the unit details"),
+            new OA\Response(response: 403, description: "Access denied", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 404, description: "Course or Unit not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 500, description: "Show unit details failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
+        ],
+        security: [["bearerAuth" => []]]
+    )]
+    public function show(Request $request, Response $response, array $args): Response
+    {
+        $courseId = (int)$args['id'];
+        $unitId = (int)$args['unit_id'];
+        $user = $request->getAttribute('user');
+
+        try {
+            // 1. Course must exist and be active.
+            $course = \Database::get()->querySingle(
+                "SELECT id FROM course WHERE id = ?d AND visible != ?d",
+                $courseId, COURSE_INACTIVE
+            );
+            if (!$course) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Course', $courseId));
+            }
+
+            // 2. Unit must exist in this course.
+            $sql = '';
+            $sqlArgs = [];
+            $isCourseEditor = $this->isCourseEditor($user, $courseId);
+            if (!$isCourseEditor) {
+                $sql = "AND visible = ?d";
+                $sqlArgs[] = 1;
+            }
+            $unit = \Database::get()->querySingle(
+                "SELECT * FROM course_units WHERE id = ?d AND course_id = ?d $sql",
+                $unitId, $courseId, ...$sqlArgs
+            );
+            if (!$unit) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Unit', $unitId));
+            }
+
+            // 3. Only registered users have access to course.
+            if (!$this->hasAccessToCourse($user, $courseId)) {
+                $error = ErrorResponse::forbidden('Access denied to this course');
+                $response->getBody()->write(json_encode($error));
+                return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
+            }
+
+            // 4. Only registered users have access to unit.
+            if (!$isCourseEditor && !$this->hasAccessToUnit($unit, $user['id'])) {
+                $error = ErrorResponse::forbidden('Access denied to this unit');
+                $response->getBody()->write(json_encode($error));
+                return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
+            }
+
+            $formatted = $this->formatUnit($unit);
+            $responseData = [
+                'data' => $formatted,
+                'meta' => [
+                    'version' => Version::API,
+                    'generated_at' => date('c')
+                ]
+            ];
+
+            $response->getBody()->write(json_encode($responseData));
+            return $response->withStatus(200)->withHeader('Content-Type', 'application/json');
+            
+
+        } catch (\Exception $e) {
+            $error = ErrorResponse::internalError('Failed to retrieve unit details');
+            $response->getBody()->write(json_encode($error));
+            return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
+        }
+    }
+
+
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
