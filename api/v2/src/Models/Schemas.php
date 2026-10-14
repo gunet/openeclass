@@ -95,6 +95,22 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: "UnitResource",
+    title: "Unit Resource",
+    description: "A resource (unit_resources row) placed inside a unit, referencing an item from a course subsystem",
+    type: "object",
+    required: ["id", "type"],
+    properties: [
+        new OA\Property(property: "id", type: "integer", description: "Unit resource id", example: 501),
+        new OA\Property(property: "type", type: "string", description: "Resource type", enum: ["doc", "exercise", "work"], example: "doc"),
+        new OA\Property(property: "title", type: "string", description: "Resource title", example: "Lecture 1 slides"),
+        new OA\Property(property: "comments", type: "string", description: "Resource description/comments", example: ""),
+        new OA\Property(property: "visible", type: "boolean", description: "Whether the resource is visible", example: true),
+        new OA\Property(property: "order", type: "integer", description: "Display order within the unit", example: 3),
+        new OA\Property(property: "res_id", type: "integer", description: "Id of the source item in its subsystem (document/exercise/assignment id)", example: 77)
+    ]
+)]
+#[OA\Schema(
     schema: "Meta",
     title: "Meta Information",
     description: "Response metadata",

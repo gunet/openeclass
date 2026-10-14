@@ -855,6 +855,235 @@ class UnitController
         }
     }
 
+    #[OA\Post(
+        path: "/courses/{id}/units/{unit_id}/resources/documents",
+        summary: "Add documents to a unit",
+        description: "Place one or more files from the course Documents subsystem into "
+            . "a unit as resources. Requires course editor rights. The document ids must "
+            . "belong to the course.",
+        operationId: "addUnitDocumentResources",
+        tags: ["Units"],
+        parameters: [
+            new OA\Parameter(name: "id", in: "path", required: true, description: "Course ID", schema: new OA\Schema(type: "integer", example: 123)),
+            new OA\Parameter(name: "unit_id", in: "path", required: true, description: "Unit ID", schema: new OA\Schema(type: "integer", example: 42))
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["ids"],
+                properties: [
+                    new OA\Property(property: "ids", type: "array", items: new OA\Items(type: "integer"),
+                        description: "Document ids from the course Documents subsystem", example: [12, 34])
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 201, description: "Documents added to the unit", content: new OA\JsonContent(properties: [
+                new OA\Property(property: "data", type: "array", items: new OA\Items(ref: "#/components/schemas/UnitResource")),
+                new OA\Property(property: "meta", ref: "#/components/schemas/Meta")
+            ])),
+            new OA\Response(response: 403, description: "Access denied - editor rights required", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 404, description: "Course or Unit not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 422, description: "Validation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 500, description: "Failed to add resources", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
+        ],
+        security: [["bearerAuth" => []]]
+    )]
+    public function addDocuments(Request $request, Response $response, array $args): Response
+    {
+        return $this->addResources($request, $response, $args, 'doc');
+    }
+
+    /**
+     * Shared handler for the "add subsystem resource to a unit" endpoints.
+     * $type is one of the keys of RESOURCE_SUBSYSTEMS (doc / exercise / work / etc).
+     */
+    private function addResources(Request $request, Response $response, array $args, string $type): Response
+    {
+        $courseId = (int)$args['id'];
+        $unitId = (int)$args['unit_id'];
+        $user = $request->getAttribute('user');
+
+        try {
+            // 1. Course must exist and be active.
+            $course = \Database::get()->querySingle(
+                "SELECT id FROM course WHERE id = ?d AND visible != ?d",
+                $courseId, COURSE_INACTIVE
+            );
+            if (!$course) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Course', $courseId));
+            }
+
+            // 2. Unit must exist in this course.
+            $unit = \Database::get()->querySingle(
+                "SELECT id FROM course_units WHERE id = ?d AND course_id = ?d",
+                $unitId, $courseId
+            );
+            if (!$unit) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Unit', $unitId));
+            }
+
+            // 3. Only course editors may add content.
+            if (!$this->isCourseEditor($user, $courseId)) {
+                return $this->jsonError($response, 403, ErrorResponse::forbidden('Editor rights required for this course'));
+            }
+
+            // 4. Validate the ids payload.
+            $errors = [];
+            $raw = $request->getParsedBody();
+            if (!is_array($raw)) {
+                $raw = [];
+            }
+            $idsInput = $raw['ids'] ?? null;
+            if (!is_array($idsInput) || $idsInput === []) {
+                $errors['ids'][] = 'A non-empty array of ids is required';
+            }
+            $ids = [];
+            if (!$errors) {
+                $ids = array_values(array_unique(array_filter(
+                    array_map('intval', $idsInput),
+                    fn($x) => $x > 0
+                )));
+                if ($ids === []) {
+                    $errors['ids'][] = 'No valid (positive integer) ids provided';
+                }
+            }
+
+            if (!$errors) {
+                // Keep only ids that actually belong to this course.
+                [$table] = self::RESOURCE_SUBSYSTEMS[$type];
+                $rows = $this->fetchCourseItems($table, $courseId, $ids);
+                $found = array_keys($rows);
+                $unknown = array_diff($ids, $found);
+                if ($unknown) {
+                    $errors['ids'][] = 'Items not found in this course: ' . implode(', ', $unknown);
+                }
+            }
+
+            if ($errors) {
+                return $this->jsonError($response, 422, ErrorResponse::validationError('Resource data is invalid', $errors));
+            }
+
+            // 5. Insert the unit_resources rows, preserving input order.
+            $created = [];
+            \Database::get()->transaction(function () use ($unitId, $type, $ids, $rows, &$created) {
+                $order = (int) \Database::get()->querySingle(
+                    "SELECT COALESCE(MAX(`order`), 0) AS maxorder FROM unit_resources WHERE unit_id = ?d",
+                    $unitId
+                )->maxorder;
+
+                foreach ($ids as $srcId) {
+                    $src = $rows[$srcId];
+                    [$title, $comments, $visible] = $this->mapResourceFields($type, $src);
+                    $order++;
+                    $res = \Database::get()->query(
+                        "INSERT INTO unit_resources SET unit_id = ?d, type = ?s, title = ?s,
+                            comments = ?s, visible = ?d, `order` = ?d, `date` = NOW(), res_id = ?d",
+                        $unitId, $type, $title, $comments, $visible, $order, $srcId
+                    );
+                    $created[] = (int) $res->lastInsertID;
+                }
+
+                return \Database::TRANSACTION_SUCCESS;
+            });
+
+            // 6. Return the created resources.
+            $data = [];
+            foreach ($created as $rid) {
+                $row = \Database::get()->querySingle(
+                    "SELECT id, type, title, comments, visible, `order`, res_id FROM unit_resources WHERE id = ?d",
+                    $rid
+                );
+                $data[] = $this->formatUnitResource($row);
+            }
+
+            $responseData = [
+                'data' => $data,
+                'meta' => [
+                    'version' => Version::API,
+                    'generated_at' => date('c')
+                ]
+            ];
+
+            $response->getBody()->write(json_encode($responseData));
+            return $response->withStatus(201)->withHeader('Content-Type', 'application/json');
+
+        } catch (\Exception $e) {
+            error_log('Add unit resources failed (course ' . $courseId . ', unit ' . $unitId . ', type ' . $type . '): ' . $e->getMessage());
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Failed to add resources'));
+        }
+    }
+
+    /**
+     * Source subsystem per resource type: [source table].
+     * The table name is a fixed internal constant, never user input.
+     */
+    private const RESOURCE_SUBSYSTEMS = [
+        'doc'      => ['document'],
+        'exercise' => ['exercise'],
+        'work'     => ['assignment'],
+    ];
+
+    /**
+     * Fetch the given ids from a course subsystem table, keyed by id.
+     *
+     * @param int[] $ids
+     * @return array<int,object> rows that exist in the course, keyed by their id
+     */
+    private function fetchCourseItems(string $table, int $courseId, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $opt = '';
+        if ($table === 'document') {
+            $opt = "AND subsystem = 0 AND subsystem_id = 0";
+        }
+        
+        $placeholders = implode(', ', array_fill(0, count($ids), '?d'));
+        // $table comes from RESOURCE_SUBSYSTEMS (a fixed map), not from the request.
+        $rows = \Database::get()->queryArray(
+            "SELECT * FROM `$table` WHERE course_id = ?d $opt AND id IN ($placeholders)",
+            $courseId, ...$ids
+        );
+        $byId = [];
+        foreach ($rows as $row) {
+            $byId[(int)$row->id] = $row;
+        }
+        return $byId;
+    }
+
+    /**
+     * Map a source subsystem row to the unit_resources [title, comments, visible]
+     * triple, mirroring modules/units/insert.php.
+     *
+     * @return array{0:string,1:string,2:int}
+     */
+    private function mapResourceFields(string $type, object $src): array
+    {
+        switch ($type) {
+            case 'doc':
+                $title = ($src->title === null || $src->title === '') ? (string)$src->filename : (string)$src->title;
+                return [$title, (string)($src->comment ?? ''), 1];
+            default:
+                return [(string)($src->title ?? ''), '', 1];
+        }
+    }
+
+    private function formatUnitResource($row): array
+    {
+        return [
+            'id' => (int)$row->id,
+            'type' => $row->type,
+            'title' => $row->title,
+            'comments' => $row->comments,
+            'visible' => (bool)$row->visible,
+            'order' => (int)$row->order,
+            'res_id' => (int)$row->res_id,
+        ];
+    }
+
 
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
