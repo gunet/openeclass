@@ -310,31 +310,6 @@
                             </form>
                         </div>
                     </div>
-
-                    <div class='table-responsive mt-3'>
-                        <table class='table-default'>
-                            <thead>
-                            <tr class='list-header'>
-                                <th>{{ trans('langUser') }}</th>
-                                <th>{{ trans('langProvider') }}</th>
-                                <th>{{ trans('langLanguageModel') }}</th>
-                                <th>{{ trans('langLastUpdate') }}</th>
-                            </tr>
-                            </thead>
-                            @forelse ($user_providers as $user_provider)
-                                <tr>
-                                    <td>{!! display_user($user_provider->user_id) !!}</td>
-                                    <td>{{ $providerDisplayNames[$user_provider->provider_type] ?? $user_provider->provider_type }}</td>
-                                    <td>{{ $user_provider->model_name }}</td>
-                                    <td>{{ format_locale_date(strtotime($user_provider->updated)) }}</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan='4'>{{ trans('langAINoUserKeys') }}</td>
-                                </tr>
-                            @endforelse
-                        </table>
-                    </div>
                 @endif
 
             </div>

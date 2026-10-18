@@ -5351,7 +5351,6 @@ $langAIMyProviderInfo = "You can optionally set your own AI provider and API key
 $langAIKeySaved = "A key is saved. Leave empty to keep it.";
 $langAIUserProviderDeleted = "Your AI provider was removed.";
 $langAIRemoveProvider = "Remove";
-$langAINoUserKeys = "No user has set their own key.";
 $langInvalidEmailRecipients = 'Recipients without a valid e-mail address';
 $langDisabledEmailRecipients = 'Recipients with disabled e-mail reception';
 $langSubjectArea = "Subject Area";

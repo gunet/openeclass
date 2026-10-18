@@ -310,10 +310,6 @@ if (isset($_GET['edit_provider'])) {
     $data['ai_course_title'] = rtrim($ai_course_title, ', ');
     $data['ai_module_data'] = $ai_module_data;
     $data['ai_user_keys'] = get_config('ai_user_keys', 1);
-    // Users who set their own key; the key itself is never shown
-    $data['user_providers'] = Database::get()->queryArray("SELECT user_id, provider_type, model_name, updated
-                FROM ai_user_provider ORDER BY updated DESC");
-    $data['providerDisplayNames'] = $providerDisplayNames;
 }
 
 view('admin.other.extapps.aimoduleconf', $data);

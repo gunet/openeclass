@@ -7252,7 +7252,6 @@ $langAIMyProviderInfo = "Μπορείτε προαιρετικά να ορίσε
 $langAIKeySaved = "Έχει αποθηκευτεί κλειδί. Αφήστε το κενό για να το διατηρήσετε.";
 $langAIUserProviderDeleted = "Ο πάροχος Τ.Ν. σας αφαιρέθηκε.";
 $langAIRemoveProvider = "Αφαίρεση";
-$langAINoUserKeys = "Κανένας χρήστης δεν έχει ορίσει δικό του κλειδί.";
 $langLimesurveyConf = "Ρυθμίσεις \"LimeSurvey\" του $siteName";
 $langLimesurveyAppAddSuccessful = "Η καταχώριση της LimeSurvey Εφαρμογής ολοκληρώθηκε με επιτυχία.";
 $langLimesurveyAppDeleteSuccessful = "Η διαγραφή ολοκληρώθηκε με επιτυχία";
