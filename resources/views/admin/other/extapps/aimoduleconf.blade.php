@@ -362,6 +362,12 @@
                         if (response && response.success && typeof response.models === 'object') {
                             $('#modelDropdown').empty().append('<option value=\"\">{{ trans('langSelectLanguageModel') }}</option>');
 
+                            // Keep the saved model selectable even if it is no longer listed, so saving doesn't blank it
+                            var savedModel = {!! json_encode($currentModelName ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!};
+                            var savedProvider = {!! json_encode($existingConfig->provider_type ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!};
+                            if (savedModel && provider === savedProvider && !(savedModel in response.models)) {
+                                $('#modelDropdown').append($('<option>').val(savedModel).text(savedModel).prop('selected', true));
+                            }
                             Object.entries(response.models).forEach(function ([key, label]) {
                                 var selected = '';
                                 if (key === '{{ $currentModelName }}') {

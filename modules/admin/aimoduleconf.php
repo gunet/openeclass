@@ -113,13 +113,14 @@ if (isset($_GET['edit_provider'])) {
     $ai_enabled = isset($_POST['ai_enabled']) ? 1 : 0;
     $expirationDate = DateTime::createFromFormat("Y-m-d H:i", date('Y-m-d H:i', strtotime("now") + AI_KEY_DURATION_TIME))->format("Y-m-d H:i:s");
 
-    if ($provider_type && $api_key) {
+    // For "custom" or "other" provider type, use custom values
+    if ($provider_type === 'other' || $provider_type === 'custom') {
+        $provider_type = 'custom';
+        $model = $model_name;
+    }
+
+    if ($provider_type && $api_key && $model) {
         try {
-            // For "custom" or "other" provider type, use custom values
-            if ($provider_type === 'other' || $provider_type === 'custom') {
-                $provider_type = 'custom';
-                $model = $model_name;
-            }
             if (!empty($_POST['provider_id'])) {
                 // Update existing provider
                 $provider_id = intval($_POST['provider_id']);
@@ -161,6 +162,8 @@ if (isset($_GET['edit_provider'])) {
         }
     } else {
         Session::Messages($langFieldsMissing, 'alert-warning');
+        redirect_to_home_page('modules/admin/aimoduleconf.php?' .
+            (!empty($_POST['provider_id']) ? 'edit_provider=' . intval($_POST['provider_id']) : 'add_provider'));
     }
 } else if (isset($_POST['submit_service'])) {
     if ($_POST['ai_courses'][0] == 0) {
