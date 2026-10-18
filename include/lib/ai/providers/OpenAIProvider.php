@@ -126,12 +126,9 @@ class OpenAIProvider extends AbstractAIProvider {
             throw new Exception("Invalid JSON response from OpenAI API");
         }
 
-        // Log usage for monitoring
-        $this->logApiUsage('api_request', [
-            'model' => $data['model'] ?? $this->modelName,
-            'tokens_used' => $decodedResponse['usage']['total_tokens'] ?? 0,
-            'http_code' => $httpCode
-        ]);
+        if (isset($decodedResponse['usage'])) {
+            $this->logApiUsage($data['model'] ?? $this->modelName, $decodedResponse['usage']);
+        }
 
         return $decodedResponse;
     }

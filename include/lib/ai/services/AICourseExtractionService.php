@@ -298,7 +298,12 @@ class AICourseExtractionService {
         });
         $config = AIService::selectProviderForUser($institutional, $user_id)
             ?? AIService::getUserProviderConfig($user_id);
-        return $config ? AIProviderFactory::create($config->provider_type, (array) $config) : null;
+        if (!$config) {
+            return null;
+        }
+        $provider = AIProviderFactory::create($config->provider_type, (array) $config);
+        $provider->setAIModule(AI_MODULE_CREATE_COURSE);
+        return $provider;
     }
 
     /**

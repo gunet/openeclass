@@ -91,7 +91,12 @@ class AIService {
      */
     public function getModuleProvider(int $ai_module_id): ?AIProviderInterface {
         $config = $this->getModuleProviderConfig($ai_module_id);
-        return $config ? AIProviderFactory::create($config->provider_type, (array) $config) : null;
+        if (!$config) {
+            return null;
+        }
+        $provider = AIProviderFactory::create($config->provider_type, (array) $config);
+        $provider->setAIModule($ai_module_id);
+        return $provider;
     }
 
     /**

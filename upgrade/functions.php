@@ -4312,6 +4312,25 @@ function upgrade_to_4_5($tbl_options) : void
             FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE
         ) $tbl_options");
     }
+
+    if (!DBHelper::tableExists('ai_usage_log')) {
+        Database::get()->query("CREATE TABLE `ai_usage_log` (
+            `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `user_id` INT DEFAULT NULL,
+            `course_id` INT DEFAULT NULL,
+            `ai_module` SMALLINT DEFAULT NULL,
+            `provider_id` INT DEFAULT NULL,
+            `user_key` TINYINT NOT NULL DEFAULT 0,
+            `provider_type` VARCHAR(50) NOT NULL,
+            `model_name` VARCHAR(255) NOT NULL,
+            `input_tokens` INT NOT NULL DEFAULT 0,
+            `output_tokens` INT NOT NULL DEFAULT 0,
+            `reasoning_tokens` INT NOT NULL DEFAULT 0,
+            `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY `user_created` (`user_id`, `created`),
+            KEY `course_created` (`course_id`, `created`)
+        ) $tbl_options");
+    }
 }
 
 /**
