@@ -21,14 +21,12 @@
 $require_admin = true;
 require_once '../../include/baseTheme.php';
 require_once 'modules/admin/extconfig/externals.php';
-require_once 'modules/admin/extconfig/aiapp.php';
 require_once 'include/lib/ai/AIProviderFactory.php';
 require_once 'include/lib/ai/services/AIService.php';
 
 $toolName = $langAINode;
 
 $navigation[] = array('url' => 'index.php', 'name' => $langAdmin);
-$navigation[] = array('url' => 'extapp.php', 'name' => $langExtAppConfig);
 
 load_js('tools.js');
 load_js('slimselect');
