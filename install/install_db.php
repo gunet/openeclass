@@ -2970,6 +2970,13 @@ $db->query("CREATE TABLE `ai_courses` (
     `ai_module` int NOT NULL,
     PRIMARY KEY (`id`), KEY (`ai_module`, `course_id`))  $tbl_options");
 
+$db->query("CREATE TABLE `ai_provider_department` (
+    `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `provider` INT NOT NULL,
+    `department` INT NOT NULL,
+    UNIQUE KEY `aipdep_unique` (`provider`,`department`),
+    FOREIGN KEY (`department`) REFERENCES `hierarchy` (`id`) ON DELETE CASCADE) $tbl_options");
+
 $db->query("CREATE TABLE `course_invitation` (
     `id` INT NOT NULL AUTO_INCREMENT,
     `surname` varchar(255) NOT NULL DEFAULT '',

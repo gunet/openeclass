@@ -7242,6 +7242,7 @@ $langUseOfApp = "Χρήση της εφαρμογής";
 $langUseOfAppInfo = "Επιλέξτε σε ποια $langsCourses θα χρησιμοποιείται η εφαρμογή";
 $langUseOfService = "Χρήση της υπηρεσίας";
 $langUseOfServiceInfo = "Επιλέξτε σε ποια $langsCourses θα χρησιμοποιείται η υπηρεσία";
+$langAIProviderFacultiesInfo = "Ο πάροχος θα είναι διαθέσιμος στα $langsCourses και στους χρήστες των $langOfFaculties που θα επιλέξετε και των υποκατηγοριών τους. Αν δεν επιλέξετε καμία, θα είναι διαθέσιμος σε όλη την πλατφόρμα.";
 $langLimesurveyConf = "Ρυθμίσεις \"LimeSurvey\" του $siteName";
 $langLimesurveyAppAddSuccessful = "Η καταχώριση της LimeSurvey Εφαρμογής ολοκληρώθηκε με επιτυχία.";
 $langLimesurveyAppDeleteSuccessful = "Η διαγραφή ολοκληρώθηκε με επιτυχία";

@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../AIProviderFactory.php';
+require_once __DIR__ . '/AIService.php';
 
 /**
  * Service for extracting course data using AI providers
@@ -273,16 +274,23 @@ class AICourseExtractionService {
      *
      * @return bool True if service is available
      */
-    public static function isEnabled(): bool {
-        $q = Database::get()->querySingle("SELECT ai_modules.id, ai_module_id, name, model_name, enabled FROM ai_modules 
-                    JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id 
-                        AND ai_module_id =" . AI_MODULE_CREATE_COURSE . " 
-                        AND enabled = 1");
-        if ($q) {
-            return true;
-        } else {
-            return false;
-        }
+    public static function isEnabled(?int $user_id): bool {
+        return self::getProviderForUser($user_id) !== null;
+    }
+
+    /**
+     * Get the course creation provider attached to the hierarchy node closest to the user
+     *
+     * @param int|null $user_id
+     * @return AIProviderInterface|null
+     */
+    public static function getProviderForUser(?int $user_id): ?AIProviderInterface {
+        $q = Database::get()->queryArray("SELECT ai_providers.* FROM ai_modules
+                    JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id
+                    WHERE ai_module_id = ?d AND enabled = 1
+                    ORDER BY ai_modules.id", AI_MODULE_CREATE_COURSE);
+        $config = AIService::selectProviderForUser($q, $user_id);
+        return $config ? AIProviderFactory::create($config->provider_type, (array) $config) : null;
     }
 
     /**

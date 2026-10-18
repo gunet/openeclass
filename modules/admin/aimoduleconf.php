@@ -23,6 +23,7 @@ require_once '../../include/baseTheme.php';
 require_once 'modules/admin/extconfig/externals.php';
 require_once 'include/lib/ai/AIProviderFactory.php';
 require_once 'include/lib/ai/services/AIService.php';
+require_once 'include/lib/hierarchy.class.php';
 
 $toolName = $langAINode;
 
@@ -31,6 +32,31 @@ $navigation[] = array('url' => 'index.php', 'name' => $langAdmin);
 load_js('tools.js');
 load_js('slimselect');
 const AI_KEY_DURATION_TIME = 365*24*60*60; // one year (in seconds)
+
+$tree = new Hierarchy();
+
+/**
+ * @brief Build the hierarchy node picker for the provider form
+ * @param int|null $provider_id
+ * @return string picker html
+ */
+function provider_departments_picker($provider_id) {
+    global $tree, $head_content;
+
+    $departments = [];
+    if ($provider_id) {
+        $departments = array_map(function ($item) {
+            return $item->department;
+        }, Database::get()->queryArray("SELECT department FROM ai_provider_department WHERE provider = ?d", $provider_id));
+    }
+    list($js, $html) = $tree->buildNodePicker([
+        'params' => 'name="provider_departments[]"',
+        'multiple' => true,
+        'defaults' => $departments
+    ]);
+    $head_content .= $js;
+    return $html;
+}
 
 if (isset($_GET['edit_provider'])) {
     $toolName = $langAddProvider;
@@ -47,8 +73,11 @@ if (isset($_GET['edit_provider'])) {
     $data['dropdownOptions'] = array_map(function ($key, $value) {
         return ['value' => $key, 'label' => $value];
     }, array_keys($providerDisplayNames), $providerDisplayNames);
+    load_js('jstree');
+    $data['pickerHtml'] = provider_departments_picker($existingConfig ? $existingConfig->id : null);
 } else if (isset($_GET['delete_provider'])) {
     Database::get()->query("DELETE FROM ai_providers WHERE id = ?d", $_GET['delete_provider']);
+    Database::get()->query("DELETE FROM ai_provider_department WHERE provider = ?d", $_GET['delete_provider']);
     Session::flash('message', $langAITokenDeleted);
     Session::flash('alert-class', 'alert-success');
     redirect_to_home_page('modules/admin/aimoduleconf.php');
@@ -75,21 +104,22 @@ if (isset($_GET['edit_provider'])) {
                 $provider_type = 'custom';
                 $model = $model_name;
             }
-            // Check if the provider already exists
-            $existing = Database::get()->querySingle("SELECT id FROM ai_providers WHERE provider_type = ?s", $provider_type);
-
-            if ($existing) {
+            if (!empty($_POST['provider_id'])) {
                 // Update existing provider
-                Database::get()->query("UPDATE ai_providers SET 
-                                        api_key = ?s, 
-                                        model_name = ?s, 
-                                        endpoint_url = ?s, 
-                                        enabled = ?d 
-                                    WHERE provider_type = ?s",
-                                    $api_key, $model, $endpoint_url, $ai_enabled, $provider_type);
+                $provider_id = intval($_POST['provider_id']);
+                Database::get()->query("UPDATE ai_providers SET
+                                        name = IF(provider_type = ?s, name, ?s),
+                                        provider_type = ?s,
+                                        api_key = ?s,
+                                        model_name = ?s,
+                                        endpoint_url = ?s,
+                                        enabled = ?d,
+                                        updated = " . DBHelper::timeAfter() . "
+                                    WHERE id = ?d",
+                                    $provider_type, ucfirst($provider_type) . ' Provider', $provider_type, $api_key, $model, $endpoint_url, $ai_enabled, $provider_id);
             } else {
                 // Insert new provider
-                Database::get()->query("INSERT INTO ai_providers (name, provider_type, api_key, model_name, endpoint_url, enabled, created, updated, expired) 
+                $provider_id = Database::get()->query("INSERT INTO ai_providers (name, provider_type, api_key, model_name, endpoint_url, enabled, created, updated, expired)
                                             VALUES (?s, ?s, ?s, ?s, ?s, ?s, " . DBHelper::timeAfter() . "," . DBHelper::timeAfter() . ", ?t)",
                                         ucfirst($provider_type) . ' Provider',
                                         $provider_type,
@@ -97,7 +127,15 @@ if (isset($_GET['edit_provider'])) {
                                         $model,
                                         $endpoint_url,
                                         $ai_enabled,
-                                        $expirationDate);
+                                        $expirationDate)->lastInsertID;
+            }
+
+            // Hierarchy nodes covered by the provider; none means the whole platform
+            Database::get()->query("DELETE FROM ai_provider_department WHERE provider = ?d", $provider_id);
+            foreach (array_unique(array_map('intval', $_POST['provider_departments'] ?? [])) as $department) {
+                if ($department > 0) {
+                    Database::get()->query("INSERT INTO ai_provider_department (provider, department) VALUES (?d, ?d)", $provider_id, $department);
+                }
             }
 
             Session::Messages($langAIConfigSaved, 'alert-success');
@@ -152,6 +190,8 @@ if (isset($_GET['edit_provider'])) {
         return ['value' => $key, 'label' => $value];
     }, array_keys($providerDisplayNames), $providerDisplayNames);
     $data['currentModelName'] = $currentModelName = '';
+    load_js('jstree');
+    $data['pickerHtml'] = provider_departments_picker(null);
 } else if (isset($_GET['add_service'])) {
     $toolName = $langAssignAIToModule;
     $navigation[] = array('url' => 'aimoduleconf.php', 'name' => $langAINode);
@@ -216,6 +256,11 @@ if (isset($_GET['edit_provider'])) {
 } else { // list
     $providerDisplayNames = AIProviderFactory::getProviderDisplayNames();
     $data['q'] = $q = Database::get()->queryArray("SELECT * FROM ai_providers");
+    $provider_departments = [];
+    foreach (Database::get()->queryArray("SELECT provider, department FROM ai_provider_department") as $row) {
+        $provider_departments[$row->provider][] = $tree->getFullPath($row->department);
+    }
+    $data['provider_departments'] = $provider_departments;
 
     $data['dropdownOptions'] = array_map(function ($key, $value) {
         return ['value' => $key, 'label' => $value];

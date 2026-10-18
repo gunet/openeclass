@@ -4289,6 +4289,16 @@ function upgrade_to_4_5($tbl_options) : void
     } elseif (!DBHelper::fieldExists('cadmos_course', 'created')) {
         Database::get()->query("ALTER TABLE `cadmos_course` ADD `created` datetime DEFAULT CURRENT_TIMESTAMP AFTER `source`");
     }
+
+    if (!DBHelper::tableExists('ai_provider_department')) {
+        Database::get()->query("CREATE TABLE `ai_provider_department` (
+            `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `provider` INT NOT NULL,
+            `department` INT NOT NULL,
+            UNIQUE KEY `aipdep_unique` (`provider`,`department`),
+            FOREIGN KEY (`department`) REFERENCES `hierarchy` (`id`) ON DELETE CASCADE
+        ) $tbl_options");
+    }
 }
 
 /**

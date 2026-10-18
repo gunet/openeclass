@@ -16,6 +16,9 @@
                     <div class='col-lg-6 col-12'>
                         <div class='form-wrapper form-edit border-0 px-0'>
                             <form class='form-horizontal' action='{{ $_SERVER['SCRIPT_NAME'] }}' method='post'>
+                                @if (isset($existingConfig->id))
+                                    <input type="hidden" name="provider_id" value="{{ $existingConfig->id }}">
+                                @endif
 
                                 <div class='form-group'>
                                     <label for="dropdown" class="form-label">{{ trans('langSelectAIProvider') }}</label>
@@ -63,6 +66,12 @@
                                         <label for="modelName" class="form-label">{{ trans('langLanguageModelName') }}</label>
                                         <input type="text" id="modelName" name="model_name" class="form-control" placeholder="{{ trans('langLanguageModelName') }}" value="@if (isset($existingConfig->model_name) && in_array($existingConfig->provider_type, ['custom', 'other'])){{ $existingConfig->model_name }}@endif">
                                     </div>
+                                </div>
+
+                                <div class='form-group mt-4'>
+                                    <label class='form-label'>{{ trans('langFaculties') }}&nbsp;&nbsp;
+                                        <span class='fa fa-info-circle' data-bs-toggle='tooltip' data-bs-placement='right' title='{{ trans('langAIProviderFacultiesInfo') }}'></span></label>
+                                    {!! $pickerHtml !!}
                                 </div>
 
                                 <div class='form-group mt-4'>
@@ -179,6 +188,7 @@
                                 <tr class='list-header'>
                                     <th>{{ trans('langProvider') }}</th>
                                     <th>{{ trans('langLanguageModel') }}</th>
+                                    <th>{{ trans('langFaculties') }}</th>
                                     <th>{{ trans('langCEnabled') }}</th>
                                     <th class='text-end' aria-label='{{ trans('langSettingSelect') }}'><i class='fa-solid fa-gears'></i></th>
                                 </tr>
@@ -188,6 +198,13 @@
                                 <tr @if (!$row->enabled) class='not_visible' @endif>
                                     <td>{{ $row->name }}</td>
                                     <td>{{ $row->model_name }}</td>
+                                    <td>
+                                        @if (isset($provider_departments[$row->id]))
+                                            {!! implode('<br>', $provider_departments[$row->id]) !!}
+                                        @else
+                                            {{ trans('langAllFacultes') }}
+                                        @endif
+                                    </td>
                                     <td>{{ ($row->enabled)? trans('langYes') : trans('langNo') }}</td>
                                     <td class='option-btn-cell text-end'>
                                         {!!

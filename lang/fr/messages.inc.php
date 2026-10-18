@@ -5534,6 +5534,7 @@ $langGoToZoomLinkText = "Go to Zoom";
 $langGoToWebexLinkText = "Go to Webex";
 $langUseOfService = "Use service in";
 $langUseOfServiceInfo = "Select in which $langsCourses the service will be available";
+$langAIProviderFacultiesInfo = "The provider will be available to the $langsCourses and users of the selected $langsFaculties and their subcategories. If none is selected, it will be available across the whole platform.";
 $langInvalidEmailRecipients = 'Recipients without a valid e-mail address';
 $langDisabledEmailRecipients = 'Recipients with disabled e-mail reception';
 $langSubjectArea = "Subject Area";
