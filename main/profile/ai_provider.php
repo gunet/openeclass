@@ -42,9 +42,9 @@ if (!get_config('ai_user_keys', 1)) {
 $pageUrl = 'main/profile/ai_provider.php';
 $current = Database::get()->querySingle("SELECT provider_type, model_name FROM ai_user_provider WHERE user_id = ?d", $uid);
 
-// Custom endpoints are admin-only: a user-supplied URL would make the server call arbitrary hosts
-$providerTypes = AIProviderFactory::getProviderDisplayNames();
-unset($providerTypes['custom']);
+// Only providers with a working implementation. Custom endpoints are admin-only:
+// a user-supplied URL would make the server call arbitrary hosts
+$providerTypes = array_intersect_key(AIProviderFactory::getProviderDisplayNames(), ['openai' => true]);
 
 if (isset($_POST['delete'])) {
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
