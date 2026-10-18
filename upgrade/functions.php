@@ -4299,6 +4299,19 @@ function upgrade_to_4_5($tbl_options) : void
             FOREIGN KEY (`department`) REFERENCES `hierarchy` (`id`) ON DELETE CASCADE
         ) $tbl_options");
     }
+
+    if (!DBHelper::tableExists('ai_user_provider')) {
+        Database::get()->query("CREATE TABLE `ai_user_provider` (
+            `user_id` INT NOT NULL PRIMARY KEY,
+            `provider_type` VARCHAR(50) NOT NULL,
+            `api_key` TEXT NOT NULL,
+            `model_name` VARCHAR(255) NOT NULL,
+            `endpoint_url` VARCHAR(255) DEFAULT NULL,
+            `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE
+        ) $tbl_options");
+    }
 }
 
 /**

@@ -30,7 +30,8 @@ class AIService {
      * @return bool True if AI is available and configured
      */
     public function isAvailable(): bool {
-        return $this->primaryProvider !== null && AIProviderFactory::hasEnabledProviders();
+        return ($this->primaryProvider !== null && AIProviderFactory::hasEnabledProviders())
+            || self::getUserProviderConfig($this->userId) !== null;
     }
 
     /**
@@ -44,23 +45,43 @@ class AIService {
     }
 
     /**
-     * @brief Find the provider assigned to an AI module for the current course.
-     * The module must be enabled for the course and its provider must cover
-     * one of the course's hierarchy nodes.
+     * @brief Find the provider for an AI module in the current course.
+     * The module must be enabled for the course. An institutional provider that
+     * covers one of the course's hierarchy nodes is preferred; otherwise the
+     * current user's own provider is used, if they have one.
      * @param int $ai_module_id
-     * @return object|null ai_providers row
+     * @return object|null ai_providers or ai_user_provider row
      */
     public function getModuleProviderConfig(int $ai_module_id): ?object {
         $q = Database::get()->queryArray("SELECT ai_modules.id AS ai_module, all_courses, ai_providers.*
                     FROM ai_modules
-                    JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id
-                    WHERE ai_module_id = ?d AND enabled = 1
+                    LEFT JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id
+                    WHERE ai_module_id = ?d
                     ORDER BY ai_modules.id", $ai_module_id);
         $q = array_filter($q, function ($row) {
             return $row->all_courses or
                 Database::get()->querySingle("SELECT 1 FROM ai_courses WHERE course_id = ?d AND ai_module = ?d", $this->courseId, $row->ai_module);
         });
-        return self::selectProviderForCourse($q, $this->courseId);
+        if (!$q) {
+            return null;
+        }
+        $institutional = array_filter($q, function ($row) {
+            return $row->id and $row->enabled;
+        });
+        return self::selectProviderForCourse($institutional, $this->courseId)
+            ?? self::getUserProviderConfig($this->userId);
+    }
+
+    /**
+     * @brief Get a user's own AI provider, if they have one and the admin allows it
+     * @param int|null $user_id
+     * @return object|null ai_user_provider row
+     */
+    public static function getUserProviderConfig(?int $user_id): ?object {
+        if (!$user_id or !get_config('ai_user_keys', 1)) {
+            return null;
+        }
+        return Database::get()->querySingle("SELECT * FROM ai_user_provider WHERE user_id = ?d", $user_id) ?: null;
     }
 
     /**

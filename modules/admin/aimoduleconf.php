@@ -58,6 +58,22 @@ function provider_departments_picker($provider_id) {
     return $html;
 }
 
+/**
+ * @brief Provider choices for an AI service: the enabled providers, plus
+ * running only on users' own keys
+ * @return array provider id => label
+ */
+function service_provider_options() {
+    global $langAIUserKeysOnly;
+
+    $options = [];
+    foreach (Database::get()->queryArray("SELECT id, name, model_name FROM ai_providers WHERE enabled = 1") as $provider) {
+        $options[$provider->id] = $provider->name . ' (' . $provider->model_name . ')';
+    }
+    $options[0] = $langAIUserKeysOnly;
+    return $options;
+}
+
 if (isset($_GET['edit_provider'])) {
     $toolName = $langAddProvider;
     $navigation[] = array('url' => 'aimoduleconf.php', 'name' => $langAINode);
@@ -180,6 +196,13 @@ if (isset($_GET['edit_provider'])) {
     }
     Session::Messages($langAIConfigSaved, 'alert-success');
     redirect_to_home_page('modules/admin/aimoduleconf.php');
+} else if (isset($_POST['submit_user_keys'])) {
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+        csrf_token_error();
+    }
+    set_config('ai_user_keys', isset($_POST['ai_user_keys']) ? 1 : 0);
+    Session::Messages($langAIConfigSaved, 'alert-success');
+    redirect_to_home_page('modules/admin/aimoduleconf.php');
 } else if (isset($_GET['add_provider'])) {
     $toolName = $langAddProvider;
     $navigation[] = array('url' => 'aimoduleconf.php', 'name' => $langAINode);
@@ -205,31 +228,20 @@ if (isset($_GET['edit_provider'])) {
     }
     $data['courses_content'] = $courses_content;
 
-    $provider_model_data = [];
     $data['ai_services'] = AIService::getAIServices();
-    $providers_data = Database::get()->queryArray("SELECT id, name, model_name FROM ai_providers WHERE enabled = 1");
-    foreach ($providers_data as $provider_data) {
-        $provider_model_data[$provider_data->id] = $provider_data->name . ' (' . $provider_data->model_name . ')';
-    }
-    $data['provider_model_data'] = $provider_model_data;
+    $data['provider_model_data'] = service_provider_options();
     $data['currentModelName'] = $currentModelName = '';
 } else if (isset($_GET['edit_service'])) {
     $toolName = $langAssignAIToModule;
     $navigation[] = array('url' => 'aimoduleconf.php', 'name' => $langAINode);
     $data['currentModelName'] = '';
     $data['ai_services'] = AIService::getAIServices();
-    $providers_data = Database::get()->queryArray("SELECT id, name, model_name FROM ai_providers WHERE enabled = 1");
-    foreach ($providers_data as $provider_data) {
-        $provider_model_data[$provider_data->id] = $provider_data->name . ' (' . $provider_data->model_name . ')';
-    }
-    $data['provider_model_data'] = $provider_model_data;
-    $q = Database::get()->querySingle("SELECT ai_modules.id, ai_module_id, name, model_name, all_courses, enabled 
-                FROM ai_modules 
-                    JOIN ai_providers 
-                ON ai_modules.ai_provider_id = ai_providers.id
-                WHERE ai_modules.id = ?d", $_GET['edit_service']);
+    $data['provider_model_data'] = service_provider_options();
+    $q = Database::get()->querySingle("SELECT id, ai_module_id, ai_provider_id, all_courses
+                FROM ai_modules
+                WHERE id = ?d", $_GET['edit_service']);
     $data['ai_service'] = $q->ai_module_id;
-    $data['model_data'] = $q->name . ' (' . $q->model_name . ')';
+    $data['ai_provider_id'] = $q->ai_provider_id;
     $all_courses = $q->all_courses;
     $id = $q->id;
 
@@ -273,18 +285,18 @@ if (isset($_GET['edit_provider'])) {
     }
 
     $ai_services = AIService::getAIServices();
-    $q = Database::get()->queryArray("SELECT ai_modules.id, ai_module_id, name, model_name, all_courses, enabled 
-                FROM ai_modules 
-                    JOIN ai_providers 
+    $q = Database::get()->queryArray("SELECT ai_modules.id, ai_module_id, ai_providers.id AS provider_id, name, model_name, all_courses, enabled
+                FROM ai_modules
+                    LEFT JOIN ai_providers
                 ON ai_modules.ai_provider_id = ai_providers.id");
     foreach ($q as $modules_data) {
         $ai_module_data[] = [ 'id' => $modules_data->id,
                               'ai_module_id' => $modules_data->ai_module_id,
                               'module_name' => $ai_services[$modules_data->ai_module_id],
-                              'name' => $modules_data->name,
+                              'name' => $modules_data->provider_id ? $modules_data->name : $langAIUserKeysOnly,
                               'model_name' => $modules_data->model_name,
                               'all_courses' => $modules_data->all_courses,
-                              'enabled' => $modules_data->enabled
+                              'enabled' => $modules_data->provider_id ? $modules_data->enabled : 1
                             ];
         $r = Database::get()->queryArray("SELECT course_id FROM ai_courses WHERE ai_module = ?d", $modules_data->id);
         $ai_course_title = '';
@@ -297,6 +309,7 @@ if (isset($_GET['edit_provider'])) {
     }
     $data['ai_course_title'] = rtrim($ai_course_title, ', ');
     $data['ai_module_data'] = $ai_module_data;
+    $data['ai_user_keys'] = get_config('ai_user_keys', 1);
 }
 
 view('admin.other.extapps.aimoduleconf', $data);

@@ -132,7 +132,7 @@
                                     <label for="modelDropdown" class="form-label">{{ trans('langProvider') }} - {{ trans('langLanguageModel') }}</label>
                                     <select name="provider_model" class="form-select">
                                         @foreach ($provider_model_data as $id => $name)
-                                            <option value='{{ $id }}' @if (isset($model_data) and $model_data == $name) selected @endif> {{ $name }}</option>"
+                                            <option value='{{ $id }}' @if (isset($ai_provider_id) and $ai_provider_id == $id) selected @endif> {{ $name }}</option>
                                          @endforeach
                                     </select>
                                 </div>
@@ -281,6 +281,34 @@
                             @endforeach
                         </table>
 
+                    </div>
+
+                    {{-- users' own API keys --}}
+                    <h2 class='text-heading-h3 mt-4'>{{ trans('langAIUserKeys') }}</h2>
+                    <div class='col-12'>
+                        <div class='form-wrapper form-edit border-0 px-0'>
+                            <form class='form-horizontal' action='{{ $_SERVER['SCRIPT_NAME'] }}' method='post'>
+                                <div class='form-group'>
+                                    <div class='checkbox'>
+                                        <label class='label-container' aria-label='{{ trans('langSettingSelect') }}'>
+                                            <input type='checkbox' name='ai_user_keys' value='1' @if ($ai_user_keys) checked @endif>
+                                            <span class='checkmark'></span>{{ trans('langAIAllowUserKeys') }}</label>
+                                    </div>
+                                    <div class='help-block'>{{ trans('langAIAllowUserKeysInfo') }}</div>
+                                </div>
+                                <div class='form-group mt-3'>
+                                    {!! form_buttons(array(
+                                        array(
+                                            'class' => 'submitAdminBtn',
+                                            'text' => trans('langSubmit'),
+                                            'name' => 'submit_user_keys',
+                                            'value'=> trans('langSubmit')
+                                        )
+                                    )) !!}
+                                </div>
+                                {!! generate_csrf_token_form_field() !!}
+                            </form>
+                        </div>
                     </div>
                 @endif
 

@@ -279,17 +279,25 @@ class AICourseExtractionService {
     }
 
     /**
-     * Get the course creation provider attached to the hierarchy node closest to the user
+     * Get the course creation provider attached to the hierarchy node closest to the user,
+     * or the user's own provider if no institutional one covers them
      *
      * @param int|null $user_id
      * @return AIProviderInterface|null
      */
     public static function getProviderForUser(?int $user_id): ?AIProviderInterface {
         $q = Database::get()->queryArray("SELECT ai_providers.* FROM ai_modules
-                    JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id
-                    WHERE ai_module_id = ?d AND enabled = 1
+                    LEFT JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id
+                    WHERE ai_module_id = ?d
                     ORDER BY ai_modules.id", AI_MODULE_CREATE_COURSE);
-        $config = AIService::selectProviderForUser($q, $user_id);
+        if (!$q) {
+            return null;
+        }
+        $institutional = array_filter($q, function ($row) {
+            return $row->id and $row->enabled;
+        });
+        $config = AIService::selectProviderForUser($institutional, $user_id)
+            ?? AIService::getUserProviderConfig($user_id);
         return $config ? AIProviderFactory::create($config->provider_type, (array) $config) : null;
     }
 
