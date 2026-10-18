@@ -259,20 +259,22 @@ class AIService {
     }
 
     /**
-     * Get AI provider information for display
+     * Get information on the provider an AI module uses in the current course, for display
      *
+     * @param int $ai_module_id
      * @return array Provider information
      */
-    public function getProviderInfo(): array {
-        if (!$this->primaryProvider) {
+    public function getProviderInfo(int $ai_module_id): array {
+        $provider = $this->getModuleProvider($ai_module_id);
+        if (!$provider) {
             return ['name' => 'None', 'type' => 'none', 'available' => false];
         }
 
         return [
-            'name' => $this->primaryProvider->getDisplayName(),
-            'type' => $this->primaryProvider->getProviderType(),
+            'name' => $provider->getDisplayName(),
+            'type' => $provider->getProviderType(),
             'available' => true,
-            'models' => $this->primaryProvider->getAvailableModels()
+            'models' => $provider->getAvailableModels()
         ];
     }
 
