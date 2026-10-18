@@ -31,7 +31,10 @@
 
                                 <div class='form-group mt-4'>
                                     <label for="api_key" class="form-label">API Key</label>
-                                    <input type="text" id="api_key" name="api_key" class="form-control" placeholder="Enter API key" value="@if (isset($existingConfig->api_key)) {{ $existingConfig->api_key }} @endif">
+                                    <input type="password" id="api_key" name="api_key" class="form-control" placeholder="Enter API key" autocomplete="off">
+                                    @if (isset($maskedKey))
+                                        <div class='help-block'>{{ sprintf(trans('langAIKeySaved'), $maskedKey) }}</div>
+                                    @endif
                                 </div>
 
                                 <div id='modelDropdownContainer' class='form-group mt-4 @if (isset($existingConfig->provider_type) && in_array($existingConfig->provider_type, ['custom', 'other'])) d-none @endif'>
@@ -434,8 +437,10 @@
                 const provider = $('#dropdownprovider').val();
                 const model = (provider === 'other' || provider === 'custom') ? $('#modelName').val() : $('#modelDropdown').val();
                 const endpointUrl = $('#endpointUrl').val();
+                // With no key typed, an existing provider is tested with its saved key
+                const providerId = $('input[name=provider_id]').val();
 
-                if (!apiKey) {
+                if (!apiKey && !providerId) {
                     $('#connectionStatus').html('<div class=\"alert alert-warning\">Please enter an API key first</div>');
                     return;
                 }
@@ -455,6 +460,7 @@
                     data: {
                         provider_type: provider,
                         api_key: apiKey,
+                        provider_id: providerId,
                         model_name: model,
                         endpoint_url: endpointUrl
                     },

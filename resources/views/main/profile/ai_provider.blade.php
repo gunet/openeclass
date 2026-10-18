@@ -55,8 +55,10 @@
                             <div class='form-group mt-4'>
                                 <label for='api_key' class='col-sm-12 control-label-notes'>API Key</label>
                                 <div class='col-sm-12'>
-                                    <input type='password' class='form-control' id='api_key' name='api_key' autocomplete='off'
-                                           placeholder="{{ $current ? trans('langAIKeySaved') : 'API Key' }}">
+                                    <input type='password' class='form-control' id='api_key' name='api_key' autocomplete='off' placeholder='API Key'>
+                                    @if ($current)
+                                        <div class='help-block'>{{ sprintf(trans('langAIKeySaved'), $maskedKey) }}</div>
+                                    @endif
                                 </div>
                             </div>
 

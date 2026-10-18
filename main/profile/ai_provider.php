@@ -40,7 +40,12 @@ if (!get_config('ai_user_keys', 1)) {
 }
 
 $pageUrl = 'main/profile/ai_provider.php';
-$current = Database::get()->querySingle("SELECT provider_type, model_name FROM ai_user_provider WHERE user_id = ?d", $uid);
+$current = Database::get()->querySingle("SELECT provider_type, model_name, api_key FROM ai_user_provider WHERE user_id = ?d", $uid);
+if ($current) {
+    // The key is never sent back to the browser, only a recognisable part of it
+    $data['maskedKey'] = AIProviderFactory::maskApiKey($current->api_key);
+    unset($current->api_key);
+}
 
 // Only providers with a working implementation. Custom endpoints are admin-only:
 // a user-supplied URL would make the server call arbitrary hosts

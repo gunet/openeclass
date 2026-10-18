@@ -82,6 +82,9 @@ if (isset($_GET['edit_provider'])) {
     $currentModelName = '';
     if ($existingConfig) {
         $currentModelName = $existingConfig->model_name;
+        // The key is never sent back to the browser, only a recognisable part of it
+        $data['maskedKey'] = AIProviderFactory::maskApiKey($existingConfig->api_key);
+        unset($existingConfig->api_key);
     }
     $data['currentModelName'] = $currentModelName;
     $providerDisplayNames = AIProviderFactory::getProviderDisplayNames();
@@ -119,7 +122,11 @@ if (isset($_GET['edit_provider'])) {
         $model = $model_name;
     }
 
-    if ($provider_type && $api_key && $model) {
+    // An empty key keeps the saved one, but only for the same provider type
+    $keep_key = !$api_key && !empty($_POST['provider_id']) &&
+        Database::get()->querySingle("SELECT 1 FROM ai_providers WHERE id = ?d AND provider_type = ?s", $_POST['provider_id'], $provider_type);
+
+    if ($provider_type && ($api_key || $keep_key) && $model) {
         try {
             if (!empty($_POST['provider_id'])) {
                 // Update existing provider
@@ -127,13 +134,13 @@ if (isset($_GET['edit_provider'])) {
                 Database::get()->query("UPDATE ai_providers SET
                                         name = IF(provider_type = ?s, name, ?s),
                                         provider_type = ?s,
-                                        api_key = ?s,
+                                        api_key = IF(?s = '', api_key, ?s),
                                         model_name = ?s,
                                         endpoint_url = ?s,
                                         enabled = ?d,
                                         updated = " . DBHelper::timeAfter() . "
                                     WHERE id = ?d",
-                                    $provider_type, ucfirst($provider_type) . ' Provider', $provider_type, $api_key, $model, $endpoint_url, $ai_enabled, $provider_id);
+                                    $provider_type, ucfirst($provider_type) . ' Provider', $provider_type, $api_key, $api_key, $model, $endpoint_url, $ai_enabled, $provider_id);
             } else {
                 // Insert new provider
                 $provider_id = Database::get()->query("INSERT INTO ai_providers (name, provider_type, api_key, model_name, endpoint_url, enabled, created, updated, expired)
