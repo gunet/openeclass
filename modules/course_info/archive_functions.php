@@ -169,8 +169,8 @@ function archiveTables($course_id, $archivedir): void
 
     file_put_contents("$archivedir/config_vars",
         serialize(array(
-            'urlServer' => $GLOBALS['urlServer'],
-            'urlAppend' => $GLOBALS['urlAppend'],
+            'urlServer' => $GLOBALS['urlServer'] ?? get_config('urlServer'),
+            'urlAppend' => $GLOBALS['urlAppend'] ?? get_config('urlAppend'),
             'siteName' => $GLOBALS['siteName'],
             'version' => get_config('version'))));
 }
@@ -185,11 +185,17 @@ function archiveTables($course_id, $archivedir): void
 function doArchive($course_id, $course_code) {
     global $webDir, $langGeneralError;
 
+
+    if(!isset($_SESSION['csrf_token']))
+        $token = bin2hex(random_bytes(16));
+    else
+        $token = $_SESSION['csrf_token'];
+
     // Remove previous back-ups older than 10 minutes
     touch("$webDir/courses/archive/index.html");
     cleanup("$webDir/courses/archive", 600);
 
-    $basedir = "$webDir/courses/archive/$_SESSION[csrf_token]/$course_code";
+    $basedir = "$webDir/courses/archive/$token/$course_code";
     file_exists($basedir) or make_dir($basedir);
 
     $backup_date = date('Ymd-His');
@@ -200,7 +206,7 @@ function doArchive($course_id, $course_code) {
 
     archiveTables($course_id, $archivedir);
 
-    $zipfile = "$webDir/courses/archive/$_SESSION[csrf_token]/$course_code-$backup_date_short.zip";
+    $zipfile = "$webDir/courses/archive/$token/$course_code-$backup_date_short.zip";
     if (file_exists($zipfile)) {
         unlink($zipfile);
     }
@@ -213,7 +219,7 @@ function doArchive($course_id, $course_code) {
         redirect_to_home_page('modules/course_info/index.php?course=' . $course_code);
     }
     $result = $zip->addGlob($archivedir . '/*', GLOB_NOSORT, [
-            'remove_path' => "$webDir/courses/archive/$_SESSION[csrf_token]" ]) &&
+            'remove_path' => "$webDir/courses/archive/$token" ]) &&
         addDir($zip, "$webDir/courses/$course_code", "$course_code/$backup_date/html") &&
         addDir($zip, "$webDir/video/$course_code", "$course_code/$backup_date/video_files");
     $zip->close();

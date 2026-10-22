@@ -45,8 +45,11 @@ class Log
      * @param type $details
      * @return none;
      */
-    public static function record($course_id, $module_id, $action_type, $details)
+    public static function record($course_id, $module_id, $action_type, $details, $user_id = null)
     {
+        //use zero only when logging login failures
+        if(!isset($user_id))
+            $user_id = $_SESSION['uid'] ?? 0;
 
         // check `config` values for logging
         if (get_config('disable_log_actions')) {
@@ -59,11 +62,6 @@ class Log
             }
         }
 
-        if (!isset($_SESSION['uid'])) { // it is used only when logging login failures
-            $userid = 0;
-        } else {
-            $userid = $_SESSION['uid']; // in all other cases
-        }
         Database::get()->query("INSERT INTO log SET
                                 user_id = ?d,
                                 course_id = ?d,
@@ -71,7 +69,7 @@ class Log
                                 details = ?s,
                                 action_type = ?d,
                                 ts = " . DBHelper::timeAfter() . ",
-                                ip = ?s", $userid, $course_id, $module_id, serialize($details), $action_type, Log::get_client_ip());
+                                ip = ?s", $user_id, $course_id, $module_id, serialize($details), $action_type, Log::get_client_ip());
         return;
     }
 
