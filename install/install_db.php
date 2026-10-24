@@ -2959,6 +2959,27 @@ $db->query("CREATE TABLE `api_service_account` (
     `last_used_at` datetime DEFAULT NULL,
     PRIMARY KEY (`id`)) $tbl_options");
 
+// API v2 app logins: see api/v2/src/Services/AppSessions.php
+$db->query("CREATE TABLE `api_app_session` (
+    `id` int(11) NOT NULL AUTO_INCREMENT,
+    `user_id` int(11) NOT NULL,
+    `client_id` varchar(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+    `password_fingerprint` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `current_token_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `previous_token_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+    `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `last_used_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `revoked_at` datetime DEFAULT NULL,
+    `ip` varchar(45) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+    `user_agent` varchar(255) NOT NULL DEFAULT '',
+    PRIMARY KEY (`id`),
+    KEY `user_id` (`user_id`),
+    KEY `last_used_at` (`last_used_at`),
+    KEY `revoked_at` (`revoked_at`),
+    UNIQUE KEY `current_token_hash` (`current_token_hash`),
+    KEY `previous_token_hash` (`previous_token_hash`),
+    FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE) $tbl_options");
+
 $db->query("CREATE TABLE ai_providers (
     `id` smallint NOT NULL AUTO_INCREMENT,
     `name` text CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
