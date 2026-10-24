@@ -53,7 +53,8 @@ if (!get_config('email_verification_required') or
     if (isset($_SESSION['mail_verification_required'])) {
         unset($_SESSION['mail_verification_required']);
     }
-    redirect_to_home_page('main/portfolio.php');
+    // An app login waiting for this step continues (modules/auth/oauth_authorize.php).
+    redirect_to_home_page(\OpenEclass\Api\Services\AppSessions::pendingAuthorization() ?? 'main/portfolio.php');
 }
 
 if (!empty($_POST['submit'])) {
