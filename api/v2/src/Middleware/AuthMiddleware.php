@@ -9,6 +9,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\AppSessions;
 use OpenEclass\Api\Services\ServiceAccounts;
 use Exception;
 
@@ -134,7 +135,7 @@ class AuthMiddleware implements MiddlewareInterface
             }
 
             // User tokens
-            $requiredClaims = ['user_id', 'username'];
+            $requiredClaims = ['user_id', 'username', 'sid'];
             foreach ($requiredClaims as $claim) {
                 if (!isset($decoded->$claim)) {
                     throw new Exception("Token missing required claim: {$claim}");
@@ -149,14 +150,12 @@ class AuthMiddleware implements MiddlewareInterface
                 throw new Exception('Invalid username in token');
             }
 
-            // Check if user exists and is active
-            $user = \Database::get()->querySingle(
-                "SELECT * FROM user WHERE id = ?d AND password != ''",
-                $decoded->user_id
-            );
+            // The app session behind the token must still count: not logged
+            // out, password unchanged, account active. See AppSessions.
+            $user = is_numeric($decoded->sid) ? AppSessions::activeUser((int) $decoded->sid) : null;
 
-            if (!$user) {
-                throw new Exception('User not found or inactive');
+            if (!$user || (int) $user->id !== (int) $decoded->user_id) {
+                throw new Exception('Session has ended');
             }
 
             return [
@@ -165,6 +164,7 @@ class AuthMiddleware implements MiddlewareInterface
                 'email' => $user->email,
                 'status' => $user->status,
                 'role' => $this->getUserRole($user->id),
+                'session_id' => (int) $decoded->sid,
                 'authenticated_via' => 'jwt'
             ];
             
