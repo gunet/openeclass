@@ -58,6 +58,13 @@ class OpenAIProvider extends AbstractAIProvider {
     }
 
     /**
+     * OpenAI models read PDF files sent as a file content part
+     */
+    public function supportsDocumentInput(): bool {
+        return true;
+    }
+
+    /**
      * Check if OpenAI service is healthy
      */
     public function isHealthy(): bool {
@@ -83,7 +90,8 @@ class OpenAIProvider extends AbstractAIProvider {
             CURLOPT_URL => $endpoint,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_TIMEOUT => 30,
+            // Reasoning over a long document routinely takes more than a minute
+            CURLOPT_TIMEOUT => 180,
             CURLOPT_SSL_VERIFYPEER => true
         ];
         
@@ -146,12 +154,62 @@ class OpenAIProvider extends AbstractAIProvider {
                 ],
                 [
                     'role' => 'user',
-                    'content' => $prompt
+                    'content' => $this->buildUserContent($prompt, $options)
                 ]
             ],
             'max_completion_tokens' => self::MAX_COMPLETION_TOKENS,
             'response_format' => ['type' => 'json_object'] // Ensure JSON response
         ];
+    }
+
+    /**
+     * Content of the user message: the prompt, preceded by the PDF in $options['document'] if any
+     */
+    protected function buildUserContent(string $prompt, array $options) {
+        if (empty($options['document'])) {
+            return $prompt;
+        }
+        return [
+            [
+                'type' => 'file',
+                'file' => [
+                    'filename' => $options['document']['filename'],
+                    'file_data' => 'data:application/pdf;base64,' . base64_encode($options['document']['data'])
+                ]
+            ],
+            [
+                'type' => 'text',
+                'text' => $prompt
+            ]
+        ];
+    }
+
+    /**
+     * Get a JSON object from the model
+     */
+    public function completeJSON(string $instructions, string $prompt, array $options = []): array {
+        $this->checkUsable();
+        $response = $this->makeApiRequest($this->endpointUrl, [
+            'model' => $this->modelName,
+            'messages' => [
+                [
+                    'role' => 'system',
+                    'content' => $instructions
+                ],
+                [
+                    'role' => 'user',
+                    'content' => $this->buildUserContent($prompt, $options)
+                ]
+            ],
+            'max_completion_tokens' => self::MAX_COMPLETION_TOKENS,
+            'response_format' => ['type' => 'json_object']
+        ]);
+
+        $data = json_decode($response['choices'][0]['message']['content'] ?? '', true);
+        if (!is_array($data)) {
+            throw new Exception("Invalid JSON format in OpenAI response");
+        }
+        return $data;
     }
 
     /**

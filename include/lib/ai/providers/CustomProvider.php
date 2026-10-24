@@ -161,6 +161,67 @@ class CustomProvider extends OpenAIProvider {
     }
 
     /**
+     * OpenAI-compatible servers can't be relied on to accept file content parts
+     */
+    public function supportsDocumentInput(): bool {
+        return false;
+    }
+
+    /**
+     * Get a JSON object from the model. Fenced or surrounding text is tolerated.
+     */
+    public function completeJSON(string $instructions, string $prompt, array $options = []): array {
+        $this->checkUsable();
+        if (!empty($options['document'])) {
+            throw new Exception("Document input is not supported by the " . $this->getProviderType() . " provider");
+        }
+        $response = $this->makeApiRequest($this->endpointUrl ?: $this->getDefaultEndpoint(), [
+            'model' => $this->modelName,
+            'messages' => [
+                [
+                    'role' => 'system',
+                    'content' => $instructions
+                ],
+                [
+                    'role' => 'user',
+                    'content' => $prompt . "\n\nIMPORTANT: Output ONLY valid, parsable JSON without any markdown formatting, preamble, or comments."
+                ]
+            ],
+            'max_tokens' => $options['max_tokens'] ?? 8000,
+            'temperature' => 0.7
+        ]);
+
+        $data = $this->decodeJSONObject($response['choices'][0]['message']['content'] ?? '');
+        if ($data === null) {
+            throw new Exception("Invalid JSON format in Custom AI provider response");
+        }
+        return $data;
+    }
+
+    /**
+     * Decode a JSON object from model output that may wrap it in code fences or
+     * text, or contain comments and trailing commas
+     */
+    protected function decodeJSONObject(string $raw): ?array {
+        $content = trim($raw);
+        if (preg_match('/```(?:json)?\s*([\s\S]*?)\s*```/i', $content, $matches)) {
+            $content = trim($matches[1]);
+        }
+        $start = strpos($content, '{');
+        $end = strrpos($content, '}');
+        if ($start === false or $end <= $start) {
+            return null;
+        }
+        $content = substr($content, $start, $end - $start + 1);
+        $data = json_decode($content, true);
+        if (!is_array($data)) {
+            $content = preg_replace(['#^\s*//.*$#m', '#/\*[\s\S]*?\*/#', '#,\s*([\}\]])#'], ['', '', '$1'], $content);
+            $data = json_decode($content, true);
+        }
+        return is_array($data) ? $data : null;
+    }
+
+    /**
      * Build API request data structure for Custom OpenAI-compatible provider
      */
     protected function buildApiRequest(string $prompt, array $options): array {

@@ -72,14 +72,9 @@ abstract class AbstractAIProvider implements AIProviderInterface {
      * @return array Generated questions
      */
     public function generateQuestions(string $content, array $options = []): array {
-        global $langAPIKeyNotConfigured, $langProviderDisabled;
-
-        if (!$this->enabled) {
-            throw new Exception($langProviderDisabled);
-        }
-
-        if (empty($this->apiKey)) {
-            throw new Exception($langAPIKeyNotConfigured);
+        $this->checkUsable();
+        if (!empty($options['document']) and !$this->supportsDocumentInput()) {
+            throw new Exception("Document input is not supported by the " . $this->getProviderType() . " provider");
         }
 
         // Set default options
@@ -150,10 +145,17 @@ abstract class AbstractAIProvider implements AIProviderInterface {
         $difficulty = $options['difficulty'];
         $count = $options['question_count'];
         $language = $options['language'] === 'el' ? 'Greek' : 'English';
+        if ($content === '' and !empty($options['document'])) {
+            $contentSection = empty($options['document']['pages'])
+                ? "Content: the attached document.\n\n"
+                : "Content: pages {$options['document']['pages']} of the attached document. Ignore the other pages.\n\n";
+        } else {
+            $contentSection = "Content:\n{$content}\n\n";
+        }
 
         return "Generate {$count} educational questions in {$language} based on the following content. " .
                "Question types: {$questionTypes}. Difficulty level: {$difficulty}.\n\n" .
-               "Content:\n{$content}\n\n" .
+               $contentSection .
                "IMPORTANT Rules for output:\n" .
                "- For multiple choice: options must be an array of strings (e.g. [\"Option A\", \"Option B\", \"Option C\", \"Option D\"]), and correct_answer_index must be the 0-based integer index of the correct option (e.g. 0, 1, 2, 3).\n" .
                "- For true/false: options must be [\"False\", \"True\"], and correct_answer_index must be 0 for False or 1 for True.\n" .
@@ -196,6 +198,29 @@ abstract class AbstractAIProvider implements AIProviderInterface {
     }
 
     /**
+     * @brief Check that the provider can be sent requests
+     * @throws Exception if it is disabled or has no API key
+     */
+    protected function checkUsable(): void {
+        global $langAPIKeyNotConfigured, $langProviderDisabled;
+
+        if (!$this->enabled) {
+            throw new Exception($langProviderDisabled);
+        }
+        if (empty($this->apiKey)) {
+            throw new Exception($langAPIKeyNotConfigured);
+        }
+    }
+
+    /**
+     * @brief Whether generateQuestions() can read a PDF passed as $options['document']
+     * @return bool
+     */
+    public function supportsDocumentInput(): bool {
+        return false;
+    }
+
+    /**
      * @brief Set the AI module (AI_MODULE_*) this provider is used for, recorded with its usage
      * @param int $ai_module
      */
@@ -229,6 +254,20 @@ abstract class AbstractAIProvider implements AIProviderInterface {
             // Usage tracking must never break the AI call itself
             error_log("Failed to log AI usage: " . $e->getMessage());
         }
+    }
+
+    /**
+     * Default implementation of completeJSON
+     * Concrete providers should override this method
+     *
+     * @param string $instructions System instructions
+     * @param string $prompt The request
+     * @param array $options Request options
+     * @return array The decoded JSON object
+     * @throws Exception If not implemented by concrete provider
+     */
+    public function completeJSON(string $instructions, string $prompt, array $options = []): array {
+        throw new Exception("JSON completion not implemented for " . $this->getProviderType() . " provider");
     }
 
     /**
