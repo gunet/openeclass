@@ -378,11 +378,10 @@ class AuthController
         path: "/auth/web-session",
         summary: "Open a platform page in an app WebView, logged in",
         description: "Returns a short-lived URL that logs the WebView in as the token's user and then shows `redirect`. "
-            . "Load it within 60 seconds, in a WebView whose User-Agent contains "
-            . "`eClassMobileApp`. The web session ends with the app session.\n\n"
+            . "Load it within 60 seconds. The web session ends with the app session.\n\n"
             . "If the web session expires while the WebView is open, the platform sends the WebView to "
-            . "`modules/mobile/msession_expired.php?return=<page URL>` (for WebViews whose User-Agent contains "
-            . "`eClassMobileApp`). Catch that navigation, call this endpoint again with the return page and load the new URL.",
+            . "`modules/mobile/msession_expired.php?return=<page URL>`. Catch that navigation, call this endpoint "
+            . "again with the return page and load the new URL.",
         operationId: "webSession",
         tags: ["OAuth2"],
         requestBody: new OA\RequestBody(

@@ -26,6 +26,9 @@
  * the mobile layout, and redirects to the requested page. The web session
  * remembers the app session it came from and ends with it (see include/init.php).
  *
+ * It also sets the eclass_app_webview cookie, which marks the WebView as the
+ * app's after its session expires, whatever its User-Agent says.
+ *
  * A code that is invalid or expired sends the WebView to the mobile
  * session-expired page, which the app already catches to ask for a fresh URL.
  * See api/v2/src/Services/AppSessions.php.
@@ -38,12 +41,6 @@ require_once '../../include/baseTheme.php';
 require_once 'modules/auth/auth.inc.php';
 
 use OpenEclass\Api\Services\AppSessions;
-
-// Only an app WebView may take a hand-off. Otherwise anyone could send a link
-// made with their own token and log the recipient's browser in as themselves.
-if (!str_contains($_SERVER['HTTP_USER_AGENT'] ?? '', 'eClassMobileApp')) {
-    forbidden();
-}
 
 $code = isset($_GET['code']) && is_string($_GET['code'])
     ? AppSessions::redeemCode(AppSessions::CODE_WEB_SESSION, $_GET['code'])
@@ -97,5 +94,9 @@ $GLOBALS['language'] = $_SESSION['langswitch'] = $user->lang;
 user_hook($user->id);
 $session->setLoginTimestamp();
 $session->setLoginMethod('eclass');
+
+// Outlives the session, so that once it expires this WebView is still
+// recognised and sent to the page the app catches (is_mobile_app_webview()).
+setcookie('eclass_app_webview', '1', time() + 10 * 365 * 24 * 3600, $urlAppend);
 
 redirect_to_home_page($code->redirect);
