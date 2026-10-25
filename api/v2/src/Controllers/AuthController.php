@@ -291,7 +291,9 @@ class AuthController
             . "method the platform offers -- password, LDAP, CAS, Shibboleth, social -- and the browser is sent to "
             . "`redirect_uri?code=...&state=...`. Exchange the code at /oauth/token with grant_type=authorization_code "
             . "within 60 seconds. PKCE with S256 is required.\n\n"
-            . "Built-in client: `client_id=eclass-mobile`, `redirect_uri=gr.gunet.eclass3:/oauth/callback`.",
+            . "Built-in client: `client_id=eclass-mobile`, `redirect_uri=gr.gunet.eclass3:/oauth/callback`. "
+            . "Loopback redirects (`http://127.0.0.1:<port>/<path>` or `http://[::1]:<port>/<path>`, RFC 8252) are "
+            . "accepted too, for desktop apps, command-line tools and testing in a browser.",
         operationId: "authorize",
         tags: ["OAuth2"],
         parameters: [

@@ -73,11 +73,17 @@ final class AppSessions
     /**
      * Built-in public clients, by client_id. Changing an entry reaches an
      * installation only when it upgrades, so treat these as fixed.
+     *
+     * loopback_redirects: also accept http://127.0.0.1 and http://[::1]
+     * redirects on any port and path (RFC 8252 section 7.3), for desktop
+     * apps, command-line tools and testing. Only the user's own machine can
+     * receive them, and PKCE still keeps an intercepted code useless.
      */
     public const CLIENTS = [
         'eclass-mobile' => [
             'name' => 'Open eClass Mobile',
             'redirect_uris' => ['gr.gunet.eclass3:/oauth/callback'],
+            'loopback_redirects' => true,
         ],
     ];
 
@@ -107,8 +113,15 @@ final class AppSessions
 
     public static function isRegisteredRedirect(string $clientId, string $redirectUri): bool
     {
-        return self::isKnownClient($clientId)
-            && in_array($redirectUri, self::CLIENTS[$clientId]['redirect_uris'], true);
+        if (!self::isKnownClient($clientId)) {
+            return false;
+        }
+        if (in_array($redirectUri, self::CLIENTS[$clientId]['redirect_uris'], true)) {
+            return true;
+        }
+
+        return !empty(self::CLIENTS[$clientId]['loopback_redirects'])
+            && preg_match('#^http://(127\.0\.0\.1|\[::1\])(:\d{1,5})?(/[^\#\s]*)?$#', $redirectUri) === 1;
     }
 
     /**

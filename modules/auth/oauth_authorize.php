@@ -59,8 +59,8 @@ if ($error) {
 // only to eclass logins: after a CAS, Shibboleth or similar login the
 // provider's own session would sign the same user straight back in.
 $canSwitch = $session->getLoginMethod() === 'eclass';
-if ($uid and $canSwitch and isset($_POST['switch_account'])) {
-    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+if ($uid and $canSwitch and isset($_GET['switch_account'])) {
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     Database::get()->query("INSERT INTO loginout (loginout.id_user, loginout.ip, loginout.when, loginout.action)
         VALUES (?d, ?s, " . DBHelper::timeAfter() . ", 'LOGOUT')", $uid, Log::get_client_ip());
     foreach (array_keys($_SESSION) as $key) {
@@ -101,8 +101,10 @@ $userName = q(trim($_SESSION['givenname'] . ' ' . $_SESSION['surname']) . ' (' .
 $prompt = sprintf($langApiAppSignInAs, "<strong>$clientName</strong>", "<strong>$userName</strong>");
 $action = q($urlAppend . $selfPath);
 $csrf = generate_csrf_token_form_field();
+// A link rather than a second submit button, so it takes the secondary
+// (outlined) style, like the cancel links of form_buttons().
 $switchButton = $canSwitch
-    ? "<button type='submit' name='switch_account' value='1' class='btn cancelAdminBtn'>$langApiAppUseAnotherAccount</button>"
+    ? "<a href='" . q($urlAppend . $selfPath . '&switch_account=1&' . generate_csrf_token_link_parameter()) . "' class='btn cancelAdminBtn'>$langApiAppUseAnotherAccount</a>"
     : '';
 
 $tool_content = "
@@ -111,7 +113,7 @@ $tool_content = "
         <p class='mb-4'>$prompt</p>
         <form method='post' action='$action' class='d-flex flex-wrap gap-3'>
             $csrf
-            <button type='submit' name='continue' value='1' class='btn submitAdminBtn'>$langContinue</button>
+            <button type='submit' name='continue' value='1' class='btn submitAdminBtnDefault'>$langContinue</button>
             $switchButton
         </form>
     </div>
