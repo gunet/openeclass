@@ -112,7 +112,17 @@
                                     </div>
 
                                     <div class='row form-group mt-4 @if(isset($_GET['divider'])) d-none @endif'>
-                                        <label for='unitdescr' class='col-12 control-label-notes'>{{ trans('langUnitDescr') }}</label>
+                                        @if ($aiTextGenerator)
+                                            @include('layouts.partials.ai_text_generator', [
+                                                'type' => 'unit_description',
+                                                'titleInput' => 'unitTitle',
+                                                'text_editor' => 'unitdescr',
+                                                'label' => trans('langUnitDescr'),
+                                                'tooltip' => trans('langAIGenerateDescription')
+                                            ])
+                                        @else
+                                            <label for='unitdescr' class='col-12 control-label-notes'>{{ trans('langUnitDescr') }}</label>
+                                        @endif
                                         <div class='col-12'>
                                             {!! $descriptionEditor !!}
                                         </div>

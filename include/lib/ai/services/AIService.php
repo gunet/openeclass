@@ -338,14 +338,26 @@ class AIService {
     public static function getAIServices(): array {
 
         global $langCourseCreate, $langQuestionPool, $langExercises,
-               $langEvaluationFreeText, $langSyllabus, $langQuestionnaire;
+               $langEvaluationFreeText, $langSyllabus, $langQuestionnaire,
+               $langAITextGenerator;
 
         return [
             AI_MODULE_QUESTION_POOL => "$langExercises - $langQuestionPool",
             AI_MODULE_FREE_TEXT_EVALUATION => "$langExercises - $langEvaluationFreeText",
             AI_MODULE_CREATE_COURSE => "$langCourseCreate - $langSyllabus (syllabus)",
-            AI_MODULE_QUESTIONNAIRE => $langQuestionnaire
+            AI_MODULE_QUESTIONNAIRE => $langQuestionnaire,
+            AI_MODULE_TEXT_GENERATOR => $langAITextGenerator
         ];
+    }
+
+    /**
+     * @brief English name of a language, for use in prompts
+     * @param string $code language code (el, en, ...)
+     * @return string
+     */
+    protected static function languageName(string $code): string {
+        $names = ['el' => 'Greek', 'en' => 'English', 'de' => 'German', 'fr' => 'French', 'es' => 'Spanish', 'it' => 'Italian'];
+        return $names[$code] ?? 'English';
     }
 
     /**

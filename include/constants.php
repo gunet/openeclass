@@ -274,3 +274,4 @@ define('AI_MODULE_FREE_TEXT_EVALUATION', 2);
 define('AI_MODULE_CREATE_COURSE', 3);
 // 4 and 5 are taken on other branches (code review, chatbots)
 define('AI_MODULE_QUESTIONNAIRE', 6);
+define('AI_MODULE_TEXT_GENERATOR', 7);
