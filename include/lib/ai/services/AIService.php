@@ -351,16 +351,6 @@ class AIService {
     }
 
     /**
-     * @brief English name of a language, for use in prompts
-     * @param string $code language code (el, en, ...)
-     * @return string
-     */
-    protected static function languageName(string $code): string {
-        $names = ['el' => 'Greek', 'en' => 'English', 'de' => 'German', 'fr' => 'French', 'es' => 'Spanish', 'it' => 'Italian'];
-        return $names[$code] ?? 'English';
-    }
-
-    /**
      * Test AI connectivity
      *
      * @return array Test result

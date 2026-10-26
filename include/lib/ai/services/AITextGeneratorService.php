@@ -130,4 +130,9 @@ class AITextGeneratorService extends AIService {
         return $prompt . "\nRules:\n- " . implode("\n- ", $rules) . "\n\n" .
                "Respond with a JSON object of the form: {\"text\": \"<the HTML text>\"}";
     }
+
+    private static function languageName(string $code): string {
+        $names = ['el' => 'Greek', 'en' => 'English', 'de' => 'German', 'fr' => 'French', 'es' => 'Spanish', 'it' => 'Italian'];
+        return $names[$code] ?? 'English';
+    }
 }
