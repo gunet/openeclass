@@ -81,6 +81,7 @@ final class ServiceAccounts
         'courses:export' => 'langApiScopeCoursesExport',
         'enrollments:read' => 'langApiScopeEnrollmentsRead',
         'enrollments:write' => 'langApiScopeEnrollmentsWrite',
+        'departments:read' => 'langApiScopeDepartmentsRead',
         'system:read' => 'langApiScopeSystemRead',
     ];
 
@@ -101,6 +102,7 @@ final class ServiceAccounts
         'users' => 'langApiScopeGroupUsers',
         'courses' => 'langApiScopeGroupCourses',
         'enrollments' => 'langApiScopeGroupEnrollments',
+        'departments' => 'langApiScopeGroupDepartments',
         'system' => 'langApiScopeGroupSystem',
     ];
 

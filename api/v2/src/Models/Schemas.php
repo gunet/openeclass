@@ -48,7 +48,14 @@ use OpenApi\Attributes as OA;
     type: "object",
     properties: [
         new OA\Property(property: "id", type: "integer", description: "Department ID", example: 5),
-        new OA\Property(property: "name", type: "string", description: "Department name", example: "Computer Science Department")
+        new OA\Property(property: "code", type: "string", nullable: true, description: "Department code", example: "CS"),
+        new OA\Property(property: "name", type: "string", description: "Department name", example: "Computer Science Department"),
+        new OA\Property(property: "description", type: "string", description: "Department description", example: "School of Sciences"),
+        new OA\Property(property: "parent_id", type: "integer", nullable: true, description: "ID of the parent node, null for roots", example: 1),
+        new OA\Property(property: "allow_course", type: "boolean", description: "Whether the node may host courses", example: true),
+        new OA\Property(property: "allow_user", type: "boolean", description: "Whether users may register under the node", example: true),
+        new OA\Property(property: "visible", type: "integer", description: "Node visibility: 2 = open (NODE_OPEN), 1 = subscribed users only (NODE_SUBSCRIBED), 0 = closed (NODE_CLOSED)", example: 2),
+        new OA\Property(property: "course_count", type: "integer", description: "Number of courses attached to the node", example: 12)
     ]
 )]
 #[OA\Schema(
