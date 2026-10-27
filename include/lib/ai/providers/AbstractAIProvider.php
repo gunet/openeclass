@@ -13,6 +13,7 @@ abstract class AbstractAIProvider implements AIProviderInterface {
     protected $endpointUrl;
     protected $enabled;
     protected $providerConfig;
+    protected $aiModule = null;
 
     /**
      * Constructor
@@ -195,16 +196,39 @@ abstract class AbstractAIProvider implements AIProviderInterface {
     }
 
     /**
-     * Log API usage for monitoring
-     * TODO: Implement proper logging when admin system is ready
-     *
-     * @param string $action Action performed
-     * @param array $metadata Additional metadata
+     * @brief Set the AI module (AI_MODULE_*) this provider is used for, recorded with its usage
+     * @param int $ai_module
      */
-    protected function logApiUsage(string $action, array $metadata = []) {
-        // TODO: Implement logging to database
-        // For now, just log to error log
-        error_log("AI API Usage - Provider: {$this->getProviderType()}, Action: {$action}, Metadata: " . json_encode($metadata));
+    public function setAIModule(int $ai_module): void {
+        $this->aiModule = $ai_module;
+    }
+
+    /**
+     * @brief Record the tokens used by an API request in ai_usage_log, for the current user and course.
+     * A provider built from a user's own key (ai_user_provider row) is recorded as such.
+     * @param string $model Model the request was sent to
+     * @param array $usage The response's usage block (OpenAI-compatible field names)
+     */
+    protected function logApiUsage(string $model, array $usage) {
+        $user_key = isset($this->providerConfig['user_id']);
+        try {
+            Database::get()->query("INSERT INTO ai_usage_log
+                    (user_id, course_id, ai_module, provider_id, user_key, provider_type, model_name, input_tokens, output_tokens, reasoning_tokens)
+                    VALUES (?d, ?d, ?d, ?d, ?d, ?s, ?s, ?d, ?d, ?d)",
+                $GLOBALS['uid'] ?? null,
+                $GLOBALS['course_id'] ?? null,
+                $this->aiModule,
+                $user_key ? null : ($this->providerConfig['id'] ?? null),
+                $user_key ? 1 : 0,
+                $this->getProviderType(),
+                $model,
+                $usage['prompt_tokens'] ?? 0,
+                $usage['completion_tokens'] ?? 0,
+                $usage['completion_tokens_details']['reasoning_tokens'] ?? 0);
+        } catch (Exception $e) {
+            // Usage tracking must never break the AI call itself
+            error_log("Failed to log AI usage: " . $e->getMessage());
+        }
     }
 
     /**

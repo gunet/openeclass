@@ -8,8 +8,11 @@ require_once __DIR__ . '/AbstractAIProvider.php';
  */
 class OpenAIProvider extends AbstractAIProvider {
 
-    private const DEFAULT_MODEL = 'gpt-4o-mini';
+    private const DEFAULT_MODEL = 'gpt-6-luna';
     private const DEFAULT_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
+    // Reasoning models count their reasoning against this limit and reject a
+    // non-default temperature, so requests set a generous limit and no temperature
+    private const MAX_COMPLETION_TOKENS = 16000;
 
 
     /**
@@ -45,14 +48,12 @@ class OpenAIProvider extends AbstractAIProvider {
      */
     public function getAvailableModels(): array {
         return [
-            'gpt-4.1' => 'GPT-4.1',
-            'gpt-4.1-mini' => 'GPT-4.1 Mini',
-            'gpt-4.1-nano' => 'GPT-4.1 Nano',
-            'gpt-4o' => 'GPT-4o',
-            'gpt-4o-mini' => 'GPT-4o Mini',
-            'o4-mini' => 'O4 Mini (Reasoning)',
-            'o3' => 'O3 (Reasoning)',
-            'o3-mini' => 'O3 Mini (Reasoning)'
+            'gpt-6-luna' => 'GPT-6 Luna',
+            'gpt-6.1-sol' => 'GPT-6.1 Sol',
+            'gpt-6-astra' => 'GPT-6 Astra',
+            'gpt-5.6-terra' => 'GPT-5.6 Terra',
+            'gpt-5.6-luna' => 'GPT-5.6 Luna',
+            'gpt-5-mini' => 'GPT-5 Mini'
         ];
     }
 
@@ -125,12 +126,9 @@ class OpenAIProvider extends AbstractAIProvider {
             throw new Exception("Invalid JSON response from OpenAI API");
         }
 
-        // Log usage for monitoring
-        $this->logApiUsage('api_request', [
-            'model' => $data['model'] ?? $this->modelName,
-            'tokens_used' => $decodedResponse['usage']['total_tokens'] ?? 0,
-            'http_code' => $httpCode
-        ]);
+        if (isset($decodedResponse['usage'])) {
+            $this->logApiUsage($data['model'] ?? $this->modelName, $decodedResponse['usage']);
+        }
 
         return $decodedResponse;
     }
@@ -151,8 +149,7 @@ class OpenAIProvider extends AbstractAIProvider {
                     'content' => $prompt
                 ]
             ],
-            'max_tokens' => 2000,
-            'temperature' => 0.7,
+            'max_completion_tokens' => self::MAX_COMPLETION_TOKENS,
             'response_format' => ['type' => 'json_object'] // Ensure JSON response
         ];
     }
@@ -241,7 +238,7 @@ class OpenAIProvider extends AbstractAIProvider {
      * Evaluate a text response using AI
      * 
      * @param string $prompt The evaluation prompt
-     * @param array $options Request options (temperature, max_tokens, etc.)
+     * @param array $options Request options (response_format)
      * @return array AI response data
      */
     public function evaluateText(string $prompt, array $options = []): array {
@@ -257,8 +254,7 @@ class OpenAIProvider extends AbstractAIProvider {
                     'content' => $prompt
                 ]
             ],
-            'max_tokens' => $options['max_tokens'] ?? 1000,
-            'temperature' => $options['temperature'] ?? 0.3,
+            'max_completion_tokens' => self::MAX_COMPLETION_TOKENS,
             'response_format' => $options['response_format'] ?? ['type' => 'json_object']
         ];
 
@@ -289,8 +285,7 @@ class OpenAIProvider extends AbstractAIProvider {
                     'content' => $userPrompt
                 ]
             ],
-            'max_tokens' => $options['max_tokens'] ?? 2000,
-            'temperature' => $options['temperature'] ?? 0.3,
+            'max_completion_tokens' => self::MAX_COMPLETION_TOKENS,
             'tools' => [$this->getCourseExtractionToolDefinition()],
             'tool_choice' => ['type' => 'function', 'function' => ['name' => 'extract_course_data']]
         ];

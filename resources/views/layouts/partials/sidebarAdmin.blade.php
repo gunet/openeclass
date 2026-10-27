@@ -227,6 +227,11 @@
                                 </a>
                             </li>
                             <li class="list-group-item element">
+                                <a class='TextBold' href="{{$urlAppend}}modules/admin/aimoduleconf.php">
+                                    {{ trans('langAINode') }}
+                                </a>
+                            </li>
+                            <li class="list-group-item element">
                                 <a class='TextBold' href="{{$urlAppend}}modules/admin/collaboration_enable.php">
                                     {{ trans('langCollaborationPlatform') }}
                                 </a>

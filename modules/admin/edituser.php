@@ -30,6 +30,7 @@ require_once 'include/lib/user.class.php';
 require_once 'include/lib/hierarchy.class.php';
 require_once 'hierarchy_validations.php';
 require_once 'modules/admin/custom_profile_fields_functions.php';
+require_once 'include/lib/ai/AIProviderFactory.php';
 
 $tree = new Hierarchy();
 $user = new User();
@@ -197,6 +198,11 @@ if ($u) {
         }
 
         $data['last_login_date'] = $last_login_date;
+        // The user's own AI provider, if set; the key itself is never shown
+        $ai_provider = Database::get()->querySingle('SELECT provider_type, model_name FROM ai_user_provider WHERE user_id = ?d', $u);
+        $data['ai_provider'] = $ai_provider ?
+            (AIProviderFactory::getProviderDisplayNames()[$ai_provider->provider_type] ?? $ai_provider->provider_type) . ' – ' . $ai_provider->model_name :
+            '-';
         $data['checked'] = (!$info->disable_course_registration) ? 'checked' : '';
         // Show HybridAuth provider data
         $data['ext_uid'] = Database::get()->queryArray('SELECT * FROM user_ext_uid WHERE user_id = ?d', $u);

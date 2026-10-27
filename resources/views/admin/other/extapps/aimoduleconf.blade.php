@@ -16,6 +16,9 @@
                     <div class='col-lg-6 col-12'>
                         <div class='form-wrapper form-edit border-0 px-0'>
                             <form class='form-horizontal' action='{{ $_SERVER['SCRIPT_NAME'] }}' method='post'>
+                                @if (isset($existingConfig->id))
+                                    <input type="hidden" name="provider_id" value="{{ $existingConfig->id }}">
+                                @endif
 
                                 <div class='form-group'>
                                     <label for="dropdown" class="form-label">{{ trans('langSelectAIProvider') }}</label>
@@ -28,7 +31,10 @@
 
                                 <div class='form-group mt-4'>
                                     <label for="api_key" class="form-label">API Key</label>
-                                    <input type="text" id="api_key" name="api_key" class="form-control" placeholder="Enter API key" value="@if (isset($existingConfig->api_key)) {{ $existingConfig->api_key }} @endif">
+                                    <input type="password" id="api_key" name="api_key" class="form-control" placeholder="Enter API key" autocomplete="off">
+                                    @if (isset($maskedKey))
+                                        <div class='help-block'>{{ sprintf(trans('langAIKeySaved'), $maskedKey) }}</div>
+                                    @endif
                                 </div>
 
                                 <div id='modelDropdownContainer' class='form-group mt-4 @if (isset($existingConfig->provider_type) && in_array($existingConfig->provider_type, ['custom', 'other'])) d-none @endif'>
@@ -63,6 +69,12 @@
                                         <label for="modelName" class="form-label">{{ trans('langLanguageModelName') }}</label>
                                         <input type="text" id="modelName" name="model_name" class="form-control" placeholder="{{ trans('langLanguageModelName') }}" value="@if (isset($existingConfig->model_name) && in_array($existingConfig->provider_type, ['custom', 'other'])){{ $existingConfig->model_name }}@endif">
                                     </div>
+                                </div>
+
+                                <div class='form-group mt-4'>
+                                    <label class='form-label'>{{ trans('langFaculties') }}&nbsp;&nbsp;
+                                        <span class='fa fa-info-circle' data-bs-toggle='tooltip' data-bs-placement='right' title='{{ trans('langAIProviderFacultiesInfo') }}'></span></label>
+                                    {!! $pickerHtml !!}
                                 </div>
 
                                 <div class='form-group mt-4'>
@@ -123,7 +135,7 @@
                                     <label for="modelDropdown" class="form-label">{{ trans('langProvider') }} - {{ trans('langLanguageModel') }}</label>
                                     <select name="provider_model" class="form-select">
                                         @foreach ($provider_model_data as $id => $name)
-                                            <option value='{{ $id }}' @if (isset($model_data) and $model_data == $name) selected @endif> {{ $name }}</option>"
+                                            <option value='{{ $id }}' @if (isset($ai_provider_id) and $ai_provider_id == $id) selected @endif> {{ $name }}</option>
                                          @endforeach
                                     </select>
                                 </div>
@@ -179,6 +191,7 @@
                                 <tr class='list-header'>
                                     <th>{{ trans('langProvider') }}</th>
                                     <th>{{ trans('langLanguageModel') }}</th>
+                                    <th>{{ trans('langFaculties') }}</th>
                                     <th>{{ trans('langCEnabled') }}</th>
                                     <th class='text-end' aria-label='{{ trans('langSettingSelect') }}'><i class='fa-solid fa-gears'></i></th>
                                 </tr>
@@ -188,6 +201,13 @@
                                 <tr @if (!$row->enabled) class='not_visible' @endif>
                                     <td>{{ $row->name }}</td>
                                     <td>{{ $row->model_name }}</td>
+                                    <td>
+                                        @if (isset($provider_departments[$row->id]))
+                                            {!! implode('<br>', $provider_departments[$row->id]) !!}
+                                        @else
+                                            {{ trans('langAllFacultes') }}
+                                        @endif
+                                    </td>
                                     <td>{{ ($row->enabled)? trans('langYes') : trans('langNo') }}</td>
                                     <td class='option-btn-cell text-end'>
                                         {!!
@@ -265,6 +285,34 @@
                         </table>
 
                     </div>
+
+                    {{-- users' own API keys --}}
+                    <h2 class='text-heading-h3 mt-4'>{{ trans('langAIUserKeys') }}</h2>
+                    <div class='col-12'>
+                        <div class='form-wrapper form-edit border-0 px-0'>
+                            <form class='form-horizontal' action='{{ $_SERVER['SCRIPT_NAME'] }}' method='post'>
+                                <div class='form-group'>
+                                    <div class='checkbox'>
+                                        <label class='label-container' aria-label='{{ trans('langSettingSelect') }}'>
+                                            <input type='checkbox' name='ai_user_keys' value='1' @if ($ai_user_keys) checked @endif>
+                                            <span class='checkmark'></span>{{ trans('langAIAllowUserKeys') }}</label>
+                                    </div>
+                                    <div class='help-block'>{{ trans('langAIAllowUserKeysInfo') }}</div>
+                                </div>
+                                <div class='form-group mt-3'>
+                                    {!! form_buttons(array(
+                                        array(
+                                            'class' => 'submitAdminBtn',
+                                            'text' => trans('langSubmit'),
+                                            'name' => 'submit_user_keys',
+                                            'value'=> trans('langSubmit')
+                                        )
+                                    )) !!}
+                                </div>
+                                {!! generate_csrf_token_form_field() !!}
+                            </form>
+                        </div>
+                    </div>
                 @endif
 
             </div>
@@ -317,6 +365,12 @@
                         if (response && response.success && typeof response.models === 'object') {
                             $('#modelDropdown').empty().append('<option value=\"\">{{ trans('langSelectLanguageModel') }}</option>');
 
+                            // Keep the saved model selectable even if it is no longer listed, so saving doesn't blank it
+                            var savedModel = {!! json_encode($currentModelName ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!};
+                            var savedProvider = {!! json_encode($existingConfig->provider_type ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!};
+                            if (savedModel && provider === savedProvider && !(savedModel in response.models)) {
+                                $('#modelDropdown').append($('<option>').val(savedModel).text(savedModel).prop('selected', true));
+                            }
                             Object.entries(response.models).forEach(function ([key, label]) {
                                 var selected = '';
                                 if (key === '{{ $currentModelName }}') {
@@ -383,8 +437,10 @@
                 const provider = $('#dropdownprovider').val();
                 const model = (provider === 'other' || provider === 'custom') ? $('#modelName').val() : $('#modelDropdown').val();
                 const endpointUrl = $('#endpointUrl').val();
+                // With no key typed, an existing provider is tested with its saved key
+                const providerId = $('input[name=provider_id]').val();
 
-                if (!apiKey) {
+                if (!apiKey && !providerId) {
                     $('#connectionStatus').html('<div class=\"alert alert-warning\">Please enter an API key first</div>');
                     return;
                 }
@@ -404,6 +460,7 @@
                     data: {
                         provider_type: provider,
                         api_key: apiKey,
+                        provider_id: providerId,
                         model_name: model,
                         endpoint_url: endpointUrl
                     },
