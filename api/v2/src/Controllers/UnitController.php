@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\ServiceAccounts;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
@@ -62,7 +63,7 @@ class UnitController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:read"]]]
     )]
     public function list(Request $request, Response $response, array $args): Response
     {
@@ -210,7 +211,7 @@ class UnitController
             new OA\Response(response: 422, description: "Validation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Unit creation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:create"]]]
     )]
     public function create(Request $request, Response $response, array $args): Response
     {
@@ -249,7 +250,7 @@ class UnitController
                 $errors['title'][] = 'The title must be at most 255 characters';
             }
 
-            $assign = $body['assign_to_specific'] ?? null;
+            $assign = (int)$body['assign_to_specific'] ?? null;
             if (!in_array($assign, [0, 1, 2], true)) {
                 $errors['assign_to_specific'][] = 'Must be one of: 0 (all), 1 (specific users), 2 (specific groups)';
             }
@@ -458,7 +459,7 @@ class UnitController
             new OA\Response(response: 422, description: "Validation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Unit update failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:update"]]]
     )]
     public function update(Request $request, Response $response, array $args): Response
     {
@@ -697,7 +698,7 @@ class UnitController
             new OA\Response(response: 404, description: "Course or Unit not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Unit deletion failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:delete"]]]
     )]
     public function delete(Request $request, Response $response, array $args): Response
     {
@@ -787,7 +788,7 @@ class UnitController
             new OA\Response(response: 404, description: "Course or Unit not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Show unit details failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:read"]]]
     )]
     public function show(Request $request, Response $response, array $args): Response
     {
@@ -887,7 +888,7 @@ class UnitController
             new OA\Response(response: 422, description: "Validation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Failed to add resources", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:update"]]]
     )]
     public function addResources(Request $request, Response $response, array $args): Response
     {
@@ -1238,11 +1239,12 @@ class UnitController
     }
 
     /**
-     * Whether the caller can reach the course.
+     * Whether the caller can reach the course. A service account got here only
+     * by holding the route's units:* scope, which is platform-wide.
      */
     private function hasAccessToCourse($user, $courseId): bool
     {
-        if (($user['role'] ?? null) === 'admin') {
+        if (($user['role'] ?? null) === 'admin' || ServiceAccounts::isServiceAccount($user)) {
             return true;
         }
 
@@ -1257,11 +1259,12 @@ class UnitController
     /**
      * Whether the caller is a teacher/editor *of this course* (not globally).
      * The JWT role 'instructor' means "teacher in some course", so the per-course
-     * status is checked here. Admins tokens are treated as editors.
+     * status is checked here. Admin and service-account tokens are treated as
+     * editors; RequireScopes has already checked the latter's scope.
      */
     private function isCourseEditor($user, $courseId): bool
     {
-        if (($user['role'] ?? null) === 'admin') {
+        if (($user['role'] ?? null) === 'admin' || ServiceAccounts::isServiceAccount($user)) {
             return true;
         }
 
