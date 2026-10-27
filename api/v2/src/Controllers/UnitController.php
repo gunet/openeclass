@@ -861,7 +861,7 @@ class UnitController
         summary: "Add resource ids to a unit",
         description: "Place one or more resource ids from the course modules into "
             . "a course unit. Requires course editor rights. The resource ids must "
-            . "belong to the course.",
+            . "belong to the course. If the resource type is text or dvdr then you have to set ids: [0]",
         operationId: "addUnitResources",
         tags: ["Units"],
         parameters: [
@@ -873,7 +873,7 @@ class UnitController
             content: new OA\JsonContent(
                 required: ["resource_type", "ids"],
                 properties: [
-                    new OA\Property(property: "resource_type", type: "string", enum: ["doc", "exercise", "work", "text", "divider", "link", "lp", "video", "forum", "h5p", "poll", "wiki", "chat", "blog", "tc", "ebook"], description: "The resource type that will be added to the course unit", example: "doc"),
+                    new OA\Property(property: "resource_type", type: "string", enum: ["doc", "exercise", "work", "text", "dvdr", "link", "lp", "video", "forum", "h5p", "poll", "wiki", "chat", "blog", "tc", "ebook"], description: "The resource type that will be added to the course unit", example: "doc"),
                     new OA\Property(property: "ids", type: "array", items: new OA\Items(type: "integer"), description: "Resource ids from the course modules", example: [12, 34])
                 ]
             )
@@ -943,25 +943,27 @@ class UnitController
             if (!$errors) {
                 $ids = array_values(array_unique(array_filter(
                     array_map('intval', $idsInput),
-                    fn($x) => ($x > 0 || ($x == 0 && ($type === 'text' || $type === 'dvdr')))
+                    // id 0 is allowed only for the types that have no source item like text or divider.
+                    fn($x) => $x > 0 || ($x === 0 && in_array($type, self::ID_LESS_TYPES, true))
                 )));
                 // Check if resource id exists
-                $exceptTypes = ['text', 'dvdr'];
                 foreach ($ids as $id) {
-                    $check = \Database::get()->querySingle("SELECT 1 FROM unit_resources WHERE res_id = ?d AND `type` NOT IN (?s,?s)", $id, ...$exceptTypes);
+                    $check = \Database::get()->querySingle("SELECT 1 FROM unit_resources WHERE res_id = ?d AND `type` NOT IN (?s,?s)", $id, ...self::ID_LESS_TYPES);
                     if ($check) {
                         $errors['id'][] = 'Resource with id ' . $id . ' exists.';
                     }
                 }
                 if ($ids === []) {
-                    $errors['ids'][] = 'No valid (positive integer) ids provided';
+                    $errors['ids'][] = in_array($type, self::ID_LESS_TYPES, true)
+                        ? 'No valid ids provided (use 0 for ' . $type . ')'
+                        : 'No valid (positive integer) ids provided';
                 }
             }
 
             if (!$errors) {
                 // Keep only ids that actually belong to this course.
                 $table = self::RESOURCE_MODULES[$type];
-                $rows = $this->fetchCourseItems($table, $courseId, $ids);
+                $rows = $this->fetchCourseItems($table, $courseId, $ids, $type);
                 $found = array_keys($rows);
                 $unknown = array_diff($ids, $found);
                 if ($unknown) {
@@ -1032,7 +1034,7 @@ class UnitController
         'exercise' => 'exercise',
         'work'     => 'assignment',
         'text'     => '',
-        'divider'  => '',
+        'dvdr'     => '',
         'link'     => 'link',
         'lp'       => 'lp_learnPath',
         'video'    => 'video',
@@ -1047,12 +1049,18 @@ class UnitController
     ];
 
     /**
+     * Resource types with no source item in a course subsystem; they are sent
+     * with id 0 and stored with res_id = 0, as modules/units/insert.php does.
+     */
+    private const ID_LESS_TYPES = ['text', 'dvdr'];
+
+    /**
      * Fetch the given ids from a course subsystem table, keyed by id.
      *
      * @param int[] $ids
      * @return array<int,object> rows that exist in the course, keyed by their id
      */
-    private function fetchCourseItems(string $table, int $courseId, array $ids): array
+    private function fetchCourseItems(string $table, int $courseId, array $ids, string $type): array
     {
         if ($ids === []) {
             return [];
@@ -1067,8 +1075,19 @@ class UnitController
             $column_name = 'learnPath_id';
         }
 
-        $placeholders = implode(', ', array_fill(0, count($ids), '?d'));
-        $rows = \Database::get()->queryArray("SELECT * FROM `$table` WHERE course_id = ?d AND $column_name IN ($placeholders)", $courseId, ...$ids);
+        if (!in_array($type, self::ID_LESS_TYPES, true)) {
+            $placeholders = implode(', ', array_fill(0, count($ids), '?d'));
+            $rows = \Database::get()->queryArray("SELECT * FROM `$table` WHERE course_id = ?d AND $column_name IN ($placeholders)", $courseId, ...$ids);
+        } else {
+            // No source row: build one with the fields mapResourceFields() reads.
+            $rows = [(object) [
+                'id' => 0,
+                'title' => '',
+                'comments' => $type === 'dvdr' ? '<div class="unit-divider"></div>' : '',
+                'visible' => 1,
+            ]];
+        }
+        
 
         $byId = [];
         foreach ($rows as $row) {
@@ -1091,6 +1110,21 @@ class UnitController
                 $title = $src->filename;
                 $comments = '';
                 $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'exercise':
+                $title = $src->title;
+                $comments = $src->description;
+                $visible = $src->active;
+                return [$title, $comments, $visible];
+            case 'work':
+                $title = $src->title;
+                $comments = $src->description;
+                $visible = $src->active;
+                return [$title, $comments, $visible];
+            case 'dvdr':
+                $title = '';
+                $comments = $src->comments;
+                $visible = 1;
                 return [$title, $comments, $visible];
             default:
                 return [(string)($src->title ?? ''), (string)($src->description ?? ''), $src->active ? 1 : 0];
