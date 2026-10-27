@@ -856,12 +856,12 @@ class UnitController
     }
 
     #[OA\Post(
-        path: "/courses/{id}/units/{unit_id}/resources/documents",
-        summary: "Add documents to a unit",
-        description: "Place one or more files from the course Documents subsystem into "
-            . "a unit as resources. Requires course editor rights. The document ids must "
+        path: "/courses/{id}/units/{unit_id}/resources",
+        summary: "Add resource ids to a unit",
+        description: "Place one or more resource ids from the course modules into "
+            . "a course unit. Requires course editor rights. The resource ids must "
             . "belong to the course.",
-        operationId: "addUnitDocumentResources",
+        operationId: "addUnitResources",
         tags: ["Units"],
         parameters: [
             new OA\Parameter(name: "id", in: "path", required: true, description: "Course ID", schema: new OA\Schema(type: "integer", example: 123)),
@@ -870,15 +870,15 @@ class UnitController
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ["ids"],
+                required: ["resource_type", "ids"],
                 properties: [
-                    new OA\Property(property: "ids", type: "array", items: new OA\Items(type: "integer"),
-                        description: "Document ids from the course Documents subsystem", example: [12, 34])
+                    new OA\Property(property: "resource_type", type: "string", enum: ["doc", "exercise", "work", "text", "divider", "link", "lp", "video", "forum", "h5p", "poll", "wiki", "chat", "blog", "tc", "ebook"], description: "The resource type that will be added to the course unit", example: "doc"),
+                    new OA\Property(property: "ids", type: "array", items: new OA\Items(type: "integer"), description: "Resource ids from the course modules", example: [12, 34])
                 ]
             )
         ),
         responses: [
-            new OA\Response(response: 201, description: "Documents added to the unit", content: new OA\JsonContent(properties: [
+            new OA\Response(response: 201, description: "Resource added to the unit", content: new OA\JsonContent(properties: [
                 new OA\Property(property: "data", type: "array", items: new OA\Items(ref: "#/components/schemas/UnitResource")),
                 new OA\Property(property: "meta", ref: "#/components/schemas/Meta")
             ])),
@@ -889,16 +889,7 @@ class UnitController
         ],
         security: [["bearerAuth" => []]]
     )]
-    public function addDocuments(Request $request, Response $response, array $args): Response
-    {
-        return $this->addResources($request, $response, $args, 'doc');
-    }
-
-    /**
-     * Shared handler for the "add subsystem resource to a unit" endpoints.
-     * $type is one of the keys of RESOURCE_SUBSYSTEMS (doc / exercise / work / etc).
-     */
-    private function addResources(Request $request, Response $response, array $args, string $type): Response
+    public function addResources(Request $request, Response $response, array $args): Response
     {
         $courseId = (int)$args['id'];
         $unitId = (int)$args['unit_id'];
@@ -938,12 +929,29 @@ class UnitController
             if (!is_array($idsInput) || $idsInput === []) {
                 $errors['ids'][] = 'A non-empty array of ids is required';
             }
+
+            // 5. Validate the resource type.
+            $type = is_string($raw['resource_type'] ?? null) ? trim($raw['resource_type']) : '';
+            if ($type === '') {
+                $errors['resource_type'][] = 'The resource_type field is required';
+            } elseif (!isset(self::RESOURCE_MODULES[$type])) {
+                $errors['resource_type'][] = 'Must be one of: ' . implode(', ', array_keys(self::RESOURCE_MODULES));
+            }
+
             $ids = [];
             if (!$errors) {
                 $ids = array_values(array_unique(array_filter(
                     array_map('intval', $idsInput),
-                    fn($x) => $x > 0
+                    fn($x) => ($x > 0 || ($x == 0 && ($type === 'text' || $type === 'dvdr')))
                 )));
+                // Check if resource id exists
+                $exceptTypes = ['text', 'dvdr'];
+                foreach ($ids as $id) {
+                    $check = \Database::get()->querySingle("SELECT 1 FROM unit_resources WHERE res_id = ?d AND `type` NOT IN (?s,?s)", $id, ...$exceptTypes);
+                    if ($check) {
+                        $errors['id'][] = 'Resource with id ' . $id . ' exists.';
+                    }
+                }
                 if ($ids === []) {
                     $errors['ids'][] = 'No valid (positive integer) ids provided';
                 }
@@ -951,7 +959,7 @@ class UnitController
 
             if (!$errors) {
                 // Keep only ids that actually belong to this course.
-                [$table] = self::RESOURCE_SUBSYSTEMS[$type];
+                $table = self::RESOURCE_MODULES[$type];
                 $rows = $this->fetchCourseItems($table, $courseId, $ids);
                 $found = array_keys($rows);
                 $unknown = array_diff($ids, $found);
@@ -1009,7 +1017,7 @@ class UnitController
             return $response->withStatus(201)->withHeader('Content-Type', 'application/json');
 
         } catch (\Exception $e) {
-            error_log('Add unit resources failed (course ' . $courseId . ', unit ' . $unitId . ', type ' . $type . '): ' . $e->getMessage());
+            error_log('Add unit resources failed (course ' . $courseId . ', unit ' . $unitId . '): ' . $e->getMessage());
             return $this->jsonError($response, 500, ErrorResponse::internalError('Failed to add resources'));
         }
     }
@@ -1018,10 +1026,23 @@ class UnitController
      * Source subsystem per resource type: [source table].
      * The table name is a fixed internal constant, never user input.
      */
-    private const RESOURCE_SUBSYSTEMS = [
-        'doc'      => ['document'],
-        'exercise' => ['exercise'],
-        'work'     => ['assignment'],
+    private const RESOURCE_MODULES = [
+        'doc'      => 'document',
+        'exercise' => 'exercise',
+        'work'     => 'assignment',
+        'text'     => '',
+        'divider'  => '',
+        'link'     => 'link',
+        'lp'       => 'lp_learnPath',
+        'video'    => 'video',
+        'forum'    => 'forum',
+        'h5p'      => 'h5p_content',
+        'poll'     => 'poll',
+        'wiki'     => 'wiki_properties',
+        'chat'     => 'conference',
+        'blog'     => 'blog_post',
+        'tc'       => 'tc_session',
+        'ebook'    => 'ebook'
     ];
 
     /**
@@ -1036,21 +1057,23 @@ class UnitController
             return [];
         }
 
-        $opt = '';
-        if ($table === 'document') {
-            $opt = "AND subsystem = 0 AND subsystem_id = 0";
+        $column_name = 'id';
+        if ($table === 'conference') {
+            $column_name = 'conf_id';
+        } elseif ($table === 'poll') {
+            $column_name = 'pid';
+        } elseif ($table === 'lp_learnPath') {
+            $column_name = 'learnPath_id';
         }
-        
+
         $placeholders = implode(', ', array_fill(0, count($ids), '?d'));
-        // $table comes from RESOURCE_SUBSYSTEMS (a fixed map), not from the request.
-        $rows = \Database::get()->queryArray(
-            "SELECT * FROM `$table` WHERE course_id = ?d $opt AND id IN ($placeholders)",
-            $courseId, ...$ids
-        );
+        $rows = \Database::get()->queryArray("SELECT * FROM `$table` WHERE course_id = ?d AND $column_name IN ($placeholders)", $courseId, ...$ids);
+
         $byId = [];
         foreach ($rows as $row) {
             $byId[(int)$row->id] = $row;
         }
+
         return $byId;
     }
 
@@ -1064,10 +1087,12 @@ class UnitController
     {
         switch ($type) {
             case 'doc':
-                $title = ($src->title === null || $src->title === '') ? (string)$src->filename : (string)$src->title;
-                return [$title, (string)($src->comment ?? ''), 1];
+                $title = $src->filename;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
             default:
-                return [(string)($src->title ?? ''), '', 1];
+                return [(string)($src->title ?? ''), (string)($src->description ?? ''), $src->active ? 1 : 0];
         }
     }
 
