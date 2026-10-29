@@ -5978,6 +5978,16 @@ pre {
   vertical-align: top;
 }
 
+.jstree-proton .jstree-search {
+  font-weight: bold;
+  color: var(--bs-primary, #0d6efd) !important;
+}
+
+.jstree-proton .jstree-hidden,
+.jstree-proton .jstree-node.jstree-hidden {
+  display: none !important;
+}
+
 /*Announcement*/
 .announcement-index .announceTitleHeader {
   align-items: top;
