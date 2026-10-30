@@ -1601,7 +1601,7 @@ function upgrade_to_3_7($tbl_options): void
     foreach ($q as $courseid) {
         // Clean up: Check if course has any (simple) course units.
         // If yes then delete them since they are not appeared anywhere and we don't want to have stale db records.
-        $s = Database::get()->queryArray("SELECT id FROM course_units WHERE course_id = ?d", $courseid);
+        $s = Database::get()->queryArray("SELECT id FROM course_units WHERE course_id = ?d", $courseid->id);
         foreach ($s as $oldcu) {
             Database::get()->query("DELETE FROM unit_resources WHERE unit_id = ?d", $oldcu->id);
         }
