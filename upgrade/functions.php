@@ -4261,9 +4261,9 @@ function upgrade_to_4_4($tbl_options) : void
         ) $tbl_options");
     }
 
+    upgrade_certificates();
     installBadgeIcons($webDir);
     upgrade_active_theme();
-    upgrade_certificates();
 }
 
 /**
