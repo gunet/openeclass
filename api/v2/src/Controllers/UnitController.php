@@ -861,7 +861,9 @@ class UnitController
         summary: "Add resource ids to a unit",
         description: "Place one or more resource ids from the course modules into "
             . "a course unit. Requires course editor rights. The resource ids must "
-            . "belong to the course. If the resource type is text or dvdr then you have to set ids: [0]",
+            . "belong to the course. If the resource type is text or dvdr then you have to set ids: [0]"
+            . "About the text resource type, you have to fill in the comments property."
+            . "For other resource types, comments property must be empty.",
         operationId: "addUnitResources",
         tags: ["Units"],
         parameters: [
@@ -873,8 +875,9 @@ class UnitController
             content: new OA\JsonContent(
                 required: ["resource_type", "ids"],
                 properties: [
-                    new OA\Property(property: "resource_type", type: "string", enum: ["doc", "exercise", "work", "text", "dvdr", "link", "lp", "video", "forum", "h5p", "poll", "wiki", "chat", "blog", "tc", "ebook"], description: "The resource type that will be added to the course unit", example: "doc"),
-                    new OA\Property(property: "ids", type: "array", items: new OA\Items(type: "integer"), description: "Resource ids from the course modules", example: [12, 34])
+                    new OA\Property(property: "resource_type", type: "string", enum: ["doc", "exercise", "work", "text", "dvdr", "link", "lp", "video", "videolink", "videolinkcategory", "forum", "h5p", "poll", "wiki", "chat", "blog", "tc", "ebook"], description: "The resource type that will be added to the course unit", example: "doc"),
+                    new OA\Property(property: "ids", type: "array", items: new OA\Items(type: "integer"), description: "Resource ids from the course modules", example: [12, 34]),
+                    new OA\Property(property: "comments", type: "string", description: "Comments for text resource type", example: "<p>Reading for the first week.</p>"),
                 ]
             )
         ),
@@ -948,7 +951,7 @@ class UnitController
                 )));
                 // Check if resource id exists
                 foreach ($ids as $id) {
-                    $check = \Database::get()->querySingle("SELECT 1 FROM unit_resources WHERE res_id = ?d AND `type` NOT IN (?s,?s)", $id, ...self::ID_LESS_TYPES);
+                    $check = \Database::get()->querySingle("SELECT 1 FROM unit_resources WHERE res_id = ?d AND `type` = ?s AND `type` NOT IN (?s,?s)", $id, $type, ...self::ID_LESS_TYPES);
                     if ($check) {
                         $errors['id'][] = 'Resource with id ' . $id . ' exists.';
                     }
@@ -963,7 +966,7 @@ class UnitController
             if (!$errors) {
                 // Keep only ids that actually belong to this course.
                 $table = self::RESOURCE_MODULES[$type];
-                $rows = $this->fetchCourseItems($table, $courseId, $ids, $type);
+                $rows = $this->fetchCourseItems($table, $courseId, $ids, $type, $raw['comments'] ?? '');
                 $found = array_keys($rows);
                 $unknown = array_diff($ids, $found);
                 if ($unknown) {
@@ -1038,7 +1041,10 @@ class UnitController
         'link'     => 'link',
         'lp'       => 'lp_learnPath',
         'video'    => 'video',
+        'videolink' => 'videolink',
+        'videolinkcategory' => 'video_category',
         'forum'    => 'forum',
+        'topic'    => 'forum_topic',
         'h5p'      => 'h5p_content',
         'poll'     => 'poll',
         'wiki'     => 'wiki_properties',
@@ -1060,7 +1066,7 @@ class UnitController
      * @param int[] $ids
      * @return array<int,object> rows that exist in the course, keyed by their id
      */
-    private function fetchCourseItems(string $table, int $courseId, array $ids, string $type): array
+    private function fetchCourseItems(string $table, int $courseId, array $ids, string $type, string $text_comments = null): array
     {
         if ($ids === []) {
             return [];
@@ -1077,21 +1083,38 @@ class UnitController
 
         if (!in_array($type, self::ID_LESS_TYPES, true)) {
             $placeholders = implode(', ', array_fill(0, count($ids), '?d'));
-            $rows = \Database::get()->queryArray("SELECT * FROM `$table` WHERE course_id = ?d AND $column_name IN ($placeholders)", $courseId, ...$ids);
+            if ($table === 'forum_topic') {
+                $rows = \Database::get()->queryArray("SELECT * FROM `$table` WHERE $column_name IN ($placeholders)", ...$ids);
+            } else {
+                $rows = \Database::get()->queryArray("SELECT * FROM `$table` WHERE course_id = ?d AND $column_name IN ($placeholders)", $courseId, ...$ids);
+            }
         } else {
             // No source row: build one with the fields mapResourceFields() reads.
+            $comments = '';
+            if ($type === 'dvdr') {
+                $comments = '<div class="unit-divider"></div>';
+            } elseif ($type === 'text') {
+                $comments = !is_null($text_comments) ? $text_comments : '';
+            }
             $rows = [(object) [
                 'id' => 0,
                 'title' => '',
-                'comments' => $type === 'dvdr' ? '<div class="unit-divider"></div>' : '',
+                'comments' => $comments,
                 'visible' => 1,
             ]];
         }
         
-
         $byId = [];
         foreach ($rows as $row) {
-            $byId[(int)$row->id] = $row;
+            if ($table === 'conference') {
+                $byId[(int)$row->conf_id] = $row;
+            } elseif ($table === 'poll') {
+                $byId[(int)$row->pid] = $row;
+            } elseif ($table === 'lp_learnPath') {
+                $byId[(int)$row->learnPath_id] = $row;
+            } else {
+                $byId[(int)$row->id] = $row;
+            }
         }
 
         return $byId;
@@ -1125,6 +1148,75 @@ class UnitController
                 $title = '';
                 $comments = $src->comments;
                 $visible = 1;
+                return [$title, $comments, $visible];
+            case 'text':
+                $title = '';
+                $comments = $src->comments;
+                $visible = 1;
+                return [$title, $comments, $visible];
+            case 'link':
+                $title = $src->title;
+                $comments = '';
+                $visible = 1;
+            case 'lp':
+                $title = $src->name;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'video':
+                $title = $src->title;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'videolink':
+                $title = $src->title;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'videolinkcategory':
+                $title = $src->name;
+                $comments = $src->description;
+                $visible = 1;
+                return [$title, $comments, $visible];
+            case 'forum':
+                $title = $src->name;
+                $comments = $src->desc;
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'topic':
+                $title = $src->title;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'ebook':
+                $title = $src->title;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'poll':
+                $title = $src->name;
+                $comments = $src->description;
+                $visible = $src->active;
+                return [$title, $comments, $visible];
+            case 'wiki':
+                $title = $src->title;
+                $comments = $src->description;
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'chat':
+                $title = $src->conf_title;
+                $comments = $src->conf_description;
+                $visible = $src->status === 'active' ? 1 : 0;
+                return [$title, $comments, $visible];
+            case 'blog':
+                $title = $src->title;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'tc':
+                $title = $src->title;
+                $comments = $src->description;
+                $visible = $src->active;
                 return [$title, $comments, $visible];
             default:
                 return [(string)($src->title ?? ''), (string)($src->description ?? ''), $src->active ? 1 : 0];
