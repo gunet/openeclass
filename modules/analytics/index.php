@@ -290,6 +290,9 @@ if (isset($_POST['insert_analytics'])) {
         load_js('datatables');
         if(isset($_REQUEST['user_id'])) {
             $user_id = $_REQUEST['user_id'];
+            if (!in_array($user_id, get_course_users($course_id))) {
+                redirect_to_home_page("modules/analytics/index.php?course=$course_code");
+            }
             $navigation = array(
                 array('url' => "{$urlAppend}modules/analytics/index.php?course=$course_code", 'name' => $langLearningAnalytics),
                 array('url' => "{$urlAppend}modules/analytics/index.php?course=$course_code&analytics_id=$analytics_id&mode=showDetails", 'name' => $analytics_title),
