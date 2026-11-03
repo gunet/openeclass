@@ -134,14 +134,35 @@ if ($is_editor) {
         redirect_to_home_page("modules/link/index.php?course=$course_code");
     }
     // Link and Category Ordering
-    if (isset($_GET['down'])) {
-        move_order('link', 'id', intval(getDirectReference($_GET['down'])), 'order', 'down', "course_id = $course_id");
-    } elseif (isset($_GET['up'])) {
-        move_order('link', 'id', intval(getDirectReference($_GET['up'])), 'order', 'up', "course_id = $course_id");
-    } elseif (isset($_GET['cdown'])) {
-        move_order('link_category', 'id', intval(getDirectReference($_GET['cdown'])), 'order', 'down', "course_id = $course_id");
-    } elseif (isset($_GET['cup'])) {
-        move_order('link_category', 'id', intval(getDirectReference($_GET['cup'])), 'order', 'up', "course_id = $course_id");
+    if (isset($_GET['down']) || isset($_GET['up'])) {
+        $move_dir = isset($_GET['down']) ? 'down' : 'up';
+        $link_id = intval(getDirectReference(isset($_GET['down']) ? $_GET['down'] : $_GET['up']));
+        $link_cat = Database::get()->querySingle("SELECT category FROM `link` WHERE id = ?d AND course_id = ?d", $link_id, $course_id);
+        if ($link_cat) {
+            $cat_id = $link_cat->category;
+            // Normalize order within category to fix any duplicate order numbers
+            $cat_links = Database::get()->queryArray("SELECT id FROM `link` WHERE course_id = ?d AND category = ?d ORDER BY `order`, `id`", $course_id, $cat_id);
+            $ord = 1;
+            foreach ($cat_links as $cl) {
+                Database::get()->query("UPDATE `link` SET `order` = ?d WHERE id = ?d", $ord++, $cl->id);
+            }
+            move_order('link', 'id', $link_id, 'order', $move_dir, "course_id = $course_id AND category = $cat_id");
+            if ($cat_id > 0) {
+                $data['open_category_id'] = $cat_id;
+            } elseif ($cat_id == -2) {
+                $data['socialview'] = true;
+            }
+        }
+    } elseif (isset($_GET['cdown']) || isset($_GET['cup'])) {
+        $move_dir = isset($_GET['cdown']) ? 'down' : 'up';
+        $cat_id = intval(getDirectReference(isset($_GET['cdown']) ? $_GET['cdown'] : $_GET['cup']));
+        // Normalize order for categories to fix any duplicate order numbers
+        $all_cats = Database::get()->queryArray("SELECT id FROM `link_category` WHERE course_id = ?d ORDER BY `order`, `id`", $course_id);
+        $ord = 1;
+        foreach ($all_cats as $ac) {
+            Database::get()->query("UPDATE `link_category` SET `order` = ?d WHERE id = ?d", $ord++, $ac->id);
+        }
+        move_order('link_category', 'id', $cat_id, 'order', $move_dir, "course_id = $course_id");
     }
 
     switch ($action) {
