@@ -4331,6 +4331,8 @@ function upgrade_to_4_5($tbl_options) : void
             KEY `course_created` (`course_id`, `created`)
         ) $tbl_options");
     }
+
+    upgrade_certificates();
 }
 
 /**
@@ -5876,13 +5878,20 @@ function upgrade_certificates() {
             if ($archive->extractTo($certificate_path)) {
                 copy($filepath, $certificate_path . $filename);
                 $title = 'Πιστοποιητικό' . ' ' . $next;
-                Database::get()->query("INSERT INTO certificate_template SET
-                                                name = ?s,
-                                                description = ?s,
-                                                filename = ?s,
+
+                $certExists = Database::get()->querySingle("SELECT id,`filename` FROM certificate_template WHERE `name` = ?s", $title);
+                if ($certExists && !str_ends_with($certExists->filename, '.html')) {
+                    Database::get()->query("UPDATE certificate_template SET `filename` = ?s WHERE id = ?d", $certificate_directory, $certExists->id);
+                } else {
+                    Database::get()->query("INSERT INTO certificate_template SET
+                                                `name` = ?s,
+                                                `description` = ?s,
+                                                `filename` = ?s,
                                                 orientation = ?s,
                                                 all_courses = ?d",
                                             $title, '', $certificate_directory, 'L', 1);
+                }
+                
             }
 
             $archive->close();
