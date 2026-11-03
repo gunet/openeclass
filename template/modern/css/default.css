@@ -8540,3 +8540,7 @@ th.grade-col a{
     overflow-wrap: anywhere;
     word-break: normal;
 }
+
+.category-links-collapse .nocategory-link {
+    padding-left: 35px;
+}
