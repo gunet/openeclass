@@ -27,7 +27,7 @@
     <div class='card panelCard card-default p-3'>
         <label for='{{ $aiPanelId }}_notes' class='form-label'>{{ trans('langAITextNotes') }}</label>
         <textarea id='{{ $aiPanelId }}_notes' class='form-control' rows='3'></textarea>
-        <small class='help-block'>{{ trans('langAITextNotesHelp') }}</small>
+        <small class='help-block'>{{ $info }}</small>
         <div class='d-flex justify-content-end mt-2'>
             <button type='button' class='btn submitAdminBtn btn-sm ai-text-generate'
                     data-type='{{ $type }}' data-title-input='{{ $titleInput ?? '' }}'

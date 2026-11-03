@@ -118,7 +118,8 @@
                                                 'titleInput' => 'unitTitle',
                                                 'text_editor' => 'unitdescr',
                                                 'label' => trans('langUnitDescr'),
-                                                'tooltip' => trans('langAIGenerateDescription')
+                                                'tooltip' => trans('langAIGenerateDescription'),
+                                                'info' => trans('langAITextNotesHelp')
                                             ])
                                         @else
                                             <label for='unitdescr' class='col-12 control-label-notes'>{{ trans('langUnitDescr') }}</label>

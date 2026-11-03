@@ -52,6 +52,16 @@ class AITextGeneratorService extends AIService {
                 'Do not say dear students etc',
                 'Do not refer to the title of unit into the description'
             ]
+        ],
+        'course_description' => [
+            'task' => 'Write a short description of the course',
+            'rules' => [
+                'Write 1-2 short paragraphs, approximately 60-120 words in total.',
+                'Describe the course content, the topics covered, and what users will learn.',
+                'Do not repeat or explicitly refer to the course title in the description.',
+                'Use clear, engaging, and informative language.',
+                'Avoid generic statements that do not provide meaningful information about the course.'
+            ]
         ]
     ];
 
