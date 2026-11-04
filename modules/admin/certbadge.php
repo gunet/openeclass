@@ -273,8 +273,8 @@ if (isset($_POST['submit_cert_template'])) { // insert certificate template
         $allcourses = 0; // cert template is assigned to specific courses
     }
     if (isset($_POST['cert_id'])) {
-        if (isset($_POST['certhtmlfile']) && str_starts_with($_POST['certhtmlfile'], '/')) {
-            die("Error : The filename cannot start with /");
+        if (isset($_POST['certhtmlfile']) && str_contains($_POST['certhtmlfile'], '/')) {
+            die("Error : The filename cannot contain /");
         }
         if ($_FILES['filename']['size'] > 0) { // replace file if needed
             $filename = $_FILES['filename']['name'];
@@ -340,8 +340,8 @@ if (isset($_POST['submit_cert_template'])) { // insert certificate template
             }
         }
     } else {
-        if (isset($_POST['certhtmlfile']) && str_starts_with($_POST['certhtmlfile'], '/')) {
-            die("Error : The filename cannot start with /");
+        if (isset($_POST['certhtmlfile']) && str_contains($_POST['certhtmlfile'], '/')) {
+            die("Error : The filename cannot contain /");
         }
         $filename = $_FILES['filename']['name'];
         validateUploadedFile($filename, 3);
