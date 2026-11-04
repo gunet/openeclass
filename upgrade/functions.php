@@ -5857,7 +5857,9 @@ function upgrade_certificates() {
 
     $zipDir = $webDir . '/template/modern/certificates/';
     $next = 1;
-    foreach (glob($zipDir . '*.zip') as $filepath) {
+    $zipFiles = glob($zipDir . '*.zip');
+    natsort($zipFiles);
+    foreach ($zipFiles as $filepath) {
         $filename = basename($filepath);
         validateUploadedFile($filename, 3);
         $certificate_directory = safe_filename() . "/";
@@ -5880,7 +5882,12 @@ function upgrade_certificates() {
                 $title = 'Πιστοποιητικό' . ' ' . $next;
 
                 $certExists = Database::get()->querySingle("SELECT id,`filename` FROM certificate_template WHERE `name` = ?s", $title);
-                if ($certExists && !str_ends_with($certExists->filename, '.html')) {
+                if ($certExists && str_contains($certExists->filename, '/')) {
+                    $file_info = explode('/', $certExists->filename);
+                    if (count($file_info) > 0) {
+                        $oldfilePath = $webDir . CERT_TEMPLATE_PATH . $file_info[0];
+                        unlink($oldfilePath);
+                    }
                     Database::get()->query("UPDATE certificate_template SET `filename` = ?s WHERE id = ?d", $certificate_directory, $certExists->id);
                 } else {
                     Database::get()->query("INSERT INTO certificate_template SET
