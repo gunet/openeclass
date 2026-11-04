@@ -4450,7 +4450,7 @@ function certificate_settings($element, $element_id = 0) {
                                                
             if ($q) {
                 $selected_template_id = $q->template;
-                if (!str_contains($q->filename, '.html')) { // new way
+                if (str_contains($q->filename, '/')) { // new way
                     $certpathtmp = getFilenames(true, $q->template, 'thumbnail');
                     $certpath = parse_url($certpathtmp, PHP_URL_PATH);
                 } else { // old way
@@ -4636,7 +4636,7 @@ function certificate_settings($element, $element_id = 0) {
                                     if ($q) {
                                         $borderSelectedCert = ($selected_template_id == $certId) ? 'cart_certificate_selected' : '';
                                         $cert_body .= "<div class='col'><div class='card cardCert $borderSelectedCert h-100' id='card_certificate_{$certId}'>";
-                                        if (!str_contains($q->filename, '.html')) { // new way
+                                        if (str_contains($q->filename, '/')) { // new way
                                             $cert_path_tmp = getFilenames(true, $certId, 'thumbnail');
                                             $cert_path = parse_url($cert_path_tmp, PHP_URL_PATH);
                                         } else { // old way
@@ -5561,7 +5561,7 @@ function display_user_progress_details($element, $element_id, $user_id): void
             $thumbnail_filename = preg_replace('/.html/', '_thumbnail.png', $template_filename);
             if (file_exists($webDir . CERT_TEMPLATE_PATH . $thumbnail_filename)) {
                 $fq = Database::get()->querySingle("SELECT id, `filename` FROM certificate_template WHERE id = ?d", $cert_data->template);
-                if (!str_contains($fq->filename, '.html')) { // new way
+                if (str_contains($fq->filename, '/')) { // new way
                     $cert_thumbnail_url =getFilenames(true, $fq->id, 'thumbnail');
                 } else { // old way
                     $cert_thumbnail_url = $urlServer . CERT_TEMPLATE_PATH . q($thumbnail_filename);

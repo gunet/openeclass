@@ -1941,7 +1941,7 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
                                                     JOIN certificate c ON ct.id = c.template
                                                AND c.id = ?d", $certificate_id);
 
-        if (!str_contains($q->filename, '.html')) { // new way
+        if (str_contains($q->filename, '/')) { // new way
             $newCertificates = true;
             $cert_path = getFilepaths(true, $q->id, '.html');
             $cert_file = getFilenames(true, $q->id, '.html');
@@ -1965,7 +1965,7 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
                                             JOIN certified_users cu ON ct.id = cu.template_id
                                             AND cu.identifier = ?s", $certificate_identifier);
 
-        if (!str_contains($q->filename, '.html')) { // new way
+        if (str_contains($q->filename, '/')) { // new way
             $newCertificates = true;
             $cert_path = getFilepaths(true, $q->id, '.html');
             $cert_file = getFilenames(true, $q->id, '.html');
