@@ -4283,12 +4283,15 @@ function certificate_settings($element, $element_id = 0) {
            $langDescription, $langpublisher, $langIcon, $langCertificateDeadline,
            $urlServer, $langImgFormsDes, $langSelect,
            $langAllowBadgeExport, $langAllowBadgeExportHelp, $langLogo, $urlAppend, $langDelete, 
-           $webDir, $langSelect, $langChooseTemplate, $langSelectedTemplate;
+           $webDir, $langSelect, $langChooseTemplate, $langSelectedTemplate,
+           $langSignature, $langSignatureDraw, $langSignatureUpload, $langSignatureClear,
+           $langSignatureDrawHelp, $langSignatureUploadHelp;
 
     load_js('bootstrap-datetimepicker');
     // load_js('select2');
 
     $head_content .= "
+    <script src='{$urlAppend}js/signature/signature.js'></script>
     <script type='text/javascript'>
         $(function() {
 
@@ -4416,7 +4419,8 @@ function certificate_settings($element, $element_id = 0) {
         });
     </script>";
 
-    $logo_html = '';
+    $logo_html = $logo_external = '';
+    $current_signature_html = '';
     if ($element_id > 0) {      // edit
         $field = ($element == 'certificate') ? 'template' : 'icon';
         $allow_export_field = ($element == 'badge') ? ', allow_export' : '';
@@ -4424,8 +4428,21 @@ function certificate_settings($element, $element_id = 0) {
                                 FROM $element WHERE id = ?d AND course_id = ?d", $element_id, $course_id);
         
         if ($element == 'certificate') {
+            $certSignature = Database::get()->querySingle("SELECT `signature` FROM $element WHERE id = ?d AND course_id = ?d", $element_id, $course_id)->signature ?? null;
+            if (!empty($certSignature)) {
+                // the stored file is encrypted: decrypt it and embed it inline (no URL to the file)
+                $signature_png = read_cert_signature($course_code, $certSignature);
+                $signature_img_html = ($signature_png !== false)
+                    ? "<img style='max-height:80px;max-width:250px;' src='data:image/png;base64," . base64_encode($signature_png) . "' alt='" . q($langSignature) . "'>"
+                    : '';
+                $current_signature_html = "
+                    <div class='d-flex justify-content-start align-items-center gap-3 mb-3'>
+                        $signature_img_html
+                        <a class='btn deleteAdminBtn' href='{$urlAppend}modules/progress/index.php?course={$course_code}&cert_id={$element_id}&del_cert_signature=1&token=$_SESSION[csrf_token]'>$langDelete</a>
+                    </div>";
+            }
             $certLogo = Database::get()->querySingle("SELECT `logo` FROM $element WHERE id = ?d", $element_id)->logo;
-            if (!is_null($certLogo)) {
+            if (!empty($certLogo)) {
                 $logo_html .= "
                     <p for='filename_id' class='col-sm-12 control-label-notes mb-2'>$langLogo</p>
                     <div class='form-group d-flex justify-content-start align-items-center gap-3'>
@@ -4438,6 +4455,24 @@ function certificate_settings($element, $element_id = 0) {
                     <div class='form-group'> 
                         <label for='filename_id' class='col-sm-12 control-label-notes'>$langLogo</label>
                         <input id='filename_id' type='file' name='cert_logo'>
+                    </div>
+                ";
+            }
+
+            $certExternalLogo = Database::get()->querySingle("SELECT `logo_ex` FROM $element WHERE id = ?d", $element_id)->logo_ex;
+            if (!empty($certExternalLogo)) {
+                $logo_external .= "
+                    <p for='filename_external_id' class='col-sm-12 control-label-notes mb-2'>$langLogo (Φορείς)</p>
+                    <div class='form-group d-flex justify-content-start align-items-center gap-3'>
+                        <img style='max-height:100px;max-width:150px;' src='{$urlAppend}courses/{$course_code}/cert_logo/{$certExternalLogo}' alt='{$langLogo}'>
+                        <a class='btn deleteAdminBtn' href='{$urlAppend}modules/progress/index.php?course={$course_code}&cert_id={$element_id}&del_cert_external_logo={$certExternalLogo}&token=$_SESSION[csrf_token]'>$langDelete</a>
+                    </div>
+                ";
+            } else {
+                $logo_external .= "
+                    <div class='form-group'> 
+                        <label for='filename_external_id' class='col-sm-12 control-label-notes'>$langLogo (Φορείς)</label>
+                        <input id='filename_external_id' type='file' name='cert_external_logo'>
                     </div>
                 ";
             }
@@ -4506,6 +4541,13 @@ function certificate_settings($element, $element_id = 0) {
                     <input id='filename_id' type='file' name='cert_logo'>
                 </div>
             ";
+
+            $logo_external .= "
+                <div class='form-group'> 
+                    <label for='filename_external_id' class='col-sm-12 control-label-notes'>$langLogo (Φορείς)</label>
+                    <input id='filename_external_id' type='file' name='cert_external_logo'>
+                </div>
+            ";
         }
 
         $selected_cert_img .= "<img id='selected_certificate_img' alt='' style='max-height:100px;max-width:150px;'>";
@@ -4515,6 +4557,7 @@ function certificate_settings($element, $element_id = 0) {
     <div class='flex-grow-1'><div class='form-wrapper form-edit rounded'>
             <form class='form-horizontal' role='form' method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code' onsubmit=\"return checkrequired(this, 'antitle');\" enctype='multipart/form-data'>
                 $logo_html
+                $logo_external
                 <div class='form-group mt-4'>
                     <label for='title' class='col-sm-6 control-label-notes'>$langTitle</label>
                     <div class='col-sm-12'>
@@ -4709,7 +4752,40 @@ function certificate_settings($element, $element_id = 0) {
                     <div class='col-sm-12'>
                         <input id='issuer_id' class='form-control' type='text' name='issuer' value='$issuer'>
                     </div>
-                </div>
+                </div>";
+
+                if ($element == 'certificate') {
+                    $tool_content .= "
+                    <div class='form-group mt-4'>
+                        <p class='col-sm-12 control-label-notes mb-2'>$langSignature</p>
+                        $current_signature_html
+                        <ul class='nav nav-tabs' role='tablist'>
+                            <li class='nav-item' role='presentation'>
+                                <button class='nav-link active' id='sigDrawTab' data-bs-toggle='tab' data-bs-target='#sigDrawPane' type='button' role='tab' aria-controls='sigDrawPane' aria-selected='true'>$langSignatureDraw</button>
+                            </li>
+                            <li class='nav-item' role='presentation'>
+                                <button class='nav-link' id='sigUploadTab' data-bs-toggle='tab' data-bs-target='#sigUploadPane' type='button' role='tab' aria-controls='sigUploadPane' aria-selected='false'>$langSignatureUpload</button>
+                            </li>
+                        </ul>
+                        <div class='tab-content pt-3'>
+                            <div class='tab-pane fade show active' id='sigDrawPane' role='tabpanel' aria-labelledby='sigDrawTab'>
+                                <canvas class='border-card' id='signatureCanva' style='width:100%; height: 200px; touch-action: none; background:#fff;'></canvas>
+                                <input type='hidden' name='signature' id='signatureData'>
+                                <div class='d-flex justify-content-between align-items-center mt-2'>
+                                    <span class='help-block'>$langSignatureDrawHelp</span>
+                                    <button type='button' id='clearSignature' class='btn btn-secondary'>$langSignatureClear</button>
+                                </div>
+                            </div>
+                            <div class='tab-pane fade' id='sigUploadPane' role='tabpanel' aria-labelledby='sigUploadTab'>
+                                <input type='file' id='signatureFile' name='signature_file' accept='image/png,image/jpeg'>
+                                <img id='signatureFilePreview' alt='' class='d-none mt-2' style='max-height:80px;max-width:250px;'>
+                                <span class='help-block d-block mt-2'>$langSignatureUploadHelp</span>
+                            </div>
+                        </div>
+                    </div>";
+                }
+
+                $tool_content .= "
                 <div class='form-group mt-4'>
                     <label for='enddatepicker' class='col-sm-12 control-label-notes'>$langCertificateDeadline:</label>
                     <div class='col-sm-12'>
