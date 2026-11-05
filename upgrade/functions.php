@@ -5886,7 +5886,7 @@ function upgrade_certificates() {
                     $file_info = explode('/', $certExists->filename);
                     if (count($file_info) > 0) {
                         $oldfilePath = $webDir . CERT_TEMPLATE_PATH . $file_info[0];
-                        unlink($oldfilePath);
+                        deleteDirectory($oldfilePath);
                     }
                     Database::get()->query("UPDATE certificate_template SET `filename` = ?s WHERE id = ?d", $certificate_directory, $certExists->id);
                 } else {
@@ -5905,4 +5905,26 @@ function upgrade_certificates() {
         }
         $next++;
     }
+}
+
+function deleteDirectory($dir) {
+    if (!is_dir($dir)) {
+        return false;
+    }
+
+    foreach (scandir($dir) as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+
+        $path = $dir . DIRECTORY_SEPARATOR . $item;
+
+        if (is_dir($path)) {
+            deleteDirectory($path);
+        } else {
+            unlink($path);
+        }
+    }
+
+    return rmdir($dir);
 }
