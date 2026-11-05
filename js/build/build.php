@@ -18,6 +18,10 @@ if (exec('bun build js/build/uppy.js --outdir js/bundle --minify', $output) === 
 if (exec('bun build js/build/codemirror.js --outdir js/bundle/codemirror --splitting --minify', $output) === false) {
     die("Unable to execute bun:\n\n" . implode("\n", $output));
 }
+
+if (exec('bun build modules/progress/js/src/signature.js --outfile js/signature/signature.js --format iife --target browser --minify', $output) === false) {
+    die("Unable to execute bun:\n\n" . implode("\n", $output));
+}
 if (file_exists('js/bundle/uppy.min.css')) {
     unlink('js/bundle/uppy.min.css');
 }

@@ -4,13 +4,18 @@
   "license": "GPL-2.0-or-later",
   "homepage": "https://www.openeclass.org/",
   "dependencies": {
+    "@codemirror/commands": "^6.0.0",
+    "@codemirror/language": "^6.0.0",
     "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/state": "^6.0.0",
+    "@codemirror/view": "^6.0.0",
     "@uppy/core": "^4.5.3",
     "@uppy/dashboard": "^4.4.3",
     "@uppy/drag-drop": "^4.2.2",
     "@uppy/form": "^4.2.2",
     "@uppy/locales": "^4.8.4",
     "@uppy/xhr-upload": "^4.4.2",
+    "codemirror": "^6.0.0",
     "dom-to-image": "^2.6.0",
     "h5p-standalone": "^3.8.2",
     "jsmind": "^0.9.1",
@@ -20,10 +25,6 @@
     "video.js": "^8.24.1"
   },
   "scripts": {
-    "postinstall": "php ./js/build/build.php",
-    "build:signature": "esbuild ./modules/progress/js/src/signature.js --bundle --minify --outfile=js/signature/signature.js"
-  },
-  "devDependencies": {
-    "esbuild": "^0.28.2"
+    "postinstall": "php ./js/build/build.php"
   }
 }
