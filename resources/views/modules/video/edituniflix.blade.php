@@ -76,7 +76,7 @@
                                                                 {{ trans('langCreator') }}: {{ $resource->videoLecture->rights->creator->name }}
                                                             </div>
                                                         </td>
-                                                        <td style='width:10%;'>{{ format_locale_date(strtotime($resource->videoLecture->date), 'short', false) }}</td>
+                                                        <td style='width:10%;' data-sort='{{ date("Y-m-d H:i:s", strtotime($resource->videoLecture->date)) }}'>{{ format_locale_date(strtotime($resource->videoLecture->date), 'short', false) }}</td>
                                                         <td style='width:5%;'>
                                                             <label class='label-container' aria-label='{{ trans('langSelect') }}'>
                                                                 <input name='uniflixResources[]' type='checkbox' value='{{ $resource->resourceID }}' @if (isset($currentVideoLinks[$url])) checked @endif>
@@ -107,7 +107,7 @@
                                                                     {{ trans('langCreator') }}: {{ $resource->videoLecture->rights->creator->name }}
                                                                 </div>
                                                             </td>
-                                                            <td>
+                                                            <td style='width:10%;' data-sort='{{ date("Y-m-d H:i:s", strtotime($resource->videoLecture->date)) }}'>
                                                                 {{ format_locale_date(strtotime($resource->videoLecture->date), 'short', false) }}
                                                             </td>
                                                             <td class="center">
