@@ -108,6 +108,7 @@
 
                                     </div>
                                 </div>
+                                {!! generate_csrf_token_form_field() !!}
                             </form>
                         </div>
                     </div>
@@ -169,6 +170,7 @@
 
                                     </div>
                                 </div>
+                                {!! generate_csrf_token_form_field() !!}
                             </form>
                         </div>
                     </div>
@@ -216,7 +218,7 @@
                                                       'url' => "$_SERVER[SCRIPT_NAME]?edit_provider=$row->id",
                                                       'icon' => 'fa-edit'),
                                                 array('title' => trans('langDelete'),
-                                                      'url' => "$_SERVER[SCRIPT_NAME]?delete_provider=$row->id",
+                                                      'url' => "$_SERVER[SCRIPT_NAME]?delete_provider=$row->id&" . generate_csrf_token_link_parameter() ,
                                                       'icon' => 'fa-times',
                                                       'class' => 'delete',
                                                       'confirm' => trans('langConfirmDelete'))))
@@ -273,7 +275,7 @@
                                                       'icon' => 'fa-edit'
                                                       ),
                                                 array('title' => trans('langDelete'),
-                                                      'url' => "$_SERVER[SCRIPT_NAME]?delete_service=$ai_module[id]",
+                                                      'url' => "$_SERVER[SCRIPT_NAME]?delete_service=$ai_module[id]&" . generate_csrf_token_link_parameter() ,
                                                       'icon' => 'fa-times',
                                                       'class' => 'delete',
                                                       'confirm' => trans('langConfirmDelete'))
