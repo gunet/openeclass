@@ -54,17 +54,20 @@ if (isset($_GET['edit_provider'])) {
         [['value' => 'other', 'label' => 'Other']]
     );
 } else if (isset($_GET['delete_provider'])) {
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     Database::get()->query("DELETE FROM ai_providers WHERE id = ?d", $_GET['delete_provider']);
     Session::flash('message', $langAITokenDeleted);
     Session::flash('alert-class', 'alert-success');
     redirect_to_home_page('modules/admin/aimoduleconf.php');
 } else if (isset($_GET['delete_service'])) {
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     Database::get()->query("DELETE FROM ai_modules WHERE id = ?d", $_GET['delete_service']);
     Database::get()->query("DELETE FROM ai_courses WHERE ai_module = ?d", $_GET['delete_service']);
     Session::flash('message', $langAIModuleDeleted);
     Session::flash('alert-class', 'alert-success');
     redirect_to_home_page('modules/admin/aimoduleconf.php');
 } else if (isset($_POST['submit_provider'])) {
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
     $provider_type = $_POST['provider'] ?? '';
     $api_key = trim($_POST['api_key']) ?? '';
     $model = $_POST['model'] ?? '';
@@ -115,6 +118,7 @@ if (isset($_GET['edit_provider'])) {
         Session::Messages($langFieldsMissing, 'alert-warning');
     }
 } else if (isset($_POST['submit_service'])) {
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
     if ($_POST['ai_courses'][0] == 0) {
         $all_courses = 1;
     } else {
