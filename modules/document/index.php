@@ -223,8 +223,7 @@ if ($is_editor) {
 
             if ($_POST['bulk_action'] == 'move') {
                 if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
-                $moveTo = $_POST['source_path'];
-                $moveTo = getDirectReference($moveTo);
+                $moveTo = getDirectReference($_POST['source_path']);
                 $filepaths = explode(',', $_POST['filepaths']);
                 $existingFilesArr = [];
                 foreach ($filepaths as $source) {
@@ -985,7 +984,7 @@ if ($can_upload or $user_upload) {
 
     // Move file or directory: Step 1
     if (isset($_GET['move'])) {
-        $file = $_GET['file'];
+        $file = getDirectReference($_GET['file']);
         $dialogBox = 'move';
         $movePath = getDirectReference($_GET['move']);
         $curDirPath = my_dirname($movePath);
@@ -1613,7 +1612,7 @@ foreach ($result as $row) {
                       'icon' => 'fa-book',
                       'show' => $subsystem == GROUP and isset($is_member) and $is_member),
                 array('title' => $langMove,
-                'url' => "{$base_url}move=$cmdDirName&file=$row->path",
+                      'url' => "{$base_url}move=$cmdDirName&file=" . getIndirectReference($row->path),
                       'icon' => 'fa-arrows',
                       'show' => $row->format != '.meta'),
                 array('title' => $langRename,
