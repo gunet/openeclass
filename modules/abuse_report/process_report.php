@@ -27,7 +27,7 @@ $cid = intval($_POST['cid']);
 $reason = $_POST['abuse_report_reason'];
 $msg = trim($_POST['abuse_report_msg']);
 
-if (empty($rtype) OR empty($rid) OR empty($cid)) {
+if (empty($rtype) OR empty($rid) OR empty($cid) OR (!array_key_exists(course_id_to_code($cid), $_SESSION['courses']))) {
     exit;
 }
 
