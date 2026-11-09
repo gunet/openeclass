@@ -79,8 +79,13 @@ final class ServiceAccounts
         'courses:update' => 'langApiScopeCoursesUpdate',
         'courses:delete' => 'langApiScopeCoursesDelete',
         'courses:export' => 'langApiScopeCoursesExport',
+        'units:read' => 'langApiScopeUnitsRead',
+        'units:create' => 'langApiScopeUnitsCreate',
+        'units:update' => 'langApiScopeUnitsUpdate',
+        'units:delete' => 'langApiScopeUnitsDelete',
         'enrollments:read' => 'langApiScopeEnrollmentsRead',
         'enrollments:write' => 'langApiScopeEnrollmentsWrite',
+        'departments:read' => 'langApiScopeDepartmentsRead',
         'system:read' => 'langApiScopeSystemRead',
     ];
 
@@ -100,7 +105,9 @@ final class ServiceAccounts
     public const GROUPS = [
         'users' => 'langApiScopeGroupUsers',
         'courses' => 'langApiScopeGroupCourses',
+        'units' => 'langApiScopeGroupUnits',
         'enrollments' => 'langApiScopeGroupEnrollments',
+        'departments' => 'langApiScopeGroupDepartments',
         'system' => 'langApiScopeGroupSystem',
     ];
 

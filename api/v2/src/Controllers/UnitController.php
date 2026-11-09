@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\ServiceAccounts;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
@@ -62,7 +63,7 @@ class UnitController
                 content: new OA\JsonContent(ref: "#/components/schemas/Error")
             )
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:read"]]]
     )]
     public function list(Request $request, Response $response, array $args): Response
     {
@@ -210,7 +211,7 @@ class UnitController
             new OA\Response(response: 422, description: "Validation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Unit creation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:create"]]]
     )]
     public function create(Request $request, Response $response, array $args): Response
     {
@@ -249,7 +250,7 @@ class UnitController
                 $errors['title'][] = 'The title must be at most 255 characters';
             }
 
-            $assign = $body['assign_to_specific'] ?? null;
+            $assign = (int)$body['assign_to_specific'] ?? null;
             if (!in_array($assign, [0, 1, 2], true)) {
                 $errors['assign_to_specific'][] = 'Must be one of: 0 (all), 1 (specific users), 2 (specific groups)';
             }
@@ -458,7 +459,7 @@ class UnitController
             new OA\Response(response: 422, description: "Validation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Unit update failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:update"]]]
     )]
     public function update(Request $request, Response $response, array $args): Response
     {
@@ -697,7 +698,7 @@ class UnitController
             new OA\Response(response: 404, description: "Course or Unit not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Unit deletion failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:delete"]]]
     )]
     public function delete(Request $request, Response $response, array $args): Response
     {
@@ -787,7 +788,7 @@ class UnitController
             new OA\Response(response: 404, description: "Course or Unit not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Show unit details failed", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:read"]]]
     )]
     public function show(Request $request, Response $response, array $args): Response
     {
@@ -856,12 +857,14 @@ class UnitController
     }
 
     #[OA\Post(
-        path: "/courses/{id}/units/{unit_id}/resources/documents",
-        summary: "Add documents to a unit",
-        description: "Place one or more files from the course Documents subsystem into "
-            . "a unit as resources. Requires course editor rights. The document ids must "
-            . "belong to the course.",
-        operationId: "addUnitDocumentResources",
+        path: "/courses/{id}/units/{unit_id}/resources",
+        summary: "Add resource ids to a unit",
+        description: "Place one or more resource ids from the course modules into "
+            . "a course unit. Requires course editor rights. The resource ids must "
+            . "belong to the course. If the resource type is text or dvdr then you have to set ids: [0]"
+            . "About the text resource type, you have to fill in the comments property."
+            . "For other resource types, comments property must be empty.",
+        operationId: "addUnitResources",
         tags: ["Units"],
         parameters: [
             new OA\Parameter(name: "id", in: "path", required: true, description: "Course ID", schema: new OA\Schema(type: "integer", example: 123)),
@@ -870,15 +873,16 @@ class UnitController
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ["ids"],
+                required: ["resource_type", "ids"],
                 properties: [
-                    new OA\Property(property: "ids", type: "array", items: new OA\Items(type: "integer"),
-                        description: "Document ids from the course Documents subsystem", example: [12, 34])
+                    new OA\Property(property: "resource_type", type: "string", enum: ["doc", "exercise", "work", "text", "dvdr", "link", "lp", "video", "videolink", "videolinkcategory", "forum", "h5p", "poll", "wiki", "chat", "blog", "tc", "ebook"], description: "The resource type that will be added to the course unit", example: "doc"),
+                    new OA\Property(property: "ids", type: "array", items: new OA\Items(type: "integer"), description: "Resource ids from the course modules", example: [12, 34]),
+                    new OA\Property(property: "comments", type: "string", description: "Comments for text resource type", example: "<p>Reading for the first week.</p>"),
                 ]
             )
         ),
         responses: [
-            new OA\Response(response: 201, description: "Documents added to the unit", content: new OA\JsonContent(properties: [
+            new OA\Response(response: 201, description: "Resource added to the unit", content: new OA\JsonContent(properties: [
                 new OA\Property(property: "data", type: "array", items: new OA\Items(ref: "#/components/schemas/UnitResource")),
                 new OA\Property(property: "meta", ref: "#/components/schemas/Meta")
             ])),
@@ -887,18 +891,9 @@ class UnitController
             new OA\Response(response: 422, description: "Validation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
             new OA\Response(response: 500, description: "Failed to add resources", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
         ],
-        security: [["bearerAuth" => []]]
+        security: [["bearerAuth" => ["units:update"]]]
     )]
-    public function addDocuments(Request $request, Response $response, array $args): Response
-    {
-        return $this->addResources($request, $response, $args, 'doc');
-    }
-
-    /**
-     * Shared handler for the "add subsystem resource to a unit" endpoints.
-     * $type is one of the keys of RESOURCE_SUBSYSTEMS (doc / exercise / work / etc).
-     */
-    private function addResources(Request $request, Response $response, array $args, string $type): Response
+    public function addResources(Request $request, Response $response, array $args): Response
     {
         $courseId = (int)$args['id'];
         $unitId = (int)$args['unit_id'];
@@ -938,21 +933,40 @@ class UnitController
             if (!is_array($idsInput) || $idsInput === []) {
                 $errors['ids'][] = 'A non-empty array of ids is required';
             }
+
+            // 5. Validate the resource type.
+            $type = is_string($raw['resource_type'] ?? null) ? trim($raw['resource_type']) : '';
+            if ($type === '') {
+                $errors['resource_type'][] = 'The resource_type field is required';
+            } elseif (!isset(self::RESOURCE_MODULES[$type])) {
+                $errors['resource_type'][] = 'Must be one of: ' . implode(', ', array_keys(self::RESOURCE_MODULES));
+            }
+
             $ids = [];
             if (!$errors) {
                 $ids = array_values(array_unique(array_filter(
                     array_map('intval', $idsInput),
-                    fn($x) => $x > 0
+                    // id 0 is allowed only for the types that have no source item like text or divider.
+                    fn($x) => $x > 0 || ($x === 0 && in_array($type, self::ID_LESS_TYPES, true))
                 )));
+                // Check if resource id exists
+                foreach ($ids as $id) {
+                    $check = \Database::get()->querySingle("SELECT 1 FROM unit_resources WHERE res_id = ?d AND `type` = ?s AND `type` NOT IN (?s,?s)", $id, $type, ...self::ID_LESS_TYPES);
+                    if ($check) {
+                        $errors['id'][] = 'Resource with id ' . $id . ' exists.';
+                    }
+                }
                 if ($ids === []) {
-                    $errors['ids'][] = 'No valid (positive integer) ids provided';
+                    $errors['ids'][] = in_array($type, self::ID_LESS_TYPES, true)
+                        ? 'No valid ids provided (use 0 for ' . $type . ')'
+                        : 'No valid (positive integer) ids provided';
                 }
             }
 
             if (!$errors) {
                 // Keep only ids that actually belong to this course.
-                [$table] = self::RESOURCE_SUBSYSTEMS[$type];
-                $rows = $this->fetchCourseItems($table, $courseId, $ids);
+                $table = self::RESOURCE_MODULES[$type];
+                $rows = $this->fetchCourseItems($table, $courseId, $ids, $type, $raw['comments'] ?? '');
                 $found = array_keys($rows);
                 $unknown = array_diff($ids, $found);
                 if ($unknown) {
@@ -1009,7 +1023,7 @@ class UnitController
             return $response->withStatus(201)->withHeader('Content-Type', 'application/json');
 
         } catch (\Exception $e) {
-            error_log('Add unit resources failed (course ' . $courseId . ', unit ' . $unitId . ', type ' . $type . '): ' . $e->getMessage());
+            error_log('Add unit resources failed (course ' . $courseId . ', unit ' . $unitId . '): ' . $e->getMessage());
             return $this->jsonError($response, 500, ErrorResponse::internalError('Failed to add resources'));
         }
     }
@@ -1018,11 +1032,33 @@ class UnitController
      * Source subsystem per resource type: [source table].
      * The table name is a fixed internal constant, never user input.
      */
-    private const RESOURCE_SUBSYSTEMS = [
-        'doc'      => ['document'],
-        'exercise' => ['exercise'],
-        'work'     => ['assignment'],
+    private const RESOURCE_MODULES = [
+        'doc'      => 'document',
+        'exercise' => 'exercise',
+        'work'     => 'assignment',
+        'text'     => '',
+        'dvdr'     => '',
+        'link'     => 'link',
+        'lp'       => 'lp_learnPath',
+        'video'    => 'video',
+        'videolink' => 'videolink',
+        'videolinkcategory' => 'video_category',
+        'forum'    => 'forum',
+        'topic'    => 'forum_topic',
+        'h5p'      => 'h5p_content',
+        'poll'     => 'poll',
+        'wiki'     => 'wiki_properties',
+        'chat'     => 'conference',
+        'blog'     => 'blog_post',
+        'tc'       => 'tc_session',
+        'ebook'    => 'ebook'
     ];
+
+    /**
+     * Resource types with no source item in a course subsystem; they are sent
+     * with id 0 and stored with res_id = 0, as modules/units/insert.php does.
+     */
+    private const ID_LESS_TYPES = ['text', 'dvdr'];
 
     /**
      * Fetch the given ids from a course subsystem table, keyed by id.
@@ -1030,27 +1066,57 @@ class UnitController
      * @param int[] $ids
      * @return array<int,object> rows that exist in the course, keyed by their id
      */
-    private function fetchCourseItems(string $table, int $courseId, array $ids): array
+    private function fetchCourseItems(string $table, int $courseId, array $ids, string $type, string $text_comments = null): array
     {
         if ($ids === []) {
             return [];
         }
 
-        $opt = '';
-        if ($table === 'document') {
-            $opt = "AND subsystem = 0 AND subsystem_id = 0";
+        $column_name = 'id';
+        if ($table === 'conference') {
+            $column_name = 'conf_id';
+        } elseif ($table === 'poll') {
+            $column_name = 'pid';
+        } elseif ($table === 'lp_learnPath') {
+            $column_name = 'learnPath_id';
+        }
+
+        if (!in_array($type, self::ID_LESS_TYPES, true)) {
+            $placeholders = implode(', ', array_fill(0, count($ids), '?d'));
+            if ($table === 'forum_topic') {
+                $rows = \Database::get()->queryArray("SELECT * FROM `$table` WHERE $column_name IN ($placeholders)", ...$ids);
+            } else {
+                $rows = \Database::get()->queryArray("SELECT * FROM `$table` WHERE course_id = ?d AND $column_name IN ($placeholders)", $courseId, ...$ids);
+            }
+        } else {
+            // No source row: build one with the fields mapResourceFields() reads.
+            $comments = '';
+            if ($type === 'dvdr') {
+                $comments = '<div class="unit-divider"></div>';
+            } elseif ($type === 'text') {
+                $comments = !is_null($text_comments) ? $text_comments : '';
+            }
+            $rows = [(object) [
+                'id' => 0,
+                'title' => '',
+                'comments' => $comments,
+                'visible' => 1,
+            ]];
         }
         
-        $placeholders = implode(', ', array_fill(0, count($ids), '?d'));
-        // $table comes from RESOURCE_SUBSYSTEMS (a fixed map), not from the request.
-        $rows = \Database::get()->queryArray(
-            "SELECT * FROM `$table` WHERE course_id = ?d $opt AND id IN ($placeholders)",
-            $courseId, ...$ids
-        );
         $byId = [];
         foreach ($rows as $row) {
-            $byId[(int)$row->id] = $row;
+            if ($table === 'conference') {
+                $byId[(int)$row->conf_id] = $row;
+            } elseif ($table === 'poll') {
+                $byId[(int)$row->pid] = $row;
+            } elseif ($table === 'lp_learnPath') {
+                $byId[(int)$row->learnPath_id] = $row;
+            } else {
+                $byId[(int)$row->id] = $row;
+            }
         }
+
         return $byId;
     }
 
@@ -1064,10 +1130,96 @@ class UnitController
     {
         switch ($type) {
             case 'doc':
-                $title = ($src->title === null || $src->title === '') ? (string)$src->filename : (string)$src->title;
-                return [$title, (string)($src->comment ?? ''), 1];
+                $title = $src->filename;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'exercise':
+                $title = $src->title;
+                $comments = $src->description;
+                $visible = $src->active;
+                return [$title, $comments, $visible];
+            case 'work':
+                $title = $src->title;
+                $comments = $src->description;
+                $visible = $src->active;
+                return [$title, $comments, $visible];
+            case 'dvdr':
+                $title = '';
+                $comments = $src->comments;
+                $visible = 1;
+                return [$title, $comments, $visible];
+            case 'text':
+                $title = '';
+                $comments = $src->comments;
+                $visible = 1;
+                return [$title, $comments, $visible];
+            case 'link':
+                $title = $src->title;
+                $comments = '';
+                $visible = 1;
+            case 'lp':
+                $title = $src->name;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'video':
+                $title = $src->title;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'videolink':
+                $title = $src->title;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'videolinkcategory':
+                $title = $src->name;
+                $comments = $src->description;
+                $visible = 1;
+                return [$title, $comments, $visible];
+            case 'forum':
+                $title = $src->name;
+                $comments = $src->desc;
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'topic':
+                $title = $src->title;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'ebook':
+                $title = $src->title;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'poll':
+                $title = $src->name;
+                $comments = $src->description;
+                $visible = $src->active;
+                return [$title, $comments, $visible];
+            case 'wiki':
+                $title = $src->title;
+                $comments = $src->description;
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'chat':
+                $title = $src->conf_title;
+                $comments = $src->conf_description;
+                $visible = $src->status === 'active' ? 1 : 0;
+                return [$title, $comments, $visible];
+            case 'blog':
+                $title = $src->title;
+                $comments = '';
+                $visible = $src->visible;
+                return [$title, $comments, $visible];
+            case 'tc':
+                $title = $src->title;
+                $comments = $src->description;
+                $visible = $src->active;
+                return [$title, $comments, $visible];
             default:
-                return [(string)($src->title ?? ''), '', 1];
+                return [(string)($src->title ?? ''), (string)($src->description ?? ''), $src->active ? 1 : 0];
         }
     }
 
@@ -1213,11 +1365,12 @@ class UnitController
     }
 
     /**
-     * Whether the caller can reach the course.
+     * Whether the caller can reach the course. A service account got here only
+     * by holding the route's units:* scope, which is platform-wide.
      */
     private function hasAccessToCourse($user, $courseId): bool
     {
-        if (($user['role'] ?? null) === 'admin') {
+        if (($user['role'] ?? null) === 'admin' || ServiceAccounts::isServiceAccount($user)) {
             return true;
         }
 
@@ -1232,11 +1385,12 @@ class UnitController
     /**
      * Whether the caller is a teacher/editor *of this course* (not globally).
      * The JWT role 'instructor' means "teacher in some course", so the per-course
-     * status is checked here. Admins tokens are treated as editors.
+     * status is checked here. Admin and service-account tokens are treated as
+     * editors; RequireScopes has already checked the latter's scope.
      */
     private function isCourseEditor($user, $courseId): bool
     {
-        if (($user['role'] ?? null) === 'admin') {
+        if (($user['role'] ?? null) === 'admin' || ServiceAccounts::isServiceAccount($user)) {
             return true;
         }
 
