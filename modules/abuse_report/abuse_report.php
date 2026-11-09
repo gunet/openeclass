@@ -75,7 +75,7 @@ function abuse_report_add_js() {
  * @return string html flag icon
  */
 function abuse_report_icon_flag ($rtype, $rid, $course_id) {
-    global $head_content, $langAbuseReport, $langClose, $langSend,
+    global $langAbuseReport, $langClose, $langSend,
     $langAbuseReportCat, $langMessage, $langSpam, $langRudeness, $langOther, $langForm;
 
     $out = '<a aria-label="'.$langAbuseReport.'" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#abuse_modal_'.$rtype.'_'.$rid.'"><i class="fa-regular fa-flag float-end" data-bs-original-title="'.$langAbuseReport.'" title="" data-bs-toggle="tooltip"></i></a>';
@@ -128,8 +128,8 @@ function abuse_report_icon_flag ($rtype, $rid, $course_id) {
  * @return array: [0] -> array option in action_button for report flag [1] -> html for modal
  */
 function abuse_report_action_button_flag ($rtype, $rid, $course_id) {
-    global $head_content, $langAbuseReport, $urlServer, $langClose, $langSend, $langError,
-    $langAbuseReportCat, $langMessage, $langSpam, $langRudeness, $langOther, $langForm;
+    global $langAbuseReport, $langClose, $langSend,
+       $langAbuseReportCat, $langMessage, $langSpam, $langRudeness, $langOther, $langForm;
 
     $ret = array();
 
