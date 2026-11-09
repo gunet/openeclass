@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\ServiceAccounts;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
@@ -1552,6 +1553,11 @@ class CourseController
      */
     private function canManageCourse(array $user, int $courseId): bool
     {
+        // A service-account scope is platform-wide (see ServiceAccounts).
+        if (ServiceAccounts::isServiceAccount($user)) {
+            return true;
+        }
+
         if (($user['role'] ?? null) === 'service') {
             return $this->serviceCanAccessCourse($user, $courseId);
         }
@@ -1583,6 +1589,10 @@ class CourseController
      */
     private function canSetQuotas(array $user, ?int $courseId, ?int $departmentId = null): bool
     {
+        if (ServiceAccounts::isServiceAccount($user)) {
+            return true;
+        }
+
         if (($user['role'] ?? null) === 'service') {
             return $courseId === null || $this->serviceCanAccessCourse($user, $courseId);
         }
