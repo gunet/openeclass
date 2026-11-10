@@ -4332,12 +4332,20 @@ function upgrade_to_4_5($tbl_options) : void
         ) $tbl_options");
     }
 
+    if (!DBHelper::fieldExists('certificate', 'logo')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `logo` VARCHAR(255) DEFAULT NULL AFTER `title`");
+    }
+
     if (!DBHelper::fieldExists('certificate', 'signature')) {
         Database::get()->query("ALTER TABLE `certificate` ADD `signature` VARCHAR(255) DEFAULT NULL AFTER `logo`");
     }
 
     if (!DBHelper::fieldExists('certificate', 'logo_ex')) {
         Database::get()->query("ALTER TABLE `certificate` ADD `logo_ex` VARCHAR(255) DEFAULT NULL AFTER `logo`");
+    }
+
+    if (!DBHelper::fieldExists('group_category', 'visible')) {
+        Database::get()->query("ALTER TABLE `group_category` ADD `visible` TINYINT NOT NULL DEFAULT 1");
     }
 
     upgrade_certificates();

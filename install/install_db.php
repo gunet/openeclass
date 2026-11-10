@@ -544,6 +544,7 @@ $db->query("CREATE TABLE IF NOT EXISTS `group_category` (
     `course_id` INT NOT NULL,
     `name` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci NOT NULL,
     `description` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
+    `visible` TINYINT NOT NULL DEFAULT 1,
     PRIMARY KEY (`id`, `course_id`)) $tbl_options");
 
 $db->query("CREATE TABLE IF NOT EXISTS `glossary` (
@@ -2438,6 +2439,9 @@ $db->query("CREATE TABLE `certificate` (
   `issuer` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci not null default '',
   `template` MEDIUMINT,
   `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci not null,
+  `logo` VARCHAR(255) DEFAULT NULL,
+  `logo_ex` VARCHAR(255) DEFAULT NULL,
+  `signature` VARCHAR(255) DEFAULT NULL,
   `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
   `message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
   `autoassign` TINYINT not null default 1,
