@@ -87,8 +87,3 @@ $data['action_bar'] = action_bar(array(
     )));
 
 view('modules.group.booking', $data);
-
-
-
-
-
