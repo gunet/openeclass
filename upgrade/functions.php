@@ -4344,6 +4344,18 @@ function upgrade_to_4_5($tbl_options) : void
         Database::get()->query("ALTER TABLE `certificate` ADD `logo_ex` VARCHAR(255) DEFAULT NULL AFTER `logo`");
     }
 
+    if (!DBHelper::fieldExists('certificate', 'logo_footer')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `logo_footer` VARCHAR(255) DEFAULT NULL AFTER `logo_ex`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'optional_text')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `optional_text` TEXT DEFAULT NULL AFTER `description`");
+    }
+
+    if (!DBHelper::fieldExists('certified_users', 'cert_optional_text')) {
+        Database::get()->query("ALTER TABLE `certified_users` ADD `cert_optional_text` TEXT DEFAULT NULL AFTER `cert_message`");
+    }
+
     if (!DBHelper::fieldExists('group_category', 'visible')) {
         Database::get()->query("ALTER TABLE `group_category` ADD `visible` TINYINT NOT NULL DEFAULT 1");
     }

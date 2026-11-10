@@ -18,6 +18,11 @@
  *
  */
 
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
+
 /**
  * @file process_functions.php
  * @param $element can be 'certificate' or 'badge'
@@ -925,6 +930,20 @@ function get_cert_issuer($element, $id) {
 }
 
 /**
+ * @brief get certificate optional text
+ * @param type $element
+ * @param type $id
+ * @return type
+ */
+function get_cert_optional_text($element, $id) {
+
+    $cert_optional_text = Database::get()->querySingle("SELECT optional_text FROM $element WHERE id = ?d", $id)->optional_text;
+
+    return $cert_optional_text;
+}
+
+
+/**
  * @brief get certificate message
  * @param type $element
  * @param type $id
@@ -1156,7 +1175,7 @@ function add_points_game($title, $description, $startdate, $enddate, $level_name
  * @param type $expiration_day
  * @return type
  */
-function add_certificate($table, $title, $description, $message, $icon, $issuer, $active, $bundle, $expiration_day, $unit_id = 0, $session_id = 0, $allow_export = 1, $cert_logo = null, $cert_external_logo = null, $cert_signature = null) {
+function add_certificate($table, $title, $description, $optional_text, $message, $icon, $issuer, $active, $bundle, $expiration_day, $unit_id = 0, $session_id = 0, $allow_export = 1, $cert_logo = null, $cert_logo_footer = null, $cert_external_logo = null, $cert_signature = null) {
 
     global $course_id;
 
@@ -1180,15 +1199,17 @@ function add_certificate($table, $title, $description, $message, $icon, $issuer,
                                 SET course_id = ?d,
                                 title = ?s,
                                 logo = ?s,
+                                logo_footer = ?s,
                                 logo_ex = ?s,
                                 signature = ?s,
                                 description = ?s,
+                                optional_text = ?s,
                                 message = ?s,
                                 template = ?d,
                                 issuer = ?s,
                                 active = ?d,
                                 bundle = ?d,
-                                expires = ?t", $course_id, $title, $cert_logo, $cert_external_logo, $cert_signature, $description, $message, $icon, $issuer, $active, $bundle, $expiration_day)->lastInsertID;
+                                expires = ?t", $course_id, $title, $cert_logo, $cert_logo_footer, $cert_external_logo, $cert_signature, $description, $optional_text, $message, $icon, $issuer, $active, $bundle, $expiration_day)->lastInsertID;
         } else {
             $new_id = Database::get()->query("INSERT INTO badge
                                 SET course_id = ?d,
@@ -1253,7 +1274,7 @@ function modify_points_game($points_game_id, $title, $description, $startdate, $
  * @param type $active
  * @param type $allow_export
  */
-function modify($element, $element_id, $title, $description, $message, $value, $issuer, $allow_export = 1, $cert_logo = null, $cert_extenal_logo = null, $cert_signature = null) {
+function modify($element, $element_id, $title, $description, $optional_text, $message, $value, $issuer, $allow_export = 1, $cert_logo = null, $cert_logo_footer = null, $cert_extenal_logo = null, $cert_signature = null) {
 
     global $course_id;
     $field = ($element == 'certificate')? 'template' : 'icon';
@@ -1270,14 +1291,16 @@ function modify($element, $element_id, $title, $description, $message, $value, $
     } else {
         Database::get()->query("UPDATE $element SET title = ?s,
                                                      logo = ?s,
+                                                     logo_footer = ?s,
                                                      logo_ex = ?s,
                                                      signature = ?s,
                                                        description = ?s,
+                                                       optional_text = ?s,
                                                        message = ?s,
                                                        $field = ?d,
                                                        issuer = ?s
                                                     WHERE id = ?d AND course_id = ?d",
-                                        $title, $cert_logo, $cert_extenal_logo, $cert_signature, $description, $message, $value, $issuer, $element_id, $course_id);
+                                        $title, $cert_logo, $cert_logo_footer, $cert_extenal_logo, $cert_signature, $description, $optional_text, $message, $value, $issuer, $element_id, $course_id);
     }
 
 }
@@ -2086,7 +2109,7 @@ function get_resource_details($element, $resource_id) {
  * @param string $certificate_identifier
  * @param bool $preview
  */
-function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $certificate_message = null, $certificate_issuer = null, $certificate_date = null, $certificate_template_id = null, $certificate_identifier = null, bool $preview = false) {
+function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $certificate_message = null, $certificate_issuer = null, $certificate_date = null, $certificate_template_id = null, $certificate_identifier = null, bool $preview = false, $certificate_optional_text = null) {
 
     global $webDir, $urlServer, $langCertAuthenticity, $langpublisher, $siteName, $urlAppend, $themeimg;
 
@@ -2113,6 +2136,8 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
         $certificate_title = get_cert_title('certificate', $certificate_id);
         $certificate_issuer = get_cert_issuer('certificate', $certificate_id);
         $certificate_message = get_cert_message('certificate', $certificate_id);
+        $certificate_optional_text = get_cert_optional_text('certificate', $certificate_id);
+
 
         // $q = Database::get()->querySingle("SELECT filename, orientation FROM certificate_template
         //                                             JOIN certificate ON certificate_template.id = certificate.template
@@ -2173,11 +2198,18 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
             $logo_img = "$urlThemeData/{$theme_options_styles['imageUpload']}";
         }
     }
-    $logoInfo = Database::get()->querySingle("SELECT course_id,logo,logo_ex FROM `certificate` WHERE id = ?d", $certificate_id);
+    $logoInfo = Database::get()->querySingle("SELECT course_id,logo,logo_footer,logo_ex FROM `certificate` WHERE id = ?d", $certificate_id);
     if ($logoInfo && !empty($logoInfo->logo)) {
         $logo_img = "$webDir/courses/" . course_id_to_code($logoInfo->course_id) . "/cert_logo/$logoInfo->logo";
     }
     $logo = "<img src='{$logo_img}'>";
+
+    // second (footer) logo, placed below the main logo with a gap
+    $logo_footer = '';
+    if ($logoInfo && !empty($logoInfo->logo_footer)) {
+        $logo_footer_img = "$webDir/courses/" . course_id_to_code($logoInfo->course_id) . "/cert_logo/$logoInfo->logo_footer";
+        $logo_footer = "<img src='{$logo_footer_img}'>";
+    }
 
     // second (extra) logo, placed below the main logo with a gap
     $logo_ex = '';
@@ -2241,7 +2273,6 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
     }
 
     $html_certificate = file_get_contents(basename($cert_file));
-
     if (str_contains($html_certificate, '%signature%')) {
         $html_certificate = str_replace('%signature%', $signature, $html_certificate);
     } elseif ($signature) {
@@ -2254,10 +2285,44 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
     $html_certificate = preg_replace('(%date%)', $certificate_date, $html_certificate);
     $html_certificate = preg_replace('(%link%)', $cert_link, $html_certificate);
     $html_certificate = preg_replace('(%logo%)', $logo, $html_certificate);
+    $html_certificate = preg_replace('(%logo_footer%)', $logo_footer, $html_certificate);
     $html_certificate = preg_replace('(%logo_ex%)', $logo_ex, $html_certificate);
     $html_certificate = preg_replace('(%platform_title%)', $platform_title, $html_certificate);
-
     $mpdf->WriteHTML($html_certificate);
+
+
+    if (!empty($certificate_optional_text)) {
+        $file_template = Database::get()->querySingle("SELECT `template` FROM certificate WHERE id = ?d", $certificate_id)->template;
+        if ($file_template) {
+            $optional_doc_path = getFilenames(true, $file_template, '.txt');
+            $html_optional_text = file_get_contents(basename($optional_doc_path));
+            $html_optional_text_certificate = preg_replace('(%optional_text%)', purify($certificate_optional_text), $html_optional_text);
+            // 2η σελίδα
+            $html_optional_text_certificate = preg_replace('(%logo_ex%)', $logo_ex, $html_optional_text_certificate);
+            $html_optional_text_certificate = preg_replace('(%student_name%)', $student_name ?? '', $html_optional_text_certificate);
+
+            // identifier
+            $user_identifier = get_cert_identifier($certificate_id, $user);
+            $html_optional_text_certificate = preg_replace('(%user_identifier%)', $user_identifier ?? '', $html_optional_text_certificate);
+
+            // qr_code identifier
+            if ($user_identifier) {
+                $verification_url = certificate_link($certificate_id, $user, true);
+                $qr_image = generateCertQrCode($verification_url);
+                // Αφαίρεση XML declaration
+                $qr_image = preg_replace('/<\?xml.*?\?>\s*/s', '', $qr_image);
+                // Ενσωμάτωση SVG απευθείας στο HTML
+                $html_qr = '<div style="width:35mm;height:35mm;">' . $qr_image . '</div>';
+                $html_optional_text_certificate = preg_replace('(%user_identifier_qr%)', $html_qr, $html_optional_text_certificate);
+            } else {
+                $html_optional_text_certificate = preg_replace('(%user_identifier_qr%)', '', $html_optional_text_certificate);
+            }
+
+            $mpdf->AddPage('P');
+            $mpdf->WriteHTML($html_optional_text_certificate);
+        }
+    }
+
     $mpdf->Output();
 }
 
@@ -2278,11 +2343,13 @@ function register_certified_user($table, $element_id, $user_id): void
     $cert_title = get_cert_title($table, $element_id);
     $issuer = get_cert_issuer($table, $element_id);
     $message = get_cert_message($table, $element_id);
+    $optional_text = get_cert_optional_text($table, $element_id);
     $expiration_date = get_cert_expiration_day($table, $element_id);
     $template_id = Database::get()->querySingle("SELECT template FROM $table WHERE id = ?d", $element_id)->template;
     Database::get()->query("INSERT INTO certified_users SET course_title = ?s, "
                                                                 . "cert_title = ?s, "
                                                                 . "cert_message = ?s, "
+                                                                . "cert_optional_text = ?s, "
                                                                 . "cert_id = ?d, "
                                                                 . "cert_issuer = ?s, "
                                                                 . "user_fullname = ?s, "
@@ -2291,7 +2358,7 @@ function register_certified_user($table, $element_id, $user_id): void
                                                                 . "template_id = ?d, "
                                                                 . "user_id = ?d, "
                                                                 . "identifier = '" . uniqid(rand()) . "'",
-                                                    $title, $cert_title, $message, $element_id, $issuer, $user_fullname, $expiration_date, $template_id, $user_id);
+                                                    $title, $cert_title, $message, $optional_text, $element_id, $issuer, $user_fullname, $expiration_date, $template_id, $user_id);
 
 }
 
@@ -2555,4 +2622,16 @@ function certificate_thumbnails($cert_id) {
         $thumbnail = getFilenames(true, $cert_id, 'thumbnail');
         return $thumbnail;
     }
+}
+
+function generateCertQrCode(string $string): string
+{
+    $renderer = new ImageRenderer(
+        new RendererStyle(256, 10),
+        new SvgImageBackEnd()
+    );
+
+    $writer = new Writer($renderer);
+
+    return $writer->writeString($string);
 }

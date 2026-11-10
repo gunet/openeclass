@@ -4419,12 +4419,12 @@ function certificate_settings($element, $element_id = 0) {
         });
     </script>";
 
-    $logo_html = $logo_external = '';
+    $logo_html = $logo_external = $logo_footer = '';
     $current_signature_html = '';
     if ($element_id > 0) {      // edit
         $field = ($element == 'certificate') ? 'template' : 'icon';
         $allow_export_field = ($element == 'badge') ? ', allow_export' : '';
-        $data = Database::get()->querySingle("SELECT issuer, $field, title, description, message, active, bundle, expires $allow_export_field
+        $data = Database::get()->querySingle("SELECT issuer, $field, title, description, optional_text, message, active, bundle, expires $allow_export_field
                                 FROM $element WHERE id = ?d AND course_id = ?d", $element_id, $course_id);
         
         if ($element == 'certificate') {
@@ -4444,7 +4444,7 @@ function certificate_settings($element, $element_id = 0) {
             $certLogo = Database::get()->querySingle("SELECT `logo` FROM $element WHERE id = ?d", $element_id)->logo;
             if (!empty($certLogo)) {
                 $logo_html .= "
-                    <p for='filename_id' class='col-sm-12 control-label-notes mb-2'>$langLogo</p>
+                    <p for='filename_id' class='col-sm-12 control-label-notes mb-2'>$langLogo Κεντρικού ιδρύματος</p>
                     <div class='form-group d-flex justify-content-start align-items-center gap-3'>
                         <img style='max-height:100px;max-width:150px;' src='{$urlAppend}courses/{$course_code}/cert_logo/{$certLogo}' alt='{$langLogo}'>
                         <a class='btn deleteAdminBtn' href='{$urlAppend}modules/progress/index.php?course={$course_code}&cert_id={$element_id}&del_cert_logo={$certLogo}&token=$_SESSION[csrf_token]'>$langDelete</a>
@@ -4453,7 +4453,7 @@ function certificate_settings($element, $element_id = 0) {
             } else {
                 $logo_html .= "
                     <div class='form-group'> 
-                        <label for='filename_id' class='col-sm-12 control-label-notes'>$langLogo</label>
+                        <label for='filename_id' class='col-sm-12 control-label-notes'>$langLogo Κεντρικού ιδρύματος</label>
                         <input id='filename_id' type='file' name='cert_logo'>
                     </div>
                 ";
@@ -4462,7 +4462,7 @@ function certificate_settings($element, $element_id = 0) {
             $certExternalLogo = Database::get()->querySingle("SELECT `logo_ex` FROM $element WHERE id = ?d", $element_id)->logo_ex;
             if (!empty($certExternalLogo)) {
                 $logo_external .= "
-                    <p for='filename_external_id' class='col-sm-12 control-label-notes mb-2'>$langLogo (Φορείς)</p>
+                    <p for='filename_external_id' class='col-sm-12 control-label-notes mb-2'>$langLogo Φορέα εκπαίδευσης</p>
                     <div class='form-group d-flex justify-content-start align-items-center gap-3'>
                         <img style='max-height:100px;max-width:150px;' src='{$urlAppend}courses/{$course_code}/cert_logo/{$certExternalLogo}' alt='{$langLogo}'>
                         <a class='btn deleteAdminBtn' href='{$urlAppend}modules/progress/index.php?course={$course_code}&cert_id={$element_id}&del_cert_external_logo={$certExternalLogo}&token=$_SESSION[csrf_token]'>$langDelete</a>
@@ -4471,8 +4471,26 @@ function certificate_settings($element, $element_id = 0) {
             } else {
                 $logo_external .= "
                     <div class='form-group'> 
-                        <label for='filename_external_id' class='col-sm-12 control-label-notes'>$langLogo (Φορείς)</label>
+                        <label for='filename_external_id' class='col-sm-12 control-label-notes'>$langLogo Φορέα εκπαίδευσης</label>
                         <input id='filename_external_id' type='file' name='cert_external_logo'>
+                    </div>
+                ";
+            }
+
+            $certFooterLogo = Database::get()->querySingle("SELECT `logo_footer` FROM $element WHERE id = ?d", $element_id)->logo_footer;
+            if (!empty($certFooterLogo)) {
+                $logo_footer .= "
+                    <p for='filename_external_id' class='col-sm-12 control-label-notes mb-2'>$langLogo συνεργαζόμενων φορέων</p>
+                    <div class='form-group d-flex justify-content-start align-items-center gap-3'>
+                        <img style='max-height:100px;max-width:150px;' src='{$urlAppend}courses/{$course_code}/cert_logo/{$certFooterLogo}' alt='{$langLogo}'>
+                        <a class='btn deleteAdminBtn' href='{$urlAppend}modules/progress/index.php?course={$course_code}&cert_id={$element_id}&del_cert_logo_footer={$certFooterLogo}&token=$_SESSION[csrf_token]'>$langDelete</a>
+                    </div>
+                ";
+            } else {
+                $logo_footer .= "
+                    <div class='form-group'> 
+                        <label for='filename_external_id' class='col-sm-12 control-label-notes'>$langLogo συνεργαζόμενων φορέων</label>
+                        <input id='filename_external_id' type='file' name='cert_logo_footer'>
                     </div>
                 ";
             }
@@ -4501,6 +4519,7 @@ function certificate_settings($element, $element_id = 0) {
         $title = $data->title ?? '';
         $description = $data->description ?? '';
         $message = $data->message ?? '';
+        $optional_text = $data->optional_text ?? '';
         $cert_id = ($element == 'certificate')? "<input type='hidden' name='certificate_id' value='$element_id'>" : "<input type='hidden' name='badge_id' value='$element_id'>";
         $name = 'edit_element';
         if ($data->expires != null) {
@@ -4525,7 +4544,7 @@ function certificate_settings($element, $element_id = 0) {
         $template = '';
         $title = '';
         $description = '';
-        $message = '';
+        $message = $optional_text = '';
         $cert_id = '';
         $name = ($element == 'certificate')? 'newCertificate' : 'newBadge';
         $certdeadline = '';
@@ -4537,15 +4556,22 @@ function certificate_settings($element, $element_id = 0) {
         if ($element == 'certificate') {
             $logo_html .= "
                 <div class='form-group'> 
-                    <label for='filename_id' class='col-sm-12 control-label-notes'>$langLogo</label>
+                    <label for='filename_id' class='col-sm-12 control-label-notes'>$langLogo Κεντρικού ιδρύματος</label>
                     <input id='filename_id' type='file' name='cert_logo'>
                 </div>
             ";
 
             $logo_external .= "
                 <div class='form-group'> 
-                    <label for='filename_external_id' class='col-sm-12 control-label-notes'>$langLogo (Φορείς)</label>
+                    <label for='filename_external_id' class='col-sm-12 control-label-notes'>$langLogo Φορέα εκπαίδευσης</label>
                     <input id='filename_external_id' type='file' name='cert_external_logo'>
+                </div>
+            ";
+
+            $logo_footer .= "
+                <div class='form-group'> 
+                    <label for='filename_external_id' class='col-sm-12 control-label-notes'>$langLogo συνεργαζόμενων φορέων</label>
+                    <input id='filename_external_id' type='file' name='cert_logo_footer'>
                 </div>
             ";
         }
@@ -4558,6 +4584,7 @@ function certificate_settings($element, $element_id = 0) {
             <form class='form-horizontal' role='form' method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code' onsubmit=\"return checkrequired(this, 'antitle');\" enctype='multipart/form-data'>
                 $logo_html
                 $logo_external
+                $logo_footer
                 <div class='form-group mt-4'>
                     <label for='title' class='col-sm-6 control-label-notes'>$langTitle</label>
                     <div class='col-sm-12'>
@@ -4715,32 +4742,22 @@ function certificate_settings($element, $element_id = 0) {
                                         </div>
                                     </div>
                                 ";
-
-                                //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-                                //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-                                // $tool_content .= selection(get_certificate_templates(), 'template', $template, 'id="selectWithIcon" data-type="certificate"');
-                                // $inputId = $element . '_hidden';
-                                // $value = json_encode(get_certificate_templates());
-                                // $tool_content .= "<input id='$inputId' type='hidden' value='$value'>";
-                                //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-                                //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                                 
                             }
                             $tool_content .= "<input id='urlServer' type='hidden' value='".$urlServer."'>";
 
                         $tool_content .= "</div>
                 </div>";
-                // if ($element == 'certificate') {
-                //     $tool_content .= "
-                //     <div class='form-group mt-4'>
-                //         <div class='col-sm-2'></div>
-                //         <div class='col-sm-10'>
-                //             <img id='selected_icon' src='' alt='' style='max-height:100px;max-width:150px;'>
-                //         </div>
-                //     </div>";
-                // }
 
-                $tool_content .= "<div class='form-group mt-4'>
+                $tool_content .= "
+                <div class='form-group mt-4'>
+                    <label for='optional_text' class='col-sm-12 control-label-notes'>Προαιρετικό έγγραφο</label>
+                    <div class='col-sm-12'>
+                        " . rich_text_editor('optional_text', 4, 20, $optional_text, options: array('id' => 'optional_text')) . "
+                    </div>
+                </div>
+                
+                <div class='form-group mt-4'>
                     <label for='message_id' class='col-sm-12 control-label-notes'>$langMessage</label>
                     <div class='col-sm-12'>
                         <textarea id='message_id' class='form-control' name='message' rows='3' maxlength='1200'>$message</textarea>

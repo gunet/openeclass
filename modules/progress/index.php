@@ -66,6 +66,7 @@ if (isset($_GET['del_cert_logo']) && $is_editor) {
 
     redirect_to_home_page("modules/progress/index.php?course=$course_code&certificate_id=$certId&edit=1&tab=certificates");
 }
+
 // Delete certificate external logo
 if (isset($_GET['del_cert_external_logo']) && $is_editor) {
     if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
@@ -73,6 +74,22 @@ if (isset($_GET['del_cert_external_logo']) && $is_editor) {
     $certFilename = $_GET['del_cert_external_logo'];
     $certId = intval($_GET['cert_id']);
     $del = Database::get()->query("UPDATE `certificate` SET logo_ex = ?s WHERE id = ?d AND logo_ex = ?s", null, $certId, $certFilename);
+    if ($del) {
+        unlink("$webDir/courses/$course_code/cert_logo/$certFilename");
+        Session::flash('message', $langBBBDeleteSuccessful);
+        Session::flash('alert-class', 'alert-success');
+    }
+
+    redirect_to_home_page("modules/progress/index.php?course=$course_code&certificate_id=$certId&edit=1&tab=certificates");
+}
+
+// Delete certificate footer logo
+if (isset($_GET['del_cert_logo_footer']) && $is_editor) {
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
+    
+    $certFilename = $_GET['del_cert_logo_footer'];
+    $certId = intval($_GET['cert_id']);
+    $del = Database::get()->query("UPDATE `certificate` SET logo_footer = ?s WHERE id = ?d AND logo_footer = ?s", null, $certId, $certFilename);
     if ($del) {
         unlink("$webDir/courses/$course_code/cert_logo/$certFilename");
         Session::flash('message', $langBBBDeleteSuccessful);
@@ -348,6 +365,22 @@ if ($is_editor) {
                     $cert_logo_filename = $safe_cert_logo;
                 }
             }
+            // upload certificate footer logo
+            $cert_logo_footer_filename = null;
+            if (isset($_FILES['cert_logo_footer']) and is_uploaded_file($_FILES['cert_logo_footer']['tmp_name'])) { // upload file
+                $cert_logo_footer = $_FILES['cert_logo_footer']['name'];
+                validateUploadedFile($cert_logo_footer); // check file type
+                $cert_logo_footer = add_ext_on_mime($cert_logo_footer);
+                $safe_cert_logo_footer = safe_filename(get_file_extension($cert_logo_footer));
+                $cert_dir = "$webDir/courses/$course_code/cert_logo/";
+                if (!file_exists($cert_dir)) {
+                    mkdir("$webDir/courses/$course_code/cert_logo/", 0755, true);
+                }
+                $spathfile = "$webDir/courses/$course_code/cert_logo/$safe_cert_logo_footer";
+                if (move_uploaded_file($_FILES['cert_logo_footer']['tmp_name'], $spathfile)) {
+                    $cert_logo_footer_filename = $safe_cert_logo_footer;
+                }
+            }
             // upload certificate external logo
             $cert_external_logo_filename = null;
             if (isset($_FILES['cert_external_logo']) and is_uploaded_file($_FILES['cert_external_logo']['tmp_name'])) { // upload file
@@ -373,7 +406,7 @@ if ($is_editor) {
                     redirect_to_home_page("modules/progress/index.php?course=$course_code&tab=certificates&new=1");
                 }
             }
-            add_certificate($table, $_POST['title'], $_POST['description'], $_POST['message'], $icon, $_POST['issuer'], 0, 0, $expires, 0, 0, $allow_export, $cert_logo_filename, $cert_external_logo_filename, $cert_signature_filename);
+            add_certificate($table, $_POST['title'], $_POST['description'], purify($_POST['optional_text']), $_POST['message'], $icon, $_POST['issuer'], 0, 0, $expires, 0, 0, $allow_export, $cert_logo_filename, $cert_logo_footer_filename, $cert_external_logo_filename, $cert_signature_filename);
             Session::flash('message',$langNewCertificateSuc);
             Session::flash('alert-class', 'alert-success');
             redirect_to_home_page("modules/progress/index.php?course=$course_code".$tab_q);
@@ -509,6 +542,28 @@ if ($is_editor) {
                     }
                 }
             }
+            // upload certificate footer logo
+            $cert_logo_footer_filename = null;
+            if ($element == 'certificate') {
+                $logoExInfo = Database::get()->querySingle("SELECT logo_footer FROM $element WHERE id = ?d", $element_id);
+                if ($logoExInfo && !empty($logoExInfo->logo_footer)) {
+                    $cert_logo_footer_filename = $logoExInfo->logo_footer;
+                }
+                if (isset($_FILES['cert_logo_footer']) and is_uploaded_file($_FILES['cert_logo_footer']['tmp_name'])) { // upload file
+                    $cert_logo_footer = $_FILES['cert_logo_footer']['name'];
+                    validateUploadedFile($cert_logo_footer); // check file type
+                    $cert_logo_footer = add_ext_on_mime($cert_logo_footer);
+                    $safe_cert_logo_footer = safe_filename(get_file_extension($cert_logo_footer));
+                    $cert_dir = "$webDir/courses/$course_code/cert_logo/";
+                    if (!file_exists($cert_dir)) {
+                        mkdir("$webDir/courses/$course_code/cert_logo/", 0755, true);
+                    }
+                    $spathfile = "$webDir/courses/$course_code/cert_logo/$safe_cert_logo_footer";
+                    if (move_uploaded_file($_FILES['cert_logo_footer']['tmp_name'], $spathfile)) {
+                        $cert_logo_footer_filename = $safe_cert_logo_footer;
+                    }
+                }
+            }
             // issuer signature: keep the existing one unless a new one is given
             $cert_signature_filename = null;
             if ($element == 'certificate') {
@@ -526,7 +581,7 @@ if ($is_editor) {
                     $cert_signature_filename = $old_signature;
                 }
             }
-            modify($element, $element_id, $_POST['title'], $_POST['description'], $_POST['message'], $_POST['template'], $_POST['issuer'], $allow_export, $cert_logo_filename, $cert_external_logo_filename, $cert_signature_filename);
+            modify($element, $element_id, $_POST['title'], $_POST['description'], purify($_POST['optional_text']), $_POST['message'], $_POST['template'], $_POST['issuer'], $allow_export, $cert_logo_filename, $cert_logo_footer_filename, $cert_external_logo_filename, $cert_signature_filename);
             Session::flash('message',$langQuotaSuccess);
             Session::flash('alert-class', 'alert-success');
             redirect_to_home_page("modules/progress/index.php?course=$course_code$tab_q");
