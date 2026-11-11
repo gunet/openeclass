@@ -57,6 +57,28 @@ class OpenAIProvider extends AbstractAIProvider {
     }
 
     /**
+     * Get the chat models the configured API key can use, straight from the Models API
+     */
+    public function fetchAvailableModels(): array {
+        if (empty($this->apiKey)) {
+            return $this->getAvailableModels();
+        }
+
+        $response = $this->makeApiRequest('https://api.openai.com/v1/models', [], 'GET');
+        $models = [];
+        foreach ($response['data'] ?? [] as $model) {
+            $id = $model['id'] ?? '';
+            // The endpoint lists every model; keep the text chat ones
+            if (preg_match('/^(gpt-|chatgpt-|o\d)/', $id)
+                && !preg_match('/audio|realtime|tts|transcribe|image|search|instruct|embedding|moderation/', $id)) {
+                $models[$id] = $id;
+            }
+        }
+        krsort($models);
+        return $models;
+    }
+
+    /**
      * Check if OpenAI service is healthy
      */
     public function isHealthy(): bool {

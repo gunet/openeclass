@@ -13,10 +13,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $providerType = 'custom';
         }
 
-        $provider = AIProviderFactory::create($providerType, ['provider_type' => $providerType]);
+        $apiKey = trim($_POST['api_key'] ?? '');
+        $provider = AIProviderFactory::create($providerType, ['provider_type' => $providerType, 'api_key' => $apiKey]);
 
-        // Fetch available models
-        $models = $provider->getAvailableModels();
+        // Ask the provider's API for the models the key can use; without a key,
+        // or if the request fails, offer the built-in list
+        try {
+            $models = $provider->fetchAvailableModels();
+        } catch (Exception $e) {
+            error_log("Error fetching models in aigetmodels.php: " . $e->getMessage());
+            $models = $provider->getAvailableModels();
+            $response['live_error'] = $e->getMessage();
+        }
         
         if (empty($models)) {
             $response['error'] = 'No models available. Please check your API key.';

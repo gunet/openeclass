@@ -451,7 +451,7 @@
                 $.ajax({
                     url: 'aigetmodels.php',
                     method: 'POST',
-                    data: { provider: provider },
+                    data: { provider: provider, api_key: $('#api_key').val().trim() },
                     success: function (response) {
                         //console.log('Server Response:', response);
                         if (response && response.success && typeof response.models === 'object') {
@@ -462,8 +462,13 @@
                                 if (key === '{{ $currentModelName }}') {
                                     selected = ' selected';
                                 }
-                                $('#modelDropdown').append('<option value=\"' + key + '\"' + selected + '>' + label + '</option>');
+                                $('#modelDropdown').append($('<option>').val(key).text(label).prop('selected', selected !== ''));
                             });
+                            if (response.live_error) {
+                                $('#connectionStatus').html($('<div class=\"alert alert-warning\">').text(response.live_error));
+                            } else {
+                                $('#connectionStatus').empty();
+                            }
                         } else if (response && response.error) {
                             $('#modelDropdown').empty().append('<option value=\"\">' + response.error + '</option>');
                         } else {
@@ -489,6 +494,14 @@
                 $('#modelDropdownContainer').addClass('d-none');
                 $('#otherFields').removeClass('d-none');
             }
+
+            // Reload the model list for the key that was typed in
+            $('#api_key').on('change', function () {
+                const provider = $('#dropdownprovider').val();
+                if (provider && provider !== 'other' && provider !== 'custom') {
+                    loadModels(provider);
+                }
+            });
 
             // Handle provider dropdown change
             $('#dropdownprovider').on('change', function () {
