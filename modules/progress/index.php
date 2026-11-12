@@ -581,7 +581,15 @@ if ($is_editor) {
                     $cert_signature_filename = $old_signature;
                 }
             }
-            modify($element, $element_id, $_POST['title'], $_POST['description'], purify($_POST['optional_text']), $_POST['message'], $_POST['template'], $_POST['issuer'], $allow_export, $cert_logo_filename, $cert_logo_footer_filename, $cert_external_logo_filename, $cert_signature_filename);
+            // certificate / badge deadline
+            $expires = null;
+            if (isset($_POST['enablecertdeadline']) and !empty($_POST['enddatepicker'])) {
+                $expires_date = date_create_from_format('d-m-Y H:i', $_POST['enddatepicker']);
+                if ($expires_date) {
+                    $expires = date_format($expires_date, 'Y-m-d H:i');
+                }
+            }
+            modify($element, $element_id, $_POST['title'], $_POST['description'], purify($_POST['optional_text']), $_POST['message'], $_POST['template'], $_POST['issuer'], $allow_export, $cert_logo_filename, $cert_logo_footer_filename, $cert_external_logo_filename, $cert_signature_filename, $expires);
             Session::flash('message',$langQuotaSuccess);
             Session::flash('alert-class', 'alert-success');
             redirect_to_home_page("modules/progress/index.php?course=$course_code$tab_q");

@@ -1274,20 +1274,21 @@ function modify_points_game($points_game_id, $title, $description, $startdate, $
  * @param type $active
  * @param type $allow_export
  */
-function modify($element, $element_id, $title, $description, $optional_text, $message, $value, $issuer, $allow_export = 1, $cert_logo = null, $cert_logo_footer = null, $cert_extenal_logo = null, $cert_signature = null) {
+function modify($element, $element_id, $title, $description, $optional_text, $message, $value, $issuer, $allow_export = 1, $cert_logo = null, $cert_logo_footer = null, $cert_extenal_logo = null, $cert_signature = null, $expires = null) {
 
     global $course_id;
     $field = ($element == 'certificate')? 'template' : 'icon';
-    
+
     if ($element == 'badge') {
         Database::get()->query("UPDATE $element SET title = ?s,
                                                        description = ?s,
                                                        message = ?s,
                                                        $field = ?d,
                                                        issuer = ?s,
-                                                       allow_export = ?d
+                                                       allow_export = ?d,
+                                                       expires = ?t
                                                     WHERE id = ?d AND course_id = ?d",
-                                        $title, $description, $message, $value, $issuer, $allow_export, $element_id, $course_id);
+                                        $title, $description, $message, $value, $issuer, $allow_export, $expires, $element_id, $course_id);
     } else {
         Database::get()->query("UPDATE $element SET title = ?s,
                                                      logo = ?s,
@@ -1298,9 +1299,10 @@ function modify($element, $element_id, $title, $description, $optional_text, $me
                                                        optional_text = ?s,
                                                        message = ?s,
                                                        $field = ?d,
-                                                       issuer = ?s
+                                                       issuer = ?s,
+                                                       expires = ?t
                                                     WHERE id = ?d AND course_id = ?d",
-                                        $title, $cert_logo, $cert_logo_footer, $cert_extenal_logo, $cert_signature, $description, $optional_text, $message, $value, $issuer, $element_id, $course_id);
+                                        $title, $cert_logo, $cert_logo_footer, $cert_extenal_logo, $cert_signature, $description, $optional_text, $message, $value, $issuer, $expires, $element_id, $course_id);
     }
 
 }
@@ -2302,12 +2304,13 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
             $html_optional_text_certificate = preg_replace('(%student_name%)', $student_name ?? '', $html_optional_text_certificate);
 
             // identifier
-            $user_identifier = get_cert_identifier($certificate_id, $user);
+            $user_identifier = $certificate_identifier ?? '';
             $html_optional_text_certificate = preg_replace('(%user_identifier%)', $user_identifier ?? '', $html_optional_text_certificate);
 
             // qr_code identifier
             if ($user_identifier) {
-                $verification_url = certificate_link($certificate_id, $user, true);
+                $u_id = user_via_identifier($certificate_id, $user_identifier);
+                $verification_url = certificate_link($certificate_id, $u_id, true);
                 $qr_image = generateCertQrCode($verification_url);
                 // Αφαίρεση XML declaration
                 $qr_image = preg_replace('/<\?xml.*?\?>\s*/s', '', $qr_image);
@@ -2478,6 +2481,26 @@ function certificate_link($element_id, $user_id, $printable = false) {
     }
     return "<a href='$link' target=_blank>$link</a>";
 
+
+}
+
+/**
+ * @brief get user_id via identifier
+ * @param type $element_id
+ * @param type $user_id
+ * @param type $printable
+ * @return type
+ */
+function user_via_identifier($cert_id, $identifier) {
+
+    $user = 0;
+
+    $u = Database::get()->querySingle("SELECT user_id FROM certified_users WHERE cert_id = ?d AND identifier = ?s", $cert_id, $identifier)->user_id;
+    if ($u) {
+        $user = $u;
+    }
+
+    return $user;
 
 }
 

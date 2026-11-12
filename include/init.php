@@ -464,7 +464,7 @@ if (isset($require_current_course) and $require_current_course) {
             WHERE course.code = ?s",
             function ($course_info) {
                 global $course_id, $public_code, $course_code, $fac, $course_prof_names, $course_view_type,
-                    $languageInterface, $visible, $currentCourseName, $currentCourseLanguage, $courseLicense, $is_collaborative_course;
+                    $languageInterface, $visible, $currentCourseName, $currentCourseLanguage, $courseLicense, $is_collaborative_course, $extra_messages;
                 $course_id = $course_info->cid;
                 $public_code = $course_info->public_code;
                 $course_code = $course_info->code;
@@ -495,16 +495,15 @@ if (isset($require_current_course) and $require_current_course) {
             redirect_to_home_page();
         }
 
-        // if course is collaborative include collaborative messages
-        if (isset($is_collaborative_course) and $is_collaborative_course) {
-            require "$webDir/lang/$language/common_collaboration.inc.php";
-        }
-        require "$webDir/lang/$language/messages.inc.php";
-
         // Get essential messages when a course is collaborative course
         if (isset($is_collaborative_course) and $is_collaborative_course) {
             if (file_exists('config/config.php') && (!get_config('show_always_collaboration') and get_config('show_collaboration'))) {
+                require "$webDir/lang/$language/common_collaboration.inc.php";
+                require "$webDir/lang/$language/messages.inc.php";
                 include "lang/$language/messages_collaboration.inc.php";
+                if ($extra_messages) {
+                    include $extra_messages;
+                }
             }
         }
 

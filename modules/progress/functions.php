@@ -4289,7 +4289,8 @@ function certificate_settings($element, $element_id = 0) {
            $langCertFormBasic, $langCertFormBasicHelp, $langCertFormTemplateHelp, $langCertFormTemplateChoose,
            $langCertFormNoTemplate, $langCertFormLogos, $langCertFormLogosHelp, $langCertLogoMain,
            $langCertLogoExternal, $langCertLogoFooter, $langCertFormContent, $langCertFormContentHelp,
-           $langCertFormOptionalDoc, $langCertFormIssuer, $langCertFormValidity, $langCertFormSetDeadline;
+           $langCertFormOptionalDoc, $langCertFormIssuer, $langCertFormValidity, $langCertFormSetDeadline,
+           $langCertMessagePrefix, $langCertMessagePrefixHelp;
 
     load_js('bootstrap-datetimepicker');
     // load_js('select2');
@@ -4450,7 +4451,8 @@ function certificate_settings($element, $element_id = 0) {
     if ($element_id > 0) {      // edit
         $field = $is_certificate ? 'template' : 'icon';
         $allow_export_field = ($element == 'badge') ? ', allow_export' : '';
-        $data = Database::get()->querySingle("SELECT issuer, $field, title, description, optional_text, message, active, bundle, expires $allow_export_field
+        $optional_text_field = ($element == 'certificate') ? 'optional_text ,' : '';
+        $data = Database::get()->querySingle("SELECT issuer, $field, title, description, $optional_text_field message, active, bundle, expires $allow_export_field
                                 FROM $element WHERE id = ?d AND course_id = ?d", $element_id, $course_id);
 
         if ($is_certificate) {
@@ -4773,8 +4775,16 @@ function certificate_settings($element, $element_id = 0) {
                     " . $section_header('fa-file-lines', $langCertFormContent, $langCertFormContentHelp) . "
                     <div class='form-group'>
                         <label for='message_id' class='col-sm-12 control-label-notes'>$langMessage</label>
-                        <div class='col-sm-12'>
-                            <textarea id='message_id' class='form-control' name='message' rows='3' maxlength='1200'>" . q($message) . "</textarea>
+                        <div class='col-sm-12'>";
+                    if ($is_certificate) {
+                        $tool_content .= "
+                            <div class='form-text mt-0 mb-2' id='message_prefix_help'>
+                                <div class='fst-italic'>$langCertMessagePrefix</div>
+                                <div>$langCertMessagePrefixHelp</div>
+                            </div>";
+                    }
+                    $tool_content .= "
+                            <textarea" . ($is_certificate ? " aria-describedby='message_prefix_help'" : "") . " id='message_id' class='form-control' name='message' rows='3' maxlength='1200'>" . q($message) . "</textarea>
                             <div class='help-block text-end'><span id='message_counter'>" . mb_strlen($message) . "</span>/1200</div>
                         </div>
                     </div>";
