@@ -11,6 +11,14 @@
     </script>
 @endpush
 
+@push('head_styles')
+    <style>
+        #profileAccordion .accordion-button.accordion-button-static { cursor: default; }
+        #profileAccordion .accordion-button.accordion-button-static::after { display: none !important; content: none !important; }
+        #profileAccordion .accordion-body > .form-group:first-child { margin-top: 0 !important; }
+    </style>
+@endpush
+
 @section('content')
 
 <main id="main" class="col-12 main-section">
@@ -26,10 +34,33 @@
             @include('layouts.partials.show_alert')
 
             <div class='col-lg-6 col-12'>
-                <div class='form-wrapper form-edit border-0 px-0'>
+                <div class='form-wrapper form-edit border-0 px-0' style="padding: 0px !important; border: 0px !important; background-color: transparent !important;">
                     <form class='form-horizontal' role='form' method='post' enctype='multipart/form-data' action='{{ $sec }}' onsubmit='return validateNodePickerForm();'>
                             <fieldset>
                             <legend class='mb-0' aria-label="{{ trans('langForm') }}"></legend>
+
+                            <div class="accordion exercise-accordion" id="profileAccordion">
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button accordion-button-static"
+                                            type="button"
+                                            tabindex="-1">
+                                        <span class="accordion-icon">
+                                            <i class="fa-solid fa-file-lines"></i>
+                                        </span>
+                                        <span class="accordion-title">
+                                            <span class="accordion-title-text">
+                                                {{ trans('langBasicItems') }}
+                                            </span>
+                                            <small class="accordion-subtitle">
+                                                {{ trans('langProfileBasicInfo') }}
+                                            </small>
+                                        </span>
+                                    </button>
+                                </h2>
+                                <div id="profileBasic" class="accordion-collapse">
+                                    <div class="accordion-body">
                             <div class='form-group'>
                                 <label for='givenname_form' class='col-sm-12 control-label-notes'>{{ trans('langName') }} <span class='asterisk Accent-200-cl'>(*)</span></label>
                                 <div class='col-sm-12'>
@@ -65,6 +96,47 @@
                                 </div>
                             </div>
 
+                            @if (!get_config('restrict_owndep'))
+                                <div class='form-group mt-4'>
+                                    <label for='dialog-set-value' class='col-sm-12 control-label-notes mb-2'>{{ trans('langFaculty') }} <span class='asterisk Accent-200-cl'>(*)</span></label>
+                                    <div class='col-sm-12 form-control-static'>
+                                            {!! $html !!}
+                                    </div>
+                                </div>
+                            @endif
+
+                            <div class='form-group mt-4'>
+                                <label for='selected_lang' class='col-sm-12 control-label-notes mb-2'>{{ trans('langLanguage') }} <span class='asterisk Accent-200-cl'>(*)</span></label>
+                                {!! lang_select_options('userLanguage', "class='form-control' id='selected_lang'") !!}
+                            </div>
+
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#profileContact"
+                                            aria-expanded="false"
+                                            aria-controls="profileContact">
+                                        <span class="accordion-icon">
+                                            <i class="fa-regular fa-envelope"></i>
+                                        </span>
+                                        <span class="accordion-title">
+                                            <span class="accordion-title-text">
+                                                {{ trans('langProfileContact') }}
+                                            </span>
+                                            <small class="accordion-subtitle">
+                                                {{ trans('langProfileContactInfo') }}
+                                            </small>
+                                        </span>
+                                    </button>
+                                </h2>
+                                <div id="profileContact" class="accordion-collapse collapse">
+                                    <div class="accordion-body">
                             @if (!get_config('dont_display_profile_email'))
                             <div class='form-group mt-4'>
                                 <label for='email_form' class='col-sm-12 control-label-notes'>{{ trans('langEmail') }}</label>
@@ -129,20 +201,34 @@
                                 </div>
                             @endif
 
-                            @if (!get_config('restrict_owndep'))
-                                <div class='form-group mt-4'>
-                                    <label for='dialog-set-value' class='col-sm-12 control-label-notes mb-2'>{{ trans('langFaculty') }} <span class='asterisk Accent-200-cl'>(*)</span></label>
-                                    <div class='col-sm-12 form-control-static'>
-                                            {!! $html !!}
                                     </div>
                                 </div>
-                            @endif
-
-                            <div class='form-group mt-4'>
-                                <label for='selected_lang' class='col-sm-12 control-label-notes mb-2'>{{ trans('langLanguage') }} <span class='asterisk Accent-200-cl'>(*)</span></label>
-                                {!! lang_select_options('userLanguage', "class='form-control' id='selected_lang'") !!}
                             </div>
 
+                            @if (!get_config('dont_display_profile_image') || !get_config('dont_display_profile_about_me'))
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#profileImageAbout"
+                                            aria-expanded="false"
+                                            aria-controls="profileImageAbout">
+                                        <span class="accordion-icon">
+                                            <i class="fa-regular fa-image"></i>
+                                        </span>
+                                        <span class="accordion-title">
+                                            <span class="accordion-title-text">
+                                                {{ trans('langProfileImageAbout') }}
+                                            </span>
+                                            <small class="accordion-subtitle">
+                                                {{ trans('langProfileImageAboutInfo') }}
+                                            </small>
+                                        </span>
+                                    </button>
+                                </h2>
+                                <div id="profileImageAbout" class="accordion-collapse collapse">
+                                    <div class="accordion-body">
                             @if (!get_config('dont_display_profile_image'))
                             <div class='form-group mt-4'>
                                 <label for='user_image_selected' class='col-sm-12 control-label-notes mb-2'>{{ $message_pic }}</label>
@@ -163,6 +249,34 @@
                             </div>
                             @endif
 
+                                    </div>
+                                </div>
+                            </div>
+                            @endif
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#profileVisibility"
+                                            aria-expanded="false"
+                                            aria-controls="profileVisibility">
+                                        <span class="accordion-icon">
+                                            <i class="fa-solid fa-eye"></i>
+                                        </span>
+                                        <span class="accordion-title">
+                                            <span class="accordion-title-text">
+                                                {{ trans('langProfileVisibility') }}
+                                            </span>
+                                            <small class="accordion-subtitle">
+                                                {{ trans('langProfileVisibilityInfo') }}
+                                            </small>
+                                        </span>
+                                    </button>
+                                </h2>
+                                <div id="profileVisibility" class="accordion-collapse collapse">
+                                    <div class="accordion-body">
                             <div class='form-group mt-4'>
                                 <div class='col-sm-12 control-label-notes mb-2'>
                                     {{ trans('langViewShow') }}
@@ -193,8 +307,65 @@
                                 </div>
                             </div>
 
-                            {!! render_profile_fields_form(array('origin' => 'edit_profile')) !!}
+                                    </div>
+                                </div>
+                            </div>
 
+                            @php $profile_fields_form = render_profile_fields_form(array('origin' => 'edit_profile')); @endphp
+                            @if (trim($profile_fields_form) !== '')
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#profileExtraFields"
+                                            aria-expanded="false"
+                                            aria-controls="profileExtraFields">
+                                        <span class="accordion-icon">
+                                            <i class="fa-solid fa-list"></i>
+                                        </span>
+                                        <span class="accordion-title">
+                                            <span class="accordion-title-text">
+                                                {{ trans('langProfileExtraFields') }}
+                                            </span>
+                                            <small class="accordion-subtitle">
+                                                {{ trans('langProfileExtraFieldsInfo') }}
+                                            </small>
+                                        </span>
+                                    </button>
+                                </h2>
+                                <div id="profileExtraFields" class="accordion-collapse collapse">
+                                    <div class="accordion-body">
+                            {!! $profile_fields_form !!}
+                                    </div>
+                                </div>
+                            </div>
+                            @endif
+
+                            @if (count($allProviders) > 0 || $SecFactorProfile)
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#profileSecurity"
+                                            aria-expanded="false"
+                                            aria-controls="profileSecurity">
+                                        <span class="accordion-icon">
+                                            <i class="fa-solid fa-shield-halved"></i>
+                                        </span>
+                                        <span class="accordion-title">
+                                            <span class="accordion-title-text">
+                                                {{ trans('langProfileSecurity') }}
+                                            </span>
+                                            <small class="accordion-subtitle">
+                                                {{ trans('langProfileSecurityInfo') }}
+                                            </small>
+                                        </span>
+                                    </button>
+                                </h2>
+                                <div id="profileSecurity" class="accordion-collapse collapse">
+                                    <div class="accordion-body">
                             @if (count($allProviders) > 0)
                                 <div class='form-group mt-4'>
                                     <div class='col-sm-12 control-label-notes mb-2'>
@@ -216,10 +387,17 @@
                                         </div>
                                     </div>
                                 </div>
+                                <div class="mt-4"></div>
                             @endif
 
-                            <div class="mt-4"></div>
                                 {!! $SecFactorProfile !!}
+                                    </div>
+                                </div>
+                            </div>
+                            @endif
+
+                            </div>
+
                             <div class="mt-3"></div>
                                 {!! $SecFactorChallenge !!}
                             <div class='col-12 mt-5 d-flex justify-content-end align-items-center gap-2'>

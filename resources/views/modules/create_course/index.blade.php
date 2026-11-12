@@ -1333,7 +1333,7 @@
                                     </span>
                                     <span class="accordion-title">
                                         <span class="accordion-title-text">
-                                            {{ trans('langCourseDurationTitle') }}
+                                            {{ trans('langWorkDates') }}
                                         </span>
                                         <small class="accordion-subtitle">
                                             {{ trans('langCourseDurationInfo') }}

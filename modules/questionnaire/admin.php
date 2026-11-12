@@ -591,13 +591,48 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
         }
     }
 
+    // accordion section header, same design as the assignment / exercise / course forms
+    $accordion_item = function ($id, $icon, $title, $info) {
+        return "<div class='accordion-item'>
+            <h2 class='accordion-header'>
+                <button class='accordion-button' type='button' data-bs-toggle='collapse' data-bs-target='#$id'
+                        aria-expanded='false' aria-controls='$id'>
+                    <span class='accordion-icon'><i class='$icon'></i></span>
+                    <span class='accordion-title'>
+                        <span class='accordion-title-text'>$title</span>
+                        <small class='accordion-subtitle'>$info</small>
+                    </span>
+                </button>
+            </h2>
+            <div id='$id' class='accordion-collapse collapse'>
+                <div class='accordion-body'>";
+    };
+    $accordion_item_end = "</div></div></div>";
+
     $tool_content .= "
+    <style>
+        #pollAccordion .accordion-button.accordion-button-static { cursor: default; }
+        #pollAccordion .accordion-button.accordion-button-static::after { display: none !important; content: none !important; }
+    </style>
     <div class='d-lg-flex gap-4 mt-4'>
     <div class='flex-grow-1'>
-    <div class='form-wrapper form-edit rounded'>
+    <div class='form-wrapper form-edit rounded' style='padding: 0px !important; border: 0px !important; background-color: transparent !important;'>
         <form class='form-horizontal' role='form' action='$_SERVER[SCRIPT_NAME]?course=$course_code".(isset($_GET['modifyPoll']) ? "&amp;pid=$pid&amp;modifyPoll=yes" : "&amp;newPoll=yes")."' method='post'>
             <fieldset>
             <legend class='mb-0' aria-label='$langForm'></legend>
+            <div class='accordion exercise-accordion' id='pollAccordion'>
+            <div class='accordion-item'>
+                <h2 class='accordion-header'>
+                    <button class='accordion-button accordion-button-static' type='button' tabindex='-1'>
+                        <span class='accordion-icon'><i class='fa-solid fa-file-lines'></i></span>
+                        <span class='accordion-title'>
+                            <span class='accordion-title-text'>$langBasicItems</span>
+                            <small class='accordion-subtitle'>$langPollBasicInfo</small>
+                        </span>
+                    </button>
+                </h2>
+                <div id='pollBasic' class='accordion-collapse'>
+                    <div class='accordion-body'>
             <div class='form-group ".(Session::getError('PollName') ? "has-error" : "")."'>
               <label for='PollName' class='col-sm-12 control-label-notes'>$langTitle <span class='asterisk Accent-200-cl'>(*)</span></label>
               <div class='col-sm-12'>
@@ -606,7 +641,16 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
               </div>
             </div>
 
-            <div class='input-append date form-group".(Session::getError('PollStart') ? " has-error" : "")." mt-4' id='startdatepicker' data-date='$PollStart' data-date-format='dd-mm-yyyy'>
+            <div class='form-group mt-4'>
+              <label for='PollDescription' class='col-sm-12 control-label-notes'>$langDescription</label>
+              <div class='col-sm-12'>
+                ".rich_text_editor('PollDescription', 4, 52, $PollDescription, options: array('id' => 'PollDescription'))."
+              </div>
+            </div>
+            $accordion_item_end
+
+            " . $accordion_item('pollDates', 'fa-regular fa-calendar', $langWorkDates, $langPollDatesInfo) . "
+            <div class='input-append date form-group".(Session::getError('PollStart') ? " has-error" : "")."' id='startdatepicker' data-date='$PollStart' data-date-format='dd-mm-yyyy'>
                 <label for='PollStart' class='col-sm-12 control-label-notes mb-1'>$langStart <span class='asterisk Accent-200-cl'>(*)</span></label>
                 <div class='input-group'>
                     <span class='add-on'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
@@ -624,22 +668,10 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
 
                 </div>
             </div>
+            $accordion_item_end
 
-            <div class='form-group mt-4'>
-              <label for='PollDescription' class='col-sm-12 control-label-notes'>$langDescription</label>
-              <div class='col-sm-12'>
-                ".rich_text_editor('PollDescription', 4, 52, $PollDescription, options: array('id' => 'PollDescription'))."
-              </div>
-            </div>
-
-            <div class='form-group mt-4'>
-              <label for='PollEndMessage' class='col-sm-12 control-label-notes'>$langPollEndMessage</label>
-              <div class='col-sm-12'>
-                ".rich_text_editor('PollEndMessage', 4, 52, $PollEndMessage, options: array('id' => 'PollEndMessage'))."
-              </div>
-            </div>
-
-            <div class='form-group mt-4'>
+            " . $accordion_item('pollAnswers', 'fa-solid fa-square-poll-vertical', $langPollAnswersResults, $langPollAnswersResultsInfo) . "
+            <div class='form-group'>
                 <div class='col-sm-12 control-label-notes'>$langResults:</div>
                 <div class='col-sm-12'>
                     <div class='checkbox'>
@@ -703,6 +735,15 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
             </div>
 
             <div class='form-group mt-4'>
+              <label for='PollEndMessage' class='col-sm-12 control-label-notes'>$langPollEndMessage</label>
+              <div class='col-sm-12'>
+                ".rich_text_editor('PollEndMessage', 4, 52, $PollEndMessage, options: array('id' => 'PollEndMessage'))."
+              </div>
+            </div>
+            $accordion_item_end
+
+            " . $accordion_item('pollAssign', 'fa-solid fa-user-group', $langPollAssign, $langPollAssignInfo) . "
+            <div class='form-group'>
                 <div class='col-sm-12 control-label-notes'>$langWorkAssignTo</div>
                 <div class='col-sm-12'>
                     <div class='radio mb-1'>
@@ -752,14 +793,16 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                         </table>
                     </div>
                 </div>
-            </div>";
+            </div>
+            $accordion_item_end";
+            $tool_content .= $accordion_item('pollType', 'fa-solid fa-list-check', $langPollTypeTitle, $langPollTypeInfo);
             if (isset($_GET['modifyPoll']) and hasPollQuestions($pid)) {
                 $disabled = 'disabled';
                 $tool_content .= "<input type='hidden' name='survey_type' value='$PollSurveyType'>";
             } else {
                 $disabled = '';
             }
-            $tool_content .= "<div class='form-group" . (Session::getError('survey_type') ? ' has-error' : '')." mt-4'>
+            $tool_content .= "<div class='form-group" . (Session::getError('survey_type') ? ' has-error' : '')."'>
                 <div class='col-sm-12 control-label-notes'>$langType</div>
                 <div class='col-sm-12'>
                     <div class='radio mb-1'>
@@ -872,6 +915,13 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
 
     $head_content .= "<script type='text/javascript'>
             $(document).ready(function(){
+                // Open the accordion section that contains a validation error
+                const \$errorPanel = $('#pollAccordion .accordion-collapse').has('.has-error').first();
+                if (\$errorPanel.length) {
+                    \$errorPanel.addClass('show');
+                    $('[data-bs-target=\"#' + \$errorPanel.attr('id') + '\"]').attr('aria-expanded', 'true');
+                }
+
                 $('input[name=\"survey_type\"]').change(function() {
                   if ($(this).hasClass('poll_quick')) {
                     $('.display_position').removeClass('hide');
@@ -944,7 +994,9 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
             });
         </script>";
     }
-    $tool_content .= "<div class='form-group mt-5'>
+    $tool_content .= "$accordion_item_end
+            </div>
+            <div class='form-group mt-5'>
               <div class='col-12 d-flex justify-content-end align-items-center'>".
             form_buttons(array(
                 array(
