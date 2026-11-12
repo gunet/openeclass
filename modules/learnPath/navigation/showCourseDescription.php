@@ -30,7 +30,11 @@
  */
 
 $require_current_course = true;
-require_once '../../../include/baseTheme.php';
+if (isset($_GET['unit'])) {
+    require_once '../../../include/init.php';
+} else {
+    require_once '../../../include/baseTheme.php';
+}
 
 $pageName = $langCourseProgram;
 

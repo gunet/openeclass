@@ -1120,3 +1120,13 @@ filter: gray;
 .jstree-proton {
   font-family: 'Titillium Web', sans-serif, Arial, sans-serif;
 }
+
+.jstree-proton .jstree-hidden,
+.jstree-proton .jstree-node.jstree-hidden {
+  display: none !important;
+}
+
+.jstree-proton .jstree-search {
+  font-weight: bold;
+  color: #0056b3;
+}

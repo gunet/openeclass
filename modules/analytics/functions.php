@@ -815,8 +815,8 @@ function display_analytics_user($userid, $analytics_id, $start, $end, $previous,
 
 function display_user_info($user_id) {
     global $tool_content, $langAnalyticsNotAvailable, $langEmail, $langAm, $langPhone;
-    $user_data = Database::get()->querySingle("SELECT givenname, surname, email, am, phone FROM user WHERE id=?d", $user_id);
 
+    $user_data = Database::get()->querySingle("SELECT givenname, surname, email, am, phone FROM user WHERE id=?d", $user_id);
     $givenname = $user_data->givenname;
     $surname = $user_data->surname;
 
@@ -1087,9 +1087,9 @@ function edit_analytics_settings ($analytics_id = 0)
  */
 function analytics_element_form($analytics_id, $type=null, $analytics_element_id=0) {
 
-    global $tool_content, $course_code, $langAnalyticsCriticalLevel, $langAnalyticsMinValue,
-           $langAnalyticsWeight, $langAnalyticsMaxValue, $langAnalyticsAdvancedLevel, $langSave, $langAdd, $urlAppend, $langImgFormsDes,
-           $langFrom, $langTill2;
+    global $tool_content, $course_code, $langAnalyticsCriticalLevel,
+           $langAnalyticsWeight, $langAnalyticsAdvancedLevel, $langSave, $langAdd,
+           $langImgFormsDes, $langFrom, $langTill2;
 
     if ($analytics_element_id==0) {
         $resource = '';
@@ -1122,84 +1122,84 @@ function analytics_element_form($analytics_id, $type=null, $analytics_element_id
     }
 
     $tool_content .="
-<div class='d-lg-flex gap-4 mt-4'>
-    <div class='flex-grow-1'>
-        <div class='form-wrapper form-edit rounded'>
-            <form class='form-horizontal' role='form' method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code'>
-                <h2 class='text-heading-h3'>$elementTypeTitle</h2>
-                <input type='hidden' name='analytics_id' value='$analytics_id'>
-                <input type='hidden' name='analytics_element_id' value='$analytics_element_id'>
-                <div class='form-group mt-4'>
-                    <div class='row'>
-                        <div class='col-sm-12 control-label-notes mb-2'>$langAnalyticsCriticalLevel</div>
-                        <div class='col-md-6 col-12'>
-                            <label for='title' class='col-sm-12 control-label'>$langFrom</label>
-                            <div class='col-sm-12'>
-                                <input id='title' class='form-control' type='number' name='min_value' value='$min_value'>
+        <div class='d-lg-flex gap-4 mt-4'>
+            <div class='flex-grow-1'>
+                <div class='form-wrapper form-edit rounded'>
+                    <form class='form-horizontal' role='form' method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code'>
+                        <h2 class='text-heading-h3'>$elementTypeTitle</h2>
+                        <input type='hidden' name='analytics_id' value='$analytics_id'>
+                        <input type='hidden' name='analytics_element_id' value='$analytics_element_id'>
+                        <div class='form-group mt-4'>
+                            <div class='row'>
+                                <div class='col-sm-12 control-label-notes mb-2'>$langAnalyticsCriticalLevel</div>
+                                <div class='col-md-6 col-12'>
+                                    <label for='title' class='col-sm-12 control-label'>$langFrom</label>
+                                    <div class='col-sm-12'>
+                                        <input id='title' class='form-control' type='number' name='min_value' value='$min_value'>
+                                    </div>
+                                </div>
+                                <div class='col-md-6 col-12'>
+                                    <label for='analyticsMaxValueId' class='col-sm-12 control-label'>$langTill2</label>
+                                    <div class='col-sm-12'>
+                                        <input id='analyticsMaxValueId' class='form-control' type='number' name='lower_threshold' value='$lower_threshold'>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div class='col-md-6 col-12'>
-                            <label for='analyticsMaxValueId' class='col-sm-12 control-label'>$langTill2</label>
-                            <div class='col-sm-12'>
-                                <input id='analyticsMaxValueId' class='form-control' type='number' name='lower_threshold' value='$lower_threshold'>
+                        <div class='form-group mt-4'>
+                            <div class='row'>
+                                <div class='col-sm-12 control-label-notes mb-2'>$langAnalyticsAdvancedLevel</div>
+                                <div class='col-md-6 col-12'>
+                                    <label for='new_title' class='col-sm-12 control-label'>$langFrom</label>
+                                    <div class='col-sm-12'>
+                                        <input id='new_title' class='form-control' type='number' name='upper_threshold' value='$upper_threshold'>
+                                    </div>
+                                </div>
+                                <div class='col-md-6 col-12'>
+                                    <label for='analyticsMaxValueNewId' class='col-sm-12 control-label'>$langTill2</label>
+                                    <div class='col-sm-12'>
+                                        <input id='analyticsMaxValueNewId' class='form-control' type='number' name='max_value' value='$max_value'>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-                <div class='form-group mt-4'>
-                    <div class='row'>
-                        <div class='col-sm-12 control-label-notes mb-2'>$langAnalyticsAdvancedLevel</div>
-                        <div class='col-md-6 col-12'>
-                            <label for='new_title' class='col-sm-12 control-label'>$langFrom</label>
+                        <div class='form-group mt-4'>   
+                            <label for='weightId' class='col-sm-12 control-label-notes'>$langAnalyticsWeight</label>
                             <div class='col-sm-12'>
-                                <input id='new_title' class='form-control' type='number' name='upper_threshold' value='$upper_threshold'>
+                                <input id='weightId' class='form-control' type='number' placeholder='' name='weight' value='$weight'>
                             </div>
-                        </div>
-                        <div class='col-md-6 col-12'>
-                            <label for='analyticsMaxValueNewId' class='col-sm-12 control-label'>$langTill2</label>
-                            <div class='col-sm-12'>
-                                <input id='analyticsMaxValueNewId' class='form-control' type='number' name='max_value' value='$max_value'>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class='form-group mt-4'>   
-                    <label for='weightId' class='col-sm-12 control-label-notes'>$langAnalyticsWeight</label>
-                    <div class='col-sm-12'>
-                        <input id='weightId' class='form-control' type='number' placeholder='' name='weight' value='$weight'>
-                    </div>
-                </div>";
+                        </div>";
 
-                $tool_content .= get_available_resources($type, $analytics_element_id);
-                $tool_content .= "
-                <div class='form-group mt-5 d-flex justify-content-end align-items-center'>
-                    
-                    
-                        
-                        ".form_buttons(array(
-                            array(
-                                    'class' => 'submitAdminBtn',
-                                    'text' => $langSave,
-                                    'name' => $action,
-                                    'value'=> $langAdd
-                            ),
-                            array(
-                                'class' => 'cancelAdminBtn ms-1',
-                                'href' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;analytics_id=$analytics_id&amp;mode=showDetails"
-                                )
-                            ))."
-                        
-                        
-                    
-                    
+                        $tool_content .= get_available_resources($type, $analytics_element_id);
+                        $tool_content .= "
+                        <div class='form-group mt-5 d-flex justify-content-end align-items-center'>
+                            
+                            
+                                
+                                ".form_buttons(array(
+                                    array(
+                                            'class' => 'submitAdminBtn',
+                                            'text' => $langSave,
+                                            'name' => $action,
+                                            'value'=> $langAdd
+                                    ),
+                                    array(
+                                        'class' => 'cancelAdminBtn ms-1',
+                                        'href' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;analytics_id=$analytics_id&amp;mode=showDetails"
+                                        )
+                                    ))."
+                                
+                                
+                            
+                            
+                        </div>
+                    </form>
                 </div>
-            </form>
-        </div>
-    </div>
-    <div class='d-none d-lg-block'>
-        <img class='form-image-modules' src='".get_form_image()."' alt='$langImgFormsDes'>
-    </div>
-</div>";
+            </div>
+            <div class='d-none d-lg-block'>
+                <img class='form-image-modules' src='".get_form_image()."' alt='$langImgFormsDes'>
+            </div>
+        </div>";
 }
 
 
@@ -1461,13 +1461,17 @@ function delete_analytics($analytics_id) {
 }
 
 function delete_analytics_element($analytics_id, $analytics_element_id) {
-    Database::get()->query("DELETE FROM user_analytics WHERE analytics_element_id = ?d", $analytics_element_id);
-    Database::get()->query("DELETE FROM analytics_element WHERE id = ?d AND analytics_id = ?d", $analytics_element_id, $analytics_id);
+    global $course_id;
 
-    return TRUE;
+    $q = Database::get()->query("SELECT * FROM analytics WHERE id = ?d AND courseID = ?d", $analytics_id, $course_id);
+    if ($q) {
+        Database::get()->query("DELETE FROM user_analytics WHERE analytics_element_id = ?d", $analytics_element_id);
+        Database::get()->query("DELETE FROM analytics_element WHERE id = ?d AND analytics_id = ?d", $analytics_element_id, $analytics_id);
+        return TRUE;
+    } else {
+        return FALSE;
+    }
 }
-
-
 
 function delete_user_analytics($analytics_element_id) {
     Database::get()->query("DELETE FROM user_analytics WHERE analytics_element_id = ?d", $analytics_element_id);
@@ -1478,15 +1482,11 @@ function delete_user_analytics($analytics_element_id) {
 function switch_activation($analytics_id, $active) {
     global $course_id;
 
-    Database::get()->query("UPDATE analytics SET 
-                                active = ?d
-                            WHERE id = ?d AND courseID = ?d", $active, $analytics_id, $course_id);
-
+    Database::get()->query("UPDATE analytics SET active = ?d WHERE id = ?d AND courseID = ?d", $active, $analytics_id, $course_id);
 }
 
-
 /**
- * @brief get title of the specific resource
+ * @brief get the title of the specific resource
  * @param $resource
  * @param $module_id
  * @return string
@@ -1585,7 +1585,9 @@ function insert_analytics_element($analytics_id, $resource, $module_id, $min_val
 function update_analytics_element($analytics_id, $analytics_element_id, $resource, $module_id, $min_value, $max_value, $lower_threshold, $upper_threshold, $weight) {
     global $course_id;
 
-    Database::get()->query("UPDATE analytics_element SET 
+    $q = Database::get()->query("SELECT * FROM analytics WHERE id = ?d AND courseID = ?d", $analytics_id, $course_id);
+    if ($q) {
+        Database::get()->query("UPDATE analytics_element SET 
                                         analytics_id = ?d,
                                         resource = ?d,
                                         module_id = ?d,
@@ -1596,8 +1598,9 @@ function update_analytics_element($analytics_id, $analytics_element_id, $resourc
                                         weight = ?d
                                     WHERE id = ?d", $analytics_id, $resource, $module_id, $min_value, $max_value, $lower_threshold, $upper_threshold, $weight, $analytics_element_id);
 
-    delete_user_analytics($analytics_element_id);
-    triggerAnalytics($course_id, $module_id, $analytics_element_id, $resource, $analytics_id);
+        delete_user_analytics($analytics_element_id);
+        triggerAnalytics($course_id, $module_id, $analytics_element_id, $resource, $analytics_id);
+    }
 }
 
 /**
@@ -1680,7 +1683,13 @@ function triggerAnalytics ($course_id, $module_id, $analytics_element_id, $resou
  * @return array
  */
 function get_analytics_period($analytics_id) {
-    $analyticsPeriod = Database::get()->querySingle("SELECT periodType, start_date, end_date FROM analytics WHERE id=?d", $analytics_id);
+
+    global $course_id;
+
+    $analyticsPeriod = Database::get()->querySingle("SELECT periodType, start_date, end_date 
+                                                                FROM analytics 
+                                                                WHERE id = ?d AND courseID = ?d",
+                                                            $analytics_id, $course_id);
 
     return $analyticsPeriod;
 }

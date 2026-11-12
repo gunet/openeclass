@@ -187,7 +187,7 @@ $(function() {
 $display = TRUE;
 if (isset($_REQUEST['gradebook_id'])) {
     $gradebook_id = getDirectReference($_REQUEST['gradebook_id']);
-    $gradebook = Database::get()->querySingle("SELECT * FROM gradebook WHERE id = ?d", $gradebook_id);
+    $gradebook = Database::get()->querySingle("SELECT * FROM gradebook WHERE id = ?d AND course_id = ?d", $gradebook_id, $course_id);
     $navigation[] = ['url' => "$_SERVER[SCRIPT_NAME]?course=$course_code", 'name' => $langGradebook];
     $pageName = $langEditChange;
 }

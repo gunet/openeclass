@@ -113,6 +113,20 @@ class AIProviderFactory {
     }
 
     /**
+     * Shorten an API key to its first and last characters, enough to recognise it
+     * (e.g. against the provider's dashboard) without revealing it
+     *
+     * @param string $apiKey
+     * @return string
+     */
+    public static function maskApiKey(string $apiKey): string {
+        if (strlen($apiKey) < 16) {
+            return '…';
+        }
+        return substr($apiKey, 0, 7) . '…' . substr($apiKey, -4);
+    }
+
+    /**
      * Get provider display names mapped to their types
      *
      * @return array Array mapping provider types to display names

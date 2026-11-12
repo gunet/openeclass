@@ -284,7 +284,7 @@ if (isset($_POST['submitQuestion'])) {
             $redirect_url = (isset($exerciseId)) ? "modules/exercise/admin.php?course=$course_code&exerciseId=$exerciseId&htopic=6" : "modules/exercise/question_pool.php?course=$course_code";
             if ($answerType == FREE_TEXT) {
                 require_once 'include/lib/ai/services/AIExerciseEvaluationService.php';
-                $aiService = new AIExerciseEvaluationService(); // Check if AI evaluation is available
+                $aiService = new AIService($course_id, $uid); // Check if AI evaluation is available
                 if ($aiService->isEnabledForCourse(AI_MODULE_FREE_TEXT_EVALUATION)) { // redirect to modify answers page to configure answers/AI evaluation
                     if (isset($_GET['modifyQuestion'])) { // existing question
                         $redirect_url = "modules/exercise/admin.php?course=$course_code" . ((isset($exerciseId)) ? "&exerciseId=$exerciseId" : "") . "&modifyAnswers=$questionId&htopic=$answerType";

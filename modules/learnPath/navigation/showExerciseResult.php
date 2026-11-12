@@ -31,8 +31,11 @@ require_once '../../exercise/question.class.php';
 require_once '../../exercise/answer.class.php';
 
 $require_current_course = true;
-
-require_once '../../../include/baseTheme.php';
+if (isset($_GET['unit'])) {
+    require_once '../../../include/init.php';
+} else {
+    require_once '../../../include/baseTheme.php';
+}
 require_once 'include/lib/learnPathLib.inc.php';
 require_once 'include/lib/modalboxhelper.class.php';
 require_once 'include/lib/multimediahelper.class.php';

@@ -232,7 +232,7 @@ if (!isset($_POST['create_course'])) {
         $data['ai_available'] = false;
         try {
             if (class_exists('AICourseExtractionService')) {
-                $data['ai_available'] = AICourseExtractionService::isEnabled();
+                $data['ai_available'] = AICourseExtractionService::isEnabled($uid);
             }
         } catch (Exception $e) {
             error_log("AI availability check failed: " . $e->getMessage());

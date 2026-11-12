@@ -4261,9 +4261,9 @@ function upgrade_to_4_4($tbl_options) : void
         ) $tbl_options");
     }
 
+    upgrade_certificates();
     installBadgeIcons($webDir);
     upgrade_active_theme();
-    upgrade_certificates();
 }
 
 /**
@@ -4289,6 +4289,78 @@ function upgrade_to_4_5($tbl_options) : void
     } elseif (!DBHelper::fieldExists('cadmos_course', 'created')) {
         Database::get()->query("ALTER TABLE `cadmos_course` ADD `created` datetime DEFAULT CURRENT_TIMESTAMP AFTER `source`");
     }
+
+    if (!DBHelper::tableExists('ai_provider_department')) {
+        Database::get()->query("CREATE TABLE `ai_provider_department` (
+            `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `provider` INT NOT NULL,
+            `department` INT NOT NULL,
+            UNIQUE KEY `aipdep_unique` (`provider`,`department`),
+            FOREIGN KEY (`department`) REFERENCES `hierarchy` (`id`) ON DELETE CASCADE
+        ) $tbl_options");
+    }
+
+    if (!DBHelper::tableExists('ai_user_provider')) {
+        Database::get()->query("CREATE TABLE `ai_user_provider` (
+            `user_id` INT NOT NULL PRIMARY KEY,
+            `provider_type` VARCHAR(50) NOT NULL,
+            `api_key` TEXT NOT NULL,
+            `model_name` VARCHAR(255) NOT NULL,
+            `endpoint_url` VARCHAR(255) DEFAULT NULL,
+            `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE
+        ) $tbl_options");
+    }
+
+    if (!DBHelper::tableExists('ai_usage_log')) {
+        Database::get()->query("CREATE TABLE `ai_usage_log` (
+            `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `user_id` INT DEFAULT NULL,
+            `course_id` INT DEFAULT NULL,
+            `ai_module` SMALLINT DEFAULT NULL,
+            `provider_id` INT DEFAULT NULL,
+            `user_key` TINYINT NOT NULL DEFAULT 0,
+            `provider_type` VARCHAR(50) NOT NULL,
+            `model_name` VARCHAR(255) NOT NULL,
+            `input_tokens` INT NOT NULL DEFAULT 0,
+            `output_tokens` INT NOT NULL DEFAULT 0,
+            `reasoning_tokens` INT NOT NULL DEFAULT 0,
+            `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY `user_created` (`user_id`, `created`),
+            KEY `course_created` (`course_id`, `created`)
+        ) $tbl_options");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'logo')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `logo` VARCHAR(255) DEFAULT NULL AFTER `title`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'signature')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `signature` VARCHAR(255) DEFAULT NULL AFTER `logo`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'logo_ex')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `logo_ex` VARCHAR(255) DEFAULT NULL AFTER `logo`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'logo_footer')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `logo_footer` VARCHAR(255) DEFAULT NULL AFTER `logo_ex`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'optional_text')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `optional_text` TEXT DEFAULT NULL AFTER `description`");
+    }
+
+    if (!DBHelper::fieldExists('certified_users', 'cert_optional_text')) {
+        Database::get()->query("ALTER TABLE `certified_users` ADD `cert_optional_text` TEXT DEFAULT NULL AFTER `cert_message`");
+    }
+
+    if (!DBHelper::fieldExists('group_category', 'visible')) {
+        Database::get()->query("ALTER TABLE `group_category` ADD `visible` TINYINT NOT NULL DEFAULT 1");
+    }
+
+    upgrade_certificates();
 }
 
 /**
@@ -5813,7 +5885,9 @@ function upgrade_certificates() {
 
     $zipDir = $webDir . '/template/modern/certificates/';
     $next = 1;
-    foreach (glob($zipDir . '*.zip') as $filepath) {
+    $zipFiles = glob($zipDir . '*.zip');
+    natsort($zipFiles);
+    foreach ($zipFiles as $filepath) {
         $filename = basename($filepath);
         validateUploadedFile($filename, 3);
         $certificate_directory = safe_filename() . "/";
@@ -5834,17 +5908,51 @@ function upgrade_certificates() {
             if ($archive->extractTo($certificate_path)) {
                 copy($filepath, $certificate_path . $filename);
                 $title = 'Πιστοποιητικό' . ' ' . $next;
-                Database::get()->query("INSERT INTO certificate_template SET
-                                                name = ?s,
-                                                description = ?s,
-                                                filename = ?s,
+
+                $certExists = Database::get()->querySingle("SELECT id,`filename` FROM certificate_template WHERE `name` = ?s", $title);
+                if ($certExists && str_contains($certExists->filename, '/')) {
+                    $file_info = explode('/', $certExists->filename);
+                    if (count($file_info) > 0) {
+                        $oldfilePath = $webDir . CERT_TEMPLATE_PATH . $file_info[0];
+                        deleteDirectory($oldfilePath);
+                    }
+                    Database::get()->query("UPDATE certificate_template SET `filename` = ?s WHERE id = ?d", $certificate_directory, $certExists->id);
+                } else {
+                    Database::get()->query("INSERT INTO certificate_template SET
+                                                `name` = ?s,
+                                                `description` = ?s,
+                                                `filename` = ?s,
                                                 orientation = ?s,
                                                 all_courses = ?d",
                                             $title, '', $certificate_directory, 'L', 1);
+                }
+                
             }
 
             $archive->close();
         }
         $next++;
     }
+}
+
+function deleteDirectory($dir) {
+    if (!is_dir($dir)) {
+        return false;
+    }
+
+    foreach (scandir($dir) as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+
+        $path = $dir . DIRECTORY_SEPARATOR . $item;
+
+        if (is_dir($path)) {
+            deleteDirectory($path);
+        } else {
+            unlink($path);
+        }
+    }
+
+    return rmdir($dir);
 }

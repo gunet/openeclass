@@ -129,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Get available options
 $availableQuestionTypes = $aiService->getAvailableQuestionTypes();
 $availableDifficulties = $aiService->getAvailableDifficultyLevels();
-$providerInfo = $aiService->getProviderInfo();
+$providerInfo = $aiService->getProviderInfo(AI_MODULE_QUESTION_POOL);
 
 // Get question categories for save dropdown
 // TODO: Replace with actual database query when admin system is ready

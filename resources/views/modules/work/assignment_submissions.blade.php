@@ -187,17 +187,17 @@
                                 </div>
                                 <div class="card-body">
                                     <ul class="list-group list-group-flush">
-                                        <li class="list-group-item px-0">
+                                        <li class="list-group-item element px-0">
                                             <p class="form-label mb-0">{{ trans('langStartDate') }}</p>
                                             <p><span>{!! format_locale_date(strtotime($assign->submission_date)) !!}</span></p>
                                         </li>
                                         @if ($assign->deadline)
-                                        <li class="list-group-item px-0">
+                                        <li class="list-group-item element px-0">
                                             <p class="form-label mb-0">{{ trans('langEndDate') }}</p>
                                             <p><span>{!! format_locale_date(strtotime($assign->deadline)) !!}</span></p>
                                         </li>
                                         @endif
-                                        <li class="list-group-item px-0">
+                                        <li class="list-group-item element px-0">
                                             @if ($cdate < $assign->submission_date)
                                                 <p class="text-warning TextBold small-text" style="line-height:14px;">{{ trans('langAssignmentsSubmissionHasNoStarted') }}</p>
                                             @elseif ($cdate >= $assign->submission_date && $cdate <= $assign->deadline)
@@ -222,7 +222,7 @@
                                                 <p class="text-danger TextBold small-text" style="line-height:14px;">{{ trans('langAssignmentsSubmissionHasExpired') }}</p>
                                             @endif
                                         </li>
-                                        <li class="list-group-item px-0">
+                                        <li class="list-group-item element px-0">
                                             @if ($count_of_assignments > 0)
                                                 <div class='col-12'>
                                                     <p class="TextBold Success-200-cl small-text"style="line-height:14px;">
@@ -255,16 +255,16 @@
                                 </div>
                                 <div class="card-body">
                                     <ul class="list-group list-group-flush">
-                                        <li class="list-group-item px-0">
+                                        <li class="list-group-item element px-0">
                                             <p class="form-label mb-0">{{ trans('langStartDate') }}</p>
                                             <p><span>{!! format_locale_date(strtotime($assign->start_date_review)) !!}</span></p>
                                         </li>
-                                        <li class="list-group-item px-0">
+                                        <li class="list-group-item element px-0">
                                             <p class="form-label mb-0">{{ trans('langEndDate') }}</p>
                                             <p><span>{!! format_locale_date(strtotime($assign->due_date_review)) !!}</span></p>
                                         </li>
                                         @if ($cdate > $assign->deadline)
-                                            <li class="list-group-item px-0">
+                                            <li class="list-group-item element px-0">
                                                 @if ($assign->reviews_per_assignment < $count_of_assignments)
                                                     @if ($cdate < $assign->start_date_review)
                                                         <p class="text-warning TextBold small-text" style="line-height:14px;">{{ trans('langGradeReviewHasNotStarted') }}</p>

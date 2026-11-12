@@ -277,7 +277,7 @@ class AIQuestionBankService extends AIService {
                 'course_id' => $this->courseId,
                 'user_id' => $this->userId,
                 'created_by_ai' => true,
-                'ai_provider' => $this->getProviderInfo()['type'],
+                'ai_provider' => $this->getProviderInfo(AI_MODULE_QUESTION_POOL)['type'],
                 'created_at' => date('Y-m-d H:i:s')
             ];
 

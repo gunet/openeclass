@@ -31,8 +31,11 @@ require_once '../../exercise/question.class.php';
 require_once '../../exercise/answer.class.php';
 
 $require_current_course = true;
-require_once '../../../include/baseTheme.php';
-
+if (isset($_GET['unit'])) {
+    require_once '../../../include/init.php';
+} else {
+    require_once '../../../include/baseTheme.php';
+}
 // Genikws o kwdikas apo edw kai katw kanei akribws o,ti kai to
 // exercise_submit.php. Oi mones diafores einai xrhsh twn echo
 // anti gia to tool_content kai kapoies mikrodiafores opou xreiazetai

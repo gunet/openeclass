@@ -8,7 +8,7 @@ require_once __DIR__ . '/AbstractAIProvider.php';
  */
 class AnthropicProvider extends AbstractAIProvider {
     
-    private const DEFAULT_MODEL = 'claude-3-5-sonnet-20241022';
+    private const DEFAULT_MODEL = 'claude-opus-5-5';
     private const DEFAULT_ENDPOINT = 'https://api.anthropic.com/v1/messages';
     
     
@@ -30,9 +30,10 @@ class AnthropicProvider extends AbstractAIProvider {
     
     public function getAvailableModels(): array {
         return [
-            'claude-3-5-sonnet-20241022' => 'Claude 3.5 Sonnet',
-            'claude-3-opus-20240229' => 'Claude 3 Opus',
-            'claude-3-haiku-20240307' => 'Claude 3 Haiku'
+            'claude-opus-5-5' => 'Claude Opus 5.5',
+            'claude-sonnet-5-5' => 'Claude Sonnet 5.5',
+            'claude-haiku-5-5' => 'Claude Haiku 5.5',
+            'claude-fable-5-1' => 'Claude Fable 5.1'
         ];
     }
     

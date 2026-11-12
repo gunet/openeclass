@@ -86,6 +86,9 @@ if ($is_editor) {
     if (isset($_GET['choice'])) { // change group visibility
         change_group_visibility($_GET['choice'], $_GET['group_id'], $course_id);
     }
+    if (isset($_GET['categorychoice'])) { // change group category visibility
+        change_group_category_visibility($_GET['categorychoice'], $_GET['cat_id'], $course_id);
+    }
     if (isset($_GET['deletecategory'])) { // delete group category
         $id = $_GET['id'];
         delete_group_category($id);
@@ -1117,7 +1120,11 @@ if ($is_editor) {
 
 if (!in_array($action, array('addcategory', 'editcategory'))) {
     $numberofzerocategory = count(Database::get()->queryArray("SELECT * FROM `group` WHERE course_id = ?d AND (category_id = 0 OR category_id IS NULL)", $course_id));
-    $cat = Database::get()->queryArray("SELECT * FROM `group_category` WHERE course_id = ?d ORDER BY `name`", $course_id);
+    if ($is_editor) {
+        $cat = Database::get()->queryArray("SELECT * FROM `group_category` WHERE course_id = ?d ORDER BY `name`", $course_id);
+    } else {
+        $cat = Database::get()->queryArray("SELECT * FROM `group_category` WHERE course_id = ?d AND (visible = 1 OR visible IS NULL) ORDER BY `name`", $course_id);
+    }
     $aantalcategories = count($cat);
     if($cat){
         $tool_content .= "<div class='col-sm-12'><div class='table-responsive'>
@@ -1142,6 +1149,9 @@ if (!in_array($action, array('addcategory', 'editcategory'))) {
     }
     $i = 0;
     foreach ($cat as $myrow) {
+        $cat_visible = isset($myrow->visible) ? $myrow->visible : 1;
+        $cat_class = $cat_visible ? '' : 'not_visible';
+        $cat_style = $cat_visible ? '' : " style='opacity:0.5;'";
         if (empty($urlview)) {
             // No $view set in the url, thus for each category link it should be all zeros except its own
             $view = makedefaultviewcode($i, $aantalcategories);
@@ -1155,8 +1165,8 @@ if (!in_array($action, array('addcategory', 'editcategory'))) {
         if ((isset($urlview[$i]) and $urlview[$i] == '1')) {
             $newurlview = $urlview;
             $newurlview[$i] = '0';
-            $tool_content .= "<tr class='link-subcategory-title'>
-                                <th class = 'text-start category-link px-2' colspan='4'>
+            $tool_content .= "<tr class='link-subcategory-title $cat_class'>
+                                <th class = 'text-start category-link px-2' $cat_style colspan='4'>
                                     <a class='TextBold' href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;urlview=$newurlview$socialview_param' class='open-category'>".icon('fa-solid fa-minus-square', $langViewHide)."&nbsp;&nbsp;". q($myrow->name) . "</a>";
             if (!empty($description)) {
                 $tool_content .= "<br><span class='link-description'>$description</span></th>";
@@ -1166,7 +1176,7 @@ if (!in_array($action, array('addcategory', 'editcategory'))) {
 
             if ($is_editor) {
                 $tool_content .= "<td class='option-btn-cell text-end'>";
-                showgroupcategoryadmintools($myrow->id);
+                showgroupcategoryadmintools($myrow->id, $cat_visible);
                 $tool_content .= "</td>";
             } else {
                 $tool_content .= "<td>&nbsp;</td>";
@@ -1177,21 +1187,21 @@ if (!in_array($action, array('addcategory', 'editcategory'))) {
             showgroupsofcategory($myrow->id);
         } else {
             $tool_content .= "
-                    <tr class='link-subcategory-title'>
-                        <th class = 'text-start category-link px-2' colspan='4'>&nbsp;<a class='TextBold' href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;urlview=";
+                    <tr class='link-subcategory-title $cat_class'>
+                        <th class = 'text-start category-link px-2' $cat_style colspan='4'>&nbsp;<a class='TextBold' href='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;urlview=";
             $tool_content .= is_array($view) ? implode('', $view) : $view;
             $tool_content .= "' class='open-category'>".icon('fa-plus-square', $langViewShow)
                 . "&nbsp;&nbsp;" . q($myrow->name) . "</a>";
             $description = standard_text_escape($myrow->description);
             if (!empty($description)) {
-                $tool_content .= "<br><span class='link-description'>$description</span</th>";
+                $tool_content .= "<br><span class='link-description'>$description</span></th>";
             } else {
                 $tool_content .= "</th>";
             }
 
             if ($is_editor) {
                 $tool_content .= "<td class='option-btn-cell text-end'>";
-                showgroupcategoryadmintools($myrow->id);
+                showgroupcategoryadmintools($myrow->id, $cat_visible);
                 $tool_content .= "</td>";
             }
             $tool_content .= "</tr>";
