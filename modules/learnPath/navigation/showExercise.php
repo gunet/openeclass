@@ -31,8 +31,11 @@ require_once '../../exercise/question.class.php';
 require_once '../../exercise/answer.class.php';
 
 $require_current_course = true;
-require_once '../../../include/init.php';
-
+if (isset($_GET['unit'])) {
+    require_once '../../../include/init.php';
+} else {
+    require_once '../../../include/baseTheme.php';
+}
 // Genikws o kwdikas apo edw kai katw kanei akribws o,ti kai to
 // exercise_submit.php. Oi mones diafores einai xrhsh twn echo
 // anti gia to tool_content kai kapoies mikrodiafores opou xreiazetai
@@ -65,13 +68,13 @@ if (!isset($_SESSION['exercise_begin_time'][$exerciseId])) {
 // if the user has submitted the form
 if (isset($_POST['formSent'])) {
     $exerciseId = isset($_POST['exerciseId']) ? intval($_POST['exerciseId']) : '';
-    $exerciseType = isset($_POST['exerciseType']) ? $_POST['exerciseType'] : '';
-    $questionNum = isset($_POST['questionNum']) ? $_POST['questionNum'] : '';
-    $nbrQuestions = isset($_POST['nbrQuestions']) ? $_POST['nbrQuestions'] : '';
-    $exerciseTimeConstraint = isset($_POST['exerciseTimeConstraint']) ? $_POST['exerciseTimeConstraint'] : '';
-    $eid_temp = isset($_POST['eid_temp']) ? $_POST['eid_temp'] : '';
-    $recordStartDate = isset($_POST['record_start_date']) ? $_POST['record_start_date'] : '';
-    $choice = isset($_POST['choice']) ? $_POST['choice'] : '';
+    $exerciseType = $_POST['exerciseType'] ?? '';
+    $questionNum = $_POST['questionNum'] ?? '';
+    $nbrQuestions = $_POST['nbrQuestions'] ?? '';
+    $exerciseTimeConstraint = $_POST['exerciseTimeConstraint'] ?? '';
+    $eid_temp = $_POST['eid_temp'] ?? '';
+    $recordStartDate = $_POST['record_start_date'] ?? '';
+    $choice = $_POST['choice'] ?? '';
     if (isset($_SESSION['exerciseResult'][$exerciseId])) {
         $exerciseResult = $_SESSION['exerciseResult'][$exerciseId];
     } else {
@@ -214,7 +217,7 @@ if (@$_POST['questionNum']) {
 
 $exerciseDescription_temp = nl2br(make_clickable($exerciseDescription));
 
-$theme_id = isset($_SESSION['theme_options_id']) ? $_SESSION['theme_options_id'] : get_config('theme_options_id');
+$theme_id = $_SESSION['theme_options_id'] ?? get_config('theme_options_id');
 $theme_options = Database::get()->querySingle("SELECT * FROM theme_options WHERE id = ?d", $theme_id);
 
 echo "<!DOCTYPE HTML PUBLIC '-//W3C//DTD HTML 4.01 Frameset//EN' 'http://www.w3.org/TR/html4/frameset.dtd'>
@@ -384,8 +387,19 @@ function showQuestion($questionId, $onlyAnswers = false) {
         } elseif ($answerType == FILL_IN_BLANKS or $answerType == FILL_IN_BLANKS_TOLERANT) {
             // splits text and weightings that are joined with the character '::'
             list($answer) = explode('::', $answer);
-            // replaces [blank] by an input field
-            $answer = preg_replace('/\[[^]]+\]/', '<input class="form-control" type="text" name="choice[' . $questionId . '][]" size="10" />', standard_text_escape($answer));
+            // replaces [blank] by an input field, sized to its answer if the question asks for it
+            $questionOptions = json_decode($objQuestionTmp->selectOptions() ?? '', true);
+            $blankWidthByAnswer = !empty($questionOptions['blankWidthByAnswer']);
+            $answer = preg_replace_callback('/\[[^]]+\]/', function ($m) use ($questionId, $blankWidthByAnswer) {
+                if ($blankWidthByAnswer) {
+                    $len = Question::blankDisplayLength($m[0]);
+                    return '<input class="form-control fill-in-the-blank-sized" type="text" name="choice[' . $questionId . '][]" size="' . $len . '" maxlength="' . $len . '" style="width: ' . $len . 'ch" />';
+                }
+                return '<input class="form-control" type="text" name="choice[' . $questionId . '][]" size="10" />';
+            }, standard_text_escape($answer));
+            if ($blankWidthByAnswer) {
+                $answer .= Question::blankAutoAdvanceScript();
+            }
         }
 
         if ($answerType == UNIQUE_ANSWER) { // unique answer
