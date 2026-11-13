@@ -71,8 +71,7 @@ if ($user_selected_theme_id > 0) {
 
     if ($user_theme_data) {
         $theme_id = $user_selected_theme_id;
-        $theme_options_styles = unserialize($user_theme_data->styles);
-
+        $theme_options_styles = unserialize($user_theme_data->styles, ['allowed_classes' => ['stdClass'], 'max_depth' => 0,]);
         // Override image paths for user-selected theme
         $theme_path = $urlAppend . "courses/theme_data/" . $theme_id . "/";
 
@@ -149,7 +148,7 @@ function view($view_file, $view_data = array())
 
     if (isset($_SESSION['current_user_tenant'])) {
         $tenant = $_SESSION['current_user_tenant'];
-        $tenantOptions = $tenant->options ? unserialize($tenant->options) : [];
+        $tenantOptions = $tenant->options ? unserialize($tenant->options, ['allowed_classes' => ['stdClass'], 'max_depth' => 0,]) : [];
         $tenant_platform_title = getTenantOption($tenantOptions, 'platform_title');
         $pageTitle = $tenant_platform_title;
     }

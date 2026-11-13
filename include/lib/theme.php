@@ -31,7 +31,7 @@ function theme_initialization() {
     $tenantLogo = $tenantLogoSmall = $tenantFavicon = null;
 
     if ($tenant) {
-        $options = unserialize($tenant->options);
+        $options = unserialize($tenant->options, ['allowed_classes' => ['stdClass'], 'max_depth' => 0,]);
 
         $tenantLogo = getTenantOption($options, 'imageUpload');
         $tenantLogoSmall = getTenantOption($options, 'imageUploadSmall');
