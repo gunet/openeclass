@@ -29,6 +29,7 @@ $require_editor = true;
 
 require_once '../../include/baseTheme.php';
 require_once 'include/lib/fileUploadLib.inc.php';
+require_once 'include/lib/ai/services/AITextGeneratorService.php';
 
 $toolName = $langCourseProgram;
 
@@ -112,5 +113,6 @@ foreach($dir_images as $image) {
     }
 }
 $data['image_content'] = $image_content;
+$data['aiTextGenerator'] = (new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR);
 
 view('modules.course_home.editdesc', $data);

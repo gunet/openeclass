@@ -40,6 +40,7 @@ require_once 'include/lib/fileManageLib.inc.php';
 require_once 'include/lib/fileUploadLib.inc.php';
 /* * ** The following is added for statistics purposes ** */
 require_once 'include/action.php';
+require_once 'include/lib/ai/services/AIQuestionnaireService.php';
 $action = new action();
 $action->record(MODULE_ID_QUESTIONNAIRE);
 /* * *********************************** */
@@ -513,12 +514,19 @@ if ($is_editor) {
             redirect_to_home_page('modules/questionnaire/index.php?course='.$course_code);
         }
     }
+    $aiService = new AIQuestionnaireService($course_id, $uid);
     $action_bar = action_bar(array(
             array('title' => $langCreatePoll,
                   'url' => "admin.php?course=$course_code&amp;newPoll=yes",
                   'icon' => 'fa-plus-circle',
                   'level' => 'primary-label',
-                  'button-class' => 'btn-success')
+                  'button-class' => 'btn-success'),
+            array('title' => $langAICreateQuestionnaire,
+                  'url' => "ai_generate.php?course=$course_code",
+                  'icon' => 'fa-magic',
+                  'level' => 'primary-label',
+                  'button-class' => 'btn-info',
+                  'show' => $aiService->isEnabledForCourse(AI_MODULE_QUESTIONNAIRE))
             ));
     $tool_content .= $action_bar;
 

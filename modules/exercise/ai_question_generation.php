@@ -38,6 +38,7 @@ include '../../include/baseTheme.php';
 
 // AI service and exercise setup AFTER baseTheme
 require_once 'include/lib/ai/services/AIQuestionBankService.php';
+require_once 'include/lib/ai/services/AIDocumentService.php';
 
 // Get exercise ID if provided
 $exerciseId = isset($_GET['exerciseId']) ? intval($_GET['exerciseId']) : 0;
@@ -62,27 +63,53 @@ if (!$aiService->isAvailable()) {
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['generate_questions'])) {
+    if (!empty($_POST) and (!isset($_POST['token']) || !validate_csrf_token($_POST['token']))) csrf_token_error();
+    // A file over post_max_size makes PHP drop the whole request body
+    if (empty($_POST) and !empty($_SERVER['CONTENT_LENGTH'])) {
+        Session::Messages($langFileSizeExceeded, 'alert-danger');
+    } elseif (isset($_POST['generate_questions'])) {
         try {
+            $source = $_POST['source'] ?? 'text';
             $content = $_POST['content'] ?? '';
             $questionCount = intval($_POST['question_count'] ?? 5);
             $difficulty = $_POST['difficulty'] ?? 'medium';
-            $questionTypes = $_POST['question_types'] ?? [UNIQUE_ANSWER];
+            $questionTypes = $_POST['question_types'] ?? ['multiple_choice'];
 
-            if (empty($content)) {
+            $options = [
+                'question_count' => $questionCount,
+                'difficulty' => $difficulty,
+                'question_types' => $questionTypes,
+                'language' => $language === 'el' ? 'el' : 'en'
+            ];
+
+            $questions = null;
+            if ($source === 'upload' or $source === 'document') {
+                if ($source === 'upload') {
+                    $file = AIDocumentService::getUploadedFile($_FILES['document_file'] ?? []);
+                } else {
+                    $file = AIDocumentService::getCourseDocumentFile($course_id, $course_code, intval($_POST['document_id'] ?? 0));
+                    if (!$file) {
+                        throw new Exception($langAIDocumentNotFound);
+                    }
+                }
+                $pages = in_array($file->extension, ['pdf', 'pptx']) ? trim($_POST['pages'] ?? '') : '';
+                $result = $aiService->generateQuestionsFromDocument($file, $pages, $options);
+                $questions = $result['questions'];
+                if (!empty($result['read_as_file'])) {
+                    Session::Messages($langAIDocumentReadAsFile, 'alert-info');
+                } elseif ($result['truncated']) {
+                    Session::Messages(sprintf(in_array($file->extension, ['pdf', 'pptx']) ? $langAIDocumentTruncated : $langAIDocumentTruncatedNoPages,
+                        number_format($result['text_length'])), 'alert-warning');
+                }
+            } elseif (trim($content) === '') {
                 Session::Messages($langContentRequired, 'alert-danger');
             } else {
-                $options = [
-                    'question_count' => $questionCount,
-                    'difficulty' => $difficulty,
-                    'question_types' => $questionTypes,
-                    'language' => $language === 'el' ? 'el' : 'en'
-                ];
-
                 $questions = $aiService->generateQuestionsForBank($content, $options);
+            }
 
+            if ($questions !== null) {
                 if (!empty($questions)) {
-                    $_SESSION['ai_generated_questions'] = $questions;
+                    $_SESSION['ai_generated_questions'][$course_id] = $questions;
                     Session::Messages(sprintf($langQuestionsGenerated ?? '%d questions generated successfully', count($questions)), 'alert-success');
                 } else {
                     Session::Messages($langNoQuestionsGenerated, 'alert-warning');
@@ -97,11 +124,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $categoryId = intval($_POST['category_id'] ?? 0);
         $addToExercise = isset($_POST['add_to_exercise']);
 
-        if (!empty($selectedQuestions) && isset($_SESSION['ai_generated_questions'])) {
+        if (!empty($selectedQuestions) && isset($_SESSION['ai_generated_questions'][$course_id])) {
             $questionsToSave = [];
             foreach ($selectedQuestions as $index) {
-                if (isset($_SESSION['ai_generated_questions'][$index])) {
-                    $questionsToSave[] = $_SESSION['ai_generated_questions'][$index];
+                if (isset($_SESSION['ai_generated_questions'][$course_id][$index])) {
+                    $questionsToSave[] = $_SESSION['ai_generated_questions'][$course_id][$index];
                 }
             }
 
@@ -117,7 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         Session::Messages(sprintf($langQuestionsSaved ?? '%d questions saved to question bank', count($result['saved'])), 'alert-success');
                     }
                     // Clear generated questions from the session
-                    unset($_SESSION['ai_generated_questions']);
+                    unset($_SESSION['ai_generated_questions'][$course_id]);
                 } catch (Exception $e) {
                     Session::Messages($langSaveError . $e->getMessage(), 'alert-danger');
                 }
@@ -127,6 +154,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Get available options
+$source = in_array($_POST['source'] ?? '', ['upload', 'document']) ? $_POST['source'] : 'text';
+$courseDocuments = AIDocumentService::getCourseDocuments($course_id);
 $availableQuestionTypes = $aiService->getAvailableQuestionTypes();
 $availableDifficulties = $aiService->getAvailableDifficultyLevels();
 $providerInfo = $aiService->getProviderInfo(AI_MODULE_QUESTION_POOL);
@@ -156,15 +185,65 @@ $tool_content .= "
                             </span>
                         </div>
                         
-                        <form method='post' class='form-horizontal'>
+                        <form method='post' class='form-horizontal' enctype='multipart/form-data'>
+                            " . generate_csrf_token_form_field() . "
                             <div class='form-group mt-4'>
-                                <label class='col-sm-12 control-label-notes'>$langContent <span class='asterisk'>*</span></label>
+                                <div class='col-sm-12 control-label-notes'>$langAIQuestionSource</div>
+                                <div class='col-sm-12'>";
+
+    foreach (['text' => $langText, 'upload' => $langUploadFile, 'document' => $langAISourceCourseDocument] as $value => $label) {
+        $checked = $source === $value ? ' checked' : '';
+        $tool_content .= "
+                                    <div class='radio mb-2'>
+                                        <label>
+                                            <input type='radio' name='source' value='$value'$checked> $label
+                                        </label>
+                                    </div>";
+    }
+
+    $documentOptions = '';
+    foreach ($courseDocuments as $doc) {
+        $selected = (intval($_POST['document_id'] ?? 0) === intval($doc->id)) ? ' selected' : '';
+        $documentOptions .= "<option value='$doc->id'$selected>" . q($doc->filename) . "</option>";
+    }
+
+    $tool_content .= "
+                                </div>
+                            </div>
+
+                            <div class='form-group mt-4 ai-source ai-source-text'>
+                                <label for='ai-content' class='col-sm-12 control-label-notes'>$langContent <span class='asterisk'>*</span></label>
                                 <div class='col-sm-12'>
-                                    <textarea name='content' class='form-control' rows='8' placeholder='$langEnterContent' required>" . (isset($_POST['content']) ? htmlspecialchars($_POST['content']) : '') . "</textarea>
+                                    <textarea id='ai-content' name='content' class='form-control' rows='8' placeholder='$langEnterContent'>" . (isset($_POST['content']) ? htmlspecialchars($_POST['content']) : '') . "</textarea>
                                     <small class='help-block'>$langContentHelp</small>
                                 </div>
                             </div>
-                            
+
+                            <div class='form-group mt-4 ai-source ai-source-upload'>
+                                <label for='ai-document-file' class='col-sm-12 control-label-notes'>$langUploadFile <span class='asterisk'>*</span></label>
+                                <div class='col-sm-12'>
+                                    <input id='ai-document-file' type='file' name='document_file' class='form-control' accept='.pdf,.docx,.pptx,.txt'>
+                                    <small class='help-block'>" . sprintf($langAIDocumentFileHelp, format_bytesize(AIDocumentService::getMaxFileSize() / 1024, 0)) . "</small>
+                                </div>
+                            </div>
+
+                            <div class='form-group mt-4 ai-source ai-source-document'>
+                                <label for='ai-document-id' class='col-sm-12 control-label-notes'>$langAISourceCourseDocument <span class='asterisk'>*</span></label>
+                                <div class='col-sm-12'>" .
+                                    ($courseDocuments
+                                        ? "<select id='ai-document-id' name='document_id' class='form-select'>$documentOptions</select>"
+                                        : "<div class='alert alert-warning'><i class='fa-solid fa-triangle-exclamation fa-lg'></i><span>$langAINoCourseDocuments</span></div>") . "
+                                </div>
+                            </div>
+
+                            <div class='form-group mt-4 ai-source ai-source-upload ai-source-document'>
+                                <label for='ai-pages' class='col-sm-12 control-label-notes'>$langPages</label>
+                                <div class='col-sm-12'>
+                                    <input id='ai-pages' type='text' name='pages' class='form-control' value='" . q($_POST['pages'] ?? '') . "'>
+                                    <small class='help-block'>$langAIDocumentPagesHelp</small>
+                                </div>
+                            </div>
+
                             <div class='form-group mt-4'>
                                 <label class='col-sm-12 control-label-notes'>$langQuestionCount</label>
                                 <div class='col-sm-12'>
@@ -184,7 +263,7 @@ $tool_content .= "
                                     <select name='difficulty' class='form-select'>";
 
                             foreach ($availableDifficulties as $value => $label) {
-                                $selected = (($_POST['difficulty'] ?? 3) === $value) ? ' selected' : '';
+                                $selected = (($_POST['difficulty'] ?? 'medium') === $value) ? ' selected' : '';
                                 $tool_content .= "<option value='$value'$selected>$label</option>";
                             }
 
@@ -198,7 +277,7 @@ $tool_content .= "
                                 <div class='col-sm-12'>";
 
                         foreach ($availableQuestionTypes as $value => $label) {
-                            $checked = (in_array($value, $_POST['question_types'] ?? [UNIQUE_ANSWER])) ? ' checked' : '';
+                            $checked = (in_array($value, $_POST['question_types'] ?? ['multiple_choice'])) ? ' checked' : '';
                             $tool_content .= "
                                             <div class='checkbox'>
                                                 <label class='label-container' aria-label='$langSelect'>
@@ -231,8 +310,8 @@ $tool_content .= "
     </div>";
 
 // Display generated questions if available
-if (!empty($_SESSION['ai_generated_questions'])) {
-    $questions = $_SESSION['ai_generated_questions'];
+if (!empty($_SESSION['ai_generated_questions'][$course_id])) {
+    $questions = $_SESSION['ai_generated_questions'][$course_id];
 
     $tool_content .= "
         <div class='col-12 mt-4'>
@@ -242,6 +321,7 @@ if (!empty($_SESSION['ai_generated_questions'])) {
                 </div>
                 <div class='card-body'>
                     <form method='post'>
+                        " . generate_csrf_token_form_field() . "
                         <div class='alert alert-info'>
                             <i class='fa-solid fa-circle-info fa-lg'></i> 
                             <span>
@@ -352,6 +432,15 @@ $tool_content .= "
 $head_content .= "
     <script>
         $(document).ready(function() {
+            // Show the inputs of the selected content source
+            function showSource() {
+                var source = $('input[name=\"source\"]:checked').val();
+                $('.ai-source').hide();
+                $('.ai-source-' + source).show();
+            }
+            $('input[name=\"source\"]').change(showSource);
+            showSource();
+
             // Add select all checkbox if questions exist
             setTimeout(function() {
                 var questionCheckboxes = $('input[name=\"selected_questions[]\"]');

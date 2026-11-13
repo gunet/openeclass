@@ -1,6 +1,7 @@
 <?php
 
 require_once dirname(__DIR__) . '/AIProviderFactory.php';
+require_once __DIR__ . '/AIDocumentService.php';
 
 /**
  * Main AI Service class for OpenEclass
@@ -197,7 +198,8 @@ class AIService {
         // Log the AI usage
         $this->logAIUsage('question_generation', [
             'content_length' => strlen($content),
-            'options' => $options
+            'document_size' => isset($options['document']) ? strlen($options['document']['data']) : 0,
+            'options' => array_diff_key($options, ['document' => true])
         ]);
 
         try {
@@ -206,6 +208,57 @@ class AIService {
             $this->logAIError('question_generation', $e->getMessage());
             throw $e;
         }
+    }
+
+    /**
+     * Whether the provider an AI module uses in this course can read a PDF itself
+     *
+     * @param int $ai_module_id
+     * @return bool
+     */
+    public function canReadDocuments(int $ai_module_id): bool {
+        $provider = $this->getModuleProvider($ai_module_id);
+        return $provider and $provider->supportsDocumentInput();
+    }
+
+    /**
+     * @brief Prepare a document for an AI request: its text when it has any, otherwise
+     * (a PDF without a text layer, e.g. a scan) the PDF itself, cut down to the selected
+     * pages, if the module's provider reads documents
+     * @param object $file Document from AIDocumentService (path, filename, extension)
+     * @param string $pages page or slide range; empty for the whole document
+     * @param int $ai_module_id
+     * @return array 'content' (text to send; empty when the file is sent) and 'document'
+     *               (provider option or null), plus 'text_length' and 'truncated' for
+     *               text, or 'read_as_file'
+     */
+    protected function prepareDocument(object $file, string $pages, int $ai_module_id): array {
+        try {
+            $text = AIDocumentService::extractText($file->path, $file->extension, $pages);
+        } catch (AIDocumentNoTextException $e) {
+            if ($file->extension !== 'pdf' or !$this->canReadDocuments($ai_module_id)) {
+                throw $e;
+            }
+            $data = trim($pages) === '' ? null : AIDocumentService::getPDFPages($file->path, $pages);
+            return [
+                'content' => '',
+                'document' => [
+                    'filename' => $file->filename,
+                    'data' => $data ?? file_get_contents($file->path),
+                    // A file that couldn't be cut down is sent whole, with the pages to use
+                    'pages' => $data === null ? $pages : ''
+                ],
+                'read_as_file' => true
+            ];
+        }
+
+        $content = AIDocumentService::limitText($text);
+        return [
+            'content' => $content,
+            'document' => null,
+            'text_length' => mb_strlen($content),
+            'truncated' => mb_strlen($content) < mb_strlen($text)
+        ];
     }
 
     /**
@@ -285,12 +338,15 @@ class AIService {
     public static function getAIServices(): array {
 
         global $langCourseCreate, $langQuestionPool, $langExercises,
-               $langEvaluationFreeText, $langSyllabus;
+               $langEvaluationFreeText, $langSyllabus, $langQuestionnaire,
+               $langAITextGenerator;
 
         return [
             AI_MODULE_QUESTION_POOL => "$langExercises - $langQuestionPool",
             AI_MODULE_FREE_TEXT_EVALUATION => "$langExercises - $langEvaluationFreeText",
-            AI_MODULE_CREATE_COURSE => "$langCourseCreate - $langSyllabus (syllabus)"
+            AI_MODULE_CREATE_COURSE => "$langCourseCreate - $langSyllabus (syllabus)",
+            AI_MODULE_QUESTIONNAIRE => $langQuestionnaire,
+            AI_MODULE_TEXT_GENERATOR => $langAITextGenerator
         ];
     }
 

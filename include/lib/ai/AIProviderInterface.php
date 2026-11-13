@@ -77,4 +77,22 @@ interface AIProviderInterface {
      * @return array Extracted course data formatted for OpenEclass
      */
     public function extractCourseData(string $content, string $contentType = 'prompt', array $options = []): array;
+
+    /**
+     * Whether generateQuestions() can read a PDF passed as $options['document']
+     * (['filename' => ..., 'data' => raw file contents]) instead of extracted text
+     *
+     * @return bool
+     */
+    public function supportsDocumentInput(): bool;
+
+    /**
+     * Get a JSON object from the model, for features that build their own prompt
+     *
+     * @param string $instructions System instructions
+     * @param string $prompt The request
+     * @param array $options May include 'document', as for generateQuestions()
+     * @return array The decoded JSON object
+     */
+    public function completeJSON(string $instructions, string $prompt, array $options = []): array;
 }
