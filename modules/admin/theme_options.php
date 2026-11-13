@@ -479,6 +479,24 @@ if (isset($_POST['optionsSave'])) {
 
     $is_tenant_js = $tenant ? 1 : 0;
 
+    $ai_color_fields = '';
+    $ai_color_labels = ['primary' => $langAIThemePrimary, 'secondary' => $langAIThemeSecondary, 'accent' => $langAIThemeAccent, 'canvas' => $langAIThemeBackground];
+    $ai_color_defaults = ['primary' => '#0073e6', 'secondary' => '#2b3944', 'accent' => '#c44601', 'canvas' => '#f7f9fe'];
+
+    foreach ($ai_color_labels as $role => $label) {
+        $label = q($label);
+        $ai_color_fields .= "
+            <div class='col-sm-6 col-12'>
+                <div class='d-flex align-items-center gap-2'>
+                    <input type='checkbox' class='form-check-input mt-0' id='ai_use_color_$role' name='use_color_$role' value='1'>
+                    <input type='color' class='form-control form-control-color' id='ai_color_$role' name='color_$role' value='$ai_color_defaults[$role]' aria-label='$label'>
+                    <label for='ai_use_color_$role' class='mb-0'>$label</label>
+                </div>
+            </div>";
+    }
+    $ai_color_fields_js = json_encode($ai_color_fields, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
+
+
     $head_content .= "
     <script>
         $(function(){
@@ -778,6 +796,81 @@ if (isset($_POST['optionsSave'])) {
             $('.nav-link-2').on('click', function () {
                 $('.nav-link-1.active').removeClass('active');
             });
+
+
+            $('.AiCreateTheme').click(function (e)
+            {
+                e.preventDefault();
+                bootbox.dialog({
+                    title: '$langAiCreateTheme',
+                    message: '<div class=\"row\">'+
+                                '<div class=\"col-sm-12\">'+
+                                    '<form action=\"{$urlAppend}modules/admin/ai_theme_creator.php\" id=\"AiCreateThemeForm\" class=\"form-horizontal\" role=\"form\" enctype=\"multipart/form-data\" method=\"post\">'+
+                                        '<div class=\"form-group\">'+
+                                            '<div class=\"col-sm-12\">'+
+                                                '<label for=\"theme_title\" class=\"form-label\">$langTitle</label>'+
+                                                '<input class=\"form-control\" name=\"theme_title\" id=\"theme_title\">'+
+                                            '</div>'+
+                                        '</div>'+
+                                        '<div class=\"form-group mt-4\">'+
+                                            '<div class=\"col-sm-12\">'+
+                                                '<label for=\"theme_description\" class=\"form-label\">$langDescription</label>'+
+                                                '<input class=\"form-control\" name=\"theme_description\" id=\"theme_description\">'+
+                                            '</div>'+
+                                        '</div>'+
+                                        '<div class=\"form-group mt-4\">'+
+                                            '<div class=\"control-label-notes\">$langAIThemeColors</div>'+
+                                            '<div class=\"row g-3\">' + $ai_color_fields_js + '</div>'+
+                                        '</div>". addslashes(generate_csrf_token_form_field()) ."'+
+                                    '</form>'+
+                                '</div>'+
+                            '</div>',
+                    buttons: {
+                        success: {
+                            label: '$langCreate',
+                            className: 'submitAdminBtn',
+                            callback: function () {
+                                var dialog = this;
+                                var \$btn = dialog.find('.submitAdminBtn');
+                                var originalHtml = \$btn.html();
+                                \$btn.prop('disabled', true).html('<span class=\"spinner-border spinner-border-sm me-2\"></span>" . js_escape($langPleaseWait) . "');
+
+                                $.ajax({
+                                    url: $('#AiCreateThemeForm').attr('action'),
+                                    type: 'POST',
+                                    dataType: 'json',
+                                    data: $('#AiCreateThemeForm').serialize(),
+                                    success: function (response) {
+                                        var styles = (response && response.styles) ? response.styles : {};
+                                        $.each(styles, function (key, value) {
+                                            var \$input = $('input.colorpicker').filter(function () {
+                                                return this.name === key;
+                                            });
+                                            if (\$input.length) {
+                                                \$input.val(value).spectrum('set', value);
+                                            }
+                                        });
+                                        dialog.modal('hide');
+                                    },
+                                    error: function (xhr) {
+                                        alert((xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : '" . js_escape($langAINotAvailable) . "');
+                                        \$btn.prop('disabled', false).html(originalHtml);
+                                    }
+                                });
+
+                                return false;
+                            }
+                        },
+                        cancel: {
+                            label: '$langCancel',
+                            className: 'cancelAdminBtn'
+                        }
+                    }
+                });
+
+
+            });
+
         });
     </script>";
     $all_themes = Database::get()->queryArray("SELECT * FROM theme_options WHERE version = 4 ORDER BY name, id");
@@ -1130,6 +1223,12 @@ if (isset($_POST['optionsSave'])) {
             'url' => "#",
             'icon' => 'fa-upload',
             'modal-class' => 'uploadTheme',
+            'button-class' => 'btn-success',
+            'level' => 'primary-label'),
+        array('title' => $langAiCreateTheme,
+            'url' => "#",
+            'icon' => 'fa-solid fa-wand-magic',
+            'modal-class' => 'AiCreateTheme',
             'button-class' => 'btn-success',
             'level' => 'primary-label')
         ),false);

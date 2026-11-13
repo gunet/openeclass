@@ -422,7 +422,7 @@
             });
 
             $('#module').change(function () {
-                if ($('#module').val() == 3) {
+                if ($('#module').val() == 3 || $('#module').val() == 8) {
                     $('#courses-list').hide();
                 } else {
                     $('#courses-list').show();

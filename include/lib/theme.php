@@ -50,6 +50,24 @@ function theme_initialization() {
     $VideoUploadedInJumbotron = 0;
     $enable_box_logo = 0;
 
+    if (!empty($_SESSION['ai_theme_styles'])) {
+        $ai_theme_styles = unserialize($_SESSION['ai_theme_styles'], ['allowed_classes' => false]);
+        $ai_theme_name = $_SESSION['ai_theme_name'] ?? '';
+        unset($_SESSION['ai_theme_styles'], $_SESSION['ai_theme_name']);
+
+        if (is_array($ai_theme_styles) && $ai_theme_styles) {
+            if ($ai_theme_name === '') {
+                $ai_theme_name = 'AI theme ' . date('Y-m-d H:i');
+            }
+            $theme_id = Database::get()->query("INSERT INTO theme_options (name, styles, version, tenant_id) VALUES (?s, ?s, 4, ?d)",
+                $ai_theme_name, serialize($ai_theme_styles), $tenant ? $tenant->id : null)->lastInsertID;
+            if (!is_dir("$webDir/courses/theme_data/$theme_id")) {
+                make_dir("$webDir/courses/theme_data/$theme_id");
+            }
+            $_SESSION['theme_changed'] = true;
+        }
+    }
+
     //////////////////////////////////////////  Theme creation  ///////////////////////////////////////////////
 
     if ($theme_id) {

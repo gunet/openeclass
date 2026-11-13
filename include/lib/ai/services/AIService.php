@@ -339,14 +339,15 @@ class AIService {
 
         global $langCourseCreate, $langQuestionPool, $langExercises,
                $langEvaluationFreeText, $langSyllabus, $langQuestionnaire,
-               $langAITextGenerator;
+               $langAITextGenerator, $langAiThemeCreator;
 
         return [
             AI_MODULE_QUESTION_POOL => "$langExercises - $langQuestionPool",
             AI_MODULE_FREE_TEXT_EVALUATION => "$langExercises - $langEvaluationFreeText",
             AI_MODULE_CREATE_COURSE => "$langCourseCreate - $langSyllabus (syllabus)",
             AI_MODULE_QUESTIONNAIRE => $langQuestionnaire,
-            AI_MODULE_TEXT_GENERATOR => $langAITextGenerator
+            AI_MODULE_TEXT_GENERATOR => $langAITextGenerator,
+            AI_MODULE_THEME_CREATOR => $langAiThemeCreator
         ];
     }
 
