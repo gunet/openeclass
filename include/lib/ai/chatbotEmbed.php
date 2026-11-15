@@ -55,8 +55,10 @@ function chatbot_general_embed_script($lang): string {
             return '';
         }
 
-        // The ai_modules row is what enables the assistant.
-        if (!Database::get()->querySingle("SELECT id FROM ai_modules WHERE ai_module_id = ?d", AI_MODULE_CHATBOT_HOMEPAGE)) {
+        // On when a provider covering the whole platform is assigned to it, the
+        // same answer GET /api/v2/ai/providers gives the assistant.
+        require_once 'include/lib/ai/services/AIService.php';
+        if (!AIService::resolveModuleProvider(AI_MODULE_CHATBOT_HOMEPAGE, null)) {
             return '';
         }
 

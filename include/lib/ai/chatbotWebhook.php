@@ -89,17 +89,9 @@ function chatbot_webhook_covers_course(int $courseId): bool {
         return false;
     }
 
-    $module = Database::get()->querySingle(
-        "SELECT id, all_courses FROM ai_modules WHERE ai_module_id = ?d", AI_MODULE_CHATBOT_COURSE);
-    if (!$module) {
-        return false;
-    }
-    if ($module->all_courses) {
-        return true;
-    }
-
-    return (bool) Database::get()->querySingle(
-        "SELECT 1 FROM ai_courses WHERE ai_module = ?d AND course_id = ?d", $module->id, $courseId);
+    // The courses where the assistant is on, as the course page decides it
+    require_once 'include/lib/ai/services/AIService.php';
+    return AIService::resolveModuleProvider(AI_MODULE_CHATBOT_COURSE, $courseId) !== null;
 }
 
 /**

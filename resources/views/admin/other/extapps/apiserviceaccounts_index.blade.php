@@ -138,7 +138,7 @@ $(document).ready(function() {
                                                     <span class="badge Primary-200-bg text-dark font-monospace mb-1">{{ $scope }}</span>
                                                 @endforeach
                                             </td>
-                                            <td>{{ $account->all_courses ? trans('langToAllCourses') : trans('langApiServiceAccountCoursesCount', [$account->course_count]) }}</td>
+                                            <td>{{ $account->all_courses ? trans('langToAllCourses') : ($account->course_count ? trans('langApiServiceAccountCoursesCount', [$account->course_count]) : trans('langApiServiceAccountNoCourses')) }}</td>
                                             <td>
                                                 @if (!$account->enabled)
                                                     <span class="Accent-200-cl">{{ trans('langApiServiceAccountInactive') }}</span>

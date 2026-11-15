@@ -79,7 +79,7 @@ class AiController
         // one attached to the closest hierarchy node wins. There is no user, so
         // no user's own key comes into it.
         require_once 'include/lib/ai/services/AIService.php';
-        $provider = (new \AIService($courseId, null))->getModuleProviderConfig($module);
+        $provider = \AIService::resolveModuleProvider($module, $courseId);
 
         if (!$provider) {
             return $this->json($response, 404, ErrorResponse::notFound('AI provider'));

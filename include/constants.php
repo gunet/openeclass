@@ -277,3 +277,5 @@ define('AI_MODULE_CHATBOT_COURSE', 5);
 define('AI_MODULE_QUESTIONNAIRE', 6);
 define('AI_MODULE_TEXT_GENERATOR', 7);
 define('AI_MODULE_THEME_CREATOR', 8);
+// the AI assistants (chatbots): served by an external appliance, see modules/admin/aimoduleconf.php
+define('AI_ASSISTANT_MODULES', [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE]);
