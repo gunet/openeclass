@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\CourseLimit;
 use OpenEclass\Api\Services\ServiceAccounts;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
@@ -157,6 +158,13 @@ class UserController
                 $conditions[] = "(givenname LIKE ?s OR surname LIKE ?s OR username LIKE ?s OR email LIKE ?s)";
                 $params = array_merge($params, [$search, $search, $search, $search]);
             }
+
+            // A service account limited to some courses lists the people enrolled in them
+            if (ServiceAccounts::isServiceAccount($user)
+                    && ($inScope = CourseLimit::userCondition($user, 'user.id')) !== null) {
+                $conditions[] = $inScope[0];
+                $params = array_merge($params, $inScope[1]);
+            }
             
             $whereClause = implode(' AND ', $conditions);
             
@@ -308,7 +316,14 @@ class UserController
             $response->getBody()->write(json_encode($error));
             return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
         }
-        
+
+        // Outside a limited service account's courses, the user is not found
+        if (ServiceAccounts::isServiceAccount($currentUser) && !CourseLimit::allowsUser($currentUser, $userId)) {
+            $error = ErrorResponse::notFound('User', $userId);
+            $response->getBody()->write(json_encode($error));
+            return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
+        }
+
         try {
             $userRecord = \Database::get()->querySingle(
                 "SELECT * FROM user WHERE id = ?d",
@@ -575,7 +590,8 @@ class UserController
 
         if (ServiceAccounts::isServiceAccount($currentUser)) {
             // Only with users:create (RequireScopes), and with no department
-            // restriction: a service account's scopes are platform-wide.
+            // restriction. A service account limited to some courses never gets
+            // here: users:create is one of ServiceAccounts::PLATFORM_SCOPES.
             $scopedTo = null;
         } else {
             $callerId = (int) ($currentUser['id'] ?? 0);
@@ -1198,6 +1214,11 @@ class UserController
             return $this->jsonError($response, 403, ErrorResponse::forbidden('You can only update your own profile'));
         }
 
+        // Outside a limited service account's courses, the user is not found
+        if (ServiceAccounts::isServiceAccount($currentUser) && !CourseLimit::allowsUser($currentUser, $userId)) {
+            return $this->jsonError($response, 404, ErrorResponse::notFound('User', $userId));
+        }
+
         try {
             $target = \Database::get()->querySingle('SELECT * FROM user WHERE id = ?d', $userId);
 
@@ -1231,6 +1252,17 @@ class UserController
             ) {
                 return $this->jsonError($response, 403, ErrorResponse::forbidden(
                     'A service account cannot change the username, password or email of an administrator'
+                ));
+            }
+
+            // Nor those of anyone, for an account limited to some courses: signing
+            // in as a teacher of one of its courses would reach the teacher's other
+            // courses too.
+            if (CourseLimit::isLimited($currentUser)
+                && array_intersect(array_keys($body), self::CREDENTIAL_FIELDS)
+            ) {
+                return $this->jsonError($response, 403, ErrorResponse::forbidden(
+                    'A service account limited to some courses cannot change a username, password or email'
                 ));
             }
 

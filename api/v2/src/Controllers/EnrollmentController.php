@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\CourseLimit;
 use OpenEclass\Api\Services\ServiceAccounts;
 use OpenApi\Attributes as OA;
 
@@ -194,15 +195,32 @@ class EnrollmentController
             $response->getBody()->write(json_encode($error));
             return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
         }
-        
+
+        // A service account limited to some courses sees only the people
+        // enrolled in them, and only those enrollments; anyone else is "not
+        // found", so the reply does not tell whether the user exists.
+        if (ServiceAccounts::isServiceAccount($currentUser) && !CourseLimit::allowsUser($currentUser, $userId)) {
+            $error = ErrorResponse::notFound('User', $userId);
+            $response->getBody()->write(json_encode($error));
+            return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
+        }
+
         try {
+            $conditions = ['cu.user_id = ?d', 'c.visible != ?d'];
+            $params = [$userId, COURSE_INACTIVE];
+            if (ServiceAccounts::isServiceAccount($currentUser)
+                    && ($inScope = CourseLimit::courseCondition($currentUser, 'c.id')) !== null) {
+                $conditions[] = $inScope[0];
+                array_push($params, ...$inScope[1]);
+            }
+
             $enrollmentsQuery = "SELECT cu.*, c.title, c.code, c.public_code, c.visible, c.lang
                                FROM course_user cu
                                JOIN course c ON cu.course_id = c.id
-                               WHERE cu.user_id = ?d AND c.visible != ?d
+                               WHERE " . implode(' AND ', $conditions) . "
                                ORDER BY c.title";
-            
-            $enrollmentRecords = \Database::get()->queryArray($enrollmentsQuery, $userId, COURSE_INACTIVE);
+
+            $enrollmentRecords = \Database::get()->queryArray($enrollmentsQuery, ...$params);
             
             $enrollments = array_map(function($enrollment) {
                 return $this->formatUserEnrollmentData($enrollment);
@@ -352,8 +370,13 @@ class EnrollmentController
     
     private function canViewEnrollments($user, $courseId): bool
     {
-        // Admin can view all enrollments, and so can a service account with enrollments:read
-        if ($user['role'] === 'admin' || ServiceAccounts::isServiceAccount($user)) {
+        // A service account with enrollments:read, within its course limit
+        if (ServiceAccounts::isServiceAccount($user)) {
+            return CourseLimit::allowsCourse($user, (int) $courseId);
+        }
+
+        // Admin can view all enrollments
+        if ($user['role'] === 'admin') {
             return true;
         }
         

@@ -2949,6 +2949,7 @@ $db->query("CREATE TABLE `api_service_account` (
     `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
     `scopes` text CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `allowed_ips` text CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `all_courses` tinyint NOT NULL DEFAULT 1,
     `enabled` tinyint NOT NULL DEFAULT 1,
     `expires_at` datetime DEFAULT NULL,
     `jti` varchar(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
@@ -2958,6 +2959,15 @@ $db->query("CREATE TABLE `api_service_account` (
     `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `last_used_at` datetime DEFAULT NULL,
     PRIMARY KEY (`id`)) $tbl_options");
+
+// The courses a service account is limited to, when all_courses is 0
+$db->query("CREATE TABLE `api_service_account_course` (
+    `service_account_id` int(11) NOT NULL,
+    `course_id` int(11) NOT NULL,
+    PRIMARY KEY (`service_account_id`, `course_id`),
+    KEY `course_id` (`course_id`),
+    FOREIGN KEY (`service_account_id`) REFERENCES `api_service_account` (`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`course_id`) REFERENCES `course` (`id`) ON DELETE CASCADE) $tbl_options");
 
 // API v2 app logins: see api/v2/src/Services/AppSessions.php
 $db->query("CREATE TABLE `api_app_session` (

@@ -5,7 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
-use OpenEclass\Api\Services\ServiceAccounts;
+use OpenEclass\Api\Services\CourseLimit;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
@@ -159,8 +159,9 @@ class CourseController
                 name: "accessible",
                 in: "query",
                 description: "Only list courses the caller can open with GET /courses/{id}: enrolled courses, "
-                    . "open courses and courses the caller administers for a user; the courses in scope for a "
-                    . "service token. Administrators, power users and all_courses service tokens are unrestricted.",
+                    . "open courses and courses the caller administers for a user; the courses a service token "
+                    . "or service account is limited to. Administrators, power users and service tokens or "
+                    . "accounts not limited to some courses are unrestricted.",
                 required: false,
                 schema: new OA\Schema(type: "boolean", default: false, example: true)
             )
@@ -256,7 +257,9 @@ class CourseController
             }
 
             // Optional "accessible" filter: limit the listing to the courses the
-            if ($accessibleOnly) {
+            // caller can open. A service account limited to some courses never
+            // sees the rest, filter or not.
+            if ($accessibleOnly || CourseLimit::isLimited($user)) {
                 $accessible = $this->accessibleCourseCondition($user);
                 if ($accessible !== null) {  // null = unrestricted
                     [$accessibleSql, $accessibleParams] = $accessible;
@@ -381,8 +384,9 @@ class CourseController
      *
      * A port of modules/create_course/create_course.php, the portfolio form.
      * The access check mirrors the form's own gate (teacher account status, or
-     * department manager / power user / admin); service tokens may create
-     * courses only with the all_courses claim, mirroring the v1 API.
+     * department manager / power user / admin); service tokens and service
+     * accounts may create courses only when not limited to some courses,
+     * mirroring the v1 API.
      *
      * The form's follow-up writes (default modules, teacher enrollment,
      * department link, forum category) run in one transaction and every write
@@ -396,10 +400,10 @@ class CourseController
         path: "/courses",
         summary: "Create course",
         description: "Create a new course. Mirrors the course creation form: the caller must be an admin, a user "
-            . "with teacher account status, a power user / department manager, or a service token with the "
-            . "all_courses claim. When restrict_teacher_owndep is enabled, non-admin callers may only use one "
+            . "with teacher account status, a power user / department manager, or a service token or "
+            . "service account not limited to some courses. When restrict_teacher_owndep is enabled, non-admin callers may only use one "
             . "of their own departments (allow_course nodes). Quotas may only be set by administrators, power "
-            . "users, managers of the department and service tokens. Unknown fields are rejected; null means "
+            . "users, managers of the department and service tokens or accounts. Unknown fields are rejected; null means "
             . "\"use the default\".",
         operationId: "createCourse",
         tags: ["Courses"],
@@ -1264,13 +1268,14 @@ class CourseController
      * account status, or $is_departmentmanage_user (true for admins, power
      * users and department managers). The account status is read from the
      * database, not the token, so a revoked teacher status takes effect at once.
-     * Service tokens may create courses only with the all_courses claim
-     * (mirroring the v1 API's all_courses api_tokens).
+     * Service tokens and service accounts may create courses only when they
+     * are not limited to some courses (mirroring the v1 API's all_courses
+     * api_tokens).
      */
     private function canCreateCourse(array $user): bool
     {
-        if (($user['role'] ?? null) === 'service') {
-            return !empty($user['all_courses']);
+        if (CourseLimit::appliesTo($user)) {
+            return !CourseLimit::isLimited($user);
         }
 
         if ($this->isDepartmentManager($user)) {
@@ -1549,17 +1554,14 @@ class CourseController
 
     /**
      * Course admin rights (update, delete, export): init.php's
-     * $is_course_admin, or a service token scoped to the course.
+     * $is_course_admin, or a service token / service account whose course
+     * limit includes the course (a service account got here only by holding
+     * the route's scope).
      */
     private function canManageCourse(array $user, int $courseId): bool
     {
-        // A service-account scope is platform-wide (see ServiceAccounts).
-        if (ServiceAccounts::isServiceAccount($user)) {
-            return true;
-        }
-
-        if (($user['role'] ?? null) === 'service') {
-            return $this->serviceCanAccessCourse($user, $courseId);
+        if (CourseLimit::appliesTo($user)) {
+            return CourseLimit::allowsCourse($user, $courseId);
         }
 
         if ($this->isPlatformCourseAdmin($user)) {
@@ -1589,12 +1591,8 @@ class CourseController
      */
     private function canSetQuotas(array $user, ?int $courseId, ?int $departmentId = null): bool
     {
-        if (ServiceAccounts::isServiceAccount($user)) {
-            return true;
-        }
-
-        if (($user['role'] ?? null) === 'service') {
-            return $courseId === null || $this->serviceCanAccessCourse($user, $courseId);
+        if (CourseLimit::appliesTo($user)) {
+            return $courseId === null || CourseLimit::allowsCourse($user, $courseId);
         }
 
         if ($this->isPlatformCourseAdmin($user)) {
@@ -1617,16 +1615,8 @@ class CourseController
      */
     private function accessibleCourseCondition(array $user): ?array
     {
-        if (($user['role'] ?? null) === 'service') {
-            if (!empty($user['all_courses'])) {
-                return null;
-            }
-            $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($user['courses'] ?? [])))));
-            if (!$ids) {
-                return ['1 = 0', []];
-            }
-
-            return ['c.id IN (' . implode(', ', array_fill(0, count($ids), '?d')) . ')', $ids];
+        if (CourseLimit::appliesTo($user)) {
+            return CourseLimit::courseCondition($user, 'c.id');
         }
 
         if ($this->isPlatformCourseAdmin($user)) {
@@ -1647,19 +1637,6 @@ class CourseController
         }
 
         return ['(' . implode(' OR ', $parts) . ')', $params];
-    }
-
-    /**
-     * Whether a service token may access a given course, based on the
-     * 'courses' / 'all_courses' claims baked into the token.
-     */
-    private function serviceCanAccessCourse($user, $courseId): bool
-    {
-        if (!empty($user['all_courses'])) {
-            return true;
-        }
-        $courses = array_map('intval', (array)($user['courses'] ?? []));
-        return in_array((int)$courseId, $courses, true);
     }
 
     // ------------------------------------------------------------------
@@ -2190,7 +2167,9 @@ class CourseController
                 $username
             );
 
-            if (!$targetUser) {
+            // Outside a limited service account's courses, the user is not found,
+            // as on the other user endpoints
+            if (!$targetUser || !CourseLimit::allowsUser($user, (int) $targetUser->id)) {
                 return $this->jsonError($response, 404, ErrorResponse::notFound('User', $username));
             }
 
@@ -2297,14 +2276,15 @@ class CourseController
      * Read access to a course: course admins always; otherwise open courses for
      * any authenticated user (init.php only blocks non-open courses) and
      * members for registration / closed courses. Inactive courses are for
-     * course admins only. Service tokens stay limited to their scope.
+     * course admins only. Service tokens and service accounts reach exactly
+     * the courses of their course limit.
      */
     private function hasAccessToCourse(array $user, object $course): bool
     {
         $courseId = (int) $course->id;
 
-        if (($user['role'] ?? null) === 'service') {
-            return $this->serviceCanAccessCourse($user, $courseId);
+        if (CourseLimit::appliesTo($user)) {
+            return CourseLimit::allowsCourse($user, $courseId);
         }
 
         if ($this->isPlatformCourseAdmin($user)) {

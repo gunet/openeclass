@@ -10,6 +10,25 @@ $(function() {
         minuteStep: 10,
         autoclose: true
     });
+
+    slimSelectFun(
+        '#courses',
+        '{{ js_escape(trans('langSearch')) }}',
+        '{{ js_escape(trans('langWelcomeSelect')) }}',
+        '{{ js_escape(trans('langSelectAll')) }}',
+        '{{ js_escape(trans('langListChoices')) }}'
+    );
+    // "All courses" (0) and specific courses exclude each other: drop 0 once a
+    // course is chosen, and bring it back when none is left.
+    $('#courses').change(function() {
+        let vals = $(this).val() || [];
+        if (vals.length > 1 && vals.indexOf('0') > -1) {
+            vals.splice(vals.indexOf('0'), 1);
+            $(this).val(vals).trigger('change');
+        } else if (vals.length === 0) {
+            $(this).val(['0']).trigger('change');
+        }
+    });
 });
 </script>
 @endpush
@@ -83,6 +102,19 @@ $(function() {
                                                         @endforeach
                                                     </div>
                                                 @endforeach
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group mt-4">
+                                            <label for="courses" class="col-sm-12 control-label-notes">{{ trans('langApiServiceAccountCourses') }}</label>
+                                            <div class="col-sm-12">
+                                                <select id="courses" class="form-control" name="courses[]" multiple>
+                                                    <option value="0" @if ($values['all_courses'] && !$values['courses']) selected @endif>{{ trans('langToAllCourses') }}</option>
+                                                    @foreach ($courseOptions as $course)
+                                                        <option value="{{ $course->id }}" @if (in_array((int) $course->id, $values['courses'], true)) selected @endif>{{ $course->title }} ({{ $course->code }})</option>
+                                                    @endforeach
+                                                </select>
+                                                <div class="help-block">{{ trans('langApiServiceAccountCoursesHelp') }}</div>
                                             </div>
                                         </div>
 

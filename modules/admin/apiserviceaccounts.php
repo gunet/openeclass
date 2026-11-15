@@ -25,6 +25,9 @@
  * limited to the scopes ticked here. Its token is shown once, right after it is
  * issued -- on create, on regenerate, and whenever the scopes change, since the
  * scopes are carried in the token. Issuing a token revokes the previous one.
+ * The account reaches all courses, or only the courses chosen here (and the
+ * users enrolled in them); those are read on every request, so changing them
+ * keeps the token.
  * See api/v2/src/Services/ServiceAccounts.php for how the API checks them.
  *
  * GET  (none)                    list
@@ -51,13 +54,14 @@ $navigation[] = ['url' => 'extapp.php', 'name' => $langExtAppConfig];
 
 load_js('bootstrap-datetimepicker');
 load_js('tools.js');
+load_js('slimselect');
 
 $self = $_SERVER['SCRIPT_NAME'];
 $action = $_GET['action'] ?? '';
 $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 
 /** Form fields re-filled from the session after a failed submission. */
-const SERVICE_ACCOUNT_FIELDS = ['name', 'description', 'scopes', 'allowed_ips', 'expires_at', 'enabled'];
+const SERVICE_ACCOUNT_FIELDS = ['name', 'description', 'scopes', 'courses', 'allowed_ips', 'expires_at', 'enabled'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
@@ -81,11 +85,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'store') {
             $newId = Database::get()->query('INSERT INTO api_service_account
-                    SET name = ?s, description = ?s, scopes = ?s, allowed_ips = ?s,
+                    SET name = ?s, description = ?s, scopes = ?s, allowed_ips = ?s, all_courses = ?d,
                         enabled = ?d, expires_at = ?t, created_by = ?d,
                         created_at = ' . DBHelper::timeAfter() . ', updated_at = ' . DBHelper::timeAfter(),
                 $fields['name'], $fields['description'], $fields['scopes'], $fields['allowed_ips'],
-                $fields['enabled'], $fields['expires_at'], $uid)->lastInsertID;
+                $fields['all_courses'], $fields['enabled'], $fields['expires_at'], $uid)->lastInsertID;
+            ServiceAccounts::saveCourses($newId, $fields['courses']);
             if (!service_account_flash_token($newId, $fields['name'])) {
                 // An account without a token is no use to anyone; do not keep it.
                 Database::get()->query('DELETE FROM api_service_account WHERE id = ?d', $newId);
@@ -94,11 +99,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Session::flash('message', $langApiServiceAccountCreated);
         } else {
             Database::get()->query('UPDATE api_service_account
-                    SET name = ?s, description = ?s, scopes = ?s, allowed_ips = ?s,
+                    SET name = ?s, description = ?s, scopes = ?s, allowed_ips = ?s, all_courses = ?d,
                         enabled = ?d, expires_at = ?t, updated_at = ' . DBHelper::timeAfter() . '
                     WHERE id = ?d',
                 $fields['name'], $fields['description'], $fields['scopes'], $fields['allowed_ips'],
-                $fields['enabled'], $fields['expires_at'], $id);
+                $fields['all_courses'], $fields['enabled'], $fields['expires_at'], $id);
+            ServiceAccounts::saveCourses($id, $fields['courses']);
             // The scopes travel in the token, so a token issued under the old
             // ones has to be replaced; the API would otherwise narrow it to what
             // the row still grants, but never widen it.
@@ -139,6 +145,12 @@ if ($action === 'create' || $action === 'edit') {
 
     $data['account'] = $account;
     $data['values'] = service_account_form_values($account);
+    // Inactive courses are offered only when the account already has them, so
+    // that saving the form does not drop them unseen.
+    $data['courseOptions'] = Database::get()->queryArray('SELECT id, code, title FROM course
+        WHERE visible != ?d
+           OR id IN (SELECT course_id FROM api_service_account_course WHERE service_account_id = ?d)
+        ORDER BY title', COURSE_INACTIVE, $account ? (int) $account->id : 0);
     $data['formAction'] = $self . '?action=' . ($account ? 'update&id=' . $account->id : 'store');
     $data['action_bar'] = action_bar([
         ['title' => $langBack, 'url' => $self, 'icon' => 'fa-reply', 'level' => 'primary'],
@@ -147,8 +159,9 @@ if ($action === 'create' || $action === 'edit') {
     view('admin.other.extapps.apiserviceaccounts_form', $data);
 } else {
     $data['accounts'] = Database::get()->queryArray('SELECT *,
-            (expires_at IS NOT NULL AND expires_at < NOW()) AS has_expired
-        FROM api_service_account ORDER BY name');
+            (expires_at IS NOT NULL AND expires_at < NOW()) AS has_expired,
+            (SELECT COUNT(*) FROM api_service_account_course c WHERE c.service_account_id = a.id) AS course_count
+        FROM api_service_account a ORDER BY name');
     $data['issuedToken'] = Session::has('api_service_account_token') ? Session::get('api_service_account_token') : null;
     $data['toolEnabled'] = ServiceAccounts::toolEnabled();
     $data['longDescription'] = ExtAppManager::getApp(ServiceAccounts::APP_NAME)->getLongDescription();
@@ -195,7 +208,9 @@ function service_account_flash_token(int $id, string $name): bool
 function service_account_form_input(bool $creating): array
 {
     global $langApiServiceAccountNameRequired, $langApiServiceAccountScopesRequired,
-        $langApiServiceAccountInvalidIp, $langApiServiceAccountInvalidDate;
+        $langApiServiceAccountInvalidIp, $langApiServiceAccountInvalidDate,
+        $langApiServiceAccountPlatformScopes, $langApiServiceAccountInvalidCourses,
+        $langApiServiceAccountCoursesRequired;
 
     $errors = [];
 
@@ -207,6 +222,28 @@ function service_account_form_input(bool $creating): array
     $scopes = ServiceAccounts::normaliseScopes((array) ($_POST['scopes'] ?? []));
     if (!$scopes) {
         $errors[] = $langApiServiceAccountScopesRequired;
+    }
+
+    // "All courses" is option 0, and only counts when it is chosen on its own: a
+    // lingering 0 next to specific courses must not widen the account, and
+    // neither must an empty choice -- say an account whose courses were all
+    // deleted, saved for some other change.
+    $posted = array_map('intval', (array) ($_POST['courses'] ?? []));
+    $courses = array_values(array_unique(array_filter($posted)));
+    $allCourses = !$courses && in_array(0, $posted, true) ? 1 : 0;
+    if (!$courses && !$allCourses) {
+        $errors[] = $langApiServiceAccountCoursesRequired;
+    }
+    if ($courses) {
+        $known = Database::get()->querySingle('SELECT COUNT(*) AS n FROM course WHERE id IN ('
+            . implode(', ', array_fill(0, count($courses), '?d')) . ')', ...$courses);
+        if ((int) $known->n !== count($courses)) {
+            $errors[] = $langApiServiceAccountInvalidCourses;
+        }
+        $platform = array_intersect($scopes, ServiceAccounts::PLATFORM_SCOPES);
+        if ($platform) {
+            $errors[] = sprintf($langApiServiceAccountPlatformScopes, q(implode(', ', $platform)));
+        }
     }
 
     $ips = preg_split('/[\s,]+/', (string) ($_POST['allowed_ips'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
@@ -232,6 +269,8 @@ function service_account_form_input(bool $creating): array
         'name' => $name,
         'description' => trim((string) ($_POST['description'] ?? '')),
         'scopes' => implode(' ', $scopes),
+        'all_courses' => $allCourses,
+        'courses' => $courses,
         'allowed_ips' => implode(' ', array_map([ServiceAccounts::class, 'normaliseAddress'], $ips)),
         'expires_at' => $expiresAt,
         // A new account starts enabled; the form offers the switch only on edit.
@@ -249,6 +288,8 @@ function service_account_form_values(?object $account): array
         'name' => $account->name ?? '',
         'description' => $account->description ?? '',
         'scopes' => $account ? ServiceAccounts::rowScopes($account) : [],
+        'courses' => $account && !$account->all_courses ? ServiceAccounts::rowCourses((int) $account->id) : [],
+        'all_courses' => $account ? (bool) $account->all_courses : true,
         'allowed_ips' => $account->allowed_ips ?? '',
         'expires_at' => $account && $account->expires_at ? date('d-m-Y H:i', strtotime($account->expires_at)) : '',
         'enabled' => $account ? (bool) $account->enabled : true,
@@ -259,6 +300,10 @@ function service_account_form_values(?object $account): array
             $old = Session::get($field);
             if ($field === 'scopes') {
                 $values[$field] = is_array($old) ? $old : [];
+            } elseif ($field === 'courses') {
+                $posted = is_array($old) ? array_map('intval', $old) : [];
+                $values[$field] = array_values(array_filter($posted));
+                $values['all_courses'] = !$values[$field] && in_array(0, $posted, true);
             } elseif ($field === 'enabled') {
                 $values[$field] = (bool) $old;
             } else {

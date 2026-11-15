@@ -112,6 +112,7 @@ $(document).ready(function() {
                                     <tr class="list-header">
                                         <th>{{ trans('langApiServiceAccountName') }}</th>
                                         <th>{{ trans('langApiServiceAccountScopes') }}</th>
+                                        <th>{{ trans('langApiServiceAccountCourses') }}</th>
                                         <th>{{ trans('langApiServiceAccountStatus') }}</th>
                                         <th>{{ trans('langExpirationDate') }}</th>
                                         <th>{{ trans('langApiServiceAccountLastUsed') }}</th>
@@ -134,6 +135,7 @@ $(document).ready(function() {
                                                     <span class="badge Primary-200-bg text-dark font-monospace mb-1">{{ $scope }}</span>
                                                 @endforeach
                                             </td>
+                                            <td>{{ $account->all_courses ? trans('langToAllCourses') : trans('langApiServiceAccountCoursesCount', [$account->course_count]) }}</td>
                                             <td>
                                                 @if (!$account->enabled)
                                                     <span class="Accent-200-cl">{{ trans('langApiServiceAccountInactive') }}</span>

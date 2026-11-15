@@ -33,7 +33,9 @@ use OpenApi\Attributes as OA;
         . "an administrator under External Tools. A user's access follows their role. A "
         . "service account may call only operations whose security requirement lists scopes, "
         . "and only when its token carries every one of them; it is refused with 403 "
-        . "INSUFFICIENT_SCOPE otherwise.",
+        . "INSUFFICIENT_SCOPE otherwise. A service account may be limited to some courses: it then "
+        . "reaches only those courses and the users enrolled in them, and cannot use the "
+        . "platform-wide scopes users:create, courses:create and system:read.",
     scheme: "bearer",
     bearerFormat: "JWT"
 )]

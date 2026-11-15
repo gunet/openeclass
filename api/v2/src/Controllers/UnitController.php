@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\CourseLimit;
 use OpenEclass\Api\Services\ServiceAccounts;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
@@ -1366,11 +1367,16 @@ class UnitController
 
     /**
      * Whether the caller can reach the course. A service account got here only
-     * by holding the route's units:* scope, which is platform-wide.
+     * by holding the route's units:* scope, and reaches the courses of its
+     * course limit.
      */
     private function hasAccessToCourse($user, $courseId): bool
     {
-        if (($user['role'] ?? null) === 'admin' || ServiceAccounts::isServiceAccount($user)) {
+        if (ServiceAccounts::isServiceAccount($user)) {
+            return CourseLimit::allowsCourse($user, (int) $courseId);
+        }
+
+        if (($user['role'] ?? null) === 'admin') {
             return true;
         }
 
@@ -1386,11 +1392,16 @@ class UnitController
      * Whether the caller is a teacher/editor *of this course* (not globally).
      * The JWT role 'instructor' means "teacher in some course", so the per-course
      * status is checked here. Admin and service-account tokens are treated as
-     * editors; RequireScopes has already checked the latter's scope.
+     * editors; RequireScopes has already checked the latter's scope, and its
+     * course limit has to include the course.
      */
     private function isCourseEditor($user, $courseId): bool
     {
-        if (($user['role'] ?? null) === 'admin' || ServiceAccounts::isServiceAccount($user)) {
+        if (ServiceAccounts::isServiceAccount($user)) {
+            return CourseLimit::allowsCourse($user, (int) $courseId);
+        }
+
+        if (($user['role'] ?? null) === 'admin') {
             return true;
         }
 

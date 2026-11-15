@@ -45,8 +45,12 @@ use Firebase\JWT\JWT;
  * Scopes are declared per endpoint in its OpenAPI attribute,
  * `security: [["bearerAuth" => ["users:create"]]]`, and enforced by
  * RequireScopes. An endpoint that declares none is closed to service accounts.
- * A scope grants platform-wide access to what the endpoint does -- there is no
- * course or department restriction.
+ *
+ * An account reaches either all courses (`all_courses`) or the courses listed
+ * in api_service_account_course; CourseLimit applies the list, the same way it
+ * applies the chatbot's course claims. A limited account sees only the users
+ * enrolled in its courses, and cannot use PLATFORM_SCOPES at all. The courses
+ * are read from the row on every request, so changing them needs no new token.
  *
  * Unrelated to the chatbot's `type: service` tokens, which keep their own
  * `{service}_service_key` revocation and course claims.
@@ -99,6 +103,17 @@ final class ServiceAccounts
         'courses:update',
         'courses:delete',
         'enrollments:write',
+    ];
+
+    /**
+     * Scopes that act on the platform as a whole, with no course to limit them
+     * to. An account limited to some courses cannot hold them: the admin page
+     * refuses the combination, and authenticate() drops them should it occur.
+     */
+    public const PLATFORM_SCOPES = [
+        'users:create',
+        'courses:create',
+        'system:read',
     ];
 
     /** Scope prefix => language variable for its group heading. */
@@ -236,6 +251,11 @@ final class ServiceAccounts
         $claimed = preg_split('/\s+/', is_string($decoded->scope ?? null) ? $decoded->scope : '', -1, PREG_SPLIT_NO_EMPTY);
         $scopes = array_values(array_intersect(self::normaliseScopes($claimed), self::rowScopes($account)));
 
+        $allCourses = (bool) $account->all_courses;
+        if (!$allCourses) {
+            $scopes = array_values(array_diff($scopes, self::PLATFORM_SCOPES));
+        }
+
         return [
             'id' => null,
             'username' => null,
@@ -245,8 +265,59 @@ final class ServiceAccounts
             'service_account_id' => $accountId,
             'service_account_name' => $account->name,
             'scopes' => $scopes,
+            // Read through CourseLimit, as the chatbot's claims of the same name are.
+            'courses' => $allCourses ? [] : self::rowCourses($accountId),
+            'all_courses' => $allCourses,
             'authenticated_via' => 'jwt_service_account',
         ];
+    }
+
+    /**
+     * @return list<int> the courses an account is limited to (empty for an
+     *                   all-courses account, whose list is not consulted)
+     */
+    public static function rowCourses(int $accountId): array
+    {
+        return array_map(
+            static fn ($row): int => (int) $row->course_id,
+            \Database::get()->queryArray(
+                'SELECT course_id FROM api_service_account_course WHERE service_account_id = ?d ORDER BY course_id',
+                $accountId
+            ) ?: []
+        );
+    }
+
+    /**
+     * Replace the courses an account is limited to, in one transaction so a
+     * request in between never sees the list half written. Ids of courses that
+     * no longer exist are left out.
+     *
+     * @param list<int> $courseIds
+     */
+    public static function saveCourses(int $accountId, array $courseIds): void
+    {
+        $courseIds = array_values(array_unique(array_filter(array_map('intval', $courseIds))));
+
+        $saved = \Database::get()->transaction(function () use ($accountId, $courseIds) {
+            if (!\Database::get()->query('DELETE FROM api_service_account_course WHERE service_account_id = ?d', $accountId)) {
+                return \Database::TRANSACTION_ERROR;
+            }
+            if ($courseIds) {
+                $inserted = \Database::get()->query(
+                    'INSERT INTO api_service_account_course (service_account_id, course_id)
+                     SELECT ?d, id FROM course WHERE id IN (' . implode(', ', array_fill(0, count($courseIds), '?d')) . ')',
+                    $accountId, ...$courseIds
+                );
+                if (!$inserted) {
+                    return \Database::TRANSACTION_ERROR;
+                }
+            }
+            return \Database::TRANSACTION_SUCCESS;
+        });
+
+        if (!$saved) {
+            throw new \RuntimeException("Could not save the courses of service account $accountId");
+        }
     }
 
     /**
