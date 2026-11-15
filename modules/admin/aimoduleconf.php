@@ -382,6 +382,16 @@ if (isset($_GET['edit_provider'])) {
     Session::flash('chatbot_new_key', $newKey);
     redirect_to_home_page('modules/admin/aimoduleconf.php?generate_key=' . $module);
     exit;
+} else if (isset($_GET['test_webhook'])) {
+    // Send a ping to the course assistant's appliance (its "Test connection").
+    require_once 'include/lib/ai/chatbotWebhook.php';
+    $result = chatbot_webhook_send('ping');
+    if ($result['ok']) {
+        Session::Messages($langChatbotWebhookTestOk, 'alert-success');
+    } else {
+        Session::Messages($langChatbotWebhookTestFailed . ' ' . q($result['error']), 'alert-danger');
+    }
+    redirect_to_home_page('modules/admin/aimoduleconf.php');
 } else if (isset($_GET['generate_key'])) {
     $toolName = $langChatbotServiceKey;
     $navigation[] = array('url' => 'aimoduleconf.php', 'name' => $langAINode);

@@ -386,6 +386,11 @@
                                                     'icon' => 'fa-key',
                                                     'level' => 'primary'
                                                 ) : null,
+                                                $ai_module['ai_module_id'] == AI_MODULE_CHATBOT_COURSE ? array(
+                                                    'title' => trans('langChatbotWebhookTest'),
+                                                    'url' => "$_SERVER[SCRIPT_NAME]?test_webhook",
+                                                    'icon' => 'fa-plug'
+                                                ) : null,
                                                 array('title' => trans('langEdit'),
                                                       'url' => !empty($ai_module['is_chatbot'])
                                                           ? "$_SERVER[SCRIPT_NAME]?add_service&module={$ai_module['ai_module_id']}"
