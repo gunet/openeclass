@@ -139,13 +139,32 @@ function group_tutors($group_id) {
  * @param type $categoryid
  */
 
-function showgroupcategoryadmintools($categoryid) {
-    global $langDelete, $langEditChange, $langGroupCatDel, $tool_content, $course_code;
+function showgroupcategoryadmintools($categoryid, $visible = null) {
+    global $langDelete, $langEditChange, $langGroupCatDel, $tool_content, $course_code,
+           $langViewHide, $langViewShow, $urlview;
+
+    if (is_null($visible)) {
+        $visible = Database::get()->querySingle("SELECT visible FROM `group_category` WHERE id = ?d", $categoryid)->visible ?? 1;
+    }
+
+    if ($visible) {
+        $visibility_text = $langViewHide;
+        $visibility_icon = 'fa-eye-slash';
+        $visibility_url = 'categorychoice=disable';
+    } else {
+        $visibility_text = $langViewShow;
+        $visibility_icon = 'fa-eye';
+        $visibility_url = 'categorychoice=enable';
+    }
+    $urlview_param = !empty($urlview) ? "&amp;urlview=$urlview" : '';
 
     $tool_content .= action_button(array(
                 array('title' => $langEditChange,
                       'icon' => 'fa-edit',
                       'url' => "group_category.php?course=$course_code&amp;editcategory=1&amp;id=$categoryid"),
+                array('title' => $visibility_text,
+                      'icon' => $visibility_icon,
+                      'url' => "index.php?course=$course_code&amp;cat_id=$categoryid&amp;$visibility_url$urlview_param"),
                 array('title' => $langDelete,
                         'icon' => 'fa-xmark',
                         'url' => "index.php?course=$course_code&amp;deletecategory=1&amp;id=$categoryid",
@@ -168,6 +187,10 @@ function showgroupsofcategory($catid) {
         $tutors, $group_name, $self_reg, $user_group_description, $user_visible_groups,
         $max_members, $group_description, $langCommentsUser, $langViewHide, $langViewShow,
         $langAddManyUsers;
+
+    if (!$is_editor && !is_group_category_visible($catid, $course_id)) {
+        return;
+    }
 
     $multi_reg = setting_get(SETTING_GROUP_MULTIPLE_REGISTRATION, $course_id);
 
@@ -428,6 +451,44 @@ function change_group_visibility($choice, $group_id, $course_id) {
                                       AND course_id = ?d",
                                 $vis, $group_id, $course_id);
 
+}
+
+/**
+ * @brief change group category visibility
+ * @param $choice
+ * @param $cat_id
+ * @param $course_id
+ */
+function change_group_category_visibility($choice, $cat_id, $course_id) {
+
+    if ($choice == 'enable') {
+        $vis = 1;
+    } else {
+        $vis = 0;
+    }
+    Database::get()->query("UPDATE `group_category` SET visible = ?d
+                                      WHERE id = ?d
+                                      AND course_id = ?d",
+                                $vis, $cat_id, $course_id);
+
+    return true;
+}
+
+/**
+ * @brief check if group category is visible
+ * @param $category_id
+ * @param $course_id
+ * @return bool
+ */
+function is_group_category_visible($category_id, $course_id) {
+
+    $q = Database::get()->querySingle("SELECT visible FROM `group_category` WHERE
+                                        id = ?d AND course_id = ?d", $category_id, $course_id);
+
+    if ($q && isset($q->visible)) {
+        return $q->visible == 1;
+    }
+    return true;
 }
 
 /**

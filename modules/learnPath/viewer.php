@@ -19,7 +19,12 @@
 
 $require_current_course = true;
 
-require_once '../../include/baseTheme.php';
+if (isset($_GET['unit'])) {
+    require_once '../../include/init.php';
+} else {
+    require_once '../../include/baseTheme.php';
+}
+
 require_once 'include/lib/learnPathLib.inc.php';
 require_once 'modules/learnPath/viewerlib/startModule.php';
 require_once 'modules/learnPath/viewerlib/response_helpers.php';
@@ -82,7 +87,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'prepareModule') {
 
     // Session is now updated by check_LPM_validity_ajax — re-read into locals
     $moduleId = (int) $_SESSION['lp_module_id'];
-    $startModuleJson = startModule($pathId, $moduleId, $attempt);
+    $startModuleJson = startModule($pathId, $moduleId, $attempt, $unitParamPlain);
     // Release session lock early — all session writes are done, remaining work is read-only.
     // This unblocks concurrent requests (SCORM commit, TOC/header refreshes) that share the session.
     session_write_close();
@@ -170,7 +175,7 @@ if ($uid) {
 }
 $attempt = $_SESSION['lp_attempt'];
 
-$startModuleResponse = startModule($pathId, $moduleId, $attempt);
+$startModuleResponse = startModule($pathId, $moduleId, $attempt, $unitParamPlain);
 $startModuleData = $startModuleResponse ? json_decode($startModuleResponse, true) : null;
 $moduleStartAssetPage = '';
 $moduleContentType = null;

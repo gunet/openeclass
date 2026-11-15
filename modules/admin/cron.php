@@ -17,7 +17,7 @@
  *  * ========================================================================
  *
  */
-
+$require_admin = true;
 require_once '../../include/baseTheme.php';
 
 if (get_config('disable_cron_jobs')) {

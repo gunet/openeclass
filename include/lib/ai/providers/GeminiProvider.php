@@ -8,7 +8,7 @@ require_once __DIR__ . '/AbstractAIProvider.php';
  */
 class GeminiProvider extends AbstractAIProvider {
     
-    private const DEFAULT_MODEL = 'gemini-1.5-flash';
+    private const DEFAULT_MODEL = 'gemini-3.8-flash';
     private const DEFAULT_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
     
     
@@ -30,9 +30,9 @@ class GeminiProvider extends AbstractAIProvider {
     
     public function getAvailableModels(): array {
         return [
-            'gemini-1.5-pro' => 'Gemini 1.5 Pro',
-            'gemini-1.5-flash' => 'Gemini 1.5 Flash',
-            'gemini-1.0-pro' => 'Gemini 1.0 Pro'
+            'gemini-3.8-flash' => 'Gemini 3.8 Flash',
+            'gemini-4-argon' => 'Gemini 4 Argon',
+            'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash-Lite'
         ];
     }
     

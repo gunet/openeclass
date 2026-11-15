@@ -1031,40 +1031,6 @@ $langAuthChangeYes = "Ο τρόπος πιστοποίησης άλλαξε με
 $langAuthWarnInactive = 'Προσοχή! Ανενεργός τρόπος πιστοποίησης';
 
 /* * **********************************************************
- * check
- * **************************************************************** */
-
-$langCheckTools = "Έλεγχος προαπαιτούμενων εργαλείων λογισμικού";
-$langCheckIntro = "Για να δείτε όλο το υλικό που περιέχεται στις σελίδες της Πλατφόρμας, πρέπει να έχετε εγκατεστημένα στον υπολογιστή σας τα κατάλληλα εργαλεία.";
-$langCheckIntro2 = "Στον πίνακα που ακολουθεί, μπορείτε να δείτε ποια από τα απαιτούμενα εργαλεία δεν είναι εγκατεστημένα ή δεν έχουν την κατάλληλη έκδοση. Για τα εργαλεία αυτά ακολουθήστε τις οδηγίες εγκατάστασης επιλέγοντας το αντίστοιχο κουμπί και εγκαταστήστε το λογισμικό ακολουθώντας τις οδηγίες.";
-$langSoftware = "Λογισμικό";
-$langBrowser = "Φυλλομετρητής (Browser)";
-$langIE = "Internet Explorer, έκδοση 7 ή νεότερη";
-$langFirefox = "Mozilla Firefox, έκδοση 2.6 ή νεότερη";
-$langSafari = "Safari, έκδοση 4 ή νεότερη";
-$langChrome = "Chrome";
-$langOpera = "Opera";
-$langBrowserSupported = "Ο φυλλομετρητής σας είναι στην κατάλληλη έκδοση.";
-$langBrowserNotSupported = "Ο φυλλομετρητής σας δεν υποστηρίζεται. Παρακαλούμε αναβαθμίστε τον";
-$langAcrobatReader = "Adobe Acrobat Reader, έκδοση 7 ή νεότερη";
-$langAcrobatReaderInstalled = "Ο Αcrobat Reader είναι εγκατεστημένος στην κατάλληλη έκδοση.";
-$langAcrobatReaderNotInstalled = "Ο Acrobat Reader δεν είναι εγκατεστημένος ή είναι παλαιότερης έκδοσης. Για να εγκαταστήσετε την τελευταία έκδοση πατήστε";
-$langAgreeAndInstall = 'Στη νέα σελίδα επιλέξτε "Agree and Install now".';
-$langFlashPlayer = "Adobe Flash Player, έκδοση 10 ή νεότερη";
-$langFlashPlayerInstalled = "Ο Flash Player είναι εγκατεστημένος στην κατάλληλη έκδοση.";
-$langFlashPlayerNotInstalled = "Ο Flash Player δεν είναι εγκατεστημένος ή είναι παλαιότερης έκδοσης. Για να εγκαταστήσετε την τελευταία έκδοση πατήστε";
-$langShockInstalled = "Ο Shockwave Player είναι εγκατεστημένος στην κατάλληλη έκδοση.";
-$langShockNotInstalled = "Ο Shockwave Player δεν είναι εγκατεστημένος ή είναι παλαιότερης έκδοσης. Για να εγκαταστήσετε την τελευταία έκδοση πατήστε";
-$langCheckNotOk1 = "Διαδικασία εγκατάστασης";
-$langInstallMsg = "Παρακαλώ περιμένετε! H εγκατάσταση μπορεί να διαρκέσει μερικά λεπτά.";
-$langCheckNotOk2 = "Ελέγξτε από το διαγνωστικό πινάκα ποια προαπαιτούμενα εργαλεία λογισμικού δεν είναι εγκατεστημένα (εμφανίζονται με κόκκινα γράμματα). Ακολουθήστε τις οδηγίες εγκατάστασης που σας δίνονται από τις επίσημες ιστοσελίδες των προγραμμάτων και προχωρήστε στην εγκατάστασή τους.";
-$langCheckNotOk3 = "Πρέπει να εγκαταστήσετε κάθε προαπαιτούμενο πρόγραμμα που δεν είναι εγκατεστημένο στη σωστή έκδοση.";
-$langCheckNotOk4 = "Όταν ολοκληρώσετε την εγκατάσταση όλων των προαπαιτούμενων εργαλείων λογισμικού, για να επαληθεύσετε εάν έχουν γίνει σωστά οι εγκαταστάσεις πατήστε";
-$langCheckNotOk5 = 'Εάν δεν υπάρχουν μηνύματα με κόκκινα γράμματα στο διαγνωστικό πίνακα, έχουν γίνει ορθά οι εγκαταστάσεις και θα εμφανιστεί το μήνυμα: "Έχετε εγκαταστήσει όλα τα προαπαιτούμενα προγράμματα στον υπολογιστή σας και μπορείτε να περιηγηθείτε στην Πλατφόρμα χωρίς προβλήματα".';
-$langCheckOk = "Έχετε εγκαταστήσει όλα τα προαπαιτούμενα προγράμματα στον υπολογιστή σας και μπορείτε να περιηγηθείτε στην Πλατφόρμα χωρίς προβλήματα.";
-
-
-/* * **********************************************************
  * chat
  * **************************************************************** */
 $langWash = "Καθάρισμα";
@@ -1098,12 +1064,12 @@ $langEditAgent = "Επεξεργασία Agent";
  * **************************************************************** */
 $langCopyright = "Πληροφορίες Πνευματικών Δικαιωμάτων";
 $langCopyrightNotice = '
-<a class="text-decoration-underline" href="http://www.openeclass.org" target=_blank>Open eClass</a> © 2003 - 2024<br>&nbsp;<br>
-Η πλατφόρμα ' . $siteName . ' βασίζεται στην ανοικτή πλατφόρμα <a class="text-decoration-underline" href="http://www.openeclass.org" target=_blank>Open eClass</a>
+<a class="text-decoration-underline" href="https://www.openeclass.org" target=_blank>Open eClass</a> © 2003 - 2026<br>&nbsp;<br>
+Η πλατφόρμα ' . $siteName . ' βασίζεται στην ανοικτή πλατφόρμα <a class="text-decoration-underline" href="https://www.openeclass.org" target=_blank>Open eClass</a>
 η οποία είναι ένα ολοκληρωμένο Σύστημα Διαχείρισης Ηλεκτρονικών ' . $langOfCourses . ' και αποτελεί
 την πρόταση του Ακαδημαϊκού Διαδικτύου GUnet για την υποστήριξη της Υπηρεσίας
 Ασύγχρονης Τηλεκπαίδευσης. Aναπτύχθηκε και υποστηρίζεται ενεργά από την Ομάδα
-Ασύγχρονης Τηλεκπαίδευσης του GUnet και <a class="text-decoration-underline" href="http://download.eclass.gunet.gr" target="_blank">διανέμεται ελεύθερα</a>
+Ασύγχρονης Τηλεκπαίδευσης του GUnet και <a class="text-decoration-underline" href="https://www.openeclass.org/%ce%b4%ce%b9%ce%ac%ce%b8%ce%b5%cf%83%ce%b7/" target="_blank">διανέμεται ελεύθερα</a>
 ως Λογισμικό Ανοικτού Κώδικα σύμφωνα με τη γενική δημόσια άδεια GNU General
 Public License (GNU GPL).<br><br>
 Το περιεχόμενο των ηλεκτρονικών ' . $langsOfCourses . ' που φιλοξενεί η πλατφόρμα ' . $siteName . ',
@@ -1456,11 +1422,13 @@ $langImportAttendances = "Εισαγωγή παρουσιών από αρχεί�
 $langAttendancesImported = "Οι παρουσίες καταχωρήθηκαν";
 $langImportExtraAttendanceUsers = "Οι παρακάτω χρήστες δεν συμμετείχαν στο παρουσιολόγιο";
 $langAttendanceUsers = "Χρήστες του Παρουσιολογίου";
-$langImportAttendancesHelp = "Μπορείτε να αποστείλετε ένα αρχείο τύπου Excel (π.χ. xls, xlsx) με τις παρουσίες των χρηστών.
-    Η παρουσία των χρηστών πρέπει να συμπληρωθεί στην τελευταία στήλη του αρχείου που θα κατεβάσετε από το παρακάτω σύνδεσμο.<br><br>
-    <strong>MHN</strong> αλλάξετε τη δομή του αρχείου (π.χ. αριθμό στηλών) γιατί η εισαγωγή των παρουσιών θα αποτύχει. <br><br>
-    Σημειώστε επίσης, ότι αν θέλετε να εισάγετε παρουσία σημειώστε το <strong>1</strong>. Οτιδήποτε άλλο δεν θεωρείται παρουσία.";
-
+$langImportAttendancesHelp = 'Μπορείτε να εισάγετε παρουσίες μαζικά αποστέλλοντας ένα αρχείο τύπου Excel (xlsx) που περιέχει τις παρουσίες που θέλετε να τροποποιήσετε.';
+$langImportAttendancesStepOne = 'Κάντε λήψη του αρχείου κάνοντας κλικ στο κουμπί';
+$langImportAttendancesStepTwo = 'Ανοίξτε το αρχείο και <strong>ΜΗΝ</strong> αλλάξετε την δομή του (π.χ. αριθμό στηλών), καθώς η εισαγωγή θα αποτύχει.';
+$langImportAttendancesStepThree = 'Κάντε κλικ στο κελί της τελευταίας στήλης για τον χρήστη που θέλετε να τροποποιήσετε.';
+$langImportAttendancesStepFour = 'Πληκτρολογήστε τον αριθμό <strong>0</strong> για να δηλώσετε απουσία (κόκκινο X), ή τον αριθμό <strong>1</strong> για να προσθέσετε μια παρουσία (πράσινο τικ).';
+$langImportAttendancesStepFive = 'Πιέστε το πλήκτρο Enter και έπειτα αποθηκεύστε το αρχείο.';
+$langImportAttendancesStepSix = 'Ανεβάστε το αρχείο στην παρακάτω φόρμα.';
 $langGradebook = "Βαθμολόγιο";
 $langGradebooks = "Βαθμολόγια";
 $langAvailableGradebooks = "Διαθέσιμα βαθμολόγια";
@@ -1799,7 +1767,7 @@ $langMultiCourseInfo = "Εισαγάγετε στην παρακάτω περι�
 του μετά τον τίτλο, διαχωρισμένο με το χαρακτήρα \"|\".";
 $langMultiCourseDeleteInfo = "Εισαγάγετε στην παρακάτω περιοχή μια λίστα με τους
 κωδικούς των $langsOfCourses που επιθυμείτε να διαγραφούν.";
-$langMultiCourseTitles = "Τίτλοι / Καθηγητές $langOfCourses";
+$langMultiCourseTitles = "Τίτλοι | Καθηγητές $langOfCourses";
 $langMultiCourseCodes = "Κωδικοί $langOfCourses";
 $langMultiCourseData = "Στοιχεία $langOfCourses";
 $langMultiCourseCreated = "το $langsCourse δημιουργήθηκε";
@@ -2194,6 +2162,8 @@ $langEndMessage = "Μήνυμα ολοκλήρωσης";
 $langEndMessageInfo = "εμφανίζεται μετά την ολοκλήρωση της άσκησης";
 $langExercisePreventCopy = 'Αποτροπή αντιγραφής κειμένου';
 $langExercisePreventCopyExplanation = 'Αποτροπή αντιγραφής και επικόλλησης κειμένου από την οθόνη κατά την εκτέλεση της άσκησης';
+$langCodeExercise = 'Άσκηση κώδικα προγραμματισμού';
+$langCodeExerciseLang = 'Γλώσσα προγραμματισμού';
 $langStricterExamRestriction = "Αυστηρός περιορισμός";
 $langExerciseWillBeCanceledInStrictMode = "Η εξέταση ακυρώνεται σε παράλληλες ενέργειες χρηστών όπως ανακατεύθυνση σε νέα σελίδα ή άνοιγμα νέου παραθύρου";
 $langStrictModeExceptForQtypes = "Δεν περιλαμβάνονται οι τύποι ερωτήσεων (Προφορικά, Ανέβασμα αρχείου)";
@@ -2875,16 +2845,16 @@ $langAddAvailableDateForGroupAdmin = "Προσθήκη διαθεσιμότητ�
 $langAddAvailability = "Προσθήκη διαθέσιμης ημερομηνίας";
 $langRedInfoRentezvousOtherProgram = "<div style='color:#C44601;' class='TextBold'>Με ΚΟΚΚΙΝΟ χρώμα εμφανίζονται οι διαθέσιμες ημέρες επικοινωνίας που έχετε καταχωρίσει ως υπεύθυνος ομάδας σε άλλα μαθήματα.</div>";
 $langSuccessInfoRentezvous = "<div style='color:#1E7E0E;' class='TextBold'>Με ΠΡΑΣΙΝΟ χρώμα εμφανίζονται οι διαθέσιμες ημέρες επικοινωνίας που έχετε καταχωρίσει στο τρέχων μάθημα</br>
-                           στην τρέχων ομάδα ως υπεύθυνος.</div>";
+                           στην τρέχουσα ομάδα ως υπεύθυνος.</div>";
 $langWarningInfoRentezvous = "<div style='color:#F57600;' class='TextBold'>Με ΠΟΡΤΟΚΑΛΙ χρώμα εμφανίζονται οι διαθέσιμες ημέρες επικοινωνίας που έχει καταχωρίσει κάποιος άλλος</br>
-                              υπεύθυνος ομάδας στο τρέχων μάθημα στη τρέχων ομάδα.</div>";
+                              υπεύθυνος ομάδας στο τρέχον μάθημα στην τρέχουσα ομάδα.</div>";
 $langInfoInfoRentezvous = "<div style='color:#74AFE9;' class='TextBold'>Με ΓΑΛΑΖΙΟ χρώμα εμφανίζονται οι διαθέσιμες ημέρες επικοινωνίας που έχετε καταχωρίσει ως</br>
-                              υπεύθυνος ομάδας στο τρέχων μάθημα σε άλλη ομάδα.</div>";
+                              υπεύθυνος ομάδας στο τρέχον μάθημα σε άλλη ομάδα.</div>";
 $langPinkInfoRentezvous = "<div style='color:#ffc0cb;' class='TextBold'>Με ΡΟΖ χρώμα εμφανίζεται η κράτηση που έχει γίνει από κάποιο μέλος της ομάδας.</div>";
-$langChangeDateSuccess = "Η ημερομηνία άλλαξε επιτυχώς.";
+$langChangeDateSuccess = "Η ημερομηνία άλλαξε με επιτυχία.";
 $langNoChangeDateOtherUser = "Δεν μπορείτε να αλλάξατε την ημερομηνία άλλου χρήστη.";
 $langExistBookingForThisDate = "Δεν μπορείτε να αλλάξατε την συγκεκριμένη ημερομηνία.";
-$langDeleteDateSuccess = "Η ημερομηνία διαγράφηκε επιτυχώς.";
+$langDeleteDateSuccess = "Η ημερομηνία διαγράφηκε με επιτυχία.";
 $langDeleteDateNoUser = "Δεν μπορείτε να διαγράψετε την ημερομηνία άλλου χρήστη.";
 $langExistBookingForThisDateMessageDetlete = "Δεν μπορείτε να διαγράψετε την συγκεκριμένη ημερομηνία.
                                               Κάποιος χρήστης έχει κάνει κράτηση στο συγκεκριμένο slot.
@@ -2893,27 +2863,26 @@ $langExistBookingForThisDateMessageDetlete = "Δεν μπορείτε να δι�
                                               Επικοινωνήστε με τον διαχειριστή του μαθήματος αν αντιμετωπίζετε κάποιο πρόβλημα.";
 $langDateHasExpired = "Παρακαλούμε επιλέξτε ώρα και ημερομηνία μετά την τρέχουσα.";
 $langAddDatesSuccess = "Η ημερομηνία προστέθηκε με επιτυχία.";
-$langDateMaxHour = "Η διαθέσιμη ώρα σας θα πρέπει να έχει διάρκεια μισής ή μίας ώρας";
+$langDateMaxHour = "Η διάρκεια της κράτησης θα πρέπει να είναι μισή ή μία ώρα.";
 $langDeleteAvailableDate = "Θέλετε να προχωρήσετε στην διαγραφή της συγκεκριμένης ημερομηνίας;";
 $langAddAVailableDateWith = "Προσθήκη διαθέσιμης ημερομηνίας για τον χρήστη: ";
 $langAvailableDateForGroupAdmin = "Διαθέσιμη ημερομηνία υπεύθυνου ομάδας";
 $langDoBooking = "Κάντε κράτηση";
 $langNextAvailableDate = "Επόμενη διαθέσιμη ημερομηνία";
 $langAddBooking = "Κράτηση στον υπεύθυνο ομάδας";
-$langdobookingwithtutor = "Θέλετε να κάνετε κρατήση για να επικοινωνήσετε με τον συγκεκριμένο υπεύθυνο?";
-$langAddBookingSuccess = "Η κράτησή σας έγινε επιτυχώς. Έχει σταλθεί ενημερωτικό email στον υπεύθυνο.";
+$langdobookingwithtutor = "Θέλετε να κάνετε κράτηση για να επικοινωνήσετε με τον συγκεκριμένο υπεύθυνο;";
+$langAddBookingSuccess = "Η κράτησή σας έγινε με επιτυχία. Έχει σταλθεί ενημερωτικό email στον υπεύθυνο.";
 $langAddBookingNoSuccess = "Η κράτηση δεν ολοκληρώθηκε καθώς κάποιος άλλος χρήστης χρησιμοποίησε την συγκεκριμένη ημερομηνία.";
 $langTutorHasRemovedTheDate = "Η κράτηση δεν ολοκληρώθηκε καθώς ο υπεύθυνος έχει αφαιρέσει την διαθέσιμη ημερομηνία του.";
-$langDeleteBookingSuccess = "Η κράτησή σας διαγράφηκε επιτυχώς.";
-$langdelbookingwithtutor = "Θέλετε να ακυρώσετε την συγκεκριμένη κράτηση?";
+$langDeleteBookingSuccess = "Η κράτησή σας διαγράφηκε με επιτυχία.";
+$langdelbookingwithtutor = "Θέλετε να ακυρώσετε την συγκεκριμένη κράτηση;";
 $langAddBookingByUser = "Κράτηση για επικοινωνία";
 $langDetailsBooking = "Τα στοιχεία της κράτησης είναι τα εξής:";
-$langDeleteBookingByUser = "Ακύρωση κράτησης";
 $langPlsWait = "Περιμένετε...";
-$langHaveDoneBooking = "ΑΚΥΡΩΣΗ ΚΡΑΤΗΣΗΣ";
-$langDoBooking = "ΚΑΝΤΕ ΚΡΑΤΗΣΗ";
-$langDisableBooking = "ΜΗ ΔΙΑΘΕΣΙΜΟ";
-$langBookingIsDone = "ΕΙΝΑΙ ΚΛΕΙΣΜΕΝΟ";
+$langHaveDoneBooking = "Ακύρωση Κράτησης";
+$langDoBooking = "Κάντε Κράτηση";
+$langDisableBooking = "Μη διαθέσιμο";
+$langBookingIsDone = "Είναι κλεισμένο";
 $langAcceptBooking = "Αποδοχή από τον υπεύθυνο";
 $langWarningInfoBooking = "<div class='TextBold' style='color:#ffa500;'>Με ΠΟΡΤΟΚΑΛΙ χρώμα εμφανίζεται η κράτηση προς τον υπεύθυνου ομάδας από άλλον χρήστη.</div>";
 $langBlueInfoBooking = "<div class='TextBold' style='color:#337ab7;'>Με ΜΠΛΕ χρώμα εμφανίζεται η διαθέσιμη ημερομηνία του υπευθύνου ομάδας για να κάνετε κράτηση.</br>Κάντε κλικ στο διαθέσιμο slot για υποβολή κράτησης.</div>";
@@ -2922,12 +2891,11 @@ $langPinkInfoBooking = "<div class='TextBold' style='color:#ffc0cb;'>Με ΡΟΖ
 $langAvailableTutorBookings = "Κρατήσεις υπεύθυνου";
 $langAVailableBookingsForTutor = "Διαθέσιμες κρατήσεις για τον υπεύθυνο:";
 $langMyAvailableBookings = "Οι κρατήσεις μου";
-$langContinueToBooking = "Θέλετε να προχωρήσετε στην συγκεκριμένη ενέργεια?";
+$langContinueToBooking = "Θέλετε να προχωρήσετε στην συγκεκριμένη ενέργεια;";
 $langCancelBooking = "Ακύρωση κράτησης";
 $langAcceptBooking = "Αποδοχή κράτησης";
 $langBookingHasAccepted = "Έγινε αποδοχή της κράτησης. Έχει σταλθεί ενημερωτικό email στον χρήστη ";
 $langYourBookingHasAccepted = "Η κράτηση σας έγινε αποδεκτή";
-$langDetailsBooking = "Τα στοιχεία της κράτησης είναι τα εξής:";
 $langUpdateSoon = "Θα ενημερωθείτε σύντομα σχετικά με την συναντήση σας με τον υπεύθυνο.";
 $langHasAcceptedBookingAndContinue = "Έχει γίνει αποδοχή της κράτησης.</br> Μπορείτε να την ακυρώσετε ανά πάσα στιγμή.";
 $langBookingHasCalceled = "Η κράτηση ακυρώθηκε επιτυχώς. Έχει σταλθεί ενημερωτικό email στον χρήστη.";
@@ -3145,6 +3113,7 @@ $langLicense = "Άδεια Χρήσης";
 $langLastCheck = "Τελευταίος έλεγχος";
 $langRequirements = "Απαιτήσεις Συστήματος";
 $langInstallEnd = "Ολοκλήρωση";
+$langInstallMsg = "Παρακαλώ περιμένετε! H εγκατάσταση μπορεί να διαρκέσει μερικά λεπτά.";
 $langModuleNotInstalled = "Δεν είναι εγκατεστημένο";
 $langReadHelp = "Διαβάστε περισσότερα";
 $langWarnConfig = "Προσοχή! Το αρχείο <strong>config.php</strong> υπάρχει ήδη στο σύστημά σας! Το πρόγραμμα εγκατάστασης δεν πραγματοποιεί αναβάθμιση. Αν θέλετε να ξανατρέξετε την εγκατάσταση της πλατφόρμας, παρακαλούμε διαγράψτε το αρχείο config.php!";
@@ -4278,8 +4247,8 @@ $ldaperror = "Δεν είναι δυνατή η σύνδεση στον εξυπ
 $ldapmailpass = "Το συνθηματικό σας είναι το ίδιο με αυτό της υπηρεσίας e-mail.";
 $ldapback = "Επιστροφή στην";
 $ldaplastpage = "προηγούμενη σελίδα";
-$mailsubject = "Αίτηση " . $langOfTeacher . " - Υπηρεσία Τηλεκπαίδευσης";
-$mailsubject2 = "Αίτηση " . $langOfStudent . " - Υπηρεσία Τηλεκπαίδευσης";
+$mailsubject = "Αίτηση $langOfTeacher - Υπηρεσία Τηλεκπαίδευσης";
+$mailsubject2 = "Αίτηση $langOfStudent - Υπηρεσία Τηλεκπαίδευσης";
 $contactphone = "Τηλέφωνο επικοινωνίας";
 $contactpoint = "Επικοινωνία";
 $searchuser = "Αναζήτηση Καθηγητών / Χρηστών";
@@ -4527,6 +4496,7 @@ $langErrorLang = "Πρόβλημα! Δεν υπάρχουν γλώσσες γι�
 $langRestoreUserExists = "%s: Ο λογαριασμός υπήρχε ήδη. Τρέχον ονοματεπώνυμο: %s. Ονοματεπώνυμο στο αρχείο: %s.";
 $langRestoreUserNew = "%s: Ο λογαριασμός δημιουργήθηκε. Ονοματεπώνυμο: %s";
 $langOldValue = 'Παλιά τιμή';
+$langRestoreCreateUsers = 'Δημιουργία λογαριασμών που δεν υπάρχουν ήδη βάσει του username τους';
 
 /* * ***************************************************************
  * search.php
@@ -4844,6 +4814,7 @@ $langWeekly = "Εβδομαδιαίο";
 $langMonthly = "Μηνιαίο";
 $langYearly = "Ετήσιο";
 $langSummary = "Συνολικά";
+$langSynopsis = "Σύνοψη";
 $langPerDay = "ανά ημέρα";
 $langPerWeek = "ανά εβδομάδα";
 $langPerMonth = "ανά μήνα";
@@ -6612,6 +6583,31 @@ $langFluid = 'Fluid';
 $langBoxed = 'Boxed';
 $langFluidContainerWidth = 'Μέγιστο Πλάτος';
 $langLogo = 'Λογότυπο';
+$langSignature = 'Υπογραφή εκδότη';
+$langSignatureDraw = 'Σχεδίαση';
+$langSignatureUpload = 'Ανέβασμα εικόνας';
+$langSignatureClear = 'Καθαρισμός';
+$langSignatureDrawHelp = 'Σχεδιάστε την υπογραφή σας με το ποντίκι, το δάχτυλο ή γραφίδα.';
+$langSignatureUploadHelp = 'Εικόνα PNG ή JPG (έως 2 MB). Προτιμήστε PNG με διάφανο φόντο.';
+$langSignatureInvalid = 'Η εικόνα της υπογραφής δεν είναι έγκυρη. Επιτρέπονται μόνο αρχεία PNG ή JPG έως 2 MB.';
+$langCertFormBasic = 'Βασικά στοιχεία';
+$langCertFormBasicHelp = 'Ο τίτλος και η περιγραφή εμφανίζονται στους εκπαιδευόμενους.';
+$langCertFormTemplateHelp = 'Το σχέδιο με το οποίο θα εκδίδεται το πιστοποιητικό.';
+$langCertFormTemplateChoose = 'Επιλέξτε ένα από τα διαθέσιμα πρότυπα. Μπορείτε να το αλλάξετε οποιαδήποτε στιγμή.';
+$langCertFormNoTemplate = 'Δεν έχει επιλεγεί πρότυπο';
+$langCertFormLogos = 'Λογότυπα';
+$langCertFormLogosHelp = 'Προαιρετικά. Οι εικόνες εμφανίζονται στο πιστοποιητικό.';
+$langCertLogoMain = 'Κεντρικό ίδρυμα';
+$langCertLogoExternal = 'Φορέας εκπαίδευσης';
+$langCertLogoFooter = 'Συνεργαζόμενοι φορείς (footer)';
+$langCertFormContent = 'Περιεχόμενο';
+$langCertFormContentHelp = 'Κείμενα που συνοδεύουν το πιστοποιητικό.';
+$langCertMessagePrefix = 'Με το παρόν πιστοποιείται ότι ο/η: <strong>χρήστης</strong> …';
+$langCertMessagePrefixHelp = 'Το κείμενο του μηνύματος ξεκινάει με την παραπάνω φράση. Συμπληρώστε το υπόλοιπο κείμενο.';
+$langCertFormOptionalDoc = 'Συνοδευτικό έγγραφο';
+$langCertFormIssuer = 'Εκδότης';
+$langCertFormValidity = 'Ισχύς';
+$langCertFormSetDeadline = 'Ορισμός ημερομηνίας λήξης';
 $langLogoConfig = 'Ρυθμίσεις Λογότυπου';
 $langLogoNormal = "(Κανονικό)";
 $langLogoSmall = "(Για μικρές οθόνες)";
@@ -7113,13 +7109,12 @@ $langAnalyticsDescription = '<p>Μπορείτε να συνδέσετε την 
     εξωτερική υπηρεσία ανάλυσης επισκέψεων (Web Analytics, π.χ. Google
     Analytics, Piwik) προκειμένου να διατηρούνται αναλυτικά στατιστικά
     για τους επισκέπτες.</p>';
-$langUserWayShortDescription = "<p>Επιλογές προσβασιμότητας μέσω της υπηρεσίας UserWay. Δείτε περισσότερες πληροφορίες στο <a href='https://userway.org/'>https://userway.org/</a></p>";
-$langUserWayLongDescription = "<p>Επιλογές προσβασιμότητας μέσω της υπηρεσίας UserWay. Δείτε περισσότερες πληροφορίες στο <a href='https://userway.org/'>https://userway.org/</a></p>";
-$langOpenDelosDescription = "<p>Το OpenDelos είναι η πλατφόρμα ανοικτού λογισμικού που σχεδιάζει το GUNET για τη Διαχείριση, Καταγραφή και Μετάδοση Βιντεοδιαλέξεων.</p>
-<p>Η πλατφόρμα υποστηρίζει τη δράση <a href='http://ocw-project.gunet.gr/'>Ανοικτών Ακαδημαϊκών $langOfCourses</a> σε συνδυασμό με την <a href='http://openeclass.org/'>πλατφόρμα Open eClass</a> και την εθνική πύλη αναζήτησης $langsOfCourses που επίσης αναπτύσσει το GUNET.</p>";
+$langUserWayShortDescription = "<p>Επιλογές προσβασιμότητας μέσω της υπηρεσίας UserWay. Δείτε περισσότερες πληροφορίες στο <a href='https://userway.org/' target='_blank'>https://userway.org/</a></p>";
+$langUserWayLongDescription = "<p>Επιλογές προσβασιμότητας μέσω της υπηρεσίας UserWay. Δείτε περισσότερες πληροφορίες στο <a href='https://userway.org/' target='_blank'>https://userway.org/</a></p>";
+$langOpenDelosDescription = "<p>Το OpenDelos είναι η πλατφόρμα ανοικτού λογισμικού που σχεδιάζει το GUnet για τη Διαχείριση, Καταγραφή και Μετάδοση Βιντεοδιαλέξεων.</p>
+<p>Η πλατφόρμα υποστηρίζει τη δράση <a href='https://project.opencourses.gr/' target='_blank'>Ανοικτών Ακαδημαϊκών Μαθημάτων</a> σε συνδυασμό με την <a href='https://openeclass.org/' target='_blank'>πλατφόρμα Open eClass</a> και την εθνική πύλη αναζήτησης μαθημάτων που επίσης αναπτύσσει το GUnet.</p>";
 $langUniFlixDescription = "<p>Το UniFlix είναι η πλατφόρμα ανοικτού λογισμικού που έχει σχεδιαστεί και απαπτυχθεί από το GUNET για τη Διαχείριση, Καταγραφή και Μετάδοση Βιντεοδιαλέξεων.</p>";
-$langBBBDescription = "Το ανοικτό λογισμικό <a href=\"https://www.bigbluebutton.org/\" target=\"_blank\">BigBlueButton</a> αποτελεί  ένα πλήρες σύστημα άμεσης web-based επικοινωνίας και συνεργασίας $langsOfTeachers και $langsOfStudents.</p>
-<p>Δεν απαιτείται εγκατάσταση πρόσθετου υλικού (Software ή Hardware) και εκτελείται απευθείας από τον πλοηγό διαδικτύου (Internet Explorer, Firefox, Chrome, Safari, κ.α)r. Για τη σύνδεση του Open eClass με μία εγκατεστημένη πλατφόρμα BigBlueButton επιλέξτε <a href=\"bbbmoduleconf.php\">Ρυθμίσεις</a>.</p>";
+$langBBBDescription = "<p>Το <a href='https://bigbluebutton.org/' target='_blank'>BigBlueButton</a> είναι λογισμικό ανοικτού κώδικα για διαδικτυακή τηλεδιάσκεψη και συνεργασία. Λειτουργεί απευθείας στους σύγχρονους φυλλομετρητές, χωρίς να απαιτείται εγκατάσταση πρόσθετου λογισμικού. Για τη σύνδεση της πλατφόρμας με εγκατάσταση BigBlueButton, επιλέξτε «Ρυθμίσεις».</p>";
 $langBBBLongDescription = "Σύνδεση με την υπηρεσία τηλεδιάσκεψης BigBlueButton.";
 $langAutojudgeDescription = "<p>Ο αυτόματος κριτής είναι ένα εργαλείο που επιτρέπει την αυτόματη διόρθωση προγραμματιστικών εργασιών. Πιο συγκεκριμένα, μέσω του εργαλείου ο καθηγητής μπορεί να ορίσει σενάρια που περιλαμβάνουν input και output βάσει των οποίων οι αναρτώμενες εργασίες βαθμολογούνται αυτόματα.</p><p>Το συγκεκριμένο υποσύστημα συνδέεται με τρίτες υπηρεσίες μεταγλώττισης οι οποίες μπορούν να επιλεχθούν στις <a href=\"autojudgemoduleconf.php\">Ρυθμίσεις</a>.</p>";
 $langFtpShortDescription = "Σύνδεση με υπηρεσία FTP";
@@ -7136,18 +7131,18 @@ $langWebDAVShortDescription = "Υποστήριξη λειτουργίας κα�
 $langWebDAVLongDescription = "Long Description about web dav";
 $langAntivirusDescription = "<p>Σύνδεση με εγκατεστημένο λογισμικό προστασίας έναντι ιών</p>";
 $langWafDescription = "<p>Ενεργοποίηση τείχους προστασίας εφαρμογής ιστού</p>";
-$langUnplagShortDescription = "Σύνδεση με υπηρεσία ελέγχου λογοκλοπής (plagiarism). Η υπηρεσία ελέγχου λογοκλοπής είναι εμπορικό προϊόν και προσφέρεται από την εταιρεία Unicheck (πρώην Unplag). Δείτε περισσότερες πληροφορίες στο <a href=\"https://unicheck.com\">https://unicheck.com</a>";
+$langUnplagShortDescription = "Σύνδεση με υπηρεσία ελέγχου λογοκλοπής (plagiarism). Η υπηρεσία ελέγχου λογοκλοπής είναι εμπορικό προϊόν και προσφέρεται από την εταιρεία Unicheck (πρώην Unplag). Δείτε περισσότερες πληροφορίες στο <a href='https://unicheck.com/' target='_blank'>https://unicheck.com/</a>";
 $langUnplagLongDescription = "Σύνδεση με υπηρεσία ελέγχου λογοκλοπής.";
-$langTurnitinShortDescription = "Σύνδεση με υπηρεσία λογοκλοπής (plagiarism).
+$langTurnitinShortDescription = 'Σύνδεση με υπηρεσία λογοκλοπής (plagiarism).
 Η υπηρεσία ελέγχου λογοκλοπής είναι εμπορικό προϊόν και προσφέρεται από την εταιρεία Turnitin.
-Δείτε περισσότερες πληροφορίες στο <a href=\"https://turnitin.com\">https://turnitin.com</a>";
-$langLimesurveyShortDescription = "Σύνδεση με υπηρεσία στατιστικής έρευνας (survey).
-Η υπηρεσία στατιστικής έρευνας είναι εμπορικό προϊόν και προσφέρεται από την εταιρεία LimeSurvey GmbH.
-Δείτε περισσότερες πληροφορίες στο <a href=\"https://www.limesurvey.org\">https://www.limesurvey.org</a>";
+Δείτε περισσότερες πληροφορίες στο <a href="https://turnitin.com/" target="_blank">https://turnitin.com</a>';
+$langLimesurveyShortDescription = "Σύνδεση με υπηρεσία στατιστικής έρευνας (survey) LimeSurvey.
+Η υπηρεσία στατιστικής έρευνας είναι διαθέσιμη ως λογισμικό ανοικτού κώδικα ή ως εμπορικό προϊόν και προσφέρεται από την εταιρεία LimeSurvey GmbH.
+Δείτε περισσότερες πληροφορίες στο <a href='https://www.limesurvey.org/' target='_blank'>https://www.limesurvey.org</a>";
 $langLimesurveyLongDescription = "Σύνδεση με υπηρεσία στατιστικής έρευνας.";
 $langPanoptoShortDescription = "Σύνδεση με υπηρεσία διαχείρισης βίντεο.
 Η υπηρεσία βίντεο είναι εμπορικό προϊόν και προσφέρεται από την εταιρεία Panopto Inc.
-Δείτε περισσότερες πληροφορίες στο <a href=\"https://www.panopto.com\">https://www.panopto.com</a>";
+Δείτε περισσότερες πληροφορίες στο <a href='https://www.panopto.com/' target='_blank'>https://www.panopto.com</a>";
 $langPanoptoLongDescription = "Σύνδεση με υπηρεσία διαχείρισης βίντεο.";
 $langColmoocDescription = 'Διασύνδεση με τα υποσυστήματα Conversational Agent και Learning Analytics του έργου <a href="https://colmooc.eu/">colMOOC</a>.';
 $langH5PShortDescription = "Διαδραστικό περιεχόμενου τύπου H5P";
@@ -7346,22 +7341,30 @@ $langUseOfApp = "Χρήση της εφαρμογής";
 $langUseOfAppInfo = "Επιλέξτε σε ποια $langsCourses θα χρησιμοποιείται η εφαρμογή";
 $langUseOfService = "Χρήση της υπηρεσίας";
 $langUseOfServiceInfo = "Επιλέξτε σε ποια $langsCourses θα χρησιμοποιείται η υπηρεσία";
+$langAIProviderFacultiesInfo = "Ο πάροχος θα είναι διαθέσιμος στα $langsCourses και στους χρήστες των $langOfFaculties που θα επιλέξετε και των υποκατηγοριών τους. Αν δεν επιλέξετε καμία, θα είναι διαθέσιμος σε όλη την πλατφόρμα.";
+$langAIUserKeysOnly = "Μόνο προσωπικά κλειδιά χρηστών";
+$langAIUserKeys = "Προσωπικά κλειδιά χρηστών";
+$langAIAllowUserKeys = "Οι χρήστες μπορούν να χρησιμοποιούν δικό τους κλειδί API";
+$langAIAllowUserKeysInfo = "Όταν κανένας πάροχος δεν καλύπτει ένα μάθημα, οι νησίδες λειτουργικότητας που είναι ενεργές σε αυτό χρησιμοποιούν το κλειδί του χρήστη, αν έχει ορίσει.";
+$langAIMyProvider = "Πάροχος Τ.Ν.";
+$langAIMyProviderInfo = "Μπορείτε προαιρετικά να ορίσετε δικό σας πάροχο Τ.Ν. και κλειδί API. Θα χρησιμοποιείται στα $langsCourses σας για τις λειτουργίες Τ.Ν. για τις οποίες το ίδρυμα δεν παρέχει πάροχο. Το κλειδί δεν εμφανίζεται ξανά μετά την αποθήκευση.";
+$langAIKeySaved = "Αποθηκευμένο κλειδί: %s. Αφήστε το πεδίο κενό για να το διατηρήσετε.";
+$langAIUserProviderDeleted = "Ο πάροχος Τ.Ν. σας αφαιρέθηκε.";
+$langAIRemoveProvider = "Αφαίρεση";
 $langLimesurveyConf = "Ρυθμίσεις \"LimeSurvey\" του $siteName";
 $langLimesurveyAppAddSuccessful = "Η καταχώριση της LimeSurvey Εφαρμογής ολοκληρώθηκε με επιτυχία.";
 $langLimesurveyAppDeleteSuccessful = "Η διαγραφή ολοκληρώθηκε με επιτυχία";
 $langLimesurveyEnabled = "Ενεργοποιημένο";
 $langNewLimesurveyTool = "Προσθήκη νέας εφαρμογής LimeSurvey (LTI)";
-$langNoAvailableLimesurveyTemplates = "Δεν υπάρχουν διαθέσιμες εφαρμογές LTI.";
 $langLimesurveyApp = "Εφαρμογή LimeSurvey";
 $langLimesurveyLTIOptions = "Επιλογές LimeSurvey";
 $langLimesurveyIntegration = "Ενσωμάτωση με LimeSurvey";
 $langPanoptoConf = "Ρυθμίσεις \"Panopto\" του $siteName";
-$langPanoptoConfDetails = "Λεπτομέρειες Εφαρμογής Panopto";
-$langPanoptoAppAddSuccessful = "Η καταχώριση της Panopto Εφαρμογής ολοκληρώθηκε με επιτυχία.";
-$langPanoptoAppDeleteSuccessful = "Η διαγραφή της Panopto Εφαρμογής ολοκληρώθηκε με επιτυχία.";
+$langPanoptoConfDetails = "Λεπτομέρειες εφαρμογής Panopto";
+$langPanoptoAppAddSuccessful = "Η καταχώριση της εφαρμογής Panopto ολοκληρώθηκε με επιτυχία.";
+$langPanoptoAppDeleteSuccessful = "Η διαγραφή της εφαρμογής Panopto ολοκληρώθηκε με επιτυχία.";
 $langPanoptoEnabled = "Ενεργοποιημένο";
 $langNewPanoptoTool = "Προσθήκη νέας εφαρμογής Panopto (LTI)";
-$langNoAvailablePanoptoTemplates = "Δεν υπάρχουν διαθέσιμες εφαρμογές LTI.";
 $langPanoptoApp = "Εφαρμογή Panopto";
 $langPanoptoLTIOptions = "Επιλογές Panopto";
 $langPanoptoIntegration = "Ενσωμάτωση με Panopto";
@@ -7434,6 +7437,22 @@ $langAnalyticsResourceNotAvailable = 'Δεν υπάρχουν διαθέσιμε
 $langAnalyticsStatus = 'Επίπεδο';
 $langAnalyticsDifficultyLevel = "Κριτήρια";
 $langAnalyticsDifficultyLevelInfo = "Ρυθμίστε τα όρια δυσκολίας για κάθε τύπο περιεχομένου.";
+$langDailyCount = "Ημερήσιος Υπολογισμός";
+$langWeeklyCount = "Εβδομαδιαίος Υπολογισμός";
+$langMonthlyCount = "Μηνιαίος Υπολογισμός";
+$langTotalCount = "Συνολικός Υπολογισμός";
+$langBlogPosts = "Δημοσιεύσεις στο Blog";
+$langBlogComments = "Σχόλια στο Blog";
+$langCourseComments = "Σχόλια στο μάθημα";
+$langWallComments = "Σχόλια στον τοίχο";
+$langExerciseGrade = "Βαθμός σε άσκηση";
+$langAssignmentGrade = "Βαθμός σε εργασία";
+$langAssignmentSubmissionBeforeDeadline = "Υποβολή εργασίας πριν την προθεσμία";
+$langForumPosts = "Δημοσιεύσεις στο Forum";
+$langWikiPages = "Σελίδες στο Wiki";
+$langCourseLogins = "Συνδέσεις στο μάθημα";
+$langHits = "Χτυπήματα";
+$langCourseDuration = "Διάρκεια στο μάθημα";
 
 // h5p
 $langH5p = "Περιεχόμενο H5P";
@@ -7444,6 +7463,8 @@ $langH5pInteractiveContentByStudents = "Διαδραστικό περιεχόμ�
 $langH5pNoContent = 'Δεν υπάρχει διαδραστικό περιεχόμενο τύπου H5P';
 $langH5pSaveSuccess = "Το διαδραστικό περιεχόμενο τύπου H5P αποθηκεύτηκε με επιτυχία";
 $langH5pDeleteSuccess = "Το διαδραστικό περιεχόμενο τύπου H5P διαγράφτηκε με επιτυχία";
+$langH5PEnableDistribution = "Ο διαμοιρασμός ενεργοποιήθηκε";
+$langH5PDisableDistribution = "Ο διαμοιρασμός απενεργοποιήθηκε";
 $langOfH5p = "διαδραστικού περιεχομένου";
 $langTypeH5P = "Τύπος H5P";
 $langImportH5P = "Μπορείτε να εισάγετε ένα έτοιμο αρχείο διαδραστικού περιεχομένου τύπου H5P μέσω της παρακάτω φόρμας.";
@@ -7767,8 +7788,8 @@ $langSessionHasExpired = "Έχει παρέλθει";
 $langLeaveSession = "Αποχώρηση από την συνεδρία";
 $langDelSessionSuccess = "Η συγκεκριμένη συνεδρία διαγράφηκε με επιτυχία";
 $langMySessions = "Οι συνεδρίες μου";
-$langContinueToDelSession = "Θέλετε να προχωρήσετε στην συγκεκριμένη ενέργεια?";
-$langContinueToLeaveSession = "Θέλετε να αποχωρήσετε από την συγκεκριμένη συνεδρία?";
+$langContinueToDelSession = "Θέλετε να προχωρήσετε στην συγκεκριμένη ενέργεια;";
+$langContinueToLeaveSession = "Θέλετε να αποχωρήσετε από την συγκεκριμένη συνεδρία;";
 $langLeaveSession = "Αποχώρηση από την συνεδρία";
 $langLeaveSessionSuccess = "Αποχωρήσατε με επιτυχία από την συγκεκριμένη συνεδρία";
 $langEditSession = "Επεξεργασία συνεδρίας";
@@ -8154,7 +8175,7 @@ $langSelectScore = "Επιλογή Ποιότητας";
 $langOptional = "Προαιρετικό";
 $langReasoning = "Αιτιολόγηση";
 $langAISuggestion = "Πρόταση Τ.Ν.";
-$langAISyllabusStructured = "Δομημένα Τμήματα Συλλάβου";
+$langAISyllabusStructured = "Δομημένα Τμήματα Περιγράμματος Μαθήματος";
 $langAISyllabusBibliography = "Βιβλιογραφία";
 $langAISyllabusTeachingMethod = "Μέθοδοι Διδασκαλίας";
 $langAISyllabusAssessmentMethod = "Μέθοδοι Αξιολόγησης";
@@ -8370,17 +8391,6 @@ $langExerciseFeedbackInfo = 'εμφανίζεται μετά την ολοκλή
 $langSurveySubmitted = 'Ευχαριστούμε για την συμμετοχή σας!';
 $langUserAccountInfo3 = 'Εναλλακτικά, μπορείτε να επιλέξετε';
 $langUserAccountInfo4 = 'Σύνδεση με άλλο λογαριασμό';
-$langOpenMeetingsDescription = '<p>Το υποσύστημα <strong>Τηλεσυνεργασίας</strong> της πλατφόρμας Open eClass υποστηρίζεται λειτουργικά από το ανοικτό λογισμικό <a href="http://openmeetings.apache.org/" target="_blank">Apache OpenMeetings</a> το οποίο αποτελεί  ένα πλήρες σύστημα άμεσης web-based επικοινωνίας και συνεργασίας  και .</p>
-<p>Το OpenMeetings ανήκει στις εφαρμογές τηλεδιάσκεψης / σύγχρονης τηλεκπαίδευσης που δεν απαιτούν την εγκατάσταση πρόσθετου υλικού (Software ή Hardware). Η εφαρμογή εκτελείται απευθείας από τον πλοηγό διαδικτύου (Internet Explorer, Firefox, Chrome, Safari, κ.α) με χρήση του Adobe Flash Player. Για τη σύνδεση του Open eClass με μία εγκατεστημένη πλατφόρμα OpenMeetings επιλέξτε <a href="openmeetingsconf.php">Ρυθμίσεις</a>.</p>';
-$langOpenMeetingsConf = 'Ρυθμίσεις "OpenMeetings" του ';
-$langAddOpenMeetingsServerInfo = 'Στοιχεία νέου εξυπηρετητή OpenMeetings';
-$langUpdateOpenMeetingsServer = 'Στοιχεία εξυπηρετητή OpenMeetings';
-$langAvailableOpenMeetingsServers = 'Διαθέσιμοι εξυπηρετητές OpenMeetings';
-$langOpenMeetingsServer = 'Όνομα του εξυπηρετητή';
-$langOpenMeetingsAdminUser = 'Username διαχειριστή OpenMeetings';
-$langOpenMeetingsAdminPass = 'Password διαχειριστή OpenMeetings';
-$langOpenMeetingsModuleKey = 'Module key';
-$langOpenMeetingsWebApp = 'Όνομα WebApp';
 $langExternalRepos = 'Εξωτερικά Αποθετήρια';
 $langExternalReposInfo = 'Ρυθμίστε συνδέσεις σε εξωτερικά αποθετήρια πολυμέσων και εκπαιδευτικού περιεχομένου. Οι διδάσκοντες μπορούν να αναζητήσουν και να συνδέσουν περιεχόμενο από αυτά τα αποθετήρια στις θεματικές ενότητες των μαθημάτων τους.';
 $langExternalReposShortDescription = 'Σύνδεση με εξωτερικά αποθετήρια περιεχομένου (DSpace, YouTube, Wikipedia, κ.λπ.)';
@@ -8562,6 +8572,69 @@ $langEduApiMissingSubject = "Ενημέρωση: Σπουδαστές εκτός
 $langEduApiMissingGreeting = "Αγαπητέ/ή εκπαιδευτή,";
 $langEduApiMissingIntro = "Οι παρακάτω σπουδαστές είναι εγγεγραμμένοι στο μάθημα <strong>%s</strong> αλλά δεν εμφανίζονται πλέον στα τρέχοντα δεδομένα του Edu-API:";
 $langEduApiMissingOutro = "Παρακαλούμε ελέγξτε αν οι σπουδαστές αυτοί πρέπει να παραμείνουν εγγεγραμμένοι ή να αφαιρεθούν από το μάθημα.";
+$langCourseBasicItemsInfo = "Τίτλος, Κωδικός, Κατηγορία, Εκπαιδευτής, Γλώσσα";
+$langCourseDescrImage = "Περιγραφή & Εικόνα";
+$langCourseDescrImageInfo = "Περιγραφή μαθήματος, Εικόνα μαθήματος";
+$langCourseFormatTitle = "Μορφή μαθήματος";
+$langCourseFormatInfo = "Τρόπος οργάνωσης του περιεχομένου";
+$langCourseAccessReg = "Πρόσβαση & Εγγραφές";
+$langCourseAccessRegInfo = "Τύπος πρόσβασης, Προαιρετικό συνθηματικό, Περίοδος εγγραφών";
+$langCourseAccessTypeTitle = "Τύπος πρόσβασης";
+$langCourseAccessTypeInfo = "Ποιοι έχουν πρόσβαση στο μάθημα";
+$langCourseRegistrationsTitle = "Εγγραφές";
+$langCourseRegistrationsInfo = "Προαιρετικό συνθηματικό, Περίοδος εγγραφών";
+$langCourseDurationTitle = "Διάρκεια μαθήματος";
+$langCourseDurationInfo = "Έναρξη και λήξη μαθήματος";
+$langCourseLicenseInfo = "Πνευματικά δικαιώματα, Creative Commons";
+$langCourseSettingsBasicInfo = "Κωδικός, Τίτλος, Εκπαιδευτής, Κατηγορία, Λέξεις κλειδιά, Γλώσσα";
+$langOtherOptionsInfo = "Λήψη, Αξιολόγηση, Σχολιασμός, Ειδοποιήσεις και άλλα";
+$langCoursePrintSettingInfo = "Εικόνα κεφαλίδας, Εικόνα υποσέλιδου, Προσανατολισμός σελίδας";
+$langTcBasicInfo = "Τίτλος, Περιγραφή";
+$langTcScheduleInfo = "Έναρξη, Λήξη, Διαθεσιμότητα πριν την έναρξη";
+$langTcSettings = "Ρυθμίσεις συνεδρίας";
+$langTcSettingsInfo = "Κατάσταση, Καταγραφή, Μέγιστος αριθμός συμμετεχόντων, Ανακοίνωση";
+$langTcParticipantsInfo = "Χρήστες και ομάδες του μαθήματος, Ειδοποίηση";
+$langTcExternalUsersInfo = "Συμμετέχοντες εκτός πλατφόρμας, Ειδοποίηση";
+$langTcBBBOptions = "Επιπλέον ρυθμίσεις BigBlueButton";
+$langTcBBBOptionsInfo = "Μικρόφωνο, Κάμερα, Συνομιλία, Σημειώσεις, Λίστα χρηστών";
+$langPollBasicInfo = "Τίτλος, Περιγραφή";
+$langPollDatesInfo = "Έναρξη, Λήξη";
+$langPollTypeTitle = "Τύπος ερωτηματολογίου";
+$langPollTypeInfo = "Γενικό, Γρήγορη ερώτηση, Αξιολόγηση μαθήματος, COLLES, ATTLS";
+$langPollAnswersResults = "Απαντήσεις & Αποτελέσματα";
+$langPollAnswersResultsInfo = "Ανωνυμοποίηση, Εμφάνιση αποτελεσμάτων, Πολλαπλές υποβολές, Μήνυμα ολοκλήρωσης";
+$langPollAssign = "Ανάθεση";
+$langPollAssignInfo = "Σε όλους, σε χρήστες ή σε ομάδες";
+$langProfileBasicInfo = "Όνομα, Επώνυμο, Όνομα χρήστη, Σχολή, Γλώσσα";
+$langProfileContact = "Στοιχεία επικοινωνίας";
+$langProfileContactInfo = "Email, Αριθμός μητρώου, Τηλέφωνο, Email από τα μαθήματα";
+$langProfileImageAbout = "Φωτογραφία & Σχετικά με εμένα";
+$langProfileImageAboutInfo = "Φωτογραφία προφίλ, Σύντομο βιογραφικό";
+$langProfileVisibility = "Ορατότητα στοιχείων";
+$langProfileVisibilityInfo = "Email, Τηλέφωνο, Φωτογραφία προφίλ";
+$langProfileExtraFields = "Επιπλέον στοιχεία";
+$langProfileExtraFieldsInfo = "Πρόσθετα πεδία προφίλ";
+$langProfileSecurity = "Ασφάλεια & Συνδέσεις";
+$langProfileSecurityInfo = "Έλεγχος ταυτότητας δύο παραγόντων, Σύνδεση με λογαριασμούς";
+$langGroupBasicInfo = "Όνομα, Περιγραφή, Κατηγορία";
+$langGroupMembersFormInfo = "Μέγιστος αριθμός μελών, Υπεύθυνος ομάδας, Μέλη";
+$langGroupRegistration = "Εγγραφή & Απεγγραφή";
+$langGroupRegistrationInfo = "Εγγραφή και απεγγραφή χρηστών από την ομάδα";
+$langGroupTools = "Εργαλεία ομάδας";
+$langGroupToolsInfo = "Περιοχή συζητήσεων, Έγγραφα, Wiki, Κρατήσεις";
+$langWorkBasicItemsInfo = "Τίτλος, Περιγραφή, Αρχείο";
+$langWorkGrading = "Βαθμολόγηση";
+$langWorkGradingInfo = "Τύπος βαθμολογίας, Μέγιστη βαθμολογία";
+$langWorkSubmission = "Πλατφόρμα & Υποβολή";
+$langWorkSubmissionInfo = "Πλατφόρμα εργασίας, Τύπος υποβολής, Ειδοποιήσεις";
+$langWorkDates = "Ημερομηνίες";
+$langWorkDatesInfo = "Έναρξη, Προθεσμία, Εκπρόθεσμες υποβολές";
+$langWorkAssign = "Τύπος εργασίας & Ανάθεση";
+$langWorkAssignInfo = "Ατομική ή ομαδική εργασία, Ανάθεση σε χρήστες ή ομάδες";
+$langWorkAutoJudgeInfo = "Σενάρια ελέγχου, Γλώσσα προγραμματισμού";
+$langWorkAccess = "Πρόσβαση & Ετικέτες";
+$langWorkAccessInfo = "Συνθηματικό πρόσβασης, Διεύθυνση δικτύου, Ετικέτες";
+$langAssignmentPlatform = "Πλατφόρμα εργασίας";
 $langEduApiSyncCourse = "Συγχρονισμός από Edu-API";
 $langEduApiSyncCourseConfirm = "Οι χρήστες του μαθήματος θα συγχρονιστούν με τα δεδομένα του Edu-API. Νέοι σπουδαστές και εκπαιδευτές θα προστεθούν και θα εγγραφούν. Κανένας χρήστης δεν θα απεγγραφεί, οι σπουδαστές που λείπουν από τα δεδομένα του Edu-API απλώς θα αναφερθούν.";
 $langEduApiAcademicSession = "Ακαδημαϊκή Περίοδος";
@@ -8576,3 +8649,64 @@ $langNoCourseSelected = "Δεν έχετε επιλέξει κανένα μάθ�
 $langSelectCourses = "Επιλογή Μαθημάτων";
 $langSelectedCourses = "Έχουν επιλεγεί";
 $langShowHide = "Εμφάνιση/Απόκρυψη";
+$langAIQuestionSource = "Πηγή";
+$langAISourceCourseDocument = "Έγγραφο μαθήματος";
+$langAIDocumentFileHelp = "Αρχείο PDF, Word (.docx), PowerPoint (.pptx) ή κειμένου, έως %s.";
+$langAINoCourseDocuments = "Δεν υπάρχουν αρχεία PDF, Word (.docx), PowerPoint (.pptx) ή κειμένου στα έγγραφα του μαθήματος.";
+$langAIDocumentPagesHelp = "Σελίδες PDF ή διαφάνειες PowerPoint. Για παράδειγμα: 3-10, 15. Αφήστε το κενό για να χρησιμοποιηθεί ολόκληρο το έγγραφο.";
+$langAIInvalidPageRange = "Μη έγκυρο εύρος σελίδων";
+$langAIDocumentUnsupportedType = "Μη υποστηριζόμενος τύπος αρχείου. Χρησιμοποιήστε αρχείο PDF, Word (.docx), PowerPoint (.pptx) ή κειμένου.";
+$langAIDocumentNoText = "Δεν βρέθηκε αναγνώσιμο κείμενο στο έγγραφο.";
+$langAIDocumentReadFailed = "Δεν ήταν δυνατή η ανάγνωση του εγγράφου.";
+$langAIDocumentNotFound = "Το επιλεγμένο έγγραφο δεν βρέθηκε.";
+$langAIDocumentTruncated = "Το έγγραφο είναι μεγάλο, οπότε χρησιμοποιήθηκαν μόνο οι πρώτοι %s χαρακτήρες του. Συμπληρώστε εύρος σελίδων για να χρησιμοποιηθεί άλλο τμήμα του.";
+$langAIDocumentTruncatedNoPages = "Το έγγραφο είναι μεγάλο, οπότε χρησιμοποιήθηκαν μόνο οι πρώτοι %s χαρακτήρες του.";
+$langAIDocumentReadAsFile = "Το PDF δεν περιέχει κείμενο (μπορεί να είναι σαρωμένο), οπότε στάλθηκε το ίδιο το αρχείο στην Τ.Ν.";
+$langAICreateQuestionnaire = "Δημιουργία Ερωτηματολογίου με χρήση Τ.Ν.";
+$langAIQuestionnaireInfo = "Χρησιμοποιήστε Τ.Ν. για να συντάξετε ένα ερωτηματολόγιο. Μπορείτε να το ελέγξετε πριν δημιουργηθεί και να το επεξεργαστείτε στη συνέχεια όπως κάθε άλλο ερωτηματολόγιο.";
+$langAIQuestionnaireMode = "Τι θέλετε να δημιουργήσετε;";
+$langAIQuestionnaireFromDescription = "Ερωτηματολόγιο από περιγραφή του σκοπού και του αντικειμένου του";
+$langAIQuestionnaireFromForm = "Ερωτηματολόγιο από υπάρχουσα φόρμα (π.χ. έρευνα σε PDF)";
+$langAIQuestionnaireFeedback = "Ερωτηματολόγιο ανατροφοδότησης φοιτητών για το υλικό του μαθήματος";
+$langAIQuestionnairePurpose = "Σκοπός και αντικείμενο";
+$langAIQuestionnairePurposeHelp = "Περιγράψτε σε τι χρησιμεύει το ερωτηματολόγιο, ποιοι θα το απαντήσουν και τι πρέπει να ρωτά.";
+$langAIQuestionnaireFormText = "Κείμενο φόρμας";
+$langAIGenerateQuestionnaire = "Δημιουργία Ερωτηματολογίου";
+$langAIQuestionnaireGenerated = "Δημιουργήθηκε ερωτηματολόγιο με %d ερωτήσεις";
+$langAIGeneratedQuestionnaire = "Ερωτηματολόγιο που δημιουργήθηκε";
+$langAIQuestionnaireSaveInfo = "Το ερωτηματολόγιο θα δημιουργηθεί κρυφό από τους φοιτητές. Ελέγξτε το και στη συνέχεια κάντε το ορατό από τη λίστα ερωτηματολογίων.";
+$langAIQuestionnaireSaved = "Το ερωτηματολόγιο δημιουργήθηκε. Είναι κρυφό από τους φοιτητές μέχρι να το κάνετε ορατό.";
+$langAINoQuestionnaireQuestions = "Η Τ.Ν. δεν επέστρεψε αξιοποιήσιμες ερωτήσεις.";
+$langAITextGenerator = "Παραγωγή κειμένου";
+$langAIGenerateText = "Δημιουργία κειμένου με Τ.Ν.";
+$langAIGenerateDescription = "Δημιουργία περιγραφής με Τ.Ν.";
+$langAIGeneratingText = "Δημιουργία κειμένου...";
+$langAIGenerate = "Δημιουργία";
+$langAITextNotes = "Σημειώσεις για την Τ.Ν.";
+$langAITextNotesHelp = "Γράψτε με λίγα λόγια τι θέλετε να αναφέρει το κείμενο. Η Τ.Ν. θα χρησιμοποιήσει αυτές τις σημειώσεις, τον τίτλο (αν έχει συμπληρωθεί) ή και τα δύο.";
+$langAITitleOrNotesRequired = "Συμπληρώστε τον τίτλο ή γράψτε σημειώσεις για την Τ.Ν.";
+$langAIReplaceText = "Το τρέχον κείμενο θα αντικατασταθεί. Θέλετε να συνεχίσετε;";
+$langAINoText = "Η Τ.Ν. δεν επέστρεψε κείμενο.";
+$langAiDescribeCourse = "Η Τ.Ν θα αξιοποιήσει τον τίτλο του μαθήματος για να δημιουργήσει την περιγραφή του. Στο πεδίο των σημειώσεων μπορείτε να προσθέσετε επιπλέον πληροφορίες ή οδηγίες σχετικά με το περιεχόμενο που θέλετε να περιλαμβάνει η περιγραφή.";
+
+
+
+$langAiThemeCreator = "Δημιουργός θεμάτων";
+$langAiCreateTheme = "Δημιουργία θεμάτων με Τ.Ν";
+$langAIThemeCreator = "Δημιουργία θέματος";
+$langAIThemeCreate = "Δημιουργία θέματος με Τ.Ν.";
+$langAIThemeName = "Όνομα θέματος";
+$langAIThemeNameHelp = "Αν μείνει κενό, θα χρησιμοποιηθεί το όνομα που θα προτείνει η Τ.Ν.";
+$langAIThemeDescription = "Περιγραφή θέματος";
+$langAIThemeDescriptionHelp = "Περιγράψτε τη θεματολογία, την αισθητική και τα χρώματα που θέλετε, π.χ. «Ήρεμο θέμα για σχολή θετικών επιστημών, σε αποχρώσεις του μπλε και του τιρκουάζ».";
+$langAIThemeColors = "Χρώματα (προαιρετικά)";
+$langAIThemeColorsHelp = "Τα χρώματα που θα επιλέξετε θα χρησιμοποιηθούν αυτούσια. Η Τ.Ν. θα συμπληρώσει την υπόλοιπη παλέτα.";
+$langAIThemePrimary = "Βασικό χρώμα";
+$langAIThemeSecondary = "Δευτερεύον χρώμα";
+$langAIThemeAccent = "Χρώμα έμφασης";
+$langAIThemeBackground = "Χρώμα φόντου";
+$langAIThemeUseImage = "Επιλογή εικόνας για την αρχική σελίδα από τη βιβλιοθήκη εικόνων";
+$langAIThemeDescriptionOrColorRequired = "Γράψτε μια περιγραφή ή επιλέξτε τουλάχιστον ένα χρώμα.";
+$langAIThemeNoPalette = "Η Τ.Ν. δεν επέστρεψε αξιοποιήσιμη χρωματική παλέτα.";
+$langAIThemeCreated = "Το θέμα «%s» δημιουργήθηκε και εμφανίζεται σε προεπισκόπηση. Ελέγξτε το, προσαρμόστε το αν χρειάζεται και ενεργοποιήστε το.";
+$langAIThemeCreating = "Δημιουργία θέματος...";

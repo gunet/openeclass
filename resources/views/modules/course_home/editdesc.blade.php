@@ -83,8 +83,20 @@
                                     </div>
                                 </div>
                                 <div class='row form-group mt-4'>
-                                    <label for='description' class='col-12 control-label-notes'>{{ trans('langDescription') }}</label>
                                     <div class='col-12'>
+                                        @if ($aiTextGenerator)
+                                            <input type='hidden' class='form-control' id='courseTitle' value='{{ course_id_to_title($course_id) }}'>
+                                            @include('layouts.partials.ai_text_generator', [
+                                                'type' => 'course_description',
+                                                'titleInput' => 'courseTitle',
+                                                'text_editor' => 'description',
+                                                'label' => trans('langDescription'),
+                                                'tooltip' => trans('langAIGenerateDescription'),
+                                                'info' => trans('langAiDescribeCourse')
+                                            ])
+                                        @else
+                                            <label for='description' class='col-12 control-label-notes'>{{ trans('langDescription') }}</label>
+                                        @endif
                                         {!! $rich_text_editor !!}
                                     </div>
                                 </div>

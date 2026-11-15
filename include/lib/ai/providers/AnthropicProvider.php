@@ -87,7 +87,8 @@ class AnthropicProvider extends OpenAIProvider {
         $curlOptions = [
             CURLOPT_URL => $endpoint ?: self::DEFAULT_ENDPOINT,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 120,
+            // Reasoning over a long document routinely takes more than a minute
+            CURLOPT_TIMEOUT => 180,
             CURLOPT_SSL_VERIFYPEER => true
         ];
 
@@ -126,11 +127,14 @@ class AnthropicProvider extends OpenAIProvider {
             throw new Exception("Invalid JSON response from Anthropic API");
         }
 
-        if ($method === 'POST') {
-            $this->logApiUsage('api_request', [
-                'model' => $data['model'] ?? $this->modelName,
-                'tokens_used' => ($decodedResponse['usage']['input_tokens'] ?? 0) + ($decodedResponse['usage']['output_tokens'] ?? 0),
-                'http_code' => $httpCode
+        if (isset($decodedResponse['usage'])) {
+            // logApiUsage() reads OpenAI's field names. Thinking is billed as
+            // output and not reported separately, so it stays in output_tokens.
+            $usage = $decodedResponse['usage'];
+            $this->logApiUsage($data['model'] ?? $this->modelName, [
+                'prompt_tokens' => ($usage['input_tokens'] ?? 0)
+                    + ($usage['cache_creation_input_tokens'] ?? 0) + ($usage['cache_read_input_tokens'] ?? 0),
+                'completion_tokens' => $usage['output_tokens'] ?? 0,
             ]);
         }
 
@@ -144,20 +148,66 @@ class AnthropicProvider extends OpenAIProvider {
      * @param string $prompt User prompt
      * @param int $maxTokens Requested output limit
      * @param array|null $schema JSON schema the answer must follow, if any
+     * @param array $options May include 'document', a PDF to send along
      */
-    protected function buildMessagesRequest(string $system, string $prompt, int $maxTokens, ?array $schema = null): array {
+    protected function buildMessagesRequest(string $system, string $prompt, int $maxTokens, ?array $schema = null, array $options = []): array {
         $request = [
             'model' => $this->modelName,
             'max_tokens' => max(self::MIN_MAX_TOKENS, $maxTokens),
             'system' => $system,
             'messages' => [
-                ['role' => 'user', 'content' => $prompt]
+                ['role' => 'user', 'content' => $this->buildUserContent($prompt, $options)]
             ]
         ];
         if ($schema) {
             $request['output_config'] = ['format' => ['type' => 'json_schema', 'schema' => $schema]];
         }
         return $request;
+    }
+
+    /**
+     * Content of the user message: the prompt, preceded by the PDF in
+     * $options['document'] if any, as a Messages API document block
+     */
+    protected function buildUserContent(string $prompt, array $options) {
+        if (empty($options['document'])) {
+            return $prompt;
+        }
+        return [
+            [
+                'type' => 'document',
+                'source' => [
+                    'type' => 'base64',
+                    'media_type' => 'application/pdf',
+                    'data' => base64_encode($options['document']['data'])
+                ],
+                'title' => $options['document']['filename'] ?? null
+            ],
+            [
+                'type' => 'text',
+                'text' => $prompt
+            ]
+        ];
+    }
+
+    /**
+     * Get a JSON object from the model
+     */
+    public function completeJSON(string $instructions, string $prompt, array $options = []): array {
+        $this->checkUsable();
+        $response = $this->makeApiRequest($this->getDefaultEndpoint(), $this->buildMessagesRequest(
+            $instructions . "\n\nRespond only with a valid raw JSON object, without markdown formatting or any text around it.",
+            $prompt,
+            $options['max_tokens'] ?? 0,
+            null,
+            $options
+        ));
+
+        $data = json_decode($this->extractJsonObject($this->extractResponseText($response)), true);
+        if (!is_array($data)) {
+            throw new Exception("Invalid JSON format in Anthropic response");
+        }
+        return $data;
     }
 
     /**
@@ -227,7 +277,8 @@ class AnthropicProvider extends OpenAIProvider {
             'You are an educational assistant that generates high-quality questions for learning assessment.',
             $prompt,
             ($options['question_count'] ?? 5) * 1000,
-            $schema
+            $schema,
+            $options
         );
     }
 
@@ -260,7 +311,9 @@ class AnthropicProvider extends OpenAIProvider {
             'You are an educational assessment assistant that evaluates student responses fairly and consistently. ' .
             'Respond only with a valid raw JSON object, without markdown formatting or any text around it.',
             $prompt,
-            $options['max_tokens'] ?? 0
+            $options['max_tokens'] ?? 0,
+            null,
+            $options
         );
 
         $response = $this->makeApiRequest($this->getDefaultEndpoint(), $requestData);

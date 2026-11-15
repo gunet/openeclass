@@ -25,7 +25,7 @@
  */
 
 $require_current_course = true;
-include "../../include/baseTheme.php";
+require_once '../../include/baseTheme.php';
 require_once 'include/action.php';
 
 $action = new action();

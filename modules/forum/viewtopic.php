@@ -143,6 +143,7 @@ if (($group_id) and !$is_editor) {
 if (isset($_GET['topic'])) {
     $topic = intval($_GET['topic']);
 }
+$extra_vis = $is_editor ? '' : 'AND COALESCE(t.visible, 1) = 1';
 if (isset($_GET['post_id'])) { //needed to find post page for anchors
     $post_id = intval($_GET['post_id']);
     $myrow = Database::get()->querySingle("SELECT f.id, f.name, p.post_time, p.poster_id, p.post_text, t.locked FROM forum f, forum_topic t, forum_post p
@@ -151,13 +152,13 @@ if (isset($_GET['post_id'])) { //needed to find post page for anchors
             AND p.id = ?d
             AND t.forum_id = f.id
             AND p.topic_id = t.id
-            AND f.course_id = ?d", $forum, $topic, $post_id, $course_id);
+            AND f.course_id = ?d $extra_vis", $forum, $topic, $post_id, $course_id);
 } else {
     $myrow = Database::get()->querySingle("SELECT f.id, f.name, t.locked FROM forum f, forum_topic t
             WHERE f.id = ?d
             AND t.id = ?d
             AND t.forum_id = f.id
-            AND f.course_id = ?d", $forum, $topic, $course_id);
+            AND f.course_id = ?d $extra_vis", $forum, $topic, $course_id);
 }
 
 

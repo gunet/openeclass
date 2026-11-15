@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/../AIProviderFactory.php';
+require_once __DIR__ . '/AIService.php';
+require_once __DIR__ . '/AIDocumentService.php';
 
 /**
  * Service for extracting course data using AI providers
@@ -99,7 +101,7 @@ class AICourseExtractionService {
     }
 
     /**
-     * Extract text content from PDF file using smalot/pdfparser
+     * Extract text content from PDF file
      *
      * @param string $pdfFilePath Path to uploaded PDF file
      * @return string Extracted text content
@@ -109,89 +111,7 @@ class AICourseExtractionService {
         if (!file_exists($pdfFilePath)) {
             throw new Exception('PDF file not found');
         }
-
-        try {
-            // Initialize PDF parser
-            $parser = new \Smalot\PdfParser\Parser();
-
-            // Parse the PDF file
-            $pdf = $parser->parseFile($pdfFilePath);
-
-            // Extract text from all pages
-            $text = $pdf->getText();
-
-            // Clean up the extracted text
-            $text = $this->cleanExtractedText($text);
-
-            if (empty(trim($text))) {
-                global $langAIPDFNoText;
-                throw new Exception($langAIPDFNoText ?? 'No readable text found in PDF. The PDF may contain only images or scanned content.');
-            }
-
-            return $text;
-
-        } catch (\Smalot\PdfParser\Exception $e) {
-            global $langAIPDFParsingFailed;
-            error_log("PDF parsing error: " . $e->getMessage());
-            throw new Exception($langAIPDFParsingFailed ?? 'Failed to read PDF file. The file may be corrupted, encrypted, or contain only images.');
-        } catch (Exception $e) {
-            global $langAIPDFTextExtractionError;
-            error_log("PDF extraction error: " . $e->getMessage());
-            throw new Exception($langAIPDFTextExtractionError ?? 'Error extracting text from PDF file.');
-        }
-    }
-
-    /**
-     * Clean and normalize extracted text from PDF
-     *
-     * @param string $text Raw extracted text
-     * @return string Cleaned text
-     */
-    private function cleanExtractedText(string $text): string {
-        // First, fix UTF-8 encoding issues
-        $text = $this->fixUTF8Encoding($text);
-
-        // Remove excessive whitespace and normalize line breaks
-        $text = preg_replace('/\s+/', ' ', $text);
-        $text = str_replace(['\r\n', '\r', '\n'], "\n", $text);
-
-        // Remove multiple consecutive newlines
-        $text = preg_replace('/\n\s*\n\s*\n/', "\n\n", $text);
-
-        // Trim whitespace from each line
-        $lines = explode("\n", $text);
-        $lines = array_map('trim', $lines);
-        $text = implode("\n", $lines);
-
-        // Remove empty lines at the beginning and end
-        $text = trim($text);
-
-        return $text;
-    }
-
-    /**
-     * Fix UTF-8 encoding issues in extracted text
-     *
-     * @param string $text Raw text with potential encoding issues
-     * @return string UTF-8 clean text
-     */
-    private function fixUTF8Encoding(string $text): string {
-        // Remove or replace invalid UTF-8 sequences
-        $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8');
-
-        // Remove null bytes and other problematic characters
-        $text = str_replace(["\x00", "\xEF\xBB\xBF"], '', $text);
-
-        // Convert common problematic characters
-        $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $text);
-
-        // Ensure valid UTF-8 by filtering invalid sequences
-        if (!mb_check_encoding($text, 'UTF-8')) {
-            // If still invalid, use iconv to clean it
-            $text = iconv('UTF-8', 'UTF-8//IGNORE', $text);
-        }
-
-        return $text;
+        return AIDocumentService::extractText($pdfFilePath, 'pdf');
     }
 
     /**
@@ -273,16 +193,36 @@ class AICourseExtractionService {
      *
      * @return bool True if service is available
      */
-    public static function isEnabled(): bool {
-        $q = Database::get()->querySingle("SELECT ai_modules.id, ai_module_id, name, model_name, enabled FROM ai_modules 
-                    JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id 
-                        AND ai_module_id =" . AI_MODULE_CREATE_COURSE . " 
-                        AND enabled = 1");
-        if ($q) {
-            return true;
-        } else {
-            return false;
+    public static function isEnabled(?int $user_id): bool {
+        return self::getProviderForUser($user_id) !== null;
+    }
+
+    /**
+     * Get the course creation provider attached to the hierarchy node closest to the user,
+     * or the user's own provider if no institutional one covers them
+     *
+     * @param int|null $user_id
+     * @return AIProviderInterface|null
+     */
+    public static function getProviderForUser(?int $user_id): ?AIProviderInterface {
+        $q = Database::get()->queryArray("SELECT ai_providers.* FROM ai_modules
+                    LEFT JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id
+                    WHERE ai_module_id = ?d
+                    ORDER BY ai_modules.id", AI_MODULE_CREATE_COURSE);
+        if (!$q) {
+            return null;
         }
+        $institutional = array_filter($q, function ($row) {
+            return $row->id and $row->enabled;
+        });
+        $config = AIService::selectProviderForUser($institutional, $user_id)
+            ?? AIService::getUserProviderConfig($user_id);
+        if (!$config) {
+            return null;
+        }
+        $provider = AIProviderFactory::create($config->provider_type, (array) $config);
+        $provider->setAIModule(AI_MODULE_CREATE_COURSE);
+        return $provider;
     }
 
     /**

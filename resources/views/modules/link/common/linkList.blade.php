@@ -1,3 +1,13 @@
+@php
+    $link_urlview = $urlview;
+    if (isset($cat_key) && isset($categories) && count($categories) > 0) {
+        if (empty($link_urlview) || strlen($link_urlview) < count($categories)) {
+            $link_urlview = makedefaultviewcode($cat_key, count($categories));
+        } else {
+            $link_urlview[$cat_key] = '1';
+        }
+    }
+@endphp
                             @foreach ($category->links as $key => $link)                                
                                 <tr>    
                                     <td class='nocategory-link'>
@@ -22,23 +32,23 @@
                                                 {!! action_button(array(
                                                     array('title' => trans('langEditChange'),
                                                           'icon' => 'fa-edit',
-                                                          'url' => "index.php?course=$course_code&amp;action=editlink&amp;id=". getIndirectReference($link->id) ."&amp;urlview=$urlview$socialview_param"),
+                                                          'url' => "index.php?course=$course_code&amp;action=editlink&amp;id=". getIndirectReference($link->id) ."&amp;urlview=$link_urlview$socialview_param"),
                                                     array('title' => trans('langUp'),
                                                           'level' => 'primary',
                                                           'icon' => 'fa-arrow-up',
                                                           'disabled' => $key == 0,
-                                                          'url' => "index.php?course=$course_code&amp;urlview=". $urlview ."&amp;up=". getIndirectReference($link->id) . $socialview_param,
+                                                          'url' => "index.php?course=$course_code&amp;up=". getIndirectReference($link->id) . $socialview_param,
                                                           ),
                                                     array('title' => trans('langDown'),
                                                           'level' => 'primary',
                                                           'icon' => 'fa-arrow-down',
                                                           'disabled' =>  $key >= count($category->links)-1,
-                                                          'url' => "index.php?course=$course_code&amp;urlview=". $urlview ."&amp;down=". getIndirectReference($link->id) . $socialview_param,
+                                                          'url' => "index.php?course=$course_code&amp;down=". getIndirectReference($link->id) . $socialview_param,
                                                           ),
                                                     array('title' => trans('langDelete'),
                                                           'icon' => 'fa-xmark',
                                                           'class' => 'delete',
-                                                          'url' => "index.php?course=$course_code&amp;action=deletelink&amp;id=". getIndirectReference($link->id) ."&amp;urlview=$urlview$socialview_param",
+                                                          'url' => "index.php?course=$course_code&amp;action=deletelink&amp;id=". getIndirectReference($link->id) ."&amp;urlview=$link_urlview$socialview_param",
                                                           'confirm' => trans('langLinkDelconfirm'))
                                                 )) !!}
                                             </td>
@@ -49,11 +59,11 @@
                                                     {!! action_button(array(
                                                             array('title' => trans('langEditChange'),
                                                                     'icon' => 'fa-edit',
-                                                                    'url' => "index.php?course=". $course_code ."&amp;action=editlink&amp;id=" . getIndirectReference($link->id) . "&amp;urlview=".$urlview.$socialview_param),
+                                                                    'url' => "index.php?course=". $course_code ."&amp;action=editlink&amp;id=" . getIndirectReference($link->id) . "&amp;urlview=".$link_urlview.$socialview_param),
                                                             array('title' => trans('langDelete'),
                                                                     'icon' => 'fa-xmark',
                                                                     'class' => 'delete',
-                                                                    'url' => "index.php?course=". $course_code ."&amp;action=deletelink&amp;id=" . getIndirectReference($link->id) . "&amp;urlview=".$urlview.$socialview_param,
+                                                                    'url' => "index.php?course=". $course_code ."&amp;action=deletelink&amp;id=" . getIndirectReference($link->id) . "&amp;urlview=".$link_urlview.$socialview_param,
                                                                     'confirm' => trans('langLinkDelconfirm'))
                                                     )) !!}
                                                     </td>

@@ -39,6 +39,13 @@ try {
     $model_name = $_POST['model_name'] ?? '';
     $endpoint_url = $_POST['endpoint_url'] ?? null;
 
+    // With no key typed, test an existing provider with its saved key (same provider type only)
+    if (empty($api_key) && !empty($_POST['provider_id'])) {
+        $saved = Database::get()->querySingle("SELECT api_key FROM ai_providers WHERE id = ?d AND provider_type = ?s",
+            $_POST['provider_id'], $provider_type === 'other' ? 'custom' : $provider_type);
+        $api_key = $saved ? $saved->api_key : '';
+    }
+
     if (empty($provider_type) || empty($api_key)) {
         echo json_encode([
             'success' => false,

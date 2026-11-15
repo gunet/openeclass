@@ -33,20 +33,24 @@ class AIQuestionBankService extends AIService {
     }
 
     /**
-     * Generate questions from uploaded document
+     * Generate questions from a document. Its text is used when it has any; a PDF
+     * without a text layer (e.g. a scan) is sent as a file instead, if the provider
+     * reads documents.
      *
-     * @param string $documentPath Path to uploaded document
+     * @param object $file Document from AIDocumentService (path, filename, extension)
+     * @param string $pages PDF page range, e.g. "3-10"; empty for the whole document
      * @param array $options Generation options
-     * @return array Generated questions
+     * @return array 'questions', plus 'text_length' and 'truncated' describing the text
+     *               sent, or 'read_as_file' if the PDF itself was sent
      */
-    public function generateQuestionsFromDocument(string $documentPath, array $options = []): array {
-        $content = $this->extractContentFromDocument($documentPath);
-
-        if (empty($content)) {
-            throw new Exception("Could not extract content from document");
+    public function generateQuestionsFromDocument(object $file, string $pages, array $options = []): array {
+        $prepared = $this->prepareDocument($file, $pages, AI_MODULE_QUESTION_POOL);
+        if ($prepared['document']) {
+            $options['document'] = $prepared['document'];
         }
-
-        return $this->generateQuestionsForBank($content, $options);
+        $questions = $this->generateQuestionsForBank($prepared['content'], $options);
+        unset($prepared['content'], $prepared['document']);
+        return ['questions' => $questions] + $prepared;
     }
 
     /**
@@ -277,7 +281,7 @@ class AIQuestionBankService extends AIService {
                 'course_id' => $this->courseId,
                 'user_id' => $this->userId,
                 'created_by_ai' => true,
-                'ai_provider' => $this->getProviderInfo()['type'],
+                'ai_provider' => $this->getProviderInfo(AI_MODULE_QUESTION_POOL)['type'],
                 'created_at' => date('Y-m-d H:i:s')
             ];
 
@@ -333,38 +337,6 @@ class AIQuestionBankService extends AIService {
         ];
 
         return $mapping[$aiType] ?? 3;
-    }
-
-    /**
-     * Extract content from uploaded document
-     * TODO: Implement document parsing for different file types
-     *
-     * @param string $documentPath Path to document
-     * @return string Extracted text content
-     */
-    private function extractContentFromDocument(string $documentPath): string {
-        if (!file_exists($documentPath)) {
-            throw new Exception("Document not found: {$documentPath}");
-        }
-
-        $extension = strtolower(pathinfo($documentPath, PATHINFO_EXTENSION));
-
-        switch ($extension) {
-            case 'txt':
-                return file_get_contents($documentPath);
-
-            case 'pdf':
-                // TODO: Implement PDF text extraction
-                throw new Exception("PDF text extraction not yet implemented");
-
-            case 'doc':
-            case 'docx':
-                // TODO: Implement Word document text extraction
-                throw new Exception("Word document text extraction not yet implemented");
-
-            default:
-                throw new Exception("Unsupported document type: {$extension}");
-        }
     }
 
     /**

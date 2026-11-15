@@ -125,7 +125,7 @@ class ParticipationAnalyticsEvent extends Event {
                 $this->context['course_id'] = $data->course_id;
                 $this->context['user_id'] = $data->uid;
 
-                $record = Database::get()->querySingle("SELECT sum(duration) as value FROM actions_daily WHERE 
+                $record = Database::get()->querySingle("SELECT SUM(duration) AS value FROM actions_daily WHERE 
                     user_id = ?d
                     AND course_id = ?d
                     AND day = CURDATE()", $this->context['user_id'], $this->context['course_id']);
@@ -155,11 +155,11 @@ class ParticipationAnalyticsEvent extends Event {
                 $course_id = $data->course_id;
                 $analytics_element_id = $data->analytics_element_id;
 
-                $hit_records = Database::get()->queryArray("SELECT user_id, last_update, sum(duration) as value FROM actions_daily WHERE 
+                $hit_records = Database::get()->queryArray("SELECT user_id, last_update, SUM(duration) AS value FROM actions_daily WHERE 
                     course_id = ?d
                     AND day >= ?t
                     AND day <=?t
-                    group by day, user_id", $course_id, $data->start_date, $data->end_date);
+                    GROUP BY day, user_id, last_update", $course_id, $data->start_date, $data->end_date);
 
 
                 foreach ($hit_records as $hit_record) {

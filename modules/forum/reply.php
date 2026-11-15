@@ -59,12 +59,13 @@ if (isset($_GET['parent_post'])) {
     $parent_post = 0;
 }
 
+$extra_vis = $is_editor ? '' : 'AND COALESCE(t.visible, 1) = 1';
 $myrow = Database::get()->querySingle("SELECT f.name, t.title, t.locked
             FROM forum f, forum_topic t
             WHERE f.id = ?d
             AND t.id = ?d
             AND t.forum_id = f.id
-            AND f.course_id = ?d", $forum, $topic, $course_id);
+            AND f.course_id = ?d $extra_vis", $forum, $topic, $course_id);
 
 $forum_name = $myrow->name;
 $topic_title = $myrow->title;

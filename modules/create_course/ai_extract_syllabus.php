@@ -234,7 +234,7 @@ header('Content-Type: application/json');
 
 try {
     // Check if AI service is available
-    if (!AICourseExtractionService::isEnabled()) {
+    if (!AICourseExtractionService::isEnabled($uid)) {
         throw new Exception($langAINotAvailable ?? 'AI service is not available');
     }
 
@@ -296,7 +296,7 @@ try {
     $options = [];
 
     // Initialize AI service
-    $aiService = new AICourseExtractionService();
+    $aiService = new AICourseExtractionService(AICourseExtractionService::getProviderForUser($uid));
 
     // Extract text based on content type
     if ($inputMethod === 'url' && isset($contentType) && $contentType === 'html') {

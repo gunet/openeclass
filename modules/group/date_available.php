@@ -121,25 +121,23 @@ if(isset($_GET['add_for_tutor'])){
                 'level' => 'primary'
             )));
 
-        if(isset($_POST['accept_booking'])){
-
+        if (isset($_POST['accept_booking'])) {
             $accept_booking = Database::get()->query("UPDATE booking SET accepted = ?d WHERE id = ?d",1,$_POST['accept_booking_id']);
-            if($accept_booking){
+            if ($accept_booking) {
                 $emailUser = Database::get()->querySingle("SELECT email FROM user WHERE id IN (SELECT simple_user_id FROM booking_user WHERE booking_id = ?d)",$_POST['accept_booking_id'])->email;
                 $details_booking = Database::get()->queryArray("SELECT * FROM booking WHERE id = ?d",$_POST['accept_booking_id']);
 
-                if(count($details_booking) > 0){
+                if (count($details_booking) > 0) {
                     foreach($details_booking as $d){
                         $userName = $d->title;
-                        $tutorName = Database::get()->querySingle("SELECT givenname FROM user WHERE id = ?d",$d->tutor_id)->givenname;
-                        $tutorSurname = Database::get()->querySingle("SELECT surname FROM user WHERE id = ?d",$d->tutor_id)->surname;
+                        $tutorName = uid_to_name($d->tutor_id,'givenname');
+                        $tutorSurname = uid_to_name($d->tutor_id,'surname');
                         $dateFrom = $d->start;
                         $dateEnd = $d->end;
                     }
 
                     Session::flash('message',$langBookingHasAccepted.$userName);
                     Session::flash('alert-class', 'alert-success');
-
 
                     $emailHeader = "
                         <!-- Header Section -->
@@ -174,30 +172,20 @@ if(isset($_GET['add_for_tutor'])){
                             </div>
                         </div>";
 
-                        $emailsubject = $siteName.':'.$langYourBookingHasAccepted;
-
+                        $emailsubject = $siteName.': '.$langYourBookingHasAccepted;
                         $emailbody = $emailHeader.$emailMain;
-
                         $emailPlainBody = html2text($emailbody);
-
                         send_mail_multipart('', '', '', $emailUser, $emailsubject, $emailPlainBody, $emailbody);
-
                         redirect_to_home_page("modules/group/date_available.php?course=".$course_code."&group_id=".$group_id."&bookings_of_tutor=".$tutor_id);
-
                 }
-
-
             }
         }
 
-
-
-        if(isset($_POST['delete_booking'])){
-
+        if (isset($_POST['delete_booking'])) {
             $emailUser = Database::get()->querySingle("SELECT email FROM user WHERE id IN (SELECT simple_user_id FROM booking_user WHERE booking_id = ?d)",$_POST['booking_id'])->email;
             $details_booking = Database::get()->queryArray("SELECT * FROM booking WHERE id = ?d",$_POST['booking_id']);
 
-            if(count($details_booking) > 0){
+            if (count($details_booking) > 0) {
                 foreach($details_booking as $d){
                     $userName = $d->title;
                     $tutorName = Database::get()->querySingle("SELECT givenname FROM user WHERE id = ?d",$d->tutor_id)->givenname;
@@ -210,7 +198,6 @@ if(isset($_GET['add_for_tutor'])){
             Database::get()->query("DELETE FROM booking WHERE id = ?d",$_POST['booking_id']);
             Session::flash('message',$langBookingHasCalceled);
             Session::flash('alert-class', 'alert-success');
-
 
             $emailHeader = "
             <!-- Header Section -->
@@ -244,20 +231,14 @@ if(isset($_GET['add_for_tutor'])){
                     </div>
                 </div>";
 
-            $emailsubject = $siteName.':'.$langYourBookingHasCanceled;
-
+            $emailsubject = $siteName.': '.$langYourBookingHasCanceled;
             $emailbody = $emailHeader.$emailMain;
-
             $emailPlainBody = html2text($emailbody);
-
             send_mail_multipart('', '', '', $emailUser, $emailsubject, $emailPlainBody, $emailbody);
-
             redirect_to_home_page("modules/group/date_available.php?course=".$course_code."&group_id=".$group_id."&bookings_of_tutor=".$tutor_id);
         }
 
-
         $now = date('Y-m-d H:i:s', strtotime('now'));
-
         $data['bookings'] = Database::get()->queryArray("SELECT * FROM booking 
                                                             LEFT JOIN booking_user 
                                                             ON booking_user.booking_id = booking.id 
@@ -276,16 +257,14 @@ if(isset($_GET['add_for_tutor'])){
                                                                     AND booking.end < ?t
                                                                     ORDER BY start ASC",$course_id,$group_id,$tutor_id,$now);
 
-
-
         view('modules.group.tutor_bookings', $data);
-    }else{
+    } else {
         Session::flash('message',$langForbidden);
         Session::flash('alert-class', 'alert-danger');
         redirect_to_home_page("modules/group/index.php?course=$course_code");
     }
-}elseif(isset($_GET['booking_with_tutor'])){// user student
-    if($is_member){
+} elseif(isset($_GET['booking_with_tutor'])) {// user student
+    if ($is_member) {
         $now = date('Y-m-d H:i:s', strtotime('now'));
         $data['is_member'] = $is_member;
         $data['tutor_id'] = $tutor_id = intval($_GET['booking_with_tutor']);
@@ -298,7 +277,7 @@ if(isset($_GET['add_for_tutor'])){
                                 AND group_id = ?d
                                 AND tutor_id = ?d
                                 AND (start <= ?t AND end >= ?t OR start > ?t)
-                                ORDER BY start ASC",$uid,$course_id,$group_id,$tutor_id,$now,$now,$now);
+                                ORDER BY start ASC", $uid, $course_id, $group_id, $tutor_id, $now, $now, $now);
         $data['action_bar'] = action_bar(array(
             array('title' => $langBack,
                 'url' => "date_available.php?course=$course_code&group_id=$group_id&show_tutor=1",
@@ -306,13 +285,13 @@ if(isset($_GET['add_for_tutor'])){
                 'level' => 'primary'
             )));
         view('modules.group.show_user_bookings', $data);
-    }else{
+    } else {
         Session::flash('message',$langForbidden);
         Session::flash('alert-class', 'alert-danger');
         redirect_to_home_page("modules/group/index.php?course=$course_code");
     }
-}elseif(isset($_GET['history_booking'])){
-    if($is_editor){
+} elseif(isset($_GET['history_booking'])) {
+    if ($is_editor) {
         $data['tutor'] = $tutor = intval($_GET['history_booking']);
         if(isset($_POST['delete_history_booking_id'])){
             $del = Database::get()->query("DELETE FROM booking WHERE id = ?d",$_POST['del_booking_id']);
@@ -323,7 +302,7 @@ if(isset($_GET['add_for_tutor'])){
             redirect_to_home_page("modules/group/date_available.php?course=".$course_code."&group_id=".$group_id."&history_booking=".$tutor);
         }
 
-        if($is_tutor or $is_course_admin){
+        if($is_tutor or $is_course_admin) {
             $data['booking_history'] = Database::get()->queryArray("SELECT booking.id,booking.tutor_id,booking.title,booking.start,booking.end,booking.accepted,user.givenname,user.surname FROM booking 
                                                                     INNER JOIN user 
                                                                     ON booking.tutor_id = user.id 
@@ -338,14 +317,14 @@ if(isset($_GET['add_for_tutor'])){
                 )));
         }
         view('modules.group.show_history_bookings', $data);
-    }else{
+    } else {
         Session::flash('message',$langForbidden);
         Session::flash('alert-class', 'alert-danger');
         redirect_to_home_page("modules/group/index.php?course=$course_code");
     }
-}else{
-    if($is_course_admin or $is_tutor){
-        if($is_editor){
+} else {
+    if ($is_course_admin or $is_tutor) {
+        if ($is_editor) {
             $data['action_bar'] = action_bar(array(
                 array('title' => $langBack,
                     'url' => "group_space.php?course=$course_code&group_id=$group_id",
@@ -353,19 +332,14 @@ if(isset($_GET['add_for_tutor'])){
                     'level' => 'primary'
                 )));
             view('modules.group.show_date_available', $data);
-        }else{
+        } else {
             Session::flash('message',$langForbidden);
             Session::flash('alert-class', 'alert-danger');
             redirect_to_home_page("modules/group/index.php?course=$course_code");
         }
-    }else{
+    } else {
         Session::flash('message',$langForbidden);
         Session::flash('alert-class', 'alert-danger');
         redirect_to_home_page("modules/group/index.php?course=$course_code");
     }
-
 }
-
-
-
-

@@ -214,7 +214,7 @@ if(isset($_POST['action']) or isset($_GET['view'])) {
                         <div id='mail-header'>
                             <br>
                             <div>
-                                <div id='header-title'>$langDeleteBookingByUser</div>
+                                <div id='header-title'>$langHaveDoneBooking</div>
                             </div>
                         </div>";
 
@@ -241,7 +241,7 @@ if(isset($_POST['action']) or isset($_GET['view'])) {
                         </div>
                     </div>";
 
-                $emailsubject = $siteName.':'.$langDeleteBookingByUser.'--'.$userName;
+                $emailsubject = $siteName.':'.$langHaveDoneBooking.'--'.$userName;
 
                 $emailbody = $emailHeader.$emailMain;
 

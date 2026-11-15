@@ -47,7 +47,13 @@ if (isset($_GET['topic'])) {
 $unit = isset($_GET['unit'])? intval($_GET['unit']): null;
 $res_type = isset($_GET['res_type']);
 
-$myrow = Database::get()->querySingle("SELECT id, name FROM forum WHERE id = ?d AND course_id = ?d", $forum, $course_id);
+$forum_vis_check = $is_editor ? '' : 'AND COALESCE(visible, 1) = 1';
+$myrow = Database::get()->querySingle("SELECT id, name FROM forum WHERE id = ?d AND course_id = ?d $forum_vis_check", $forum, $course_id);
+
+if (!$myrow) {
+    header("Location: index.php?course=$course_code");
+    exit();
+}
 
 $forum_name = $myrow->name;
 $forum_id = $myrow->id;

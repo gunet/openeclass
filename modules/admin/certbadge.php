@@ -273,6 +273,9 @@ if (isset($_POST['submit_cert_template'])) { // insert certificate template
         $allcourses = 0; // cert template is assigned to specific courses
     }
     if (isset($_POST['cert_id'])) {
+        if (isset($_POST['certhtmlfile']) && str_contains($_POST['certhtmlfile'], '/')) {
+            die("Error : The filename cannot contain /");
+        }
         if ($_FILES['filename']['size'] > 0) { // replace file if needed
             $filename = $_FILES['filename']['name'];
             validateUploadedFile($filename, 3);
@@ -292,6 +295,14 @@ if (isset($_POST['submit_cert_template'])) { // insert certificate template
                         $archive->close();
                         $old_file = Database::get()->querySingle("SELECT filename FROM certificate_template WHERE id = ?d", $_POST['cert_id'])->filename;
                         unlink($webDir . CERT_TEMPLATE_PATH . $old_file); // delete old template
+                        if (str_contains($old_file, '/')) { // new way
+                            $old_filepath_info = explode('/', $old_file);
+                            if (count($old_filepath_info) > 0) {
+                                $newfilename = $old_filepath_info[0] . '/' . $_POST['certhtmlfile'];
+                            } 
+                        } else { // old way
+                            $newfilename = $_POST['certhtmlfile'];
+                        }
                         Database::get()->querySingle("UPDATE certificate_template SET
                                                         name = ?s,
                                                         description = ?s,
@@ -299,7 +310,7 @@ if (isset($_POST['submit_cert_template'])) { // insert certificate template
                                                         orientation = ?s,
                                                         all_courses = ?s
                                                        WHERE id = ?d",
-                                                    $_POST['name'], $_POST['description'], $_POST['certhtmlfile'], $_POST['orientation'], $allcourses, $_POST['cert_id']);
+                                                    $_POST['name'], $_POST['description'], $newfilename ?? '', $_POST['orientation'], $allcourses, $_POST['cert_id']);
                         Database::get()->query("DELETE FROM course_certificate_template WHERE certificate_template_id = ?d", $_POST['cert_id']);
                         if ($allcourses == 0) {
                             foreach ($cert_template_courses as $cert_template_course_id) {
@@ -329,6 +340,9 @@ if (isset($_POST['submit_cert_template'])) { // insert certificate template
             }
         }
     } else {
+        if (isset($_POST['certhtmlfile']) && str_contains($_POST['certhtmlfile'], '/')) {
+            die("Error : The filename cannot contain /");
+        }
         $filename = $_FILES['filename']['name'];
         validateUploadedFile($filename, 3);
         $certificate_directory = safe_filename() . "/";
@@ -483,7 +497,14 @@ if (isset($_GET['action'])) {
 
             $cert_name = $cert_data->name;
             $cert_description = $cert_data->description;
-            $cert_htmlfile = $cert_data->filename;
+            if (str_contains($cert_data->filename, '/')) { // new way
+                $old_filepath_info = explode('/', $cert_data->filename);
+                if (count($old_filepath_info) > 1) {
+                    $cert_htmlfile = $old_filepath_info[1];
+                } 
+            } else { // old way
+                $cert_htmlfile = $cert_data->filename;
+            }
             $cert_orientation = $cert_data->orientation;
             $cert_all_courses = $cert_data->all_courses;
             if ($cert_orientation == "P") {
@@ -775,7 +796,7 @@ if (isset($_GET['action'])) {
                 foreach ($sql1 as $cert_data) {
                     $is_allowed_to_configure_certificate = has_full_rights_on_certificate($cert_data->department_id);
                     $oldCert = false;
-                    if (!str_contains($cert_data->filename, '.html')) { // new way
+                    if (str_contains($cert_data->filename, '/')) { // new way
                         $cert_image_path = getFilepaths(true, $cert_data->id, 'thumbnail');
                         $thumbnailPath = getFilenames(true, $cert_data->id, 'thumbnail');
                     } else { // old way
