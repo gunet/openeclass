@@ -233,15 +233,9 @@ class UserController
     )]
     public function me(Request $request, Response $response): Response
     {
+        // A user's token only: the route lists no scopes, so RequireScopes has
+        // already refused a service account.
         $user = $request->getAttribute('user');
-
-        // Service tokens have no associated user; return a clean 403 rather than
-        // querying with a null id.
-        if (($user['role'] ?? null) === 'service') {
-            $error = ErrorResponse::forbidden('This endpoint requires a user token');
-            $response->getBody()->write(json_encode($error));
-            return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
-        }
 
         try {
             $userRecord = \Database::get()->querySingle(
@@ -596,8 +590,7 @@ class UserController
         } else {
             $callerId = (int) ($currentUser['id'] ?? 0);
 
-            // role 'admin' is any row in `admin`, whatever its privilege; the
-            // chatbot's service tokens carry no user id and never pass.
+            // role 'admin' is any row in `admin`, whatever its privilege.
             if (($currentUser['role'] ?? null) !== 'admin' || $callerId <= 0) {
                 return $this->jsonError($response, 403, ErrorResponse::forbidden('Administrator access required'));
             }

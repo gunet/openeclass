@@ -2950,6 +2950,7 @@ $db->query("CREATE TABLE `api_service_account` (
     `scopes` text CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `allowed_ips` text CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `all_courses` tinyint NOT NULL DEFAULT 1,
+    `managed_by` varchar(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
     `enabled` tinyint NOT NULL DEFAULT 1,
     `expires_at` datetime DEFAULT NULL,
     `jti` varchar(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
@@ -2958,7 +2959,8 @@ $db->query("CREATE TABLE `api_service_account` (
     `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `last_used_at` datetime DEFAULT NULL,
-    PRIMARY KEY (`id`)) $tbl_options");
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `managed_by` (`managed_by`)) $tbl_options");
 
 // The courses a service account is limited to, when all_courses is 0
 $db->query("CREATE TABLE `api_service_account_course` (

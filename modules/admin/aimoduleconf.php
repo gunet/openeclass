@@ -27,7 +27,7 @@ require_once 'include/lib/ai/services/AIService.php';
 require_once 'include/lib/ai/chatbotEmbed.php';
 require_once 'vendor/autoload.php';
 
-use OpenEclass\Api\Controllers\AuthController;
+use OpenEclass\Api\Services\ServiceAccounts;
 
 $toolName = $langAINode;
 
@@ -53,38 +53,47 @@ function chatbot_config_by_module() {
 }
 
 /**
- * Generate and persist the service JWT for a chatbot module.
+ * Each assistant calls API v2 as a service account of its own, managed from
+ * this page (ServiceAccounts' `managed_by` is the assistant's service name).
+ * The course assistant may read and export the courses it is enabled for; the
+ * homepage assistant reaches no course. Both may fetch their AI provider.
  *
- * The course assistant token carries the course scope configured for that
- * module (specific course ids, or an all-courses flag); the homepage assistant
- * token carries no course access since it is not meant to export courses. Both
- * carry the configured bot id and host as informational claims.
+ * Brings the account's scopes and courses in step with the assistant's
+ * settings. The account is created when its first token is issued ($create);
+ * until then there is nothing to keep in step.
  *
- * Persisting under "{service}_service_key" both stores and activates the token;
- * any previously issued token for the same service stops validating.
+ * @return int|null the account's id, null when it does not exist yet
  */
-function generate_chatbot_service_token($module) {
-    $host = chatbot_config($module, 'api_host');
-    $botId = chatbot_config($module, 'bot_id');
+function chatbot_sync_service_account($module, $create = false) {
     $service = chatbot_service_name($module);
+    if (!$create && !ServiceAccounts::managedBy($service)) {
+        return null;
+    }
 
+    $scopes = ['ai:read'];
+    $allCourses = false;
+    $courses = [];
     if ($module == AI_MODULE_CHATBOT_COURSE) {
+        $scopes = ['courses:read', 'courses:export', 'ai:read'];
         $cm = Database::get()->querySingle("SELECT id, all_courses FROM ai_modules WHERE ai_module_id = ?d", AI_MODULE_CHATBOT_COURSE);
         $allCourses = $cm && $cm->all_courses == 1;
-        $courses = [];
         if ($cm && !$allCourses) {
             foreach (Database::get()->queryArray("SELECT course_id FROM ai_courses WHERE ai_module = ?d", $cm->id) as $r) {
                 $courses[] = (int) $r->course_id;
             }
         }
-        $claims = ['courses' => $courses, 'all_courses' => $allCourses, 'bot_id' => $botId, 'host' => $host];
-    } else {
-        $claims = ['courses' => [], 'all_courses' => false, 'bot_id' => $botId, 'host' => $host];
     }
 
-    $key = AuthController::generateServiceToken($service, $claims);
-    set_config($service . '_service_key', $key);
-    return $key;
+    return ServiceAccounts::saveManaged($service, AIService::getAIServices()[$module] ?? $service, $scopes, $allCourses, $courses);
+}
+
+/**
+ * Whether an assistant's service account has a token out.
+ */
+function chatbot_service_key_exists($module) {
+    $account = ServiceAccounts::managedBy(chatbot_service_name($module));
+
+    return $account && !empty($account->jti);
 }
 
 /**
@@ -171,9 +180,9 @@ if (isset($_GET['edit_provider'])) {
         // Drop this island's embed settings
         Database::get()->query("DELETE FROM config WHERE `key` IN (?s, ?s, ?s)",
             $service . '_api_host', $service . '_bot_id', $service . '_public_key');
-        // Revoke its service token (empty value fails the middleware check). Done last,
-        // since set_config also refreshes the config cache after the delete above.
-        set_config($service . '_service_key', '');
+        // Its service account goes with it, and so does the token
+        Database::get()->query("DELETE FROM api_service_account WHERE managed_by = ?s", $service);
+        (new FileCache('config', 300))->clear();
         Session::flash('message', $langChatbotConfigDeleted);
     } else {
         Session::flash('message', $langAIModuleDeleted);
@@ -275,16 +284,6 @@ if (isset($_GET['edit_provider'])) {
         $existingCourse = Database::get()->querySingle(
             "SELECT id, all_courses FROM ai_modules WHERE ai_module_id = ?d", AI_MODULE_CHATBOT_COURSE);
 
-        // Capture the previous scope so we can detect a change and revoke a now-stale
-        // course token (its course list is baked in at generation time).
-        $old_all_courses = $existingCourse ? (int) $existingCourse->all_courses : null;
-        $old_courses = [];
-        if ($existingCourse && !$old_all_courses) {
-            foreach (Database::get()->queryArray("SELECT course_id FROM ai_courses WHERE ai_module = ?d", $existingCourse->id) as $r) {
-                $old_courses[] = (int) $r->course_id;
-            }
-        }
-
         if ($existingCourse) {
             Database::get()->query("UPDATE ai_modules SET ai_provider_id = ?d, all_courses = ?d WHERE id = ?d",
                 $provider_id, $all_courses, $existingCourse->id);
@@ -301,19 +300,6 @@ if (isset($_GET['edit_provider'])) {
                     $course_id, $courseModuleId);
             }
         }
-
-        // If the course scope changed, any previously issued course token is stale;
-        // revoke it (fail closed) so the admin regenerates one matching the new scope.
-        $new_courses = array_map('intval', $specific_courses);
-        sort($old_courses);
-        sort($new_courses);
-        $scope_changed = ($old_all_courses !== $all_courses) || ($old_courses !== $new_courses);
-        if ($scope_changed && !empty(get_config('chatbot_course_service_key'))) {
-            set_config('chatbot_course_service_key', '');
-            Session::Messages($langChatbotConfigSaved . ' ' . $langChatbotCourseKeyRevoked, 'alert-warning');
-            redirect_to_home_page('modules/admin/aimoduleconf.php');
-            exit;
-        }
     } else {
         // Homepage (general) chatbot — no course scope; it never exports courses.
         $existingHomepage = Database::get()->querySingle(
@@ -326,6 +312,9 @@ if (isset($_GET['edit_provider'])) {
                 AI_MODULE_CHATBOT_HOMEPAGE, $provider_id);
         }
     }
+
+    // The assistant's service account follows its courses; the token stays valid.
+    chatbot_sync_service_account($chatbot_module);
 
     Session::Messages($langChatbotConfigSaved, 'alert-success');
     redirect_to_home_page('modules/admin/aimoduleconf.php');
@@ -361,11 +350,10 @@ if (isset($_GET['edit_provider'])) {
             }
         }
     }
-    // Defensive: chatbot modules are meant to be edited through the chatbot form,
-    // but this generic path is POST-reachable. If it touches a chatbot module, its
-    // baked-scope token is now potentially stale, so revoke it (fail closed).
+    // Chatbot modules are meant to be edited through the chatbot form, but this
+    // generic path is POST-reachable: keep the assistant's service account in step.
     if (in_array((int) $_POST['module'], [AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE])) {
-        set_config(chatbot_service_name((int) $_POST['module']) . '_service_key', '');
+        chatbot_sync_service_account((int) $_POST['module']);
     }
     Session::Messages($langAIConfigSaved, 'alert-success');
     redirect_to_home_page('modules/admin/aimoduleconf.php');
@@ -378,7 +366,15 @@ if (isset($_GET['edit_provider'])) {
         redirect_to_home_page('modules/admin/aimoduleconf.php');
         exit;
     }
-    $newKey = generate_chatbot_service_token($module);
+    // Issuing a token revokes the one the assistant's service account had.
+    try {
+        $newKey = ServiceAccounts::issueToken(chatbot_sync_service_account($module, true));
+    } catch (Exception $e) {
+        error_log('Chatbot service account token: ' . $e->getMessage());
+        Session::Messages($langApiServiceAccountTokenFailed, 'alert-danger');
+        redirect_to_home_page('modules/admin/aimoduleconf.php?generate_key=' . $module);
+        exit;
+    }
     Session::flash('chatbot_new_key', $newKey);
     redirect_to_home_page('modules/admin/aimoduleconf.php?generate_key=' . $module);
     exit;
@@ -405,7 +401,7 @@ if (isset($_GET['edit_provider'])) {
     $data['key_module_name'] = AIService::getAIServices()[$module] ?? '';
     // A freshly generated key is shown once, via one-time session flash from the POST above.
     $data['generated_key'] = Session::has('chatbot_new_key') ? Session::get('chatbot_new_key') : null;
-    $data['key_exists'] = !empty(get_config(chatbot_service_name($module) . '_service_key'));
+    $data['key_exists'] = chatbot_service_key_exists($module);
 } else if (isset($_GET['add_provider'])) {
     $toolName = $langAddProvider;
     $navigation[] = array('url' => 'aimoduleconf.php', 'name' => $langAINode);

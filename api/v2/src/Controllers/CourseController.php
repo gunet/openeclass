@@ -6,6 +6,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
 use OpenEclass\Api\Services\CourseLimit;
+use OpenEclass\Api\Services\ServiceAccounts;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
@@ -159,9 +160,9 @@ class CourseController
                 name: "accessible",
                 in: "query",
                 description: "Only list courses the caller can open with GET /courses/{id}: enrolled courses, "
-                    . "open courses and courses the caller administers for a user; the courses a service token "
-                    . "or service account is limited to. Administrators, power users and service tokens or "
-                    . "accounts not limited to some courses are unrestricted.",
+                    . "open courses and courses the caller administers for a user; the courses a service account "
+                    . "is limited to. Administrators, power users and service accounts "
+                    . "not limited to some courses are unrestricted.",
                 required: false,
                 schema: new OA\Schema(type: "boolean", default: false, example: true)
             )
@@ -384,8 +385,8 @@ class CourseController
      *
      * A port of modules/create_course/create_course.php, the portfolio form.
      * The access check mirrors the form's own gate (teacher account status, or
-     * department manager / power user / admin); service tokens and service
-     * accounts may create courses only when not limited to some courses,
+     * department manager / power user / admin); service accounts
+     * may create courses only when not limited to some courses,
      * mirroring the v1 API.
      *
      * The form's follow-up writes (default modules, teacher enrollment,
@@ -400,10 +401,10 @@ class CourseController
         path: "/courses",
         summary: "Create course",
         description: "Create a new course. Mirrors the course creation form: the caller must be an admin, a user "
-            . "with teacher account status, a power user / department manager, or a service token or "
+            . "with teacher account status, a power user / department manager, or a "
             . "service account not limited to some courses. When restrict_teacher_owndep is enabled, non-admin callers may only use one "
             . "of their own departments (allow_course nodes). Quotas may only be set by administrators, power "
-            . "users, managers of the department and service tokens or accounts. Unknown fields are rejected; null means "
+            . "users, managers of the department and service accounts. Unknown fields are rejected; null means "
             . "\"use the default\".",
         operationId: "createCourse",
         tags: ["Courses"],
@@ -433,7 +434,7 @@ class CourseController
                     new OA\Property(property: "reg_start_date", type: "string", format: "date", description: "Registration start date (Y-m-d)", example: "2024-08-15"),
                     new OA\Property(property: "reg_end_date", type: "string", format: "date", description: "Registration end date (Y-m-d, not before reg_start_date)", example: "2024-09-05"),
                     new OA\Property(property: "is_collaborative", type: "boolean", description: "Create as a collaborative course (only honoured when collaboration is enabled)", example: false),
-                    new OA\Property(property: "teacher_username", type: "string", description: "User to enroll as the course teacher. Service tokens and administrators only; defaults to the caller (service tokens enroll nobody without it).", example: "jdoe")
+                    new OA\Property(property: "teacher_username", type: "string", description: "User to enroll as the course teacher. Service accounts and administrators only; defaults to the caller (service accounts enroll nobody without it).", example: "jdoe")
                 ]
             )
         ),
@@ -510,7 +511,7 @@ class CourseController
             }
 
             // --- Department restriction (restrict_teacher_owndep, the form's !$is_admin rule) ---
-            if (!$this->isAdmin($user) && $user['role'] !== 'service' && get_config('restrict_teacher_owndep')) {
+            if (!$this->isAdmin($user) && !ServiceAccounts::isServiceAccount($user) && get_config('restrict_teacher_owndep')) {
                 $allowed = $this->allowedDepartmentIdsForCourseCreation($user['id']);
                 if (!in_array($given['department_id'], $allowed, true)) {
                     return $this->jsonError($response, 403, ErrorResponse::forbidden('You are not allowed to create courses in this department'));
@@ -526,8 +527,8 @@ class CourseController
             // --- Who becomes the course teacher ---
             $teacher = null;
             if (isset($given['teacher_username'])) {
-                if ($user['role'] !== 'service' && !$this->isPlatformCourseAdmin($user)) {
-                    return $this->jsonError($response, 403, ErrorResponse::forbidden('Only administrators and service tokens may set teacher_username'));
+                if (!ServiceAccounts::isServiceAccount($user) && !$this->isPlatformCourseAdmin($user)) {
+                    return $this->jsonError($response, 403, ErrorResponse::forbidden('Only administrators and service accounts may set teacher_username'));
                 }
                 $teacher = \Database::get()->querySingle(
                     'SELECT id, givenname, surname, lang FROM user WHERE username = ?s',
@@ -539,7 +540,7 @@ class CourseController
                         ['teacher_username' => ['User not found']]
                     ));
                 }
-            } elseif ($user['role'] !== 'service') {
+            } elseif (!ServiceAccounts::isServiceAccount($user)) {
                 $teacher = \Database::get()->querySingle(
                     'SELECT id, givenname, surname, lang FROM user WHERE id = ?d',
                     $user['id']
@@ -960,7 +961,7 @@ class CourseController
     private function recordLog(array $user, int $courseId, int $moduleId, int $action, array $details): void
     {
         $userId = 0;
-        if ($user['role'] !== 'service' && !empty($user['id'])) {
+        if (!empty($user['id'])) {
             $userId = (int) $user['id'];
         }
 
@@ -985,7 +986,7 @@ class CourseController
      * and is logged. Quotas stay an administrative setting.
      *
      * Course admins (teachers, administrators, power users, managers of the
-     * course's department) and service tokens with course access may update a course.
+     * course's department) and service accounts whose scopes and courses allow it may update a course.
      */
     #[OA\Patch(
         path: "/courses/{id}",
@@ -993,8 +994,8 @@ class CourseController
         description: "Partial update -- send only the fields that change. Omitted fields are "
             . "left untouched; an explicit null is rejected, and \"\" clears a field. Course "
             . "teachers, administrators, power users, managers of the course's department and service "
-            . "tokens with course access may update courses; quotas may only be changed by administrators, "
-            . "power users, department managers and service tokens. Moving a course to closed or inactive "
+            . "accounts whose scopes and courses allow it may update courses; quotas may only be changed by administrators, "
+            . "power users, department managers and service accounts. Moving a course to closed or inactive "
             . "clears its password.",
         operationId: "updateCourse",
         tags: ["Courses"],
@@ -1117,7 +1118,7 @@ class CourseController
      * the archive holds the members' account records.
      *
      * Course admins (teachers, administrators, power users, managers of the
-     * course's department) and service tokens with course access may delete a course.
+     * course's department) and service accounts whose scopes and courses allow it may delete a course.
      */
     #[OA\Delete(
         path: "/courses/{id}",
@@ -1125,7 +1126,7 @@ class CourseController
         description: "Permanently delete a course after archiving it. The course is first archived "
             . "to a ZIP file stored in the garbage directory, then all database records and course "
             . "files are removed. Course teachers, administrators, power users, managers of the course's "
-            . "department and service tokens with course access may delete courses. archive_location is "
+            . "department and service accounts whose scopes and courses allow it may delete courses. archive_location is "
             . "only included for administrators.",
         operationId: "deleteCourse",
         tags: ["Courses"],
@@ -1209,10 +1210,10 @@ class CourseController
             }
 
             // Set user_id for the search indexer (delete_course triggers it)
-            if ($currentUser['role'] !== 'service' && !empty($currentUser['id'])) {
+            if (!empty($currentUser['id'])) {
                 $GLOBALS['uid'] = (int) $currentUser['id'];
             } else {
-                // For service tokens, use a system user or skip indexer
+                // A service account has no user
                 $GLOBALS['uid'] = 0;
             }
 
@@ -1268,7 +1269,7 @@ class CourseController
      * account status, or $is_departmentmanage_user (true for admins, power
      * users and department managers). The account status is read from the
      * database, not the token, so a revoked teacher status takes effect at once.
-     * Service tokens and service accounts may create courses only when they
+     * Service accounts may create courses only when they
      * are not limited to some courses (mirroring the v1 API's all_courses
      * api_tokens).
      */
@@ -1372,8 +1373,8 @@ class CourseController
             . "left out: account, enrolment, submission, grade, tracking, message, post and log tables, the "
             . "dropbox, work, group and temp directories, and course / assignment / exercise / "
             . "teleconference passwords. The archive is therefore not restorable. Course teachers, "
-            . "administrators, power users, managers of the course's department and service tokens with "
-            . "course access may export. This is a synchronous operation that may take time for large courses.",
+            . "administrators, power users, managers of the course's department and service accounts whose "
+            . "courses include it may export. This is a synchronous operation that may take time for large courses.",
         operationId: "exportCourse",
         tags: ["Courses"],
         parameters: [
@@ -1477,13 +1478,13 @@ class CourseController
 
     /**
      * Platform privileges of a user account (admin table rows; a department
-     * manager has one row per managed department). Empty for service tokens.
+     * manager has one row per managed department). Empty for service accounts.
      *
      * @return list<int>
      */
     private function privilegesOf(array $user): array
     {
-        if (($user['role'] ?? null) === 'service' || empty($user['id'])) {
+        if (empty($user['id'])) {
             return [];
         }
 
@@ -1554,7 +1555,7 @@ class CourseController
 
     /**
      * Course admin rights (update, delete, export): init.php's
-     * $is_course_admin, or a service token / service account whose course
+     * $is_course_admin, or a service account whose course
      * limit includes the course (a service account got here only by holding
      * the route's scope).
      */
@@ -1583,7 +1584,7 @@ class CourseController
     /**
      * Quotas are an administrative setting: teachers cannot change them in the
      * web UI (admin/quotacours.php requires a department manager) and the
-     * creation form always uses the platform defaults. Service tokens may set
+     * creation form always uses the platform defaults. Service accounts may set
      * them, as in the v1 API.
      *
      * @param int|null $courseId     existing course (PATCH), or null (POST)
@@ -2184,8 +2185,7 @@ class CourseController
             );
 
             // The token's user id is an int, the database's a string: compare as ints.
-            $isSelf = ($user['role'] ?? null) !== 'service'
-                && (int) ($user['id'] ?? 0) === (int) $targetUser->id;
+            $isSelf = !empty($user['id']) && (int) $user['id'] === (int) $targetUser->id;
 
             if (!$isSelf && !$this->isPlatformCourseAdmin($user)) {
                 // Filter to only courses the current user has access to
@@ -2276,7 +2276,7 @@ class CourseController
      * Read access to a course: course admins always; otherwise open courses for
      * any authenticated user (init.php only blocks non-open courses) and
      * members for registration / closed courses. Inactive courses are for
-     * course admins only. Service tokens and service accounts reach exactly
+     * course admins only. Service accounts reach exactly
      * the courses of their course limit.
      */
     private function hasAccessToCourse(array $user, object $course): bool

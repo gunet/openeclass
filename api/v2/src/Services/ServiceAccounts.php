@@ -47,13 +47,16 @@ use Firebase\JWT\JWT;
  * RequireScopes. An endpoint that declares none is closed to service accounts.
  *
  * An account reaches either all courses (`all_courses`) or the courses listed
- * in api_service_account_course; CourseLimit applies the list, the same way it
- * applies the chatbot's course claims. A limited account sees only the users
- * enrolled in its courses, and cannot use PLATFORM_SCOPES at all. The courses
- * are read from the row on every request, so changing them needs no new token.
+ * in api_service_account_course; CourseLimit applies the list. A limited
+ * account sees only the users enrolled in its courses, and cannot use
+ * PLATFORM_SCOPES at all. The courses are read from the row on every request,
+ * so changing them needs no new token.
  *
- * Unrelated to the chatbot's `type: service` tokens, which keep their own
- * `{service}_service_key` revocation and course claims.
+ * An account with `managed_by` set belongs to another settings page, which
+ * creates it and keeps its scopes and courses in step with its own settings:
+ * the AI assistants (modules/admin/aimoduleconf.php) each have one, named
+ * 'chatbot_course' and 'chatbot_general'. The service accounts page leaves
+ * those two things alone, and does not delete the account.
  */
 final class ServiceAccounts
 {
@@ -91,6 +94,16 @@ final class ServiceAccounts
         'enrollments:write' => 'langApiScopeEnrollmentsWrite',
         'departments:read' => 'langApiScopeDepartmentsRead',
         'system:read' => 'langApiScopeSystemRead',
+        'ai:read' => 'langApiScopeAiRead',
+    ];
+
+    /**
+     * Scopes that only mean something on a managed account, so the service
+     * accounts form does not offer them. ai:read lets an AI assistant fetch the
+     * provider assigned to it (GET /ai/providers); any other account gets 404.
+     */
+    public const MANAGED_SCOPES = [
+        'ai:read',
     ];
 
     /**
@@ -268,8 +281,52 @@ final class ServiceAccounts
             // Read through CourseLimit, as the chatbot's claims of the same name are.
             'courses' => $allCourses ? [] : self::rowCourses($accountId),
             'all_courses' => $allCourses,
+            'managed_by' => $account->managed_by,
             'authenticated_via' => 'jwt_service_account',
         ];
+    }
+
+    /**
+     * The account a settings page manages, if it has created one.
+     */
+    public static function managedBy(string $owner): ?object
+    {
+        return \Database::get()->querySingle('SELECT * FROM api_service_account WHERE managed_by = ?s', $owner) ?: null;
+    }
+
+    /**
+     * Create the account a settings page manages, or bring its scopes and
+     * courses in step with that page's settings. The token is untouched: issue
+     * one with issueToken(), which a change of scopes also calls for.
+     *
+     * @param list<string> $scopes
+     * @param list<int> $courseIds the courses it is limited to, unless $allCourses
+     * @return int the account's id
+     */
+    public static function saveManaged(string $owner, string $name, array $scopes, bool $allCourses, array $courseIds): int
+    {
+        $scopes = implode(' ', self::normaliseScopes($scopes));
+        $account = self::managedBy($owner);
+
+        if ($account) {
+            $accountId = (int) $account->id;
+            \Database::get()->query(
+                'UPDATE api_service_account SET scopes = ?s, all_courses = ?d, updated_at = ' . \DBHelper::timeAfter() . '
+                  WHERE id = ?d',
+                $scopes, $allCourses ? 1 : 0, $accountId
+            );
+        } else {
+            $accountId = (int) \Database::get()->query(
+                "INSERT INTO api_service_account
+                    SET name = ?s, description = '', scopes = ?s, allowed_ips = '', all_courses = ?d, managed_by = ?s,
+                        created_at = " . \DBHelper::timeAfter() . ', updated_at = ' . \DBHelper::timeAfter(),
+                $name, $scopes, $allCourses ? 1 : 0, $owner
+            )->lastInsertID;
+        }
+
+        self::saveCourses($accountId, $allCourses ? [] : $courseIds);
+
+        return $accountId;
     }
 
     /**

@@ -103,30 +103,6 @@ class AuthMiddleware implements MiddlewareInterface
                 return ServiceAccounts::authenticate($decoded);
             }
 
-            // Service tokens (chatbot, integrations)
-            if (isset($decoded->type) && $decoded->type === 'service') {
-                if (empty($decoded->service)) {
-                    throw new Exception('Service token missing service claim');
-                }
-                $storedKey = get_config($decoded->service . '_service_key');
-                if (empty($storedKey) || $storedKey !== $jwt) {
-                    throw new Exception('Service token has been revoked');
-                }
-                return [
-                    'id' => null,
-                    'username' => null,
-                    'email' => null,
-                    'status' => null,
-                    'role' => 'service',
-                    'service' => $decoded->service,
-                    'courses' => isset($decoded->courses) ? (array)$decoded->courses : [],
-                    'all_courses' => !empty($decoded->all_courses),
-                    'bot_id' => $decoded->bot_id ?? null,
-                    'host' => $decoded->host ?? null,
-                    'authenticated_via' => 'jwt_service'
-                ];
-            }
-
             // Only access tokens may authenticate API requests. Refresh tokens
             // (type 'refresh_token', 7-day lifetime) must be exchanged at the token
             // endpoint, never used directly as Bearer credentials.

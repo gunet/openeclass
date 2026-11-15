@@ -5,6 +5,7 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
+use OpenEclass\Api\Services\ServiceAccounts;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
@@ -12,31 +13,31 @@ class AiController
 {
     #[OA\Get(
         path: "/ai/providers",
-        summary: "AI provider config for the requesting service",
-        description: "Returns the AI provider (type, model, endpoint, key) assigned to the requesting service token.",
+        summary: "AI provider config for the requesting AI assistant",
+        description: "Returns the AI provider (type, model, endpoint, key) assigned to the AI assistant whose service account is calling.",
         operationId: "getAiProviders",
         tags: ["AI"],
-        security: [["bearerAuth" => []]],
+        security: [["bearerAuth" => ["ai:read"]]],
         responses: [
             new OA\Response(response: 200, description: "Assigned provider config"),
-            new OA\Response(response: 403, description: "Requires a service token"),
-            new OA\Response(response: 404, description: "No provider assigned to the requesting service")
+            new OA\Response(response: 403, description: "Requires an AI assistant's service account"),
+            new OA\Response(response: 404, description: "No provider assigned to the requesting assistant")
         ]
     )]
     public function providers(Request $request, Response $response): Response
     {
         $user = $request->getAttribute('user');
 
-        // Returns an API key, so it's only available to service tokens.
-        if (($user['role'] ?? null) !== 'service') {
-            $error = ErrorResponse::forbidden('This endpoint requires a service token');
+        // Returns an API key, so it's only available to the service account of
+        // an AI assistant (modules/admin/aimoduleconf.php creates those).
+        if (!ServiceAccounts::isServiceAccount($user)) {
+            $error = ErrorResponse::forbidden('This endpoint requires a service account');
             $response->getBody()->write(json_encode($error));
             return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
         }
 
-        // Resolve the service token to its assigned AI module, then to the provider.
-        $module = ($user['service'] ?? '') === 'chatbot_course' ? AI_MODULE_CHATBOT_COURSE
-                : ((($user['service'] ?? '') === 'chatbot_general') ? AI_MODULE_CHATBOT_HOMEPAGE : null);
+        $modules = ['chatbot_course' => AI_MODULE_CHATBOT_COURSE, 'chatbot_general' => AI_MODULE_CHATBOT_HOMEPAGE];
+        $module = $modules[(string) ($user['managed_by'] ?? '')] ?? null;
 
         $provider = null;
         if ($module !== null) {

@@ -38,7 +38,7 @@ use Slim\Psr7\Response as SlimResponse;
  * BEFORE AuthMiddleware: Slim invokes middleware last-added-first, so the one added
  * first is the innermost.
  *
- * Only role 'admin' passes, mirroring init.php's `!$is_admin` test. Service tokens
+ * Only role 'admin' passes, mirroring init.php's `!$is_admin` test. Service accounts
  * are deliberately refused -- an unattended sync is exactly what should back off.
  * The public routes (health, jwks, docs, system/info, oauth/token) carry no
  * middleware and stay reachable, so monitoring still works and an admin can still

@@ -72,6 +72,16 @@ $(function() {
                                             </div>
                                         </div>
 
+                                        @if ($account && $account->managed_by !== null)
+                                        <div class="form-group mt-4">
+                                            <div class="col-sm-12">
+                                                <div class="alert alert-info">
+                                                    <i class="fa-solid fa-circle-info fa-lg"></i>
+                                                    <span>{{ trans('langApiServiceAccountManaged') }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        @else
                                         <div class="form-group mt-4">
                                             <div class="col-sm-12 control-label-notes">
                                                 {{ trans('langApiServiceAccountScopes') }}
@@ -117,6 +127,8 @@ $(function() {
                                                 <div class="help-block">{{ trans('langApiServiceAccountCoursesHelp') }}</div>
                                             </div>
                                         </div>
+
+                                        @endif
 
                                         <div class="form-group mt-4">
                                             <label for="allowed_ips" class="col-sm-12 control-label-notes">{{ trans('langApiServiceAccountAllowedIps') }}</label>

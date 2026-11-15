@@ -36,8 +36,8 @@ use Slim\Psr7\Response as SlimResponse;
  * which makes it the innermost of the two (Slim runs last-added first), so the
  * caller is already resolved here.
  *
- * Only service accounts are checked. A person's token stays governed by their
- * role, and the chatbot's `type: service` tokens by their course claims. A route
+ * Only service accounts are checked; a person's token stays governed by their
+ * role. A route
  * that lists no scopes is closed to service accounts outright, so a new endpoint
  * is not reachable by them until someone decides which scope covers it.
  *

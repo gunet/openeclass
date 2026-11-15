@@ -22,26 +22,17 @@ namespace OpenEclass\Api\Services;
 
 /**
  * @file CourseLimit.php
- * @brief The courses a non-human API v2 caller may reach.
+ * @brief The courses a service account may reach.
  *
- * Two kinds of token belong to a system rather than a person, and both can be
- * limited to a set of courses:
- *
- *   - the chatbot's `type: service` tokens, whose `courses` / `all_courses`
- *     claims are baked into the token (modules/admin/aimoduleconf.php reissues
- *     it when the chatbot's courses change);
- *   - service accounts (ServiceAccounts), whose courses are stored in
- *     api_service_account_course and read on every request, so a change takes
- *     effect without a new token.
- *
- * AuthMiddleware puts the same two keys on either caller array -- `courses`
- * (list of course ids) and `all_courses` (bool) -- and every course check reads
- * them through this class, so the two kinds of token cannot drift apart.
+ * A service account (ServiceAccounts) reaches all courses, or only the ones
+ * listed in api_service_account_course. ServiceAccounts::authenticate() puts
+ * that on the caller array as `courses` (list of course ids) and `all_courses`
+ * (bool), and every course check in the controllers reads them through this
+ * class.
  *
  * The limit narrows what a caller may otherwise do; it never grants anything.
- * Which endpoints a caller may use at all stays decided elsewhere: by scopes for
- * a service account (RequireScopes), by the controllers' role checks for the
- * chatbot.
+ * Which endpoints an account may use at all is decided by its scopes
+ * (RequireScopes).
  *
  * People are reached through their courses: a limited caller sees a user only
  * when the user is enrolled in one of its courses.
@@ -49,13 +40,12 @@ namespace OpenEclass\Api\Services;
 final class CourseLimit
 {
     /**
-     * Whether the caller is a token that carries a course limit at all (it may
-     * still be "all courses"). People's tokens never do.
+     * Whether the caller carries a course limit at all (it may still be "all
+     * courses"): service accounts do, people never.
      */
     public static function appliesTo($user): bool
     {
-        return is_array($user)
-            && in_array($user['role'] ?? null, ['service', ServiceAccounts::ROLE], true);
+        return ServiceAccounts::isServiceAccount($user);
     }
 
     /**

@@ -129,6 +129,9 @@ $(document).ready(function() {
                                                 @if ($account->description !== '')
                                                     <div class="small-text">{{ $account->description }}</div>
                                                 @endif
+                                                @if ($account->managed_by !== null)
+                                                    <div class="small-text">{{ trans('langApiServiceAccountManaged') }}</div>
+                                                @endif
                                             </td>
                                             <td>
                                                 @foreach (preg_split('/\s+/', $account->scopes, -1, PREG_SPLIT_NO_EMPTY) as $scope)
@@ -166,6 +169,7 @@ $(document).ready(function() {
                                                         'url' => '#',
                                                         'icon' => 'fa-xmark',
                                                         'class' => 'service-account-confirm delete',
+                                                        'show' => $account->managed_by === null,
                                                         'link-attrs' => "data-kind='delete' data-url='" . $_SERVER['SCRIPT_NAME'] . '?action=delete&id=' . $account->id . "'",
                                                     ],
                                                 ]) !!}

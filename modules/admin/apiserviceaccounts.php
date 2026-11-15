@@ -28,6 +28,11 @@
  * The account reaches all courses, or only the courses chosen here (and the
  * users enrolled in them); those are read on every request, so changing them
  * keeps the token.
+ *
+ * An account another settings page manages (`managed_by`, e.g. the AI
+ * assistants') is listed and can be renamed, restricted by address, expired,
+ * disabled or given a new token here, but its permissions and courses follow
+ * that page, and it is deleted from there.
  * See api/v2/src/Services/ServiceAccounts.php for how the API checks them.
  *
  * GET  (none)                    list
@@ -75,8 +80,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect_to_home_page('modules/admin/apiserviceaccounts.php');
     }
 
+    if ($action === 'delete' && $account->managed_by !== null) {
+        Session::flash('message', $langApiServiceAccountManaged);
+        Session::flash('alert-class', 'alert-danger');
+        redirect_to_home_page('modules/admin/apiserviceaccounts.php');
+    }
+
     if ($action === 'store' || $action === 'update') {
-        [$fields, $errors] = service_account_form_input($action === 'store');
+        [$fields, $errors] = service_account_form_input($action === 'store', $account);
         if ($errors) {
             Session::flashPost()->Messages($errors, 'alert-danger');
             redirect_to_home_page('modules/admin/apiserviceaccounts.php?action='
@@ -205,7 +216,7 @@ function service_account_flash_token(int $id, string $name): bool
 /**
  * @return array{0: array, 1: list<string>} the row's column values, and errors
  */
-function service_account_form_input(bool $creating): array
+function service_account_form_input(bool $creating, ?object $account): array
 {
     global $langApiServiceAccountNameRequired, $langApiServiceAccountScopesRequired,
         $langApiServiceAccountInvalidIp, $langApiServiceAccountInvalidDate,
@@ -219,6 +230,14 @@ function service_account_form_input(bool $creating): array
         $errors[] = $langApiServiceAccountNameRequired;
     }
 
+    // A managed account keeps the permissions and courses its own page gave it.
+    if ($account && $account->managed_by !== null) {
+        $_POST['scopes'] = ServiceAccounts::rowScopes($account);
+        $_POST['courses'] = $account->all_courses ? [] : ServiceAccounts::rowCourses((int) $account->id);
+    } else {
+        $_POST['scopes'] = array_diff((array) ($_POST['scopes'] ?? []), ServiceAccounts::MANAGED_SCOPES);
+    }
+
     $scopes = ServiceAccounts::normaliseScopes((array) ($_POST['scopes'] ?? []));
     if (!$scopes) {
         $errors[] = $langApiServiceAccountScopesRequired;
@@ -230,9 +249,14 @@ function service_account_form_input(bool $creating): array
     // deleted, saved for some other change.
     $posted = array_map('intval', (array) ($_POST['courses'] ?? []));
     $courses = array_values(array_unique(array_filter($posted)));
-    $allCourses = !$courses && in_array(0, $posted, true) ? 1 : 0;
-    if (!$courses && !$allCourses) {
-        $errors[] = $langApiServiceAccountCoursesRequired;
+    $managed = $account && $account->managed_by !== null;
+    if ($managed) {
+        $allCourses = (int) $account->all_courses;
+    } else {
+        $allCourses = !$courses && in_array(0, $posted, true) ? 1 : 0;
+        if (!$courses && !$allCourses) {
+            $errors[] = $langApiServiceAccountCoursesRequired;
+        }
     }
     if ($courses) {
         $known = Database::get()->querySingle('SELECT COUNT(*) AS n FROM course WHERE id IN ('
@@ -326,6 +350,9 @@ function service_account_scope_groups(): array
         $groups[$prefix] = ['label' => $GLOBALS[$label] ?? $prefix, 'scopes' => []];
     }
     foreach (ServiceAccounts::SCOPES as $scope => $label) {
+        if (in_array($scope, ServiceAccounts::MANAGED_SCOPES, true)) {
+            continue;
+        }
         $prefix = strstr($scope, ':', true);
         $text = $GLOBALS[$label] ?? $scope;
         if (in_array($scope, ServiceAccounts::NOT_YET_AVAILABLE, true)) {
