@@ -6973,6 +6973,7 @@ $langApiServiceAccountInvalidCourses = "Ένα ή περισσότερα από 
 $langApiServiceAccountCoursesRequired = "Επιλέξτε τα μαθήματα ή το \"$langToAllCourses\".";
 $langApiServiceAccountManaged = "Ο λογαριασμός ανήκει σε έναν βοηθό AI. Τα δικαιώματα και τα μαθήματά του ακολουθούν τις ρυθμίσεις του βοηθού και διαγράφεται από εκεί.";
 $langApiScopeAiRead = "Ανάγνωση του παρόχου AI που έχει ανατεθεί σε έναν βοηθό AI";
+$langChatbotServiceAccountsDisabled = "Οι Λογαριασμοί υπηρεσιών API v2 είναι απενεργοποιημένοι, οπότε οι βοηθοί AI δεν μπορούν να συνδεθούν στην πλατφόρμα: κάθε αίτημά τους απορρίπτεται. Ενεργοποιήστε τους από";
 $langApiScopeGroupUsers = "Χρήστες";
 $langApiScopeGroupCourses = "Μαθήματα";
 $langApiScopeGroupUnits = "Ενότητες μαθημάτων";

@@ -5421,6 +5421,7 @@ $langApiServiceAccountInvalidCourses = "One or more of the selected courses do n
 $langApiServiceAccountCoursesRequired = "Choose the courses, or \"$langToAllCourses\".";
 $langApiServiceAccountManaged = "This account belongs to an AI assistant. Its permissions and courses follow the settings of the assistant, and it is deleted from there.";
 $langApiScopeAiRead = "Read the AI provider assigned to an AI assistant";
+$langChatbotServiceAccountsDisabled = "API v2 Service Accounts is disabled, so the AI assistants cannot connect to the platform: every request they make is refused. Enable it from";
 $langApiScopeGroupUsers = "Users";
 $langApiScopeGroupCourses = "Courses";
 $langApiScopeGroupUnits = "Course units";

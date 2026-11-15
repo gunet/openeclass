@@ -537,4 +537,10 @@ if (isset($_GET['edit_provider'])) {
     $data['ai_module_data'] = $ai_module_data;
 }
 
+// The assistants call the API as service accounts, which the External Tools
+// switch for those can refuse wholesale: say so while an assistant is set up.
+$data['serviceAccountsDisabled'] = !ServiceAccounts::toolEnabled()
+    && Database::get()->querySingle("SELECT 1 AS found FROM ai_modules WHERE ai_module_id IN (?d, ?d) LIMIT 1",
+        AI_MODULE_CHATBOT_HOMEPAGE, AI_MODULE_CHATBOT_COURSE);
+
 view('admin.other.extapps.aimoduleconf', $data);

@@ -12,6 +12,16 @@
 
                 @include('layouts.partials.show_alert')
 
+                @if ($serviceAccountsDisabled)
+                    <div class='col-12'>
+                        <div class='alert alert-danger'>
+                            <i class='fa-solid fa-circle-xmark fa-lg'></i>
+                            <span>{{ trans('langChatbotServiceAccountsDisabled') }}
+                                <a href='extapp.php'>{{ trans('langExtAppConfig') }}</a>.</span>
+                        </div>
+                    </div>
+                @endif
+
                 @if (isset($_GET['add_provider']) || isset($_GET['edit_provider']))
                     <div class='col-lg-6 col-12'>
                         <div class='form-wrapper form-edit border-0 px-0'>
