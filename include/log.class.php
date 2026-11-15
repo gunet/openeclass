@@ -47,6 +47,10 @@ class Log
      */
     public static function record($course_id, $module_id, $action_type, $details, $user_id = null)
     {
+        // Before the logging switches below: the chatbot needs to hear about
+        // course changes whether or not they are logged.
+        self::notifyCourseChange($course_id, $action_type, $details);
+
         //use zero only when logging login failures
         if(!isset($user_id))
             $user_id = $_SESSION['uid'] ?? 0;
@@ -71,6 +75,38 @@ class Log
                                 ts = " . DBHelper::timeAfter() . ",
                                 ip = ?s", $user_id, $course_id, $module_id, serialize($details), $action_type, Log::get_client_ip());
         return;
+    }
+
+    /**
+     * Queue a course.changed event for the course assistant when someone who
+     * edits the course adds, changes or deletes something in it. Student actions
+     * (posts, submissions) are left out: the course export does not include them.
+     */
+    private static function notifyCourseChange($course_id, $action_type, $details): void
+    {
+        if (in_array($action_type, [LOG_MODIFY_COURSE, LOG_DELETE_COURSE])) {
+            // Logged as platform actions, with the course in the details.
+            $course_id = $course_id ?: (is_array($details) ? (int) ($details['id'] ?? 0) : 0);
+        } elseif (!in_array($action_type, [LOG_INSERT, LOG_MODIFY, LOG_DELETE])) {
+            return;
+        }
+        if (!$course_id) {
+            return;
+        }
+
+        // Course pages set $is_editor (also true for admins in a course). API v2
+        // requests do not, and only course managers reach its logged writes.
+        if (isset($GLOBALS['is_editor']) && !$GLOBALS['is_editor'] && empty($GLOBALS['is_admin'])
+                && empty($GLOBALS['is_power_user']) && empty($GLOBALS['is_departmentmanage_user'])) {
+            return;
+        }
+
+        try {
+            require_once 'include/lib/ai/chatbotWebhook.php';
+            chatbot_webhook_course_changed($course_id);
+        } catch (\Throwable $e) {
+            error_log('Chatbot webhook: ' . $e->getMessage());
+        }
     }
 
     /**
