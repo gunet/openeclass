@@ -53,7 +53,8 @@ function theme_initialization() {
     if (!empty($_SESSION['ai_theme_styles'])) {
         $ai_theme_styles = unserialize($_SESSION['ai_theme_styles'], ['allowed_classes' => false]);
         $ai_theme_name = $_SESSION['ai_theme_name'] ?? '';
-        unset($_SESSION['ai_theme_styles'], $_SESSION['ai_theme_name']);
+        $ai_theme_svgs = !empty($_SESSION['ai_theme_svgs']) ? unserialize($_SESSION['ai_theme_svgs'], ['allowed_classes' => false]) : [];
+        unset($_SESSION['ai_theme_styles'], $_SESSION['ai_theme_name'], $_SESSION['ai_theme_svgs']);
 
         if (is_array($ai_theme_styles) && $ai_theme_styles) {
             if ($ai_theme_name === '') {
@@ -63,6 +64,14 @@ function theme_initialization() {
                 $ai_theme_name, serialize($ai_theme_styles), $tenant ? $tenant->id : null)->lastInsertID;
             if (!is_dir("$webDir/courses/theme_data/$theme_id")) {
                 make_dir("$webDir/courses/theme_data/$theme_id");
+            }
+            if (is_array($ai_theme_svgs) && $ai_theme_svgs) {
+                require_once "$webDir/include/lib/ai/services/AIThemeCreatorService.php";
+                $ai_svg_files = AIThemeCreatorService::storeSvgImages("$webDir/courses/theme_data/$theme_id", $ai_theme_svgs);
+                if ($ai_svg_files) {
+                    Database::get()->query("UPDATE theme_options SET styles = ?s WHERE id = ?d",
+                        serialize(array_merge($ai_theme_styles, $ai_svg_files)), $theme_id);
+                }
             }
             $_SESSION['theme_changed'] = true;
         }

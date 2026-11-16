@@ -29,16 +29,16 @@ try {
 
     $colorPalette = '';
     $colorPaletteArr = [];
-    if (isset($_POST['use_color_primary'])) {
+    if (isset($_POST['use_color_primary']) and $_POST['use_color_primary'] == 'on') {
         $colorPaletteArr[] = $_POST['color_primary'];
     }
-    if (isset($_POST['use_color_secondary'])) {
+    if (isset($_POST['use_color_secondary']) and $_POST['use_color_secondary'] == 'on') {
         $colorPaletteArr[] = $_POST['color_secondary'];
     }
-    if (isset($_POST['use_color_accent'])) {
+    if (isset($_POST['use_color_accent']) and $_POST['use_color_accent'] == 'on') {
         $colorPaletteArr[] = $_POST['color_accent'];
     }
-    if (isset($_POST['use_color_canvas'])) {
+    if (isset($_POST['use_color_canvas']) and $_POST['use_color_canvas'] == 'on') {
         $colorPaletteArr[] = $_POST['color_canvas'];
     }
 
@@ -48,13 +48,22 @@ try {
 
     $res = $aiService->generateTheme($theme_title, $theme_description, $colorPalette);
 
+    $new_theme_id = null;
     if (!empty($res)) {
+        $previous_theme_id = $theme_id;
         $_SESSION['ai_theme_styles'] = serialize($res);
         $_SESSION['ai_theme_name'] = $theme_title;
+        $_SESSION['ai_theme_svgs'] = serialize($aiService->getGeneratedSvgs());
         theme_initialization();
+
+        // Open the new theme in preview mode (existing theme_options.php mechanism); the admin activates it from there
+        if ($theme_id && $theme_id != $previous_theme_id) {
+            $_SESSION['theme_options_id'] = $theme_id;
+            $new_theme_id = $theme_id;
+        }
     }
 
-    echo json_encode(['success' => true, 'styles' => $res, 'theme_id' => $theme_id]);
+    echo json_encode(['success' => true, 'styles' => $res, 'theme_id' => $new_theme_id]);
 
 } catch (Exception $e) {
     error_log("AI theme creator error: " . $e->getMessage());

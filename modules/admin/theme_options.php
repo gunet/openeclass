@@ -21,6 +21,7 @@
 $require_departmentmanage_user = true;
 require_once '../../include/baseTheme.php';
 require_once 'include/lib/fileUploadLib.inc.php';
+require_once 'include/lib/ai/services/AIThemeCreatorService.php';
 //Default Styles
 $defaults = array(
                 'rgba(255, 255, 255, 1)' => array('leftNavBgColor','bgColorContainerPortfolioInfo', 'leftNavBgColorSmallScreen','bgColor','buttonTextColor','textColorPortfolioButtons', 'bgColorContentPlatform', 'clAlertInfo', 'clAlertWarning', 'clAlertSuccess', 'clAlertDanger',
@@ -488,7 +489,7 @@ if (isset($_POST['optionsSave'])) {
         $ai_color_fields .= "
             <div class='col-sm-6 col-12'>
                 <div class='d-flex align-items-center gap-2'>
-                    <input type='checkbox' class='form-check-input mt-0' id='ai_use_color_$role' name='use_color_$role' value='1'>
+                    <input type='checkbox' class='form-check-input mt-0' id='ai_use_color_$role' name='use_color_$role'>
                     <input type='color' class='form-control form-control-color' id='ai_color_$role' name='color_$role' value='$ai_color_defaults[$role]' aria-label='$label'>
                     <label for='ai_use_color_$role' class='mb-0'>$label</label>
                 </div>
@@ -496,6 +497,7 @@ if (isset($_POST['optionsSave'])) {
     }
     $ai_color_fields_js = json_encode($ai_color_fields, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
 
+    $aiThemeService = new AIThemeCreatorService(null, $uid);
 
     $head_content .= "
     <script>
@@ -805,7 +807,7 @@ if (isset($_POST['optionsSave'])) {
                     title: '$langAiCreateTheme',
                     message: '<div class=\"row\">'+
                                 '<div class=\"col-sm-12\">'+
-                                    '<form action=\"{$urlAppend}modules/admin/ai_theme_creator.php\" id=\"AiCreateThemeForm\" class=\"form-horizontal\" role=\"form\" enctype=\"multipart/form-data\" method=\"post\">'+
+                                    '<form action=\"{$urlAppend}modules/ai/ai_theme_creator.php\" id=\"AiCreateThemeForm\" class=\"form-horizontal\" role=\"form\" enctype=\"multipart/form-data\" method=\"post\">'+
                                         '<div class=\"form-group\">'+
                                             '<div class=\"col-sm-12\">'+
                                                 '<label for=\"theme_title\" class=\"form-label\">$langTitle</label>'+
@@ -815,7 +817,7 @@ if (isset($_POST['optionsSave'])) {
                                         '<div class=\"form-group mt-4\">'+
                                             '<div class=\"col-sm-12\">'+
                                                 '<label for=\"theme_description\" class=\"form-label\">$langDescription</label>'+
-                                                '<input class=\"form-control\" name=\"theme_description\" id=\"theme_description\">'+
+                                                '<textarea cols=\"10\" rows=\"10\" class=\"form-control\" name=\"theme_description\" id=\"theme_description\"></textarea>'+
                                             '</div>'+
                                         '</div>'+
                                         '<div class=\"form-group mt-4\">'+
@@ -841,6 +843,11 @@ if (isset($_POST['optionsSave'])) {
                                     dataType: 'json',
                                     data: $('#AiCreateThemeForm').serialize(),
                                     success: function (response) {
+                                        // New theme created: reload to show it in preview mode (Activate / Exit bar)
+                                        if (response && response.theme_id) {
+                                            window.location.href = '{$urlAppend}modules/admin/theme_options.php';
+                                            return;
+                                        }
                                         var styles = (response && response.styles) ? response.styles : {};
                                         $.each(styles, function (key, value) {
                                             var \$input = $('input.colorpicker').filter(function () {
@@ -1230,7 +1237,8 @@ if (isset($_POST['optionsSave'])) {
             'icon' => 'fa-solid fa-wand-magic',
             'modal-class' => 'AiCreateTheme',
             'button-class' => 'btn-success',
-            'level' => 'primary-label')
+            'level' => 'primary-label',
+            'show' => $aiThemeService->canUserUseAI() && $aiThemeService->getModuleProvider(AI_MODULE_THEME_CREATOR))
         ),false);
 
     $tool_content .= $action_bar;

@@ -6,421 +6,421 @@ class AIThemeCreatorService extends AIService {
 
     /*
      * Τα κλειδιά του $theme_options_styles (βλ. theme_initialization() στο include/lib/theme.php),
-     * ομαδοποιημένα ανά κατηγορία, με περιγραφή στα ελληνικά.
-     * Στο τέλος κάθε περιγραφής δηλώνεται ο τύπος τιμής:
-     *   (χρώμα)        : CSS χρώμα, π.χ. #ffffff ή rgba(255,255,255,1)
-     *   (εικόνα)       : όνομα αρχείου εικόνας στο courses/theme_data/{theme_id}/
-     *   (ενεργοποίηση) : αν οριστεί (οποιαδήποτε τιμή) ενεργοποιείται η λειτουργία
-     *   (αριθμός)      : ακέραια τιμή
-     *   (επιλογή)      : μία από τις αναφερόμενες τιμές
+     * ομαδοποιημένα ανά κατηγορία, με σύντομη αγγλική περιγραφή (έως 5 λέξεις) για εξοικονόμηση tokens.
+     * Στο τέλος κάθε περιγραφής δηλώνεται ο τύπος τιμής (αφαιρείται πριν σταλεί στο AI):
+     *   (color)  : CSS χρώμα, π.χ. #ffffff ή rgba(255,255,255,1)
+     *   (image)  : όνομα αρχείου εικόνας στο courses/theme_data/{theme_id}/
+     *   (toggle) : αν οριστεί (οποιαδήποτε τιμή) ενεργοποιείται η λειτουργία
+     *   (number) : ακέραια τιμή
+     *   (option) : μία από τις προκαθορισμένες τιμές
      */
 
     // Γενική εμφάνιση πλατφόρμας (body, διάταξη, κύριο περιεχόμενο)
     const style_types_general = [
-        'bgColor' => 'Χρώμα φόντου (background) ολόκληρης της πλατφόρμας (body). Όταν υπάρχει bgImage, χρησιμοποιείται και ως χρώμα του overlay πάνω στην εικόνα (χρώμα)',
-        'bgImage' => 'Εικόνα φόντου του body της πλατφόρμας, στη θέση του απλού χρώματος bgColor (εικόνα)',
-        'bgType' => 'Τρόπος εμφάνισης της εικόνας φόντου bgImage: "stretch" (τέντωμα 100%), "fix" (τέντωμα και σταθερή κατά το scroll), αλλιώς προεπιλεγμένη συμπεριφορά (επανάληψη) (επιλογή)',
-        'bgOpacityImage' => 'Εφαρμογή φίλτρου (overlay) στην εικόνα φόντου bgImage με το χρώμα της επιλογής bgColor (ενεργοποίηση)',
-        'faviconUpload' => 'Εικονίδιο (favicon) της πλατφόρμας στην καρτέλα του browser (εικόνα)',
-        'view_platform' => 'Τύπος προβολής της πλατφόρμας: "boxed" (περιεχόμενο σε κεντραρισμένο κουτί σταθερού πλάτους) ή "fluid" (πλήρες πλάτος) (επιλογή)',
-        'fluidContainerWidth' => 'Μέγιστο πλάτος (σε px) του περιεχομένου της πλατφόρμας, προεπιλογή 1140 (αριθμός)',
-        'bgColorContentPlatform' => 'Χρώμα φόντου της κύριας περιοχής περιεχομένου (module-container) των σελίδων (χρώμα)',
-        'EnableBorderSidesOfMain' => 'Εμφάνιση περιγράμματος στις πλάγιες πλευρές (αριστερά-δεξιά) του κύριου περιεχομένου, header, footer και ενοτήτων αρχικής σελίδας (ενεργοποίηση)',
-        'borderColorContentPlatformLeftRight' => 'Χρώμα του πλάγιου περιγράμματος (αριστερά-δεξιά) του κύριου περιεχομένου, όταν είναι ενεργό το EnableBorderSidesOfMain (χρώμα)',
-        'enable_aside_main_cards' => 'Προβολή της πλατφόρμας σε στυλ καρτών: το αριστερό μενού και το κύριο περιεχόμενο εμφανίζονται ως ξεχωριστές κάρτες με περίγραμμα (ενεργοποίηση)',
-        'enable_aside_main_cards_no_border_radius' => 'Προβολή σε στυλ καρτών με μικρή στρογγυλοποίηση γωνιών (4px) στα κύρια containers (ενεργοποίηση)',
-        'bgColorSectionContainers' => 'Χρώμα φόντου των κύριων containers των ενοτήτων (main-container) στην προβολή καρτών (χρώμα)',
-        'bgBorderColorSectionContainers' => 'Χρώμα περιγράμματος των κύριων containers των ενοτήτων στην προβολή καρτών (χρώμα)',
-        'bgColorBreadcrumb' => 'Χρώμα φόντου του breadcrumb (διαδρομή πλοήγησης) (χρώμα)',
-        'BorderColorBreadcrumb' => 'Χρώμα περιγράμματος του breadcrumb (διαδρομή πλοήγησης) (χρώμα)',
-        'openeclassBanner' => 'Απόκρυψη του banner του Open eClass (ενεργοποίηση)',
-        'BgColorLinkBanner' => 'Χρώμα φόντου του συνδέσμου (link) μέσα στο banner (χρώμα)',
-        'contactUpload' => 'Εικόνα φόντου της σελίδας επικοινωνίας (εικόνα)',
+        'bgColor' => 'Page body background (color)',
+        'bgImage' => 'Page body background image (image)',
+        'bgType' => 'Background image display: stretch/fix (option)',
+        'bgOpacityImage' => 'Color overlay on background image (toggle)',
+        'faviconUpload' => 'Browser tab favicon (image)',
+        'view_platform' => 'Layout: boxed or fluid (option)',
+        'fluidContainerWidth' => 'Max content width in px (number)',
+        'bgColorContentPlatform' => 'Main content area background (color)',
+        'EnableBorderSidesOfMain' => 'Side borders on main content (toggle)',
+        'borderColorContentPlatformLeftRight' => 'Main content side borders (color)',
+        'enable_aside_main_cards' => 'Card-style menu and content (toggle)',
+        'enable_aside_main_cards_no_border_radius' => 'Small card corner radius (toggle)',
+        'bgColorSectionContainers' => 'Section containers background (color)',
+        'bgBorderColorSectionContainers' => 'Section containers border (color)',
+        'bgColorBreadcrumb' => 'Breadcrumb background (color)',
+        'BorderColorBreadcrumb' => 'Breadcrumb border (color)',
+        'openeclassBanner' => 'Hide Open eClass banner (toggle)',
+        'BgColorLinkBanner' => 'Banner link background (color)',
+        'contactUpload' => 'Contact page background (image)',
     ];
 
     // Τυπογραφία - χρώματα κειμένων
     const style_types_typography = [
-        'ColorHyperTexts' => 'Βασικό χρώμα κειμένων της πλατφόρμας (p, strong, li, small, τίτλοι h1-h6, labels κ.λπ.) (χρώμα)',
-        'ColorMutedTexts' => 'Χρώμα δευτερευόντων / αχνών κειμένων (text-muted, βοηθητικές ετικέτες) (χρώμα)',
-        'ColorRedText' => 'Χρώμα κόκκινων κειμένων (text-danger), π.χ. μηνύματα σφάλματος (χρώμα)',
-        'ColorGreenText' => 'Χρώμα πράσινων κειμένων (text-success), π.χ. μηνύματα επιτυχίας (χρώμα)',
-        'ColorBlueText' => 'Χρώμα μπλε κειμένων (text-primary / text-info) (χρώμα)',
-        'ColorOrangeText' => 'Χρώμα πορτοκαλί κειμένων (text-warning) (χρώμα)',
+        'ColorHyperTexts' => 'Main text and headings (color)',
+        'ColorMutedTexts' => 'Muted secondary text (color)',
+        'ColorRedText' => 'Danger/error text (color)',
+        'ColorGreenText' => 'Success text (color)',
+        'ColorBlueText' => 'Primary/info text (color)',
+        'ColorOrangeText' => 'Warning text (color)',
     ];
 
     // Σύνδεσμοι (links) πλατφόρμας
     const style_types_links = [
-        'linkColor' => 'Βασικό χρώμα των συνδέσμων (links) της πλατφόρμας (χρώμα)',
-        'linkHoverColor' => 'Χρώμα των συνδέσμων της πλατφόρμας κατά το hover (χρώμα)',
-        'linkDeleteColor' => 'Χρώμα των συνδέσμων διαγραφής (link-delete) (χρώμα)',
+        'linkColor' => 'Links (color)',
+        'linkHoverColor' => 'Links on hover (color)',
+        'linkDeleteColor' => 'Delete links (color)',
     ];
 
     // Header (κεφαλίδα)
     const style_types_header = [
-        'BgColorWrapperHeader' => 'Χρώμα φόντου του header (κεφαλίδας) της πλατφόρμας (χρώμα)',
-        'linkColorHeader' => 'Χρώμα των συνδέσμων και εικονιδίων του header (χρώμα)',
-        'linkHoverColorHeader' => 'Χρώμα των συνδέσμων του header κατά το hover (χρώμα)',
-        'linkActiveBgColorHeader' => 'Χρώμα φόντου του ενεργού (επιλεγμένου) συνδέσμου στο header (χρώμα)',
-        'linkActiveColorHeader' => 'Χρώμα κειμένου του ενεργού (επιλεγμένου) συνδέσμου στο header (χρώμα)',
-        'HoveredActiveLinkColorHeader' => 'Χρώμα του ενεργού συνδέσμου του header κατά το hover (χρώμα)',
-        'shadowHeader' => 'Αφαίρεση της σκιάς στο κάτω μέρος του header (ενεργοποίηση)',
-        'enableBoxLogo' => 'Εμφάνιση του λογότυπου μέσα σε κουτί (box) με δικό του φόντο (ενεργοποίηση)',
-        'BgColorContainerLogo' => 'Χρώμα φόντου του κουτιού του λογότυπου στο header (χρώμα)',
-        'imageUpload' => 'Λογότυπο της πλατφόρμας για μεγάλες οθόνες (εικόνα)',
-        'imageUploadSmall' => 'Λογότυπο της πλατφόρμας για μικρές οθόνες (εικόνα)',
+        'BgColorWrapperHeader' => 'Header background (color)',
+        'linkColorHeader' => 'Header links and icons (color)',
+        'linkHoverColorHeader' => 'Header links on hover (color)',
+        'linkActiveBgColorHeader' => 'Header active link background (color)',
+        'linkActiveColorHeader' => 'Header active link text (color)',
+        'HoveredActiveLinkColorHeader' => 'Header active link hover (color)',
+        'shadowHeader' => 'Remove header shadow (toggle)',
+        'enableBoxLogo' => 'Logo inside a box (toggle)',
+        'BgColorContainerLogo' => 'Header logo box background (color)',
+        'imageUpload' => 'Logo for large screens (image)',
+        'imageUploadSmall' => 'Logo for small screens (image)',
     ];
 
     // Footer (υποσέλιδο)
     const style_types_footer = [
-        'bgColorWrapperFooter' => 'Χρώμα φόντου του footer (υποσέλιδου) της πλατφόρμας (χρώμα)',
-        'linkColorFooter' => 'Χρώμα των συνδέσμων του footer (χρώμα)',
-        'linkHoverColorFooter' => 'Χρώμα των συνδέσμων του footer κατά το hover (χρώμα)',
-        'linkCopyrightColorFooter' => 'Χρώμα του συνδέσμου / κειμένου copyright στο footer (χρώμα)',
-        'linkCopyrightHoverColorFooter' => 'Χρώμα του συνδέσμου copyright στο footer κατά το hover (χρώμα)',
-        'imageUploadFooter' => 'Εικόνα / λογότυπο που εμφανίζεται στο footer (εικόνα)',
+        'bgColorWrapperFooter' => 'Footer background (color)',
+        'linkColorFooter' => 'Footer links (color)',
+        'linkHoverColorFooter' => 'Footer links on hover (color)',
+        'linkCopyrightColorFooter' => 'Footer copyright text (color)',
+        'linkCopyrightHoverColorFooter' => 'Footer copyright on hover (color)',
+        'imageUploadFooter' => 'Footer logo (image)',
     ];
 
     // Αρχική σελίδα (jumbotron, κείμενο εισαγωγής, ανακοινώσεις, στατιστικά, δημοφιλή μαθήματα)
     const style_types_homepage = [
-        'loginJumbotronBgColor' => 'Βασικό χρώμα φόντου του jumbotron (banner) της αρχικής σελίδας, χρησιμοποιείται σε radial gradient μαζί με το loginJumbotronRadialBgColor (χρώμα)',
-        'loginJumbotronRadialBgColor' => 'Δεύτερο (κεντρικό) χρώμα του radial gradient στο φόντο του jumbotron της αρχικής σελίδας (χρώμα)',
-        'loginImg' => 'Εικόνα φόντου του jumbotron της αρχικής σελίδας (εικόνα)',
-        'JumbotronWithVideo' => 'Χρήση βίντεο στη θέση της εικόνας φόντου του jumbotron της αρχικής σελίδας (ενεργοποίηση)',
-        'maxHeightJumbotron' => 'Ύψος (σε px) του jumbotron της αρχικής σελίδας (αριθμός)',
-        'MaxHeightMaxScreenJumbotron' => 'Το jumbotron της αρχικής σελίδας καλύπτει όλο το ύψος της οθόνης (ενεργοποίηση)',
-        'MaxHeightHalfMaxScreenJumbotron' => 'Το jumbotron της αρχικής σελίδας καλύπτει το μισό ύψος της οθόνης (ενεργοποίηση)',
-        'loginTextColor' => 'Χρώμα του κειμένου εισαγωγής (τίτλος και κείμενο) μέσα στο jumbotron της αρχικής σελίδας (χρώμα)',
-        'loginTextBgColor' => 'Χρώμα φόντου του κουτιού του κειμένου εισαγωγής στο jumbotron (μεγάλες οθόνες) (χρώμα)',
-        'loginTextBgColorSmallScreen' => 'Χρώμα φόντου του κουτιού του κειμένου εισαγωγής στο jumbotron για μικρές οθόνες (χρώμα)',
-        'maxWidthTextJumbotron' => 'Μέγιστο πλάτος (σε px) του κουτιού του κειμένου εισαγωγής στο jumbotron (αριθμός)',
-        'PositionJumbotronText' => 'Κάθετη θέση του κειμένου εισαγωγής μέσα στο jumbotron: 0 = πάνω, 1 = κέντρο, 2 = κάτω (επιλογή)',
-        'introTextCenterPos' => 'Κεντράρισμα του τίτλου και στοίχιση (justify) του κειμένου εισαγωγής στο jumbotron (ενεργοποίηση)',
-        'BgColorAnnouncementHomepage' => 'Πρώτο χρώμα του linear gradient στο φόντο της ενότητας ανακοινώσεων της αρχικής σελίδας (χρώμα)',
-        'BgColorAnnouncementHomepage_gr' => 'Δεύτερο χρώμα του linear gradient στο φόντο της ενότητας ανακοινώσεων της αρχικής σελίδας (χρώμα)',
-        'BgColorAnnouncementHomepageLink' => 'Χρώμα φόντου κάθε στοιχείου της λίστας ανακοινώσεων στην αρχική σελίδα (χρώμα)',
-        'BgBorderColorAnnouncementHomepageLink' => 'Χρώμα του κάτω περιγράμματος κάθε στοιχείου της λίστας ανακοινώσεων στην αρχική σελίδα (χρώμα)',
-        'clColorAnnouncementHomepageLinkElement' => 'Χρώμα των συνδέσμων (τίτλων) της λίστας ανακοινώσεων στην αρχική σελίδα (χρώμα)',
-        'clHoveredColorAnnouncementHomepageLinkElement' => 'Χρώμα των συνδέσμων της λίστας ανακοινώσεων στην αρχική σελίδα κατά το hover (χρώμα)',
-        'TextColorAnnouncementHomepage' => 'Χρώμα κειμένων της ενότητας ανακοινώσεων στην αρχική σελίδα (χρώμα)',
-        'bgCardAnnouncementDate' => 'Χρώμα φόντου της κάρτας ημερομηνίας των ανακοινώσεων στην αρχική σελίδα (χρώμα)',
-        'TextColorCardAnnouncementDate' => 'Χρώμα κειμένου της κάρτας ημερομηνίας των ανακοινώσεων στην αρχική σελίδα (χρώμα)',
-        'AddPaddingAnnouncementsListGroup' => 'Προσθήκη εσωτερικού περιθωρίου (padding) αριστερά-δεξιά στη λίστα ανακοινώσεων της αρχικής σελίδας (ενεργοποίηση)',
-        'BgColorStatisticsHomepage' => 'Πρώτο χρώμα του linear gradient στο φόντο της ενότητας στατιστικών της αρχικής σελίδας (χρώμα)',
-        'BgColorStatisticsHomepage_gr' => 'Δεύτερο χρώμα του linear gradient στο φόντο της ενότητας στατιστικών της αρχικής σελίδας (χρώμα)',
-        'TextColorStatisticsHomepage' => 'Χρώμα κειμένων της ενότητας στατιστικών της αρχικής σελίδας (χρώμα)',
-        'BgColorPopularCoursesHomepage' => 'Πρώτο χρώμα του linear gradient στο φόντο της ενότητας δημοφιλών μαθημάτων της αρχικής σελίδας (χρώμα)',
-        'BgColorPopularCoursesHomepage_gr' => 'Δεύτερο χρώμα του linear gradient στο φόντο της ενότητας δημοφιλών μαθημάτων της αρχικής σελίδας (χρώμα)',
-        'TextColorPopularCoursesHomepage' => 'Χρώμα κειμένων της ενότητας δημοφιλών μαθημάτων της αρχικής σελίδας (χρώμα)',
-        'BgColorTextsHomepage' => 'Πρώτο χρώμα του linear gradient στο φόντο της ενότητας κειμένων (texts) της αρχικής σελίδας (χρώμα)',
-        'BgColorTextsHomepage_gr' => 'Δεύτερο χρώμα του linear gradient στο φόντο της ενότητας κειμένων (texts) της αρχικής σελίδας (χρώμα)',
-        'TextColorTextsHomepage' => 'Χρώμα κειμένων της ενότητας κειμένων (texts) της αρχικής σελίδας (χρώμα)',
+        'loginJumbotronBgColor' => 'Homepage jumbotron gradient, outer (color)',
+        'loginJumbotronRadialBgColor' => 'Homepage jumbotron gradient, center (color)',
+        'loginImg' => 'Homepage jumbotron background (image)',
+        'JumbotronWithVideo' => 'Jumbotron video background (toggle)',
+        'maxHeightJumbotron' => 'Jumbotron height in px (number)',
+        'MaxHeightMaxScreenJumbotron' => 'Full-screen height jumbotron (toggle)',
+        'MaxHeightHalfMaxScreenJumbotron' => 'Half-screen height jumbotron (toggle)',
+        'loginTextColor' => 'Jumbotron intro text (color)',
+        'loginTextBgColor' => 'Jumbotron intro box background (color)',
+        'loginTextBgColorSmallScreen' => 'Intro box background, small screens (color)',
+        'maxWidthTextJumbotron' => 'Intro box max width px (number)',
+        'PositionJumbotronText' => 'Intro text position: 0/1/2 (option)',
+        'introTextCenterPos' => 'Center jumbotron intro text (toggle)',
+        'BgColorAnnouncementHomepage' => 'Announcements section gradient start (color)',
+        'BgColorAnnouncementHomepage_gr' => 'Announcements section gradient end (color)',
+        'BgColorAnnouncementHomepageLink' => 'Announcement item background (color)',
+        'BgBorderColorAnnouncementHomepageLink' => 'Announcement item bottom border (color)',
+        'clColorAnnouncementHomepageLinkElement' => 'Announcement title links (color)',
+        'clHoveredColorAnnouncementHomepageLinkElement' => 'Announcement title links hover (color)',
+        'TextColorAnnouncementHomepage' => 'Announcements section text (color)',
+        'bgCardAnnouncementDate' => 'Announcement date card background (color)',
+        'TextColorCardAnnouncementDate' => 'Announcement date card text (color)',
+        'AddPaddingAnnouncementsListGroup' => 'Padding on announcements list (toggle)',
+        'BgColorStatisticsHomepage' => 'Statistics section gradient start (color)',
+        'BgColorStatisticsHomepage_gr' => 'Statistics section gradient end (color)',
+        'TextColorStatisticsHomepage' => 'Statistics section text (color)',
+        'BgColorPopularCoursesHomepage' => 'Popular courses gradient start (color)',
+        'BgColorPopularCoursesHomepage_gr' => 'Popular courses gradient end (color)',
+        'TextColorPopularCoursesHomepage' => 'Popular courses section text (color)',
+        'BgColorTextsHomepage' => 'Homepage texts gradient start (color)',
+        'BgColorTextsHomepage_gr' => 'Homepage texts gradient end (color)',
+        'TextColorTextsHomepage' => 'Homepage texts section text (color)',
     ];
 
     // Σελίδα σύνδεσης (login)
     const style_types_login = [
-        'loginImgL' => 'Εικόνα που εμφανίζεται στη δεξιά πλευρά της σελίδας σύνδεσης (εικόνα)',
-        'loginBgImage' => 'Εικόνα φόντου της σελίδας σύνδεσης (εικόνα)',
-        'FormLoginPlacement' => 'Θέση της φόρμας σύνδεσης: "center-position" για κεντραρισμένη φόρμα χωρίς πλάγια εικόνα (επιλογή)',
-        'BgColorCardLogin' => 'Χρώμα φόντου της κάρτας της φόρμας σύνδεσης (χρώμα)',
-        'BgBorderColorCardLogin' => 'Χρώμα περιγράμματος της κάρτας της φόρμας σύνδεσης (χρώμα)',
-        'textColorCardLogin' => 'Χρώμα κειμένων (τίτλοι, labels) της φόρμας σύνδεσης (χρώμα)',
-        'linkColorCardLogin' => 'Χρώμα των συνδέσμων μέσα στη φόρμα σύνδεσης (π.χ. "Ξέχασα τον κωδικό") (χρώμα)',
-        'linkHoverColorCardLogin' => 'Χρώμα των συνδέσμων της φόρμας σύνδεσης κατά το hover (χρώμα)',
-        'bgColorLoginButton' => 'Χρώμα φόντου του κουμπιού σύνδεσης (χρώμα)',
-        'textColorLoginButton' => 'Χρώμα κειμένου του κουμπιού σύνδεσης (χρώμα)',
-        'bgHoverColorLoginButton' => 'Χρώμα φόντου του κουμπιού σύνδεσης κατά το hover (χρώμα)',
+        'loginImgL' => 'Login page side image (image)',
+        'loginBgImage' => 'Login page background (image)',
+        'FormLoginPlacement' => 'Login form placement: center-position (option)',
+        'BgColorCardLogin' => 'Login card background (color)',
+        'BgBorderColorCardLogin' => 'Login card border (color)',
+        'textColorCardLogin' => 'Login card text (color)',
+        'linkColorCardLogin' => 'Login card links (color)',
+        'linkHoverColorCardLogin' => 'Login card links hover (color)',
+        'bgColorLoginButton' => 'Login button background (color)',
+        'textColorLoginButton' => 'Login button text (color)',
+        'bgHoverColorLoginButton' => 'Login button hover background (color)',
     ];
 
     // Χαρτοφυλάκιο χρήστη (portfolio)
     const style_types_portfolio = [
-        'BriefProfilePortfolioBgColor' => 'Πρώτο χρώμα του radial gradient στο φόντο του σύντομου προφίλ χρήστη στο χαρτοφυλάκιο (χρώμα)',
-        'BriefProfilePortfolioBgColor_gr' => 'Δεύτερο χρώμα του radial gradient στο φόντο του σύντομου προφίλ χρήστη στο χαρτοφυλάκιο (χρώμα)',
-        'imageUploadBriefProfilePortfolio' => 'Εικόνα φόντου του σύντομου προφίλ χρήστη στο χαρτοφυλάκιο (εικόνα)',
-        'BriefProfilePortfolioTextColor' => 'Χρώμα κειμένων του σύντομου προφίλ χρήστη στο χαρτοφυλάκιο (χρώμα)',
-        'bgColorContainerPortfolioInfo' => 'Χρώμα φόντου του container πληροφοριών του προφίλ στο χαρτοφυλάκιο (χρώμα)',
-        'bgColorSectionPortfolioBtns' => 'Χρώμα φόντου της ενότητας κουμπιών κάτω από το προφίλ στο χαρτοφυλάκιο (χρώμα)',
-        'bgColorContainerPortfolioButtons' => 'Χρώμα φόντου του container των κουμπιών (Προφίλ, Διαχείριση, Στατιστικά) στο χαρτοφυλάκιο (χρώμα)',
-        'bgColorPortfolioButtons' => 'Χρώμα φόντου των κουμπιών (Προφίλ, Διαχείριση, Στατιστικά) στο χαρτοφυλάκιο (χρώμα)',
-        'textColorPortfolioButtons' => 'Χρώμα κειμένου / εικονιδίων των κουμπιών στο χαρτοφυλάκιο (χρώμα)',
-        'bgHoverColorPortfolioButtons' => 'Χρώμα φόντου των κουμπιών του χαρτοφυλακίου κατά το hover (χρώμα)',
-        'BgColorWrapperPortfolioCourses' => 'Χρώμα φόντου της ενότητας μαθημάτων στο χαρτοφυλάκιο (χρώμα)',
+        'BriefProfilePortfolioBgColor' => 'Portfolio profile gradient start (color)',
+        'BriefProfilePortfolioBgColor_gr' => 'Portfolio profile gradient end (color)',
+        'imageUploadBriefProfilePortfolio' => 'Portfolio profile background (image)',
+        'BriefProfilePortfolioTextColor' => 'Portfolio profile text (color)',
+        'bgColorContainerPortfolioInfo' => 'Portfolio info container background (color)',
+        'bgColorSectionPortfolioBtns' => 'Portfolio buttons section background (color)',
+        'bgColorContainerPortfolioButtons' => 'Portfolio buttons container background (color)',
+        'bgColorPortfolioButtons' => 'Portfolio buttons background (color)',
+        'textColorPortfolioButtons' => 'Portfolio buttons text/icons (color)',
+        'bgHoverColorPortfolioButtons' => 'Portfolio buttons hover background (color)',
+        'BgColorWrapperPortfolioCourses' => 'Portfolio courses section background (color)',
     ];
 
     // Σελίδα μαθήματος (αριστερό μενού, κύρια στήλη, ενότητες)
     const style_types_course = [
-        'leftNavBgColor' => 'Χρώμα φόντου του αριστερού μενού εργαλείων του μαθήματος (χρώμα)',
-        'leftNavBgColorSmallScreen' => 'Χρώμα φόντου του αριστερού μενού του μαθήματος σε μικρές οθόνες (χρώμα)',
-        'leftMenuFontColor' => 'Χρώμα των επικεφαλίδων (κατηγοριών) του αριστερού μενού του μαθήματος (χρώμα)',
-        'leftMenuHoverFontColor' => 'Χρώμα των επικεφαλίδων του αριστερού μενού του μαθήματος κατά το hover (χρώμα)',
-        'leftSubMenuFontColor' => 'Χρώμα των εργαλείων (υπομενού) του αριστερού μενού του μαθήματος (χρώμα)',
-        'leftSubMenuHoverFontColor' => 'Χρώμα των εργαλείων του αριστερού μενού του μαθήματος κατά το hover (χρώμα)',
-        'leftSubMenuHoverBgColor' => 'Χρώμα φόντου των εργαλείων του αριστερού μενού του μαθήματος κατά το hover (χρώμα)',
-        'leftMenuSelectedBgColor' => 'Χρώμα φόντου του ενεργού (επιλεγμένου) εργαλείου στο αριστερό μενού του μαθήματος (χρώμα)',
-        'leftMenuSelectedLinkColor' => 'Χρώμα κειμένου του ενεργού (επιλεγμένου) εργαλείου στο αριστερό μενού του μαθήματος (χρώμα)',
-        'RightColumnCourseBgColor' => 'Χρώμα φόντου της κύριας (δεξιάς) στήλης περιεχομένου του μαθήματος (χρώμα)',
-        'RightColumnCourseBgImage' => 'Εικόνα φόντου της κύριας (δεξιάς) στήλης περιεχομένου του μαθήματος (εικόνα)',
-        'BorderLeftToRightColumnCourseBgColor' => 'Χρώμα περιγράμματος στην αριστερή πλευρά της κύριας στήλης του μαθήματος (διαχωριστικό από το αριστερό μενού) (χρώμα)',
-        'AboutChatContainer' => 'Χρώμα φόντου του container της συζήτησης (chat) στην αρχική σελίδα μαθήματος (χρώμα)',
-        'AboutBorderChatContainer' => 'Χρώμα περιγράμματος του container της συζήτησης (chat) (χρώμα)',
-        'AboutChatContainerBoxShadow' => 'Χρώμα σκιάς (box-shadow) του container της συζήτησης (chat) (χρώμα)',
-        'AboutCourseInfoContainer' => 'Χρώμα φόντου του container πληροφοριών μαθήματος (χρώμα)',
-        'AboutBorderCourseInfoContainer' => 'Χρώμα περιγράμματος του container πληροφοριών μαθήματος (χρώμα)',
-        'AboutCourseInfoContainerBoxShadow' => 'Χρώμα σκιάς (box-shadow) του container πληροφοριών μαθήματος (χρώμα)',
-        'AboutUnitsContainer' => 'Χρώμα φόντου του container των θεματικών ενοτήτων του μαθήματος (χρώμα)',
-        'AboutBorderUnitsContainer' => 'Χρώμα περιγράμματος του container των θεματικών ενοτήτων του μαθήματος (χρώμα)',
-        'AboutUnitsContainerBoxShadow' => 'Χρώμα σκιάς (box-shadow) του container των θεματικών ενοτήτων του μαθήματος (χρώμα)',
-        'bgContainerImportantAnnouncement' => 'Χρώμα φόντου του container σημαντικής ανακοίνωσης (χρώμα)',
-        'clContainerImportantAnnouncement' => 'Χρώμα κειμένου του container σημαντικής ανακοίνωσης (χρώμα)',
-        'clLinkImportantAnnouncement' => 'Χρώμα των συνδέσμων μέσα στο container σημαντικής ανακοίνωσης (χρώμα)',
-        'clHoveredLinkImportantAnnouncement' => 'Χρώμα των συνδέσμων του container σημαντικής ανακοίνωσης κατά το hover (χρώμα)',
+        'leftNavBgColor' => 'Course left menu background (color)',
+        'leftNavBgColorSmallScreen' => 'Left menu background, small screens (color)',
+        'leftMenuFontColor' => 'Left menu category headings (color)',
+        'leftMenuHoverFontColor' => 'Left menu headings hover (color)',
+        'leftSubMenuFontColor' => 'Left menu tool links (color)',
+        'leftSubMenuHoverFontColor' => 'Left menu tool links hover (color)',
+        'leftSubMenuHoverBgColor' => 'Left menu tool hover background (color)',
+        'leftMenuSelectedBgColor' => 'Left menu active tool background (color)',
+        'leftMenuSelectedLinkColor' => 'Left menu active tool text (color)',
+        'RightColumnCourseBgColor' => 'Course main column background (color)',
+        'RightColumnCourseBgImage' => 'Course main column background (image)',
+        'BorderLeftToRightColumnCourseBgColor' => 'Main column left border (color)',
+        'AboutChatContainer' => 'Course chat container background (color)',
+        'AboutBorderChatContainer' => 'Course chat container border (color)',
+        'AboutChatContainerBoxShadow' => 'Course chat container shadow (color)',
+        'AboutCourseInfoContainer' => 'Course info container background (color)',
+        'AboutBorderCourseInfoContainer' => 'Course info container border (color)',
+        'AboutCourseInfoContainerBoxShadow' => 'Course info container shadow (color)',
+        'AboutUnitsContainer' => 'Course units container background (color)',
+        'AboutBorderUnitsContainer' => 'Course units container border (color)',
+        'AboutUnitsContainerBoxShadow' => 'Course units container shadow (color)',
+        'bgContainerImportantAnnouncement' => 'Important announcement background (color)',
+        'clContainerImportantAnnouncement' => 'Important announcement text (color)',
+        'clLinkImportantAnnouncement' => 'Important announcement links (color)',
+        'clHoveredLinkImportantAnnouncement' => 'Important announcement links hover (color)',
     ];
 
     // Κουμπιά (Buttons)
     const style_types_buttons = [
-        'buttonBgColor' => 'Χρώμα φόντου του κύριου κουμπιού (primary button / submitAdminBtn) (χρώμα)',
-        'buttonHoverBgColor' => 'Χρώμα φόντου του κύριου κουμπιού κατά το hover (χρώμα)',
-        'buttonTextColor' => 'Χρώμα κειμένου του κύριου κουμπιού (χρώμα)',
-        'bgWhiteButtonColor' => 'Χρώμα φόντου του δευτερεύοντος κουμπιού (secondary / cancel button) (χρώμα)',
-        'whiteButtonTextColor' => 'Χρώμα κειμένου του δευτερεύοντος κουμπιού (χρώμα)',
-        'whiteButtonBorderTextColor' => 'Χρώμα περιγράμματος του δευτερεύοντος κουμπιού (χρώμα)',
-        'whiteButtonHoveredTextColor' => 'Χρώμα κειμένου του δευτερεύοντος κουμπιού κατά το hover (χρώμα)',
-        'whiteButtonHoveredBorderTextColor' => 'Χρώμα περιγράμματος του δευτερεύοντος κουμπιού κατά το hover (χρώμα)',
-        'whiteButtonHoveredBgColor' => 'Χρώμα φόντου του δευτερεύοντος κουμπιού κατά το hover (χρώμα)',
-        'bgDeleteButtonColor' => 'Χρώμα φόντου του κουμπιού διαγραφής (delete / danger button) (χρώμα)',
-        'clDeleteButtonColor' => 'Χρώμα κειμένου του κουμπιού διαγραφής (χρώμα)',
-        'bgHoveredDeleteButtonColor' => 'Χρώμα φόντου του κουμπιού διαγραφής κατά το hover (χρώμα)',
-        'clHoveredDeleteButtonColor' => 'Χρώμα κειμένου του κουμπιού διαγραφής κατά το hover (χρώμα)',
-        'bgSuccessButtonColor' => 'Χρώμα φόντου του κουμπιού επιτυχίας (success button) (χρώμα)',
-        'clSuccessButtonColor' => 'Χρώμα κειμένου του κουμπιού επιτυχίας (χρώμα)',
-        'bgHoveredSuccessButtonColor' => 'Χρώμα φόντου του κουμπιού επιτυχίας κατά το hover (χρώμα)',
-        'clHoveredSuccessButtonColor' => 'Χρώμα κειμένου του κουμπιού επιτυχίας κατά το hover (χρώμα)',
-        'bgHelpButtonColor' => 'Χρώμα φόντου του κουμπιού βοήθειας (help button) (χρώμα)',
-        'clHelpButtonColor' => 'Χρώμα κειμένου / εικονιδίου του κουμπιού βοήθειας (χρώμα)',
-        'bgHoveredHelpButtonColor' => 'Χρώμα φόντου του κουμπιού βοήθειας κατά το hover (χρώμα)',
-        'clHoveredHelpButtonColor' => 'Χρώμα κειμένου / εικονιδίου του κουμπιού βοήθειας κατά το hover (χρώμα)',
+        'buttonBgColor' => 'Primary button background (color)',
+        'buttonHoverBgColor' => 'Primary button hover background (color)',
+        'buttonTextColor' => 'Primary button text (color)',
+        'bgWhiteButtonColor' => 'Secondary button background (color)',
+        'whiteButtonTextColor' => 'Secondary button text (color)',
+        'whiteButtonBorderTextColor' => 'Secondary button border (color)',
+        'whiteButtonHoveredTextColor' => 'Secondary button hover text (color)',
+        'whiteButtonHoveredBorderTextColor' => 'Secondary button hover border (color)',
+        'whiteButtonHoveredBgColor' => 'Secondary button hover background (color)',
+        'bgDeleteButtonColor' => 'Delete button background (color)',
+        'clDeleteButtonColor' => 'Delete button text (color)',
+        'bgHoveredDeleteButtonColor' => 'Delete button hover background (color)',
+        'clHoveredDeleteButtonColor' => 'Delete button hover text (color)',
+        'bgSuccessButtonColor' => 'Success button background (color)',
+        'clSuccessButtonColor' => 'Success button text (color)',
+        'bgHoveredSuccessButtonColor' => 'Success button hover background (color)',
+        'clHoveredSuccessButtonColor' => 'Success button hover text (color)',
+        'bgHelpButtonColor' => 'Help button background (color)',
+        'clHelpButtonColor' => 'Help button text/icon (color)',
+        'bgHoveredHelpButtonColor' => 'Help button hover background (color)',
+        'clHoveredHelpButtonColor' => 'Help button hover text (color)',
     ];
 
     // Ειδοποιήσεις (Alerts)
     const style_types_alerts = [
-        'bgAlertInfo' => 'Χρώμα φόντου του alert πληροφορίας (alert-info) (χρώμα)',
-        'clAlertInfo' => 'Χρώμα κειμένου του alert πληροφορίας (χρώμα)',
-        'borderClAlertInfo' => 'Χρώμα περιγράμματος του alert πληροφορίας (χρώμα)',
-        'clLinkAlertInfo' => 'Χρώμα των συνδέσμων μέσα στο alert πληροφορίας (χρώμα)',
-        'clLinkHoveredAlertInfo' => 'Χρώμα των συνδέσμων του alert πληροφορίας κατά το hover (χρώμα)',
-        'bgAlertWarning' => 'Χρώμα φόντου του alert προειδοποίησης (alert-warning) (χρώμα)',
-        'clAlertWarning' => 'Χρώμα κειμένου του alert προειδοποίησης (χρώμα)',
-        'borderClAlertWarning' => 'Χρώμα περιγράμματος του alert προειδοποίησης (χρώμα)',
-        'clLinkAlertWarning' => 'Χρώμα των συνδέσμων μέσα στο alert προειδοποίησης (χρώμα)',
-        'clLinkHoveredAlertWarning' => 'Χρώμα των συνδέσμων του alert προειδοποίησης κατά το hover (χρώμα)',
-        'bgAlertSuccess' => 'Χρώμα φόντου του alert επιτυχίας (alert-success) (χρώμα)',
-        'clAlertSuccess' => 'Χρώμα κειμένου του alert επιτυχίας (χρώμα)',
-        'borderClAlertSuccess' => 'Χρώμα περιγράμματος του alert επιτυχίας (χρώμα)',
-        'clLinkAlertSuccess' => 'Χρώμα των συνδέσμων μέσα στο alert επιτυχίας (χρώμα)',
-        'clLinkHoveredAlertSuccess' => 'Χρώμα των συνδέσμων του alert επιτυχίας κατά το hover (χρώμα)',
-        'bgAlertDanger' => 'Χρώμα φόντου του alert σφάλματος (alert-danger) (χρώμα)',
-        'clAlertDanger' => 'Χρώμα κειμένου του alert σφάλματος (χρώμα)',
-        'borderClAlertDanger' => 'Χρώμα περιγράμματος του alert σφάλματος (χρώμα)',
-        'clLinkAlertDanger' => 'Χρώμα των συνδέσμων μέσα στο alert σφάλματος (χρώμα)',
-        'clLinkHoveredAlertDanger' => 'Χρώμα των συνδέσμων του alert σφάλματος κατά το hover (χρώμα)',
+        'bgAlertInfo' => 'Info alert background (color)',
+        'clAlertInfo' => 'Info alert text (color)',
+        'borderClAlertInfo' => 'Info alert border (color)',
+        'clLinkAlertInfo' => 'Info alert links (color)',
+        'clLinkHoveredAlertInfo' => 'Info alert links hover (color)',
+        'bgAlertWarning' => 'Warning alert background (color)',
+        'clAlertWarning' => 'Warning alert text (color)',
+        'borderClAlertWarning' => 'Warning alert border (color)',
+        'clLinkAlertWarning' => 'Warning alert links (color)',
+        'clLinkHoveredAlertWarning' => 'Warning alert links hover (color)',
+        'bgAlertSuccess' => 'Success alert background (color)',
+        'clAlertSuccess' => 'Success alert text (color)',
+        'borderClAlertSuccess' => 'Success alert border (color)',
+        'clLinkAlertSuccess' => 'Success alert links (color)',
+        'clLinkHoveredAlertSuccess' => 'Success alert links hover (color)',
+        'bgAlertDanger' => 'Danger alert background (color)',
+        'clAlertDanger' => 'Danger alert text (color)',
+        'borderClAlertDanger' => 'Danger alert border (color)',
+        'clLinkAlertDanger' => 'Danger alert links (color)',
+        'clLinkHoveredAlertDanger' => 'Danger alert links hover (color)',
     ];
 
     // Καρτέλες (Tabs)
     const style_types_tabs = [
-        'clTabs' => 'Χρώμα κειμένου των καρτελών (nav-tabs) (χρώμα)',
-        'clHoveredTabs' => 'Χρώμα κειμένου των καρτελών κατά το hover (χρώμα)',
-        'clActiveTabs' => 'Χρώμα κειμένου και κάτω περιγράμματος της ενεργής καρτέλας (χρώμα)',
+        'clTabs' => 'Tabs text (color)',
+        'clHoveredTabs' => 'Tabs text on hover (color)',
+        'clActiveTabs' => 'Active tab text and underline (color)',
     ];
 
     // Accordions
     const style_types_accordions = [
-        'clAccordions' => 'Χρώμα κειμένου των επικεφαλίδων των accordions (χρώμα)',
-        'clBorderBottomAccordions' => 'Χρώμα του κάτω περιγράμματος των accordions (χρώμα)',
-        'clHoveredAccordions' => 'Χρώμα κειμένου των επικεφαλίδων των accordions κατά το hover (χρώμα)',
-        'clActiveAccordions' => 'Χρώμα κειμένου της ενεργής (ανοιχτής) επικεφαλίδας accordion (χρώμα)',
+        'clAccordions' => 'Accordion headings text (color)',
+        'clBorderBottomAccordions' => 'Accordion bottom border (color)',
+        'clHoveredAccordions' => 'Accordion headings hover (color)',
+        'clActiveAccordions' => 'Open accordion heading text (color)',
     ];
 
     // Λίστες (List group)
     const style_types_list_group = [
-        'bgLists' => 'Χρώμα φόντου των στοιχείων λίστας (list-group-item) (χρώμα)',
-        'clBorderBottomLists' => 'Χρώμα του κάτω περιγράμματος των στοιχείων λίστας (χρώμα)',
-        'clLists' => 'Χρώμα των συνδέσμων / κειμένων των στοιχείων λίστας (χρώμα)',
-        'clHoveredLists' => 'Χρώμα των συνδέσμων των στοιχείων λίστας κατά το hover (χρώμα)',
-        'AddPaddingListGroup' => 'Προσθήκη εσωτερικού περιθωρίου (padding) αριστερά-δεξιά στα στοιχεία λίστας (ενεργοποίηση)',
+        'bgLists' => 'List items background (color)',
+        'clBorderBottomLists' => 'List items bottom border (color)',
+        'clLists' => 'List items text/links (color)',
+        'clHoveredLists' => 'List items links hover (color)',
+        'AddPaddingListGroup' => 'Padding on list items (toggle)',
     ];
 
     // Κάρτες (Cards / Panels)
     const style_types_cards = [
-        'BgPanels' => 'Χρώμα φόντου των καρτών (card / panel) (χρώμα)',
-        'clBorderPanels' => 'Χρώμα περιγράμματος των καρτών (χρώμα)',
-        'bgBorderHoveredPanels' => 'Χρώμα φόντου των καρτών (card-default) κατά το hover (χρώμα)',
-        'clHoveredTextPanels' => 'Χρώμα κειμένων των καρτών (card-default) κατά το hover (χρώμα)',
-        'BoxShadowPanels' => 'Χρώμα σκιάς (box-shadow) των καρτών (χρώμα)',
-        'bgHoveredBoxShadowPanels' => 'Χρώμα σκιάς (box-shadow) των καρτών κατά το hover (χρώμα)',
-        'BgCommentsPanels' => 'Χρώμα φόντου των καρτών σχολίων (χρώμα)',
-        'clBorderBgCommentsPanels' => 'Χρώμα περιγράμματος των καρτών σχολίων (χρώμα)',
-        'BgQuestionnairePanels' => 'Χρώμα φόντου των καρτών ερωτηματολογίων (χρώμα)',
-        'clBorderQuestionnairePanels' => 'Χρώμα περιγράμματος των καρτών ερωτηματολογίων (χρώμα)',
-        'BgReportsPanels' => 'Χρώμα φόντου των καρτών αναφορών (χρώμα)',
-        'clBorderReportsPanels' => 'Χρώμα περιγράμματος των καρτών αναφορών (χρώμα)',
-        'BgProgressActivitiesPanels' => 'Χρώμα φόντου των καρτών δραστηριοτήτων προόδου (χρώμα)',
-        'clBorderProgressActivitiesPanels' => 'Χρώμα περιγράμματος των καρτών δραστηριοτήτων προόδου (χρώμα)',
-        'BgExercisesPanels' => 'Χρώμα φόντου των καρτών ασκήσεων (χρώμα)',
-        'clBorderExercisesPanels' => 'Χρώμα περιγράμματος των καρτών ασκήσεων (χρώμα)',
+        'BgPanels' => 'Cards background (color)',
+        'clBorderPanels' => 'Cards border (color)',
+        'bgBorderHoveredPanels' => 'Cards hover background (color)',
+        'clHoveredTextPanels' => 'Cards hover text (color)',
+        'BoxShadowPanels' => 'Cards shadow (color)',
+        'bgHoveredBoxShadowPanels' => 'Cards hover shadow (color)',
+        'BgCommentsPanels' => 'Comment cards background (color)',
+        'clBorderBgCommentsPanels' => 'Comment cards border (color)',
+        'BgQuestionnairePanels' => 'Questionnaire cards background (color)',
+        'clBorderQuestionnairePanels' => 'Questionnaire cards border (color)',
+        'BgReportsPanels' => 'Report cards background (color)',
+        'clBorderReportsPanels' => 'Report cards border (color)',
+        'BgProgressActivitiesPanels' => 'Progress activity cards background (color)',
+        'clBorderProgressActivitiesPanels' => 'Progress activity cards border (color)',
+        'BgExercisesPanels' => 'Exercise cards background (color)',
+        'clBorderExercisesPanels' => 'Exercise cards border (color)',
     ];
 
     // Φόρμες (Forms)
     const style_types_forms = [
-        'BgForms' => 'Χρώμα φόντου των φορμών (form-wrapper) (χρώμα)',
-        'BgBorderForms' => 'Χρώμα περιγράμματος των φορμών (χρώμα)',
-        'FormsBoxShadow' => 'Χρώμα σκιάς (box-shadow) των φορμών (χρώμα)',
-        'AddPaddingFormWrapper' => 'Προσθήκη εσωτερικού περιθωρίου (padding) στις φόρμες (ενεργοποίηση)',
-        'clLabelForms' => 'Χρώμα των labels των πεδίων στις φόρμες (χρώμα)',
-        'clRequiredFieldForm' => 'Χρώμα της ένδειξης υποχρεωτικού πεδίου (*) στις φόρμες (χρώμα)',
-        'widthOfForm' => 'Ενεργοποίηση προσαρμοσμένου πλάτους φόρμας δίπλα στην εικόνα φόρμας, σε συνδυασμό με το sliderWidthImgForm (ενεργοποίηση)',
-        'sliderWidthImgForm' => 'Ποσοστό (%) πλάτους που καταλαμβάνει η εικόνα δίπλα στη φόρμα (αριθμός)',
-        'strechedImgOfForm' => 'Εμφάνιση εικόνας (εγγραφής, FAQ, φόρμας) δίπλα στις φόρμες (ενεργοποίηση)',
-        'TypeImageForm' => 'Τρόπος εμφάνισης της εικόνας δίπλα στη φόρμα: "fixed", "repeated" ή "streched" (επιλογή)',
+        'BgForms' => 'Forms background (color)',
+        'BgBorderForms' => 'Forms border (color)',
+        'FormsBoxShadow' => 'Forms shadow (color)',
+        'AddPaddingFormWrapper' => 'Padding inside forms (toggle)',
+        'clLabelForms' => 'Form field labels (color)',
+        'clRequiredFieldForm' => 'Required field asterisk (color)',
+        'widthOfForm' => 'Custom form width beside image (toggle)',
+        'sliderWidthImgForm' => 'Form side image width % (number)',
+        'strechedImgOfForm' => 'Show image beside forms (toggle)',
+        'TypeImageForm' => 'Form image: fixed/repeated/streched (option)',
     ];
 
     // Radio buttons
     const style_types_radios = [
-        'BgRadios' => 'Χρώμα φόντου των radio buttons (χρώμα)',
-        'BgBorderRadios' => 'Χρώμα περιγράμματος των radio buttons (χρώμα)',
-        'ClRadios' => 'Χρώμα κειμένου (label) των radio buttons (χρώμα)',
-        'BgClRadios' => 'Χρώμα του επιλεγμένου (checked) radio button (χρώμα)',
-        'ClIconRadios' => 'Χρώμα του εικονιδίου του επιλεγμένου radio button (χρώμα)',
-        'ClInactiveRadios' => 'Χρώμα κειμένου των απενεργοποιημένων (disabled) radio buttons (χρώμα)',
+        'BgRadios' => 'Radio buttons background (color)',
+        'BgBorderRadios' => 'Radio buttons border (color)',
+        'ClRadios' => 'Radio buttons label (color)',
+        'BgClRadios' => 'Checked radio button (color)',
+        'ClIconRadios' => 'Checked radio button icon (color)',
+        'ClInactiveRadios' => 'Disabled radio buttons text (color)',
     ];
 
     // Checkboxes
     const style_types_checkboxes = [
-        'BgCheckboxes' => 'Χρώμα φόντου των checkboxes (χρώμα)',
-        'BgBorderCheckboxes' => 'Χρώμα περιγράμματος των checkboxes (χρώμα)',
-        'ClCheckboxes' => 'Χρώμα κειμένου (label) των checkboxes (χρώμα)',
-        'BgActiveCheckboxes' => 'Χρώμα φόντου του επιλεγμένου (checked) checkbox (χρώμα)',
-        'ClActiveCheckboxes' => 'Χρώμα κειμένου του επιλεγμένου checkbox (χρώμα)',
-        'ClIconCheckboxes' => 'Χρώμα του εικονιδίου (check) του επιλεγμένου checkbox (χρώμα)',
-        'ClInactiveCheckboxes' => 'Χρώμα κειμένου των απενεργοποιημένων (disabled) checkboxes (χρώμα)',
+        'BgCheckboxes' => 'Checkboxes background (color)',
+        'BgBorderCheckboxes' => 'Checkboxes border (color)',
+        'ClCheckboxes' => 'Checkboxes label (color)',
+        'BgActiveCheckboxes' => 'Checked checkbox background (color)',
+        'ClActiveCheckboxes' => 'Checked checkbox text (color)',
+        'ClIconCheckboxes' => 'Checked checkbox tick icon (color)',
+        'ClInactiveCheckboxes' => 'Disabled checkboxes text (color)',
     ];
 
     // Πεδία εισαγωγής (Inputs)
     const style_types_inputs = [
-        'BgInput' => 'Χρώμα φόντου των πεδίων εισαγωγής κειμένου (input, textarea) (χρώμα)',
-        'clBorderInput' => 'Χρώμα περιγράμματος των πεδίων εισαγωγής (χρώμα)',
-        'clInputText' => 'Χρώμα κειμένου μέσα στα πεδία εισαγωγής (χρώμα)',
-        'ColorFocus' => 'Χρώμα περιγράμματος (outline) των στοιχείων (κουμπιά, συνδέσμοι, πεδία) όταν έχουν focus (χρώμα)',
-        'boxShadowInputSelect' => 'Χρώμα σκιάς (box-shadow) των πεδίων input και select όταν έχουν focus (χρώμα)',
+        'BgInput' => 'Input fields background (color)',
+        'clBorderInput' => 'Input fields border (color)',
+        'clInputText' => 'Input fields text (color)',
+        'ColorFocus' => 'Focus outline on elements (color)',
+        'boxShadowInputSelect' => 'Input/select focus shadow (color)',
     ];
 
     // Λίστες επιλογής (Select)
     const style_types_select = [
-        'BgSelect' => 'Χρώμα φόντου των λιστών επιλογής (select) (χρώμα)',
-        'clBorderSelect' => 'Χρώμα περιγράμματος των λιστών επιλογής (χρώμα)',
-        'clOptionSelect' => 'Χρώμα κειμένου των επιλογών (option) της λίστας επιλογής (χρώμα)',
-        'bgHoveredSelectOption' => 'Χρώμα φόντου των επιλογών της λίστας επιλογής κατά το hover (χρώμα)',
-        'clHoveredSelectOption' => 'Χρώμα κειμένου των επιλογών της λίστας επιλογής κατά το hover (χρώμα)',
-        'bgOptionSelected' => 'Χρώμα φόντου της επιλεγμένης επιλογής στη λίστα επιλογής (χρώμα)',
-        'clOptionSelected' => 'Χρώμα κειμένου της επιλεγμένης επιλογής στη λίστα επιλογής (χρώμα)',
+        'BgSelect' => 'Select boxes background (color)',
+        'clBorderSelect' => 'Select boxes border (color)',
+        'clOptionSelect' => 'Select options text (color)',
+        'bgHoveredSelectOption' => 'Select option hover background (color)',
+        'clHoveredSelectOption' => 'Select option hover text (color)',
+        'bgOptionSelected' => 'Selected option background (color)',
+        'clOptionSelected' => 'Selected option text (color)',
     ];
 
     // Επεξεργαστής κειμένου (Text editor)
     const style_types_text_editor = [
-        'BgTextEditor' => 'Χρώμα φόντου του επεξεργαστή κειμένου (χρώμα)',
-        'BgBorderTextEditor' => 'Χρώμα περιγράμματος του επεξεργαστή κειμένου (χρώμα)',
-        'ClTextEditor' => 'Χρώμα κειμένου / εικονιδίων του επεξεργαστή κειμένου (χρώμα)',
+        'BgTextEditor' => 'Text editor background (color)',
+        'BgBorderTextEditor' => 'Text editor border (color)',
+        'ClTextEditor' => 'Text editor text/icons (color)',
     ];
 
     // Αναδυόμενα παράθυρα (Modals)
     const style_types_modals = [
-        'BgModal' => 'Χρώμα φόντου των αναδυόμενων παραθύρων (modal) (χρώμα)',
-        'clBorderModal' => 'Χρώμα περιγράμματος των modals (χρώμα)',
-        'clTextModal' => 'Χρώμα κειμένων των modals (χρώμα)',
-        'clDeleteIconModal' => 'Χρώμα του εικονιδίου στα modals διαγραφής (χρώμα)',
-        'clXmarkModal' => 'Χρώμα του εικονιδίου κλεισίματος (X) των modals (χρώμα)',
+        'BgModal' => 'Modals background (color)',
+        'clBorderModal' => 'Modals border (color)',
+        'clTextModal' => 'Modals text (color)',
+        'clDeleteIconModal' => 'Delete modal icon (color)',
+        'clXmarkModal' => 'Modal close X icon (color)',
     ];
 
     // Πίνακες (Tables)
     const style_types_tables = [
-        'BgTables' => 'Χρώμα φόντου των πινάκων (χρώμα)',
-        'BgBorderBottomRowTables' => 'Χρώμα του κάτω περιγράμματος των γραμμών των πινάκων (χρώμα)',
-        'BoxShadowRowTables' => 'Χρώμα σκιάς (box-shadow) των γραμμών των πινάκων (χρώμα)',
-        'BgBorderBottomHeadTables' => 'Χρώμα του κάτω περιγράμματος της κεφαλίδας (thead) των πινάκων (χρώμα)',
+        'BgTables' => 'Tables background (color)',
+        'BgBorderBottomRowTables' => 'Table rows bottom border (color)',
+        'BoxShadowRowTables' => 'Table rows shadow (color)',
+        'BgBorderBottomHeadTables' => 'Table header bottom border (color)',
     ];
 
     // Contextual menu (μενού χρήστη / dropdown ενεργειών)
     const style_types_contextual_menu = [
-        'bgContextualMenu' => 'Χρώμα φόντου του contextual menu (dropdown μενού) (χρώμα)',
-        'bgBorderContextualMenu' => 'Χρώμα περιγράμματος του contextual menu (χρώμα)',
-        'bgColorListMenu' => 'Χρώμα φόντου των επιλογών του contextual menu (χρώμα)',
-        'clBorderBottomListMenu' => 'Χρώμα του κάτω περιγράμματος των επιλογών του contextual menu (χρώμα)',
-        'clListMenu' => 'Χρώμα κειμένου των επιλογών του contextual menu (χρώμα)',
-        'bgHoveredListMenu' => 'Χρώμα φόντου των επιλογών του contextual menu κατά το hover (χρώμα)',
-        'clHoveredListMenu' => 'Χρώμα κειμένου των επιλογών του contextual menu κατά το hover (χρώμα)',
-        'clListMenuUsername' => 'Χρώμα του ονόματος χρήστη στο contextual menu χρήστη (χρώμα)',
-        'clListMenuLogout' => 'Χρώμα της επιλογής αποσύνδεσης στο contextual menu χρήστη (χρώμα)',
-        'clListMenuDeletion' => 'Χρώμα της επιλογής διαγραφής στο contextual menu (χρώμα)',
+        'bgContextualMenu' => 'Dropdown menu background (color)',
+        'bgBorderContextualMenu' => 'Dropdown menu border (color)',
+        'bgColorListMenu' => 'Dropdown items background (color)',
+        'clBorderBottomListMenu' => 'Dropdown items bottom border (color)',
+        'clListMenu' => 'Dropdown items text (color)',
+        'bgHoveredListMenu' => 'Dropdown items hover background (color)',
+        'clHoveredListMenu' => 'Dropdown items hover text (color)',
+        'clListMenuUsername' => 'User menu username (color)',
+        'clListMenuLogout' => 'User menu logout item (color)',
+        'clListMenuDeletion' => 'Dropdown delete item (color)',
     ];
 
     // Menu popover
     const style_types_menu_popover = [
-        'BgMenuPopover' => 'Χρώμα φόντου του menu popover (χρώμα)',
-        'BgBorderMenuPopover' => 'Χρώμα περιγράμματος του menu popover (χρώμα)',
-        'BgMenuPopoverOption' => 'Χρώμα φόντου των επιλογών του menu popover (χρώμα)',
-        'clMenuPopoverOption' => 'Χρώμα κειμένου των επιλογών του menu popover (χρώμα)',
-        'clBorderBottomMenuPopoverOption' => 'Χρώμα του κάτω περιγράμματος των επιλογών του menu popover (χρώμα)',
-        'BgHoveredMenuPopoverOption' => 'Χρώμα φόντου των επιλογών του menu popover κατά το hover (χρώμα)',
-        'clHoveredMenuPopoverOption' => 'Χρώμα κειμένου των επιλογών του menu popover κατά το hover (χρώμα)',
-        'clDeleteMenuPopoverOption' => 'Χρώμα της επιλογής διαγραφής στο menu popover (χρώμα)',
+        'BgMenuPopover' => 'Popover menu background (color)',
+        'BgBorderMenuPopover' => 'Popover menu border (color)',
+        'BgMenuPopoverOption' => 'Popover options background (color)',
+        'clMenuPopoverOption' => 'Popover options text (color)',
+        'clBorderBottomMenuPopoverOption' => 'Popover options bottom border (color)',
+        'BgHoveredMenuPopoverOption' => 'Popover options hover background (color)',
+        'clHoveredMenuPopoverOption' => 'Popover options hover text (color)',
+        'clDeleteMenuPopoverOption' => 'Popover delete option (color)',
     ];
 
     // Ημερολόγιο (Agenda / Calendar)
     const style_types_agenda = [
-        'bgAgenda' => 'Χρώμα φόντου του ημερολογίου (agenda / calendar / datepicker) (χρώμα)',
-        'BgColorHeaderAgenda' => 'Χρώμα φόντου της κεφαλίδας του ημερολογίου (χρώμα)',
-        'clColorHeaderAgenda' => 'Χρώμα κειμένου της κεφαλίδας του ημερολογίου (χρώμα)',
-        'clColorBodyAgenda' => 'Χρώμα κειμένου του σώματος του ημερολογίου (ημέρες, ώρες) (χρώμα)',
-        'BgBorderColorAgenda' => 'Χρώμα περιγράμματος του ημερολογίου (χρώμα)',
-        'BgBorderColorAgendaEvent' => 'Χρώμα περιγράμματος των θέσεων (slots) γεγονότων στο ημερολόγιο (χρώμα)',
-        'bgColorHoveredBodyAgenda' => 'Χρώμα φόντου των ημερών / slots του ημερολογίου κατά το hover (χρώμα)',
-        'clColorHoveredBodyAgenda' => 'Χρώμα κειμένου των ημερών / slots του ημερολογίου κατά το hover (χρώμα)',
-        'bgColorActiveDateTime' => 'Χρώμα φόντου της ενεργής (επιλεγμένης / σημερινής) ημερομηνίας στο ημερολόγιο (χρώμα)',
-        'TextColorActiveDateTime' => 'Χρώμα κειμένου της ενεργής (επιλεγμένης / σημερινής) ημερομηνίας στο ημερολόγιο (χρώμα)',
-        'bgColorDeactiveDateTime' => 'Χρώμα φόντου των ημερών εκτός τρέχοντος μήνα στο ημερολόγιο (χρώμα)',
-        'bgPanelEvents' => 'Χρώμα φόντου του panel με τα γεγονότα μιας ημέρας στο ημερολόγιο (χρώμα)',
+        'bgAgenda' => 'Calendar background (color)',
+        'BgColorHeaderAgenda' => 'Calendar header background (color)',
+        'clColorHeaderAgenda' => 'Calendar header text (color)',
+        'clColorBodyAgenda' => 'Calendar days/hours text (color)',
+        'BgBorderColorAgenda' => 'Calendar border (color)',
+        'BgBorderColorAgendaEvent' => 'Calendar event slots border (color)',
+        'bgColorHoveredBodyAgenda' => 'Calendar day hover background (color)',
+        'clColorHoveredBodyAgenda' => 'Calendar day hover text (color)',
+        'bgColorActiveDateTime' => 'Selected/today date background (color)',
+        'TextColorActiveDateTime' => 'Selected/today date text (color)',
+        'bgColorDeactiveDateTime' => 'Other-month days background (color)',
+        'bgPanelEvents' => 'Day events panel background (color)',
     ];
 
     // Scrollbar
     const style_types_scrollbar = [
-        'BgScrollBar' => 'Χρώμα φόντου της διαδρομής (track) του scrollbar (χρώμα)',
-        'BgColorScrollBar' => 'Χρώμα της λαβής (thumb) του scrollbar (χρώμα)',
-        'BgHoveredColorScrollBar' => 'Χρώμα της λαβής (thumb) του scrollbar κατά το hover (χρώμα)',
+        'BgScrollBar' => 'Scrollbar track (color)',
+        'BgColorScrollBar' => 'Scrollbar thumb (color)',
+        'BgHoveredColorScrollBar' => 'Scrollbar thumb on hover (color)',
     ];
 
     // Ετικέτες (Badges)
     const style_types_badges = [
-        'BgBadgeSuccess' => 'Χρώμα φόντου του badge επιτυχίας (success) (χρώμα)',
-        'clBadgeSuccess' => 'Χρώμα κειμένου του badge επιτυχίας (χρώμα)',
-        'BgBadgeWarning' => 'Χρώμα φόντου του badge προειδοποίησης (warning) (χρώμα)',
-        'clBadgeWarning' => 'Χρώμα κειμένου του badge προειδοποίησης (χρώμα)',
-        'BgBadgeNeutral' => 'Χρώμα φόντου του ουδέτερου badge (neutral) (χρώμα)',
-        'clBadgeNeutral' => 'Χρώμα κειμένου του ουδέτερου badge (χρώμα)',
-        'BgBadgePrimary' => 'Χρώμα φόντου του κύριου badge (primary) (χρώμα)',
-        'clBadgePrimary' => 'Χρώμα κειμένου του κύριου badge (χρώμα)',
-        'BgBadgeAccent' => 'Χρώμα φόντου του badge έμφασης (accent) (χρώμα)',
-        'clBadgeAccent' => 'Χρώμα κειμένου του badge έμφασης (χρώμα)',
+        'BgBadgeSuccess' => 'Success badge background (color)',
+        'clBadgeSuccess' => 'Success badge text (color)',
+        'BgBadgeWarning' => 'Warning badge background (color)',
+        'clBadgeWarning' => 'Warning badge text (color)',
+        'BgBadgeNeutral' => 'Neutral badge background (color)',
+        'clBadgeNeutral' => 'Neutral badge text (color)',
+        'BgBadgePrimary' => 'Primary badge background (color)',
+        'clBadgePrimary' => 'Primary badge text (color)',
+        'BgBadgeAccent' => 'Accent badge background (color)',
+        'clBadgeAccent' => 'Accent badge text (color)',
     ];
 
     // Μπάρα προόδου (Progress bar)
     const style_types_progress_bar = [
-        'BackProgressBar' => 'Χρώμα του εσωτερικού κύκλου (φόντου) της κυκλικής μπάρας προόδου. Ισχύει μόνο αν οριστούν και τα 3 κλειδιά της κατηγορίας (χρώμα)',
-        'BgProgressBar' => 'Χρώμα του μη συμπληρωμένου τμήματος της μπάρας προόδου (χρώμα)',
-        'BgColorProgressBarAndText' => 'Χρώμα του συμπληρωμένου τμήματος της μπάρας προόδου και του ποσοστού (κειμένου) (χρώμα)',
+        'BackProgressBar' => 'Circular progress inner background (color)',
+        'BgProgressBar' => 'Progress bar unfilled part (color)',
+        'BgColorProgressBarAndText' => 'Progress bar filled part, percentage (color)',
     ];
 
     // Tooltips
     const style_types_tooltips = [
-        'bgColorTooltip' => 'Χρώμα φόντου των tooltips (χρώμα)',
-        'TextColorTooltip' => 'Χρώμα κειμένου των tooltips (χρώμα)',
+        'bgColorTooltip' => 'Tooltips background (color)',
+        'TextColorTooltip' => 'Tooltips text (color)',
     ];
 
     // Όλα τα κλειδιά μαζί (κλειδί => περιγραφή)
@@ -457,36 +457,40 @@ class AIThemeCreatorService extends AIService {
 
 
     private function buildInstructions(): string {
-        return "Είσαι βοηθός δημιουργίας θεμάτων LMS. Στόχος σου είναι να διαβάζεις τις οδηγίες που σου δίνει ο χρήστης ώστε να ξέρεις τι theme θα δημιουργήσεις." . 
-               "Θα πρέπει να δημιουργήσεις το theme με βάση την περιγραφή και την χρωματική παλέτα που θα έχεις ως οδηγίες ή να προτείνεις εσύ ο ιδιος ένα ολοκληρωμένο theme αν δεν υπάρχουν οδηγίες" .
-               "Τα χρώματα θα πρέπει να καταχωρούνται σε κλείδια που θα σου στέλνω. Για κάθε κλειδί θα υπάρχει μία περιγραφή.".
-               "Π.χ το bgColor αφορά το background color χρώμα της πλατφόρμας. " .
-               "Οπότε θα πρέπει να επιστρέφεις το κάθε κλειδί με μία τιμή rgba, π.χ. rgba(255, 255, 255, 1). " .
-               "Πάντα θα απαντάς με valid JSON object.";
+        return "You are a theme designer for an LMS (Learning Management System). " .
+               "Create a complete, consistent and visually appealing color theme based on the user's title, notes and color palette. " .
+               "If no instructions are given, propose a complete theme yourself. " .
+               "You will receive a numbered list of UI elements. " .
+               "Assign a color to every number as a 6-digit hex value, e.g. #1a2b3c. " .
+               "Ensure sufficient contrast between text and background colors for readability (WCAG AA) including selected checkboxes,radios texts. " .
+               "Always respond with a valid, minified JSON object (no spaces, no line breaks).";
     }
 
     private function buildPrompt(array $keys, string $title, string $description, string $colorPalette): string {
+        // Numbered elements instead of key names: the response is about 3 times shorter (see mapIndexedColors())
         $keyLines = [];
+        $index = 1;
         foreach ($keys as $key => $keyDescription) {
-            $keyLines[] = "- $key: $keyDescription";
+            $keyDescription = preg_replace('/\s*\((color|image|toggle|number|option)\)$/', '', $keyDescription);
+            $keyLines[] = $index++ . ": $keyDescription";
         }
-        $prompt = "Τα κλειδιά με τις περιγραφές τους είναι:\n" . implode("\n", $keyLines) . "\n\n";
+        $prompt = "UI elements (number: element):\n" . implode("\n", $keyLines) . "\n\n";
 
         if ($title !== '') {
-            $prompt .= "Τίτλος θέματος: \"$title\"\n";
+            $prompt .= "Theme title: \"$title\"\n";
         }
         if ($description !== '') {
-            $prompt .= "Στο theme που θα φτιάξεις να χρησιμοποιήσεις και τις παρακάτω σημειώσεις:\n$description\n";
+            $prompt .= "Theme notes:\n$description\n";
         }
         if ($colorPalette !== '') {
-            $prompt .= "Χρωματική παλέτα που πρέπει να ακολουθήσεις:\n$colorPalette\n";
+            $prompt .= "Color palette to follow: $colorPalette\n";
         } else {
-            $prompt .= "Επέλεξε εσύ μια ωραία καλαίσθητη χρωματική παλέτα που πρέπει να ακολουθήσεις και να συσχετίζονται με τις οδηγίες:\n$colorPalette\n";
+            $prompt .= "Choose an attractive, harmonious color palette that matches the title and notes.\n";
         }
 
         $rules = [
-            'Επέστρεψε μου τα κλειδιά που σου στάλθηκαν με τις νέες τιμές rgba του νέου theme.',
-            'Απάντησε μου μόνο σε object json.',
+            'Return every number listed above with its hex color.',
+            'Respond only with a minified JSON object of number: color pairs, e.g. {"1":"#ffffff","2":"#1a2b3c"}.',
         ];
 
         return $prompt . "\nRules:\n- " . implode("\n- ", $rules) . "\n\n";
@@ -503,11 +507,344 @@ class AIThemeCreatorService extends AIService {
             throw new Exception($langAINotEnabledCourse);
         }
 
-        $keys = self::colorStyleTypes();
+        $keys = array_diff_key(self::colorStyleTypes(), self::linked_color_keys, self::contrast_color_keys, self::always_enabled_styles);
 
         $data = $provider->completeJSON($this->buildInstructions(), $this->buildPrompt($keys, $title, $description, $colorPalette));
 
-        return self::filterColorStyles($data) + self::always_enabled_styles;
+        $styles = self::filterColorStyles(self::mapIndexedColors($data, $keys));
+        foreach (self::linked_color_keys as $key => $sourceKey) {
+            if (isset($styles[$sourceKey])) {
+                $styles[$key] = $styles[$sourceKey];
+            }
+        }
+        foreach (self::contrast_color_keys as $key => $backgroundKey) {
+            if (isset($styles[$backgroundKey])) {
+                $contrast = self::contrastColor($styles[$backgroundKey], $styles);
+                if ($contrast !== null) {
+                    $styles[$key] = $contrast;
+                }
+            }
+        }
+        foreach (self::text_contrast_keys as $key => $backgroundKeys) {
+            $backgrounds = array_values(array_intersect_key($styles, array_flip($backgroundKeys)));
+            if ($backgrounds) {
+                $preferred = isset($styles[$key]) ? [$styles[$key]] : [];
+                $contrast = self::contrastColor($backgrounds, $styles, self::min_text_contrast, $preferred);
+                if ($contrast !== null) {
+                    $styles[$key] = $contrast;
+                }
+            }
+        }
+
+        $styles = self::always_enabled_styles + $styles;
+
+        $this->generatedSvgs = $this->generateSvgImages($provider, $title, $description, $styles);
+
+        $this->generatedSvgs += self::recolorLogo($styles);
+
+        // The jumbotron gradient is drawn over loginImg: make it transparent so the SVG stays visible
+        if (isset($this->generatedSvgs['loginImg'])) {
+            $styles['loginJumbotronBgColor'] = 'rgba(0, 0, 0, 0)';
+            $styles['loginJumbotronRadialBgColor'] = 'rgba(0, 0, 0, 0)';
+        }
+
+        return $styles;
+    }
+
+    // Κλειδιά λογότυπου
+    const logo_image_keys = ['imageUpload', 'imageUploadSmall'];
+
+    // Τα αρχικά χρώματα του λογότυπου eclass
+    const logo_color_map = [
+        '#0073E6' => ['buttonBgColor', 'linkColor'],
+        '#2B3944' => ['linkColorHeader', 'ColorHyperTexts'],
+    ];
+
+    private static function recolorLogo(array $styles): array {
+        $logo = @file_get_contents(dirname(__DIR__, 4) . '/resources/img/eclass-new-logo.svg');
+        if ($logo === false) {
+            return [];
+        }
+        // Ποτέ το λογότυπο να μην έχει χρώματα του header
+        $headerBg = $styles['BgColorWrapperHeader'] ?? null;
+        $headerLuminance = $headerBg !== null ? self::colorLuminance($headerBg) : null;
+
+        foreach (self::logo_color_map as $originalColor => $themeKeys) {
+            $newColor = null;
+            foreach ($themeKeys as $themeKey) {
+                if (empty($styles[$themeKey])) {
+                    continue;
+                }
+                if ($headerLuminance !== null) {
+                    $luminance = self::colorLuminance($styles[$themeKey]);
+                    if ($luminance === null) {
+                        continue;
+                    }
+                    $ratio = (max($luminance, $headerLuminance) + 0.05) / (min($luminance, $headerLuminance) + 0.05);
+                    if ($ratio < self::min_icon_contrast) {
+                        continue;
+                    }
+                }
+                $newColor = $styles[$themeKey];
+                break;
+            }
+            // No suitable theme key: a color that contrasts with the header background
+            if ($newColor === null && $headerBg !== null) {
+                $newColor = self::contrastColor($headerBg, $styles);
+            }
+            if ($newColor !== null) {
+                $logo = str_ireplace('"' . $originalColor . '"', '"' . $newColor . '"', $logo);
+            }
+        }
+        $logo = self::sanitizeSvg($logo);
+        if ($logo === null) {
+            return [];
+        }
+        return array_fill_keys(self::logo_image_keys, $logo);
+    }
+
+    // Κλειδιά που παίρνουν χρώμα άλλον κλειδιών
+    const linked_color_keys = [
+        'ClActiveCheckboxes' => 'ColorHyperTexts',
+    ];
+
+    // Αντίθεση στα icons των ckecked checkboxes
+    const contrast_color_keys = [
+        'ClIconCheckboxes' => 'BgActiveCheckboxes',     // check icon on the checked checkbox
+    ];
+
+    // WCAG 2.1 contrast
+    const min_icon_contrast = 3.0;
+
+    // WCAG 2.1 minimum contrast for normal text (1.4.3 Contrast, level AA)
+    const min_text_contrast = 4.5;
+
+    // Text color keys that must contrast with all of their background keys (key => background keys);
+    // the AI still proposes them and its color is kept when it already has enough contrast
+    const text_contrast_keys = [
+        'loginTextColor' => ['loginTextBgColor', 'loginTextBgColorSmallScreen'],   // jumbotron intro text
+    ];
+
+    private static function contrastColor($backgrounds, array $styles, float $minRatio = self::min_icon_contrast, array $preferred = []): ?string {
+        $bgLuminances = [];
+        foreach ((array) $backgrounds as $background) {
+            $luminance = self::colorLuminance($background);
+            if ($luminance !== null) {
+                $bgLuminances[] = $luminance;
+            }
+        }
+        if (!$bgLuminances) {
+            return null;
+        }
+        $themeCandidates = array_filter(array_merge($preferred, [$styles['ColorHyperTexts'] ?? null, $styles['bgColor'] ?? null]));
+        $fallbackCandidates = ['rgba(255, 255, 255, 1)', 'rgba(0, 0, 0, 1)'];
+
+        // A candidate's contrast is its lowest ratio over all backgrounds
+        $pick = function (array $candidates, float $minRatio) use ($bgLuminances): ?string {
+            $best = null;
+            $bestRatio = $minRatio;
+            foreach ($candidates as $candidate) {
+                $luminance = self::colorLuminance($candidate);
+                if ($luminance === null) {
+                    continue;
+                }
+                $ratio = INF;
+                foreach ($bgLuminances as $bgLuminance) {
+                    $ratio = min($ratio, (max($luminance, $bgLuminance) + 0.05) / (min($luminance, $bgLuminance) + 0.05));
+                }
+                if ($ratio >= $bestRatio) {
+                    $best = $candidate;
+                    $bestRatio = $ratio;
+                }
+            }
+            return $best;
+        };
+
+        // Preferred colors win as soon as they are good enough (keeps the AI's choice when possible)
+        foreach ($preferred as $color) {
+            if ($pick([$color], $minRatio) !== null) {
+                return $color;
+            }
+        }
+        return $pick($themeCandidates, $minRatio) ?? $pick($fallbackCandidates, 0);
+    }
+
+    private static function colorLuminance(string $color): ?float {
+        $color = trim($color);
+        if (preg_match('/^#([0-9a-f]{3,8})$/i', $color, $m)) {
+            $hex = $m[1];
+            if (strlen($hex) <= 4) {
+                $hex = preg_replace('/(.)/', '$1$1', $hex);
+            }
+            $rgb = [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))];
+            $alpha = strlen($hex) === 8 ? hexdec(substr($hex, 6, 2)) / 255 : 1;
+        } elseif (preg_match('/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([\d.]+)\s*)?\)$/i', $color, $m)) {
+            $rgb = [(int) $m[1], (int) $m[2], (int) $m[3]];
+            $alpha = isset($m[4]) && $m[4] !== '' ? (float) $m[4] : 1;
+        } else {
+            return null;
+        }
+        $alpha = max(0, min(1, $alpha));
+        $channels = [];
+        foreach ($rgb as $value) {
+            $value = (min(255, $value) * $alpha + 255 * (1 - $alpha)) / 255;
+            $channels[] = $value <= 0.03928 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
+        }
+        return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+    }
+
+    // Κλειδιά για svg images
+    const svg_image_types = [
+        'loginImg' => 'Homepage jumbotron background, wide landscape, viewBox 0 0 1920 600',
+        'loginBgImage' => 'Login page full-screen background, viewBox 0 0 1920 1080',
+        'imageUploadForm' => 'Illustration beside platform creation forms, portrait, viewBox 0 0 600 800',
+        'imageUploadBriefProfilePortfolio' => 'Background section image like a card panel. Generate light mode svg.'
+    ];
+
+    // Max size SVG
+    const svg_max_bytes = 100000;
+
+    // SVG elements kept by sanitizeSvg(); everything else (script, style, foreignObject, image, a, ...) is removed
+    const svg_allowed_elements = ['svg', 'g', 'defs', 'title', 'desc', 'path', 'rect', 'circle', 'ellipse',
+        'line', 'polyline', 'polygon', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask',
+        'pattern', 'use', 'symbol'];
+
+    /** @var array key => sanitized SVG markup, filled by generateTheme() */
+    private $generatedSvgs = [];
+
+    /**
+     * @brief SVG images generated by the last generateTheme() call
+     * @return array key => sanitized SVG markup
+     */
+    public function getGeneratedSvgs(): array {
+        return $this->generatedSvgs;
+    }
+
+    private function buildSvgInstructions(): string {
+        return "You are an illustrator creating decorative SVG images for an LMS theme. " .
+               "Create abstract, modern, lightweight vector artwork (shapes, waves, gradients, subtle patterns). " .
+               "No text, no external references, no scripts, no <style>, no <image>, no <foreignObject>. " .
+               "Each SVG must be a single <svg> element with xmlns=\"http://www.w3.org/2000/svg\", the given viewBox and preserveAspectRatio=\"xMidYMid slice\". " .
+               "Keep each SVG under 6000 characters. " .
+               "Always respond with a valid JSON object.";
+    }
+
+    private function buildSvgPrompt(string $title, string $description, array $styles): string {
+        $prompt = "Images (key: purpose):\n";
+        foreach (self::svg_image_types as $key => $purpose) {
+            $prompt .= "$key: $purpose\n";
+        }
+
+        $paletteKeys = ['bgColor', 'BgColorWrapperHeader', 'buttonBgColor', 'linkColor',
+            'loginJumbotronBgColor', 'loginJumbotronRadialBgColor', 'BgColorCardLogin', 'BgForms'];
+        $palette = [];
+        foreach ($paletteKeys as $key) {
+            if (isset($styles[$key])) {
+                $palette[] = $styles[$key];
+            }
+        }
+        $palette = array_unique($palette);
+        if ($palette) {
+            $prompt .= "\nUse these theme colors: " . implode(', ', $palette) . "\n";
+        }
+        if ($title !== '') {
+            $prompt .= "Theme title: \"$title\"\n";
+        }
+        if ($description !== '') {
+            $prompt .= "Theme notes:\n$description\n";
+        }
+
+        $rules = [
+            'Return every key listed above with its SVG markup as a string value.',
+            'Respond only with a JSON object of key: value pairs.',
+        ];
+
+        return $prompt . "\nRules:\n- " . implode("\n- ", $rules) . "\n\n";
+    }
+
+    private function generateSvgImages(AIProviderInterface $provider, string $title, string $description, array $styles): array {
+        try {
+            $data = $provider->completeJSON($this->buildSvgInstructions(), $this->buildSvgPrompt($title, $description, $styles));
+        } catch (Exception $e) {
+            error_log("AI theme creator SVG error: " . $e->getMessage());
+            return [];
+        }
+
+        $svgs = [];
+        foreach (self::svg_image_types as $key => $purpose) {
+            if (isset($data[$key]) && is_string($data[$key])) {
+                $svg = self::sanitizeSvg($data[$key]);
+                if ($svg !== null) {
+                    $svgs[$key] = $svg;
+                }
+            }
+        }
+        return $svgs;
+    }
+
+    private static function sanitizeSvg(string $svg): ?string {
+        // Remove possible markdown code fences
+        $svg = trim(preg_replace('/^```(?:svg|xml)?\s*|\s*```$/i', '', trim($svg)));
+        if ($svg === '' || strlen($svg) > self::svg_max_bytes) {
+            return null;
+        }
+        // Browsers render an SVG image only with the SVG namespace
+        $svg = preg_replace('/<svg\b(?![^>]*\bxmlns\s*=)/', '<svg xmlns="http://www.w3.org/2000/svg"', $svg, 1);
+
+        $dom = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $dom->loadXML($svg, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        // No DOCTYPE (entities) and the root must be <svg>
+        if (!$loaded || $dom->doctype !== null || !$dom->documentElement
+            || $dom->documentElement->localName !== 'svg'
+            || $dom->documentElement->namespaceURI !== 'http://www.w3.org/2000/svg') {
+            return null;
+        }
+
+        $xpath = new DOMXPath($dom);
+
+        foreach (iterator_to_array($xpath->query('//comment() | //processing-instruction()')) as $node) {
+            $node->parentNode->removeChild($node);
+        }
+        foreach (iterator_to_array($xpath->query('//*')) as $element) {
+            if (!in_array($element->localName, self::svg_allowed_elements, true) && $element->parentNode) {
+                $element->parentNode->removeChild($element);
+            }
+        }
+        foreach (iterator_to_array($xpath->query('//@*')) as $attr) {
+            $name = strtolower($attr->localName);
+            $value = $attr->value;
+            $unsafe = str_starts_with($name, 'on')
+                || ($name === 'href' && !str_starts_with(trim($value), '#'))
+                || preg_match('/javascript:|data:|expression\s*\(|@import|url\s*\(\s*[\'"]?\s*(?!#)/i', $value);
+            if ($unsafe) {
+                $attr->ownerElement->removeAttributeNode($attr);
+            }
+        }
+
+        return $dom->saveXML($dom->documentElement);
+    }
+
+    public static function storeSvgImages(string $themeDir, array $svgs): array {
+        $files = [];
+        foreach ($svgs as $key => $svg) {
+            // Only known keys and markup that is still safe after the session round trip
+            if ((!isset(self::svg_image_types[$key]) && !in_array($key, self::logo_image_keys, true)) || !is_string($svg)) {
+                continue;
+            }
+            $svg = self::sanitizeSvg($svg);
+            if ($svg === null) {
+                continue;
+            }
+            $fileName = "ai-$key.svg";
+            if (file_put_contents("$themeDir/$fileName", $svg) !== false) {
+                $files[$key] = $fileName;
+            }
+        }
+        return $files;
     }
 
     const always_enabled_styles = [
@@ -515,16 +852,43 @@ class AIThemeCreatorService extends AIService {
         'enable_aside_main_cards_no_border_radius' => '1',
         'AddPaddingFormWrapper' => '1',
         'MaxHeightMaxScreenJumbotron' => '1',
+        'PositionJumbotronText' => '1',
+        'AddPaddingListGroup' => '1',
+        'AddPaddingAnnouncementsListGroup' => '1',
+        'maxWidthTextJumbotron' => '550',
+        'FormLoginPlacement' => 'center-position',
+        'openeclassBanner' => '1',
+        'bgColorContainerPortfolioInfo' => 'rgba(255, 0, 0, 0)',
+        'BgColorWrapperPortfolioCourses' => 'rgba(255, 0, 0, 0)',
+        'FormsBoxShadow' => 'rgba(0, 0, 0, 0)',
+        'BgColorAnnouncementHomepageLink' => 'rgba(0, 0, 0, 0)',
+        'bgColorSectionPortfolioBtns' => 'rgba(255, 0, 0, 0)',
+        'BriefProfilePortfolioBgColor' => 'rgba(255, 0, 0, 0)',
+        'BriefProfilePortfolioBgColor_gr' => 'rgba(255, 0, 0, 0)'
     ];
 
     private static function colorStyleTypes(): array {
         return array_filter(self::style_types, function ($description) {
-            return str_ends_with($description, '(χρώμα)');
+            return str_ends_with($description, '(color)');
         });
     }
 
+    private static function mapIndexedColors(array $data, array $keys): array {
+        $mapped = [];
+        $index = 1;
+        foreach (array_keys($keys) as $key) {
+            if (isset($data[$index])) {
+                $mapped[$key] = $data[$index];
+            } elseif (isset($data[(string) $index])) {
+                $mapped[$key] = $data[(string) $index];
+            }
+            $index++;
+        }
+        return $mapped;
+    }
+
     private static function filterColorStyles(array $data): array {
-        $colorPattern = '/^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*(0|1|0?\.\d+)\s*)?\))$/';
+        $colorPattern = '/^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*(0|1|0?\.\d+)\s*)?\))$/';
         $colorKeys = self::colorStyleTypes();
         $styles = [];
         foreach ($data as $key => $value) {
