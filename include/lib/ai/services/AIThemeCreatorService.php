@@ -539,6 +539,12 @@ class AIThemeCreatorService extends AIService {
         $styles = self::always_enabled_styles + $styles;
 
         $this->generatedSvgs = $this->generateSvgImages($provider, $title, $description, $styles);
+ 
+        foreach (self::svg_image_copies as $key => $sourceKey) {
+            if (isset($this->generatedSvgs[$sourceKey])) {
+                $this->generatedSvgs[$key] = $this->generatedSvgs[$sourceKey];
+            }
+        }
 
         $this->generatedSvgs += self::recolorLogo($styles);
 
@@ -701,6 +707,11 @@ class AIThemeCreatorService extends AIService {
         'imageUploadBriefProfilePortfolio' => 'Background section image like a card panel. Generate light mode svg.'
     ];
 
+    // svg σε ίδια κλειδιά
+    const svg_image_copies = [
+        'imageUploadRegistration' => 'imageUploadForm',   // registration form image = creation form image
+    ];
+
     // Max size SVG
     const svg_max_bytes = 100000;
 
@@ -832,7 +843,7 @@ class AIThemeCreatorService extends AIService {
         $files = [];
         foreach ($svgs as $key => $svg) {
             // Only known keys and markup that is still safe after the session round trip
-            if ((!isset(self::svg_image_types[$key]) && !in_array($key, self::logo_image_keys, true)) || !is_string($svg)) {
+            if ((!isset(self::svg_image_types[$key]) && !isset(self::svg_image_copies[$key]) && !in_array($key, self::logo_image_keys, true)) || !is_string($svg)) {
                 continue;
             }
             $svg = self::sanitizeSvg($svg);
@@ -864,7 +875,11 @@ class AIThemeCreatorService extends AIService {
         'BgColorAnnouncementHomepageLink' => 'rgba(0, 0, 0, 0)',
         'bgColorSectionPortfolioBtns' => 'rgba(255, 0, 0, 0)',
         'BriefProfilePortfolioBgColor' => 'rgba(255, 0, 0, 0)',
-        'BriefProfilePortfolioBgColor_gr' => 'rgba(255, 0, 0, 0)'
+        'BriefProfilePortfolioBgColor_gr' => 'rgba(255, 0, 0, 0)',
+        'widthOfForm' => '1',
+        'sliderWidthImgForm' => '75',
+        'strechedImgOfForm' => '1',
+        'TypeImageForm' => 'repeated'
     ];
 
     private static function colorStyleTypes(): array {
