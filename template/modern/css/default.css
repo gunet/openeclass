@@ -8046,6 +8046,56 @@ th.grade-col a{
   color: #0073E6;
 }
 
+/* document type cards (certificate / attestation / ready-made design) */
+.cert-type-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  margin: 0;
+  padding: 16px;
+  border: solid 1px rgba(155, 169, 193, 0.6);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+
+.cert-type-card:hover {
+  border-color: #0073E6;
+}
+
+.cert-type-card:has(input:checked) {
+  border-color: #0073E6;
+  background-color: rgba(0, 115, 230, 0.06);
+  box-shadow: 0 0 0 3px rgba(0, 115, 230, 0.25);
+}
+
+.cert-type-card:has(input:focus-visible) {
+  outline: solid 2px #0073E6;
+  outline-offset: 2px;
+}
+
+.cert-type-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: rgba(0, 115, 230, 0.12);
+  color: #0073E6;
+}
+
+.cert-type-card-title {
+  font-weight: 700;
+}
+
+.cert-type-card-desc {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #6c7a91;
+}
+
 .cert-template-preview {
   display: flex;
   align-items: center;

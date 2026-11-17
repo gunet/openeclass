@@ -4290,7 +4290,12 @@ function certificate_settings($element, $element_id = 0) {
            $langCertFormNoTemplate, $langCertFormLogos, $langCertFormLogosHelp, $langCertLogoMain,
            $langCertLogoExternal, $langCertLogoFooter, $langCertFormContent, $langCertFormContentHelp,
            $langCertFormOptionalDoc, $langCertFormIssuer, $langCertFormValidity, $langCertFormSetDeadline,
-           $langCertMessagePrefix, $langCertMessagePrefixHelp;
+           $langCertMessagePrefix, $langCertMessagePrefixHelp,
+           $langCertListTitleHelp, $langCertTemplateTitle, $langCertTemplateTitleHelp,
+           $langCertType, $langCertTypeHelp, $langCertTypeCertificate, $langCertTypeAttestation,
+           $langCertTypeCustom, $langCertTypeCustomHelp, $langCertTypeCertificateDesc, $langCertTypeAttestationDesc,
+           $langCertCustomNote, $langCertFormText, $langCertFormTextHelp, $langCertFormSignatureHelp,
+           $langCertFormOptionalDocHelp, $langCertIssuerHelp, $langCertFormIssuerSignature;
 
     load_js('bootstrap-datetimepicker');
     // load_js('select2');
@@ -4311,6 +4316,18 @@ function certificate_settings($element, $element_id = 0) {
                 var enabled = $(this).prop('checked');
                 $('#enddatepicker').prop('disabled', !enabled);
                 $('#cert_deadline_row').toggleClass('d-none', !enabled);
+            });
+
+            // document type: ready-made designs only get the student name
+            $('.cert-type-radio').on('change', function() {
+                var isCustom = $(this).val() === '" . CERT_TYPE_CUSTOM . "';
+                $('.cert-pdf-only').toggleClass('d-none', isCustom);
+                $('#cert_custom_note').toggleClass('d-none', !isCustom);
+                $('#message_prefix_intro').text($(this).data('intro'));
+                if (!isCustom) {
+                    // the signature pad sizes itself on resize; it had no size while hidden
+                    window.dispatchEvent(new Event('resize'));
+                }
             });
 
             // message characters counter
@@ -4451,7 +4468,7 @@ function certificate_settings($element, $element_id = 0) {
     if ($element_id > 0) {      // edit
         $field = $is_certificate ? 'template' : 'icon';
         $allow_export_field = ($element == 'badge') ? ', allow_export' : '';
-        $optional_text_field = ($element == 'certificate') ? 'optional_text ,' : '';
+        $optional_text_field = ($element == 'certificate') ? 'optional_text, template_title, cert_type,' : '';
         $data = Database::get()->querySingle("SELECT issuer, $field, title, description, $optional_text_field message, active, bundle, expires $allow_export_field
                                 FROM $element WHERE id = ?d AND course_id = ?d", $element_id, $course_id);
 
@@ -4495,6 +4512,8 @@ function certificate_settings($element, $element_id = 0) {
         $description = $data->description ?? '';
         $message = $data->message ?? '';
         $optional_text = $data->optional_text ?? '';
+        $template_title = $data->template_title ?? '';
+        $cert_type = normalize_cert_type($data->cert_type ?? CERT_TYPE_CERTIFICATE);
         $cert_id = $is_certificate ? "<input type='hidden' name='certificate_id' value='$element_id'>" : "<input type='hidden' name='badge_id' value='$element_id'>";
         $name = 'edit_element';
         if ($data->expires != null) {
@@ -4511,11 +4530,14 @@ function certificate_settings($element, $element_id = 0) {
             $check_allow_export = "";
         }
     } else {        // add
-        $issuer = q(get_config('institution'));
+        //$issuer = q(get_config('institution'));
+        $issuer = '';
         $template = '';
         $title = '';
         $description = '';
         $message = $optional_text = '';
+        $template_title = '';
+        $cert_type = CERT_TYPE_CERTIFICATE;
         $cert_id = '';
         $name = $is_certificate ? 'newCertificate' : 'newBadge';
         $certdeadline = '';
@@ -4545,20 +4567,52 @@ function certificate_settings($element, $element_id = 0) {
     $tool_content .= "<div class='d-lg-flex gap-4 mt-4'>
     <div class='flex-grow-1'><div class='form-wrapper form-edit rounded cert-form'>
             <form class='form-horizontal' role='form' method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code' onsubmit=\"return checkrequired(this, 'antitle');\" enctype='multipart/form-data'>
-                <p class='help-block mb-3'>$langRequiredFields</p>
+                <p class='help-block mb-3'>$langRequiredFields</p>";
 
+    if ($is_certificate) {
+        // document type: how the certificate is made (sets the intro phrase, or a ready-made design)
+        $cert_type_options = [
+            CERT_TYPE_CERTIFICATE => ['fa-award', $langCertTypeCertificate, $langCertTypeCertificateDesc],
+            CERT_TYPE_ATTESTATION => ['fa-file-signature', $langCertTypeAttestation, $langCertTypeAttestationDesc],
+            CERT_TYPE_CUSTOM => ['fa-image', $langCertTypeCustom, $langCertTypeCustomHelp],
+        ];
+        $tool_content .= "
+                <section class='cert-form-section'>
+                    " . $section_header('fa-shapes', $langCertType, $langCertTypeHelp) . "
+                    <div class='row row-cols-1 row-cols-md-3 g-3' role='radiogroup' aria-label='" . q($langCertType) . "'>";
+        foreach ($cert_type_options as $type_value => [$type_icon, $type_label, $type_desc]) {
+            $type_checked = ($cert_type == $type_value) ? ' checked' : '';
+            $type_intro = ($type_value == CERT_TYPE_CUSTOM) ? '' : get_cert_intro($type_value);
+            $tool_content .= "
+                        <div class='col'>
+                            <label class='cert-type-card'>
+                                <input type='radio' name='cert_type' value='$type_value' class='cert-type-radio visually-hidden' data-intro='" . q($type_intro) . "'$type_checked>
+                                <span class='cert-type-card-icon' aria-hidden='true'><i class='fa-solid $type_icon'></i></span>
+                                <span class='cert-type-card-title'>" . q($type_label) . "</span>
+                                <span class='cert-type-card-desc'>" . q($type_desc) . "</span>
+                            </label>
+                        </div>";
+        }
+        $tool_content .= "
+                    </div>
+                </section>";
+    }
+
+    $tool_content .= "
                 <section class='cert-form-section'>
                     " . $section_header('fa-circle-info', $langCertFormBasic, $langCertFormBasicHelp) . "
                     <div class='form-group'>
                         <label for='title' class='col-sm-12 control-label-notes'>$langTitle <span class='Accent-200-cl'>(*)</span></label>
                         <div class='col-sm-12'>
-                            <input id='title' class='form-control' type='text' placeholder='$langTitle' name='title' value='" . q($title) . "' required>
+                            <input id='title' class='form-control' type='text' placeholder='$langTitle' name='title' value='" . q($title) . "' required" . ($is_certificate ? " aria-describedby='title_help'" : "") . ">
+                            " . ($is_certificate ? "<span class='help-block' id='title_help'>$langCertListTitleHelp</span>" : "") . "
                         </div>
                     </div>
                     <div class='form-group mt-4'>
                         <label for='description' class='col-sm-12 control-label-notes'>$langDescription</label>
                         <div class='col-sm-12'>
-                            <textarea id='description' class='form-control' name='description' rows='4'>" . q($description) . "</textarea>
+                            <textarea id='description' class='form-control' name='description' rows='3'>" . q($description) . "</textarea>
+                            <span class='help-block' id='title_help'>$langCertListTitleHelp</span>
                         </div>
                     </div>
                 </section>
@@ -4737,8 +4791,56 @@ function certificate_settings($element, $element_id = 0) {
                     </div>
                 </section>";
 
+                $issuer_group = "
+                    <div class='form-group'>
+                        <label for='issuer_id' class='col-sm-12 control-label-notes'>$langpublisher</label>
+                        <div class='col-sm-12'>
+                            <input id='issuer_id' class='form-control' type='text' name='issuer' value='" . q($issuer) . "'" . ($is_certificate ? " aria-describedby='issuer_help'" : "") . ">
+                            " . ($is_certificate ? "<span class='help-block' id='issuer_help'>$langCertIssuerHelp</span>" : "") . "
+                        </div>
+                    </div>";
+
+                // message: for certificates it follows the intro phrase of the selected type
+                $message_group = "
+                    <div class='form-group" . ($is_certificate ? " mt-4" : "") . "'>
+                        <label for='message_id' class='col-sm-12 control-label-notes'>$langMessage</label>
+                        <div class='col-sm-12'>";
                 if ($is_certificate) {
+                    $current_intro = ($cert_type == CERT_TYPE_CUSTOM) ? '' : get_cert_intro($cert_type);
+                    $message_group .= "
+                            <div class='form-text mt-0 mb-2' id='message_prefix_help'>
+                                <div class='fst-italic'><span id='message_prefix_intro'>" . q($current_intro) . "</span> $langCertMessagePrefix</div>
+                                <div>$langCertMessagePrefixHelp</div>
+                            </div>";
+                }
+                $message_group .= "
+                            <textarea" . ($is_certificate ? " aria-describedby='message_prefix_help'" : "") . " id='message_id' class='form-control' name='message' rows='3' maxlength='1200'>" . q($message) . "</textarea>
+                            <div class='help-block text-end'><span id='message_counter'>" . mb_strlen($message) . "</span>/1200</div>
+                        </div>
+                    </div>";
+
+                if ($is_certificate) {
+                    // fields printed on the certificate itself: not used by ready-made designs,
+                    // which only get the student name (values are kept, just hidden)
+                    $is_custom = ($cert_type == CERT_TYPE_CUSTOM);
                     $tool_content .= "
+                <div id='cert_custom_note' class='alert alert-info d-flex gap-3 align-items-start" . ($is_custom ? '' : ' d-none') . "' role='status'>
+                    <i class='fa-solid fa-circle-info fa-lg mt-1' aria-hidden='true'></i>
+                    <span>$langCertCustomNote</span>
+                </div>
+                <div id='cert_pdf_fields' class='cert-pdf-only" . ($is_custom ? " d-none" : '') . "'>
+                <section class='cert-form-section'>
+                    " . $section_header('fa-file-lines', $langCertFormText, $langCertFormTextHelp) . "
+                    <div class='form-group'>
+                        <label for='template_title' class='col-sm-12 control-label-notes'>$langCertTemplateTitle</label>
+                        <div class='col-sm-12'>
+                            <input id='template_title' class='form-control' type='text' name='template_title' maxlength='255' value='" . q($template_title) . "' aria-describedby='template_title_help'>
+                            <span class='help-block' id='template_title_help'>$langCertTemplateTitleHelp</span>
+                        </div>
+                    </div>
+                    $message_group
+                </section>
+
                 <section class='cert-form-section'>
                     " . $section_header('fa-images', $langCertFormLogos, $langCertFormLogosHelp) . "
                     <div class='row row-cols-1 row-cols-md-3 g-3'>";
@@ -4767,52 +4869,15 @@ function certificate_settings($element, $element_id = 0) {
                     }
                     $tool_content .= "
                     </div>
-                </section>";
-                }
-
-                $tool_content .= "
-                <section class='cert-form-section'>
-                    " . $section_header('fa-file-lines', $langCertFormContent, $langCertFormContentHelp) . "
-                    <div class='form-group'>
-                        <label for='message_id' class='col-sm-12 control-label-notes'>$langMessage</label>
-                        <div class='col-sm-12'>";
-                    if ($is_certificate) {
-                        $tool_content .= "
-                            <div class='form-text mt-0 mb-2' id='message_prefix_help'>
-                                <div class='fst-italic'>$langCertMessagePrefix</div>
-                                <div>$langCertMessagePrefixHelp</div>
-                            </div>";
-                    }
-                    $tool_content .= "
-                            <textarea" . ($is_certificate ? " aria-describedby='message_prefix_help'" : "") . " id='message_id' class='form-control' name='message' rows='3' maxlength='1200'>" . q($message) . "</textarea>
-                            <div class='help-block text-end'><span id='message_counter'>" . mb_strlen($message) . "</span>/1200</div>
-                        </div>
-                    </div>";
-                    if ($is_certificate) {
-                    $tool_content .= "
-                    <div class='form-group mt-4'>
-                        <label for='optional_text' class='col-sm-12 control-label-notes'>$langCertFormOptionalDoc</label>
-                        <div class='col-sm-12'>
-                            " . rich_text_editor('optional_text', 4, 20, $optional_text, options: array('id' => 'optional_text')) . "
-                        </div>
-                    </div>";
-                    }
-                $tool_content .= "
                 </section>
+                </div>
 
-                <section class='cert-form-section'>
-                    " . $section_header('fa-signature', $langCertFormIssuer) . "
-                    <div class='form-group'>
-                        <label for='issuer_id' class='col-sm-12 control-label-notes'>$langpublisher</label>
-                        <div class='col-sm-12'>
-                            <input id='issuer_id' class='form-control' type='text' name='issuer' value='" . q($issuer) . "'>
-                        </div>
-                    </div>";
-
-                if ($is_certificate) {
-                    $tool_content .= "
-                    <div class='form-group mt-4'>
-                        <p class='col-sm-12 control-label-notes mb-2'>$langSignature</p>
+                <section id='cert_issuer_section' class='cert-form-section cert-pdf-only" . ($is_custom ? " d-none" : '') . "'>
+                    " . $section_header('fa-signature', $langCertFormIssuerSignature) . "
+                    $issuer_group
+                    <div id='cert_signature_group' class='form-group mt-4'>
+                        <p class='col-sm-12 control-label-notes mb-0'>$langSignature</p>
+                        <span class='help-block d-block mb-2'>$langCertFormSignatureHelp</span>
                         $current_signature_html
                         <ul class='nav nav-tabs' role='tablist'>
                             <li class='nav-item' role='presentation'>
@@ -4837,12 +4902,32 @@ function certificate_settings($element, $element_id = 0) {
                                 <span class='help-block d-block mt-2'>$langSignatureUploadHelp</span>
                             </div>
                         </div>
-                    </div>";
+                    </div>
+                </section>
+
+                <section class='cert-form-section'>
+                    " . $section_header('fa-paperclip', $langCertFormOptionalDoc, $langCertFormOptionalDocHelp) . "
+                    <div class='form-group'>
+                        <label for='optional_text' class='visually-hidden'>$langCertFormOptionalDoc</label>
+                        <div class='col-sm-12'>
+                            " . rich_text_editor('optional_text', 4, 20, $optional_text, options: array('id' => 'optional_text')) . "
+                        </div>
+                    </div>
+                </section>";
+                } else {
+                    $tool_content .= "
+                <section class='cert-form-section'>
+                    " . $section_header('fa-file-lines', $langCertFormContent, $langCertFormContentHelp) . "
+                    $message_group
+                </section>
+
+                <section class='cert-form-section'>
+                    " . $section_header('fa-signature', $langCertFormIssuer) . "
+                    $issuer_group
+                </section>";
                 }
 
                 $tool_content .= "
-                </section>
-
                 <section class='cert-form-section'>
                     " . $section_header('fa-calendar-days', $langCertFormValidity) . "
                     <div class='form-group'>

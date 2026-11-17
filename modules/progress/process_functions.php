@@ -942,6 +942,49 @@ function get_cert_optional_text($element, $id) {
     return $cert_optional_text;
 }
 
+/**
+ * @brief normalize a certificate document type to one of the CERT_TYPE_* constants
+ * @param mixed $cert_type
+ * @return int
+ */
+function normalize_cert_type($cert_type): int {
+    if (is_numeric($cert_type) && in_array(intval($cert_type), [CERT_TYPE_CUSTOM, CERT_TYPE_CERTIFICATE, CERT_TYPE_ATTESTATION], true)) {
+        return intval($cert_type);
+    }
+    return CERT_TYPE_CERTIFICATE;
+}
+
+/**
+ * @brief intro phrase printed before the student name, according to the document type
+ * @param int $cert_type
+ * @return string
+ */
+function get_cert_intro($cert_type): string {
+    global $langCertIntroCertificate, $langCertIntroAttestation;
+
+    return match (normalize_cert_type($cert_type)) {
+        CERT_TYPE_ATTESTATION => $langCertIntroAttestation,
+        CERT_TYPE_CUSTOM => '',
+        default => $langCertIntroCertificate,
+    };
+}
+
+/**
+ * @brief put the intro phrase in a certificate template.
+ * Templates use the %cert_intro% placeholder. Older templates have the
+ * phrase "Με το παρόν πιστοποιείται ότι ο/η:" hard-coded, so it is replaced as well.
+ * @param string $html
+ * @param int $cert_type
+ * @return string
+ */
+function apply_cert_intro($html, $cert_type): string {
+    $intro = get_cert_intro($cert_type);
+    if (str_contains($html, '%cert_intro%')) {
+        return str_replace('%cert_intro%', $intro, $html);
+    }
+    return preg_replace('/Με\s+το\s+παρόν\s+πιστοποιείται\s+ότι\s+ο\/η\s*:?/u', $intro, $html);
+}
+
 
 /**
  * @brief get certificate message
@@ -1175,7 +1218,7 @@ function add_points_game($title, $description, $startdate, $enddate, $level_name
  * @param type $expiration_day
  * @return type
  */
-function add_certificate($table, $title, $description, $optional_text, $message, $icon, $issuer, $active, $bundle, $expiration_day, $unit_id = 0, $session_id = 0, $allow_export = 1, $cert_logo = null, $cert_logo_footer = null, $cert_external_logo = null, $cert_signature = null) {
+function add_certificate($table, $title, $description, $optional_text, $message, $icon, $issuer, $active, $bundle, $expiration_day, $unit_id = 0, $session_id = 0, $allow_export = 1, $cert_logo = null, $cert_logo_footer = null, $cert_external_logo = null, $cert_signature = null, $template_title = null, $cert_type = CERT_TYPE_CERTIFICATE) {
 
     global $course_id;
 
@@ -1198,6 +1241,8 @@ function add_certificate($table, $title, $description, $optional_text, $message,
             $new_id = Database::get()->query("INSERT INTO certificate
                                 SET course_id = ?d,
                                 title = ?s,
+                                template_title = ?s,
+                                cert_type = ?d,
                                 logo = ?s,
                                 logo_footer = ?s,
                                 logo_ex = ?s,
@@ -1209,7 +1254,7 @@ function add_certificate($table, $title, $description, $optional_text, $message,
                                 issuer = ?s,
                                 active = ?d,
                                 bundle = ?d,
-                                expires = ?t", $course_id, $title, $cert_logo, $cert_logo_footer, $cert_external_logo, $cert_signature, $description, $optional_text, $message, $icon, $issuer, $active, $bundle, $expiration_day)->lastInsertID;
+                                expires = ?t", $course_id, $title, $template_title, normalize_cert_type($cert_type), $cert_logo, $cert_logo_footer, $cert_external_logo, $cert_signature, $description, $optional_text, $message, $icon, $issuer, $active, $bundle, $expiration_day)->lastInsertID;
         } else {
             $new_id = Database::get()->query("INSERT INTO badge
                                 SET course_id = ?d,
@@ -1274,7 +1319,7 @@ function modify_points_game($points_game_id, $title, $description, $startdate, $
  * @param type $active
  * @param type $allow_export
  */
-function modify($element, $element_id, $title, $description, $optional_text, $message, $value, $issuer, $allow_export = 1, $cert_logo = null, $cert_logo_footer = null, $cert_extenal_logo = null, $cert_signature = null, $expires = null) {
+function modify($element, $element_id, $title, $description, $optional_text, $message, $value, $issuer, $allow_export = 1, $cert_logo = null, $cert_logo_footer = null, $cert_extenal_logo = null, $cert_signature = null, $expires = null, $template_title = null, $cert_type = CERT_TYPE_CERTIFICATE) {
 
     global $course_id;
     $field = ($element == 'certificate')? 'template' : 'icon';
@@ -1291,6 +1336,8 @@ function modify($element, $element_id, $title, $description, $optional_text, $me
                                         $title, $description, $message, $value, $issuer, $allow_export, $expires, $element_id, $course_id);
     } else {
         Database::get()->query("UPDATE $element SET title = ?s,
+                                                     template_title = ?s,
+                                                     cert_type = ?d,
                                                      logo = ?s,
                                                      logo_footer = ?s,
                                                      logo_ex = ?s,
@@ -1302,7 +1349,7 @@ function modify($element, $element_id, $title, $description, $optional_text, $me
                                                        issuer = ?s,
                                                        expires = ?t
                                                     WHERE id = ?d AND course_id = ?d",
-                                        $title, $cert_logo, $cert_logo_footer, $cert_extenal_logo, $cert_signature, $description, $optional_text, $message, $value, $issuer, $expires, $element_id, $course_id);
+                                        $title, $template_title, normalize_cert_type($cert_type), $cert_logo, $cert_logo_footer, $cert_extenal_logo, $cert_signature, $description, $optional_text, $message, $value, $issuer, $expires, $element_id, $course_id);
     }
 
 }
@@ -2280,7 +2327,19 @@ function cert_output_to_pdf($certificate_id, $user, $certificate_title = null, $
     } elseif ($signature) {
         $html_certificate = str_replace('%issuer%', "<div>{$signature}</div>%issuer%", $html_certificate);
     }
-    $html_certificate = preg_replace('(%certificate_title%)', $certificate_title, $html_certificate);
+    
+    $cert_type = CERT_TYPE_CERTIFICATE;
+    if (!$preview) {
+        $certInfo = Database::get()->querySingle("SELECT template_title, cert_type FROM `certificate` WHERE id = ?d", $certificate_id);
+        if ($certInfo) {
+            $cert_type = $certInfo->cert_type;
+            if (!empty(trim($certInfo->template_title ?? ''))) {
+                $certificate_title = $certInfo->template_title;
+            }
+        }
+    }
+    $html_certificate = apply_cert_intro($html_certificate, $cert_type);
+    $html_certificate = str_replace('%certificate_title%', q($certificate_title ?? ''), $html_certificate);
     $html_certificate = preg_replace('(%student_name%)', $student_name, $html_certificate);
     $html_certificate = preg_replace('(%issuer%)', $certificate_issuer, $html_certificate);
     $html_certificate = preg_replace('(%message%)', $certificate_message, $html_certificate);

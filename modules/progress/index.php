@@ -406,7 +406,10 @@ if ($is_editor) {
                     redirect_to_home_page("modules/progress/index.php?course=$course_code&tab=certificates&new=1");
                 }
             }
-            add_certificate($table, $_POST['title'], $_POST['description'], purify($_POST['optional_text']), $_POST['message'], $icon, $_POST['issuer'], 0, 0, $expires, 0, 0, $allow_export, $cert_logo_filename, $cert_logo_footer_filename, $cert_external_logo_filename, $cert_signature_filename);
+            $template_title = trim($_POST['template_title'] ?? '');
+            $template_title = ($template_title === '') ? null : $template_title;
+            $cert_type = normalize_cert_type($_POST['cert_type'] ?? CERT_TYPE_CERTIFICATE);
+            add_certificate($table, $_POST['title'], $_POST['description'], purify($_POST['optional_text'] ?? ''), $_POST['message'], $icon, $_POST['issuer'], 0, 0, $expires, 0, 0, $allow_export, $cert_logo_filename, $cert_logo_footer_filename, $cert_external_logo_filename, $cert_signature_filename, $template_title, $cert_type);
             Session::flash('message',$langNewCertificateSuc);
             Session::flash('alert-class', 'alert-success');
             redirect_to_home_page("modules/progress/index.php?course=$course_code".$tab_q);
@@ -589,7 +592,10 @@ if ($is_editor) {
                     $expires = date_format($expires_date, 'Y-m-d H:i');
                 }
             }
-            modify($element, $element_id, $_POST['title'], $_POST['description'], purify($_POST['optional_text']), $_POST['message'], $_POST['template'], $_POST['issuer'], $allow_export, $cert_logo_filename, $cert_logo_footer_filename, $cert_external_logo_filename, $cert_signature_filename, $expires);
+            $template_title = trim($_POST['template_title'] ?? '');
+            $template_title = ($template_title === '') ? null : $template_title;
+            $cert_type = normalize_cert_type($_POST['cert_type'] ?? CERT_TYPE_CERTIFICATE);
+            modify($element, $element_id, $_POST['title'], $_POST['description'], purify($_POST['optional_text'] ?? ''), $_POST['message'], $_POST['template'], $_POST['issuer'], $allow_export, $cert_logo_filename, $cert_logo_footer_filename, $cert_external_logo_filename, $cert_signature_filename, $expires, $template_title, $cert_type);
             Session::flash('message',$langQuotaSuccess);
             Session::flash('alert-class', 'alert-success');
             redirect_to_home_page("modules/progress/index.php?course=$course_code$tab_q");

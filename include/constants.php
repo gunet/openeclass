@@ -263,6 +263,11 @@ define('ORAL_QUESTION',7);
 define('CERT_TEMPLATE_PATH', "/courses/user_progress_data/cert_templates/");
 define('BADGE_TEMPLATE_PATH', "/courses/user_progress_data/badge_templates/");
 
+// certificate document type (intro phrase before the student name, placeholder %cert_intro%)
+define('CERT_TYPE_CUSTOM', 0);        // no intro phrase, only the student name
+define('CERT_TYPE_CERTIFICATE', 1);   // "Πιστοποιείται ότι ο/η:"
+define('CERT_TYPE_ATTESTATION', 2);   // "Βεβαιώνεται ότι ο/η:"
+
 // interval in minutes for counting online users
 define('MAX_IDLE_TIME', 10);
 

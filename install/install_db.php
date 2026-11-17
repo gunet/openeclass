@@ -1208,6 +1208,7 @@ $db->query("CREATE TABLE IF NOT EXISTS `poll_question_answer` (
     `pqid` INT NOT NULL DEFAULT 0,
     `answer_text` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci NOT NULL,
     `sub_qid` INT NOT NULL DEFAULT 0,
+    `sub_question` INT NOT NULL DEFAULT 0,
     `weight` FLOAT NULL) $tbl_options");
 
 $db->query("CREATE TABLE IF NOT EXISTS `assignment` (
@@ -2159,7 +2160,8 @@ $db->query("CREATE TABLE IF NOT EXISTS `gradebook_activities` (
     `module_auto_type` TINYINT NOT NULL DEFAULT 0,
     `auto` TINYINT NOT NULL DEFAULT 0,
     `visible` TINYINT NOT NULL DEFAULT 0,
-    `extra_credit` BOOL DEFAULT 0 NOT NULL) $tbl_options");
+    `extra_credit` BOOL DEFAULT 0 NOT NULL,
+    `passing_grade` FLOAT NULL) $tbl_options");
 
 $db->query("CREATE TABLE IF NOT EXISTS `gradebook_book` (
     `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -2439,10 +2441,14 @@ $db->query("CREATE TABLE `certificate` (
   `issuer` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci not null default '',
   `template` MEDIUMINT,
   `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci not null,
+  `template_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci DEFAULT NULL,
+  `cert_type` TINYINT NOT NULL DEFAULT 1,
   `logo` VARCHAR(255) DEFAULT NULL,
   `logo_ex` VARCHAR(255) DEFAULT NULL,
+  `logo_footer` VARCHAR(255) DEFAULT NULL,
   `signature` VARCHAR(255) DEFAULT NULL,
   `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
+  `optional_text` TEXT DEFAULT NULL,
   `message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
   `autoassign` TINYINT not null default 1,
   `active` TINYINT not null default 1,
@@ -2613,6 +2619,7 @@ $db->query("CREATE TABLE `certified_users` (
   `course_title` varchar(255) NOT NULL DEFAULT '',
   `cert_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci NOT NULL DEFAULT '',
   `cert_message`  TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
+  `cert_optional_text` TEXT DEFAULT NULL,
   `cert_id` INT NOT NULL,
   `cert_issuer` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci DEFAULT NULL,
   `user_fullname` varchar(255) NOT NULL DEFAULT '',

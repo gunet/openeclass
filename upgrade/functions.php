@@ -4356,6 +4356,14 @@ function upgrade_to_4_5($tbl_options) : void
         Database::get()->query("ALTER TABLE `certified_users` ADD `cert_optional_text` TEXT DEFAULT NULL AFTER `cert_message`");
     }
 
+    if (!DBHelper::fieldExists('certificate', 'template_title')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `template_title` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci DEFAULT NULL AFTER `title`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'cert_type')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `cert_type` TINYINT NOT NULL DEFAULT 1 AFTER `template_title`");
+    }
+
     if (!DBHelper::fieldExists('group_category', 'visible')) {
         Database::get()->query("ALTER TABLE `group_category` ADD `visible` TINYINT NOT NULL DEFAULT 1");
     }
