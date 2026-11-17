@@ -327,7 +327,7 @@ if ($is_consultant) {
 
     if ( isset($_GET['manage']) ) {
         if ( isset($_GET['newuc']) ) {
-            add_certificate('badge', $langSessionCompletion, '', $langSessionCompletionMessage,'', q(get_config('institution')), 1, -1, null, 0, $sessionID);
+            add_certificate('badge', $langSessionCompletion, '', '', $langSessionCompletionMessage,'', q(get_config('institution')), 1, -1, null, 0, $sessionID);
             Database::get()->query("INSERT INTO mod_session_completion SET course_id = ?d,session_id = ?d",$course_id,$sessionID);
             $badge = Database::get()->querySingle("SELECT * FROM badge WHERE course_id = ?d AND session_id=?d", $course_id, $sessionID);
             $element_id = $badge->id;

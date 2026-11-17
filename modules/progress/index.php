@@ -879,7 +879,7 @@ HTML;
         points_game_settings();
         $display = FALSE;
     } elseif (isset($_GET['newcc'])) { // create course completion (special type of badge)
-        add_certificate('badge', $langCourseCompletion, '', $langCourseCompletionMessage, '', q(get_config('institution')), 0, -1, null);
+        add_certificate('badge', $langCourseCompletion, '', '', $langCourseCompletionMessage, '', q(get_config('institution')), 0, -1, null);
         Session::flash('message',$langCourseCompletionCreated);
         Session::flash('alert-class', 'alert-success');
         redirect_to_home_page("modules/progress/index.php?course=$course_code&tab=course_completion");
