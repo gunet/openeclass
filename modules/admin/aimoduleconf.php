@@ -280,6 +280,7 @@ if (isset($_GET['edit_provider'])) {
     $data['courses_content'] = $courses_content;
 
 } else { // list
+    $ai_module_data = [];
     $providerDisplayNames = AIProviderFactory::getProviderDisplayNames();
     $data['q'] = $q = Database::get()->queryArray("SELECT * FROM ai_providers");
     $provider_departments = [];
@@ -312,18 +313,28 @@ if (isset($_GET['edit_provider'])) {
                               'all_courses' => $modules_data->all_courses,
                               'enabled' => $modules_data->provider_id ? $modules_data->enabled : 1
                             ];
-        $r = Database::get()->queryArray("SELECT course_id FROM ai_courses WHERE ai_module = ?d", $modules_data->id);
-        $ai_course_title = '';
-        if (count($r) > 0) {
-            foreach ($r as $ai_course) {
-                $ai_courses[] = ['course_id' => $ai_course->course_id ];
-                $ai_course_title .= course_id_to_title($ai_course->course_id) . ", ";
-            }
-        }
     }
-    $data['ai_course_title'] = rtrim($ai_course_title, ', ');
     $data['ai_module_data'] = $ai_module_data;
     $data['ai_user_keys'] = get_config('ai_user_keys', 1);
 }
 
 view('admin.other.extapps.aimoduleconf', $data);
+
+
+/**
+ * @brief Retrieve the titles of courses associated with an AI module
+ * @param int $ai_module AI module identifier
+ * @return string comma-separated course titles
+ */
+function get_courses_with_ai_module($ai_module): string
+{
+    $r = Database::get()->queryArray("SELECT course_id FROM ai_courses WHERE ai_module = ?d", $ai_module);
+    $ai_course_title = '';
+    if (count($r) > 0) {
+        foreach ($r as $ai_course) {
+            $ai_course_title .= course_id_to_title($ai_course->course_id) . ", ";
+        }
+    }
+
+    return rtrim($ai_course_title, ', ');
+}

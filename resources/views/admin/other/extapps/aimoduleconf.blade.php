@@ -257,11 +257,11 @@
                                     <td>{{ $ai_module['name'] }}</td>
                                     <td>{{ $ai_module['model_name'] }}</td>
                                     <td>
-                                        @if ($ai_module['ai_module_id'] !== AI_MODULE_CREATE_COURSE)
+                                        @if ($ai_module['ai_module_id'] !== AI_MODULE_CREATE_COURSE && $ai_module['ai_module_id'] !== AI_MODULE_THEME_CREATOR)
                                             @if ($ai_module['all_courses'] == 1)
                                                 {{ trans('langToAllCourses') }}
                                             @else
-                                                {{ $ai_course_title }}
+                                                {{ get_courses_with_ai_module($ai_module['id']) }}
                                             @endif
                                         @else
                                             &nbsp;
