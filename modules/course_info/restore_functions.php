@@ -38,7 +38,8 @@ function visibility_select($current) {
 
 
 // Unzip backup file
-function unpack_zip_inner($zipfile, $clone) {
+function unpack_zip_inner($zipfile): array
+{
     global $webDir, $uid, $langGeneralError;
 
     require_once 'include/lib/fileUploadLib.inc.php';
@@ -87,10 +88,11 @@ function unpack_zip_inner($zipfile, $clone) {
     return $retArr;
 }
 
-function unpack_zip_show_files($zipfile) {
+function unpack_zip_show_files($zipfile): string
+{
     global $langEndFileUnzip, $langLesFound, $langRestore, $langLesFiles;
 
-    $retArr = unpack_zip_inner($zipfile, FALSE);
+    $retArr = unpack_zip_inner($zipfile);
     $retString = '';
 
     if (count($retArr) > 0) {
@@ -163,13 +165,8 @@ function find_backup_folders($basedir) {
  */
 function restore_table($basedir, $table, $options, $url_prefix_map, $backupData, $restoreHelper) {
     $set = get_option($options, 'set');
-    if (!file_exists($basedir . "/" . $restoreHelper->getFile($table))
-            && $restoreHelper->getBackupVersion() === RestoreHelper::STYLE_2X
-            && isset($backupData) && is_array($backupData)
-            && isset($backupData['query']) && is_array($backupData['query'])) {
-        // look into backupData for our data
-        $backup = get_tabledata_from_parsed($table, $backupData, $restoreHelper, $set);
-    } else if (file_exists($basedir . "/" . $restoreHelper->getFile($table))) {
+
+    if (file_exists($basedir . "/" . $restoreHelper->getFile($table))) {
         $backup = unserialize(file_get_contents($basedir . "/" . $restoreHelper->getFile($table)), [
             'allowed_classes' => ['stdClass'],
             'max_depth' => 0,
@@ -354,7 +351,7 @@ function get_option($options, $name) {
 function course_details_form($code, $title, $prof, $lang, $type, $vis, $desc, $faculty, $allowables = null) {
     global $langInfo1, $langInfo2, $langCourseCode, $langLanguage, $langTitle,
     $langCourseDescription, $langFaculty, $langCourseVis, $langTeacher, $langUsersWillAdd,
-    $langRestore, $langAll, $langsTeachers, $langMultiRegType,
+    $langRestore, $langAll, $langsTeachers,
     $langNone, $langOldValue, $treeObj, $langImgFormsDes, $langSelect, $langForm, $head_content;
 
 
@@ -547,10 +544,6 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
             }
             $eclass_version = (isset($config_data['version'])) ? $config_data['version'] : null;
             $backupData = null;
-            if (file_exists($restoreThis . '/backup.php')) {
-                $backupData = parse_backup_php($restoreThis . '/backup.php');
-                $eclass_version = $backupData['eclass_version'];
-            }
             $restoreHelper = new RestoreHelper($eclass_version);
 
             $course_file = $restoreThis . '/' . $restoreHelper->getFile('course');
@@ -690,12 +683,6 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
                     'delete' => ['id']
                 ], $url_prefix_map, $backupData, $restoreHelper);
                 create_modules($new_course_id);
-            } else if ($restoreHelper->getBackupVersion() === RestoreHelper::STYLE_2X) {
-                create_modules($new_course_id);
-                foreach (get_tabledata_from_parsed('accueil', $backupData, $restoreHelper) as $accueil) {
-                    Database::get()->query('UPDATE course_module SET visible = ?d WHERE course_id = ?d AND module_id = ?d',
-                        $accueil['visible'], $new_course_id, $accueil['id']);
-                }
             }
         } else { // fetch course
             $new_course_id = $GLOBALS['course_id'];
@@ -718,12 +705,6 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
                 ]);
                 $course_data = $course_dataArr[0];
             }
-
-            if (file_exists($restoreThis . '/backup.php')) {
-                $backupData = parse_backup_php($restoreThis . '/backup.php');
-                $eclass_version = $backupData['eclass_version'];
-            }
-
             // If old $urlAppend didn't end in /, add it
             if (!str_ends_with($config_data['urlAppend'], '/')) {
                 $config_data['urlAppend'] .= '/';
@@ -778,9 +759,7 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
                 'poster_id' => $userid_map,
             ]
         ];
-        if ($restoreHelper->getBackupVersion() === RestoreHelper::STYLE_2X) {
-            $forum_post_options['set'] = ['post_text' => ''];
-        }
+
         $forum_post_map = restore_table($restoreThis, 'forum_post', $forum_post_options, $url_prefix_map, $backupData, $restoreHelper);
         $forum_post_map[0] = 0;
         restore_table($restoreThis, 'forum_notify', [
@@ -797,16 +776,7 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
             'set' => ['course_id' => $new_course_id],
             'map' => ['user_id' => $userid_map],
         ], $url_prefix_map, $backupData, $restoreHelper);
-        if ($restoreHelper->getBackupVersion() === RestoreHelper::STYLE_2X
-                && isset($backupData) && is_array($backupData)
-                && isset($backupData['query']) && is_array($backupData['query'])) {
-            $postsText = get_tabledata_from_parsed('posts_text', $backupData, $restoreHelper);
-            foreach ($postsText as $ptData) {
-                if (array_key_exists($ptData['post_id'], $forum_post_map)) {
-                    Database::get()->query("UPDATE forum_post SET post_text = ?s WHERE id = ?d", $ptData['post_text'], intval($forum_post_map[$ptData['post_id']]));
-                }
-            }
-        }
+
         $forum_ids = '(' . implode(', ', array_values($forum_map))  . ')';
         Database::get()->query("UPDATE forum
             SET num_topics = (SELECT COUNT(*) FROM forum_topic WHERE forum_id = forum.id),
@@ -1906,8 +1876,6 @@ function restore_users($users, $cours_user, $departments, $restoreHelper) {
 }
 
 function register_users($course_id, $userid_map, $cours_user, $restoreHelper) {
-    global $langPrevId, $langNewId, $tool_content;
-
     foreach ($cours_user as $cudata) {
         $old_id = $cudata['user_id'];
         if (isset($userid_map[$old_id])) {
@@ -1921,8 +1889,7 @@ function register_users($course_id, $userid_map, $cours_user, $restoreHelper) {
             $reviewer[$old_id] = (isset($cudata['reviewer'])) ? $cudata['reviewer'] : 0;
             $reg_date[$old_id] = $cudata['reg_date'];
             $receive_mail[$old_id] = $cudata['receive_mail'];
-            $document_timestamp[$old_id] = isset($cudata['document_timestamp'])?
-                $cudata['document_timestamp']: date('Y-m-d H:i:s', time());
+            $document_timestamp[$old_id] = $cudata['document_timestamp'] ?? date('Y-m-d H:i:s', time());
         }
     }
 
@@ -1952,149 +1919,6 @@ function register_users($course_id, $userid_map, $cours_user, $restoreHelper) {
                     $document_timestamp[$old_id]);
         }
     }
-}
-
-function inner_unquote($s) {
-    return str_replace(['\"', "\\\0"], ['"', "\0"], $s);
-}
-
-function parse_backup_php($file) {
-    global $durationAccount;
-
-    $source = preg_replace('/^<\?\n/m', "<?php\n", file_get_contents($file));
-    if (!preg_match('/encoding = .UTF-8./', $source)) {
-        $source = iconv('ISO-8859-7', 'UTF-8//IGNORE', $source);
-    }
-    $tokens = token_get_all($source);
-    $info = [];
-    for ($i = 0; $i < count($tokens); $i++) {
-        $token = $tokens[$i];
-        if (!is_string($token)) {
-            list($id, $text) = $token;
-            if ($id == T_VARIABLE) {
-                $varname = substr($text, 1);
-                do {
-                    $i++;
-                } while ($tokens[$i] == '=' or
-                $tokens[$i][0] == T_WHITESPACE);
-                list($id, $text) = $tokens[$i];
-                if ($id == T_CONSTANT_ENCAPSED_STRING or
-                        $id == T_LNUMBER) {
-                    $value = eval("return($text);");
-                    $info[$varname] = $value;
-                }
-            } elseif ($id == T_STRING) {
-                list($i, $args) = get_args($tokens, ++$i);
-                if ($text == 'query') {
-                    $sql = $args[0];
-                    if (preg_match('/^INSERT INTO `(\w+)` \(([^)]+)\) VALUES\s+(.*)$/si', $sql, $matches)) {
-                        $table = $matches[1];
-                        // Skip 'stat_accueil' and 'users' (not used any longer) and
-                        // 'actions' and 'logins' which can grow very large
-                        if (!in_array($table, ['stat_accueil', 'users', 'actions', 'logins'])) {
-                            $info['query'][] = [
-                                'table' => $table,
-                                'fields' => parse_fields($matches[2]),
-                                'values' => parse_values($matches[3]),
-                            ];
-                        }
-                    }
-                } elseif ($text == 'course_details') {
-                    $info['code'] = $args[0];
-                    $info['lang'] = $args[1];
-                    $info['title'] = $args[2];
-                    $info['description'] = $args[3];
-                    $info['faculty'] = $args[4];
-                    $info['visible'] = $args[5];
-                    $info['prof_names'] = $args[6];
-                    $info['type'] = $args[7];
-                } elseif ($text == 'announcement') {
-                    $info['announcement'][] = make_assoc($args, ['contenu', 'temps', 'ordre', 'title']);
-                } elseif ($text == 'user') {
-                    if (!isset($args[9])) {
-                        $args[9] = time();
-                        $args[10] = time() + $durationAccount;
-                    }
-                    $info['user'][] = make_assoc($args, array('id', 'name', 'surname', 'username', 'password',
-                        'email', 'status', 'phone', 'department',
-                        'registered_at', 'expires_at'));
-                } elseif ($text == 'assignment_submit') {
-                    $info['assignment_submit'][] = make_assoc($args, array('uid', 'assignment_id', 'submission_date',
-                        'submission_ip', 'file_path', 'file_name',
-                        'comments', 'grade', 'grade_comments',
-                        'grade_submission_date', 'grade_submission_ip'));
-                } elseif ($text == 'dropbox_file') {
-                    $info['dropbox_file'][] = make_assoc($args, array('uploader_id', 'filename', 'filesize', 'title',
-                        'description', 'author', 'upload_date', 'last_upload_date'));
-                } elseif ($text == 'dropbox_person') {
-                    $info['dropbox_person'][] = array(
-                        'file_id' => $args[0],
-                        'person_id' => $args[1]);
-                } elseif ($text == 'dropbox_post') {
-                    $info['dropbox_post'][] = array(
-                        'file_id' => $args[0],
-                        'recipient_id' => $args[1]);
-                } elseif ($text == 'group') {
-                    $info['group'][] = make_assoc($args, array('user', 'team', 'status', 'role'));
-                } elseif ($text == 'course_units') {
-                    $info['course_units'][] = make_assoc($args, array('title', 'comments', 'visibility', 'order',
-                        'resource_units'));
-                } else {
-                    $info[$text] = $args;
-                }
-            } /* else {
-              if ($id != T_WHITESPACE) {
-              echo token_name($id), ": ", q($text), '<br>';
-              }
-            } */
-        }
-    }
-    return $info;
-}
-
-function make_assoc($args, $names) {
-    foreach ($args as $i => $value) {
-        $assoc[$names[$i]] = $value;
-    }
-    return $assoc;
-}
-
-function get_args($tokens, $i) {
-    $args = array();
-    do {
-        if (!is_string($tokens[$i])) {
-            if ($tokens[$i][0] == T_CONSTANT_ENCAPSED_STRING or
-                    $tokens[$i][0] == T_LNUMBER) {
-                $args[] = eval("return({$tokens[$i][1]});");
-            } elseif ($tokens[$i][0] == T_ARRAY) {
-                list($i, $args1) = get_args($tokens, ++$i);
-                $args[] = $args1;
-            }
-        }
-        $i++;
-    } while ($tokens[$i] != ')');
-    return array($i, $args);
-}
-
-function parse_fields($s) {
-    return preg_split('/[`, ]/', $s, null, PREG_SPLIT_NO_EMPTY);
-}
-
-function parse_values($s) {
-    $values = array();
-    $tokens = token_get_all('<?php ' . $s . ';');
-    foreach ($tokens as $token) {
-        if ($token == '(') {
-            $vtmp = array();
-        } elseif ($token == ')') {
-            $values[] = $vtmp;
-        } elseif (isset($token[0]) and
-                ($token[0] == T_CONSTANT_ENCAPSED_STRING or
-                $token[0] == T_LNUMBER)) {
-            $vtmp[] = eval("return({$token[1]});");
-        }
-    }
-    return $values;
 }
 
 function get_serialized_file($file) {
