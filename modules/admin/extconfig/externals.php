@@ -24,7 +24,7 @@ class ExtAppManager {
 
     public static $AppCategories = [
         'general' => ['APITokenApp', 'H5PApp', 'TurnitinApp', 'SebApp', 'CobyApp', 'LtiPublishApp', 'LimesurveyApp', 'PanoptoApp', 'SolrApp', 'OpenBadgesApp', 'ExternalReposApp'],
-        'teleconference' => ['BBBApp', 'ZoomApp', 'WebexApp','GoogleMeetApp', 'JitsiApp', 'MicrosoftTeamsApp', 'OpenDelosApp', 'UniFlixApp'],
+        'teleconference' => ['BBBApp', 'ZoomApp', 'WebexApp','GoogleMeetApp', 'JitsiApp', 'MicrosoftTeamsApp', 'UniFlixApp'],
         'cloud' => ['GoogleDriveApp', 'OneDriveApp', 'DropBoxApp', 'OwnCloudApp', 'WebDAVApp', 'FTPApp'],
         'other' => ['AnalyticsApp', 'secondfaApp', 'UserWayApp', 'AutojudgeApp', 'EduApiApp'],
     ];

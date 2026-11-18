@@ -33,9 +33,7 @@ require_once 'include/log.class.php';
 require_once 'modules/search/classes/ConstantsUtil.php';
 require_once 'modules/search/classes/SearchEngineFactory.php';
 require_once 'modules/admin/extconfig/externals.php';
-require_once 'modules/admin/extconfig/opendelosapp.php';
 require_once 'modules/admin/extconfig/uniflixapp.php';
-require_once 'delos_functions.php';
 require_once 'uniflix_functions.php';
 require_once 'video_functions.php';
 
@@ -212,17 +210,6 @@ if (isset($_POST['add_submit'])) { // add
     redirect_to_home_page("modules/video/index.php?course=" . $course_code);
 }
 
-// handle OpenDelos submitted data
-if (isset($_POST['add_submit_delos'])) {
-    if (isset($_POST['delosResources'])) {
-        list($jsonPublicObj, $jsonPrivateObj, $checkAuth) = requestDelosJSON();
-        storeResources($jsonPublicObj, $jsonPrivateObj, $_POST['delosResources'] );
-    }
-    Session::flash('message', $langLinksAdded);
-    Session::flash('alert-class', 'alert-success');
-    redirect_to_home_page("modules/video/index.php?course=" . $course_code);
-}
-
 // handle UniFlix submitted data
 if (isset($_POST['add_submit_uniflix'])) {
     if (isset($_POST['uniflixResources'])) {
@@ -244,33 +231,7 @@ if (isset($_GET['id']) && isset($_GET['table_edit'])) {
 $data['nick'] = $_SESSION['givenname'] . ' ' . $_SESSION['surname'];
 $data['resultcategories'] = Database::get()->queryArray("SELECT * FROM video_category WHERE course_id = ?d ORDER BY `name`", $course_id);
 
-if ($form_input === 'opendelos') {
-    $jsonPublicObj = $jsonPrivateObj = $authUrl = '';
-    $checkAuth = false;
-    list($jsonPublicObj) = requestDelosJSON();
-    if (!$checkAuth) {
-        $authUrl = (isCASUser()) ? getDelosURL() . getDelosRLoginCASAPI() : getDelosURL() . getDelosRLoginAPI();
-        $authUrl .= "?token=" . getDelosSignedToken();
-        $data['action_bar'] = action_bar([
-            [
-                'title' => $langOpenDelosAuth,
-                'url' => $authUrl,
-                'icon' => 'fa-film',
-                'level' => 'primary'
-            ]
-        ]);
-    } else {
-        list($jsonPublicObj, $jsonPrivateObj, $checkAuth) = requestDelosJSON();
-        $checkAuth = true;
-    }
-    $data['jsonPublicObj'] = $jsonPublicObj;
-    $data['jsonPrivateObj'] = $jsonPrivateObj;
-    $data['checkAuth'] = $checkAuth;
-    $data['authUrl'] = $authUrl;
-    $data['currentVideoLinks'] = getCurrentVideoLinks();
-    $head_content .= getDelosJavaScript();
-    view('modules.video.editdelos', $data);
-} else if ($form_input === 'uniflix') {
+if ($form_input === 'uniflix') {
     $jsonPublicObj = $jsonPrivateObj = $authUrl = '';
     $checkAuth = false;
     list($jsonPublicObj) = requestUniFlixJSON();
@@ -294,7 +255,7 @@ if ($form_input === 'opendelos') {
     $data['checkAuth'] = $checkAuth;
     $data['authUrl'] = $authUrl;
     $data['currentVideoLinks'] = getCurrentVideoLinks();
-    $head_content .= getDelosJavaScript();
+    $head_content .= getUniFlixJavaScript();
     view('modules.video.edituniflix', $data);
 } else {
     view('modules.video.edit', $data);
