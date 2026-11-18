@@ -4261,7 +4261,6 @@ function upgrade_to_4_4($tbl_options) : void
         ) $tbl_options");
     }
 
-    upgrade_certificates();
     installBadgeIcons($webDir);
     upgrade_active_theme();
 }
@@ -4367,8 +4366,6 @@ function upgrade_to_4_5($tbl_options) : void
     if (!DBHelper::fieldExists('group_category', 'visible')) {
         Database::get()->query("ALTER TABLE `group_category` ADD `visible` TINYINT NOT NULL DEFAULT 1");
     }
-
-    upgrade_certificates();
 }
 
 /**
@@ -5006,6 +5003,9 @@ function finalize_upgrade(): void
         // set_config('theme_options_id', Database::get()->querySingle('SELECT id FROM theme_options WHERE name = ?s', 'Open eClass 2020 - Default')->id);
         set_config('theme_options_id', 0);
     }
+    // Import new certificate templates from /template/modern/certificates.
+    upgrade_certificates(ECLASS_VERSION);
+
     set_config('version', ECLASS_VERSION);
 }
 
@@ -5886,60 +5886,106 @@ function upgrade_active_theme() {
 
 /**
  * @upgrade certificates
+ * @param string|null $version the version we upgrade to (default: the version stored in config)
  * @return void
  */
-function upgrade_certificates() {
+function upgrade_certificates(?string $version = null) {
     global $webDir;
 
+    // keep only the digits of the version, e.g. '4.5-dev' => '45', '4.0.1' => '401', '4.3.3' => '433'
+    $version_number = preg_replace('/\D/', '', (string) ($version ?? get_config('version')));
+
+    if (!DBHelper::fieldExists('certificate_template', 'version_key')) {
+        Database::get()->query("ALTER TABLE `certificate_template` ADD `version_key` VARCHAR(255) DEFAULT NULL");
+        $certs = Database::get()->queryArray("SELECT id,filename FROM certificate_template WHERE version_key IS NULL ORDER BY id");
+        $next_old = $next_new = $next_custom = 1;
+        foreach ($certs as $cert) {
+            if (str_ends_with($cert->filename, '/')) { // new templates (4.x and after) from /template/modern/certificates => '<hash>/'
+                $version_key = $version_number . '__' . $next_new++;
+            } elseif (str_contains($cert->filename, '/')) { // templates uploaded by the administrator => '<hash>/<file>'
+                $version_key = $version_number . '__custom__' . $next_custom++;
+            } else { // old templates (3.x) => 'certificateN.html'
+                $version_key = '3__' . $next_old++;
+            }
+            Database::get()->query("UPDATE certificate_template SET version_key = ?s WHERE id = ?d", $version_key, $cert->id);
+        }
+    }
+
+    // Όλα τα certificate templates που δεν ανήκουν στην 3.x έκδοση και δεν είναι custom.
+    // Δηλαδή όσα έχουν ήδη εισαχθεί από το /template/modern/certificates (σε οποιαδήποτε έκδοση).
+    // Π.χ. '44__1' => Ναι, '45__2' => Ναι, '3__1' => Οχι, '45__custom__1' => Οχι
+    $system_certs = Database::get()->queryArray("SELECT `filename`, `version_key` FROM certificate_template
+                                                    WHERE LEFT(version_key, 3) <> '3__'
+                                                    AND LOCATE('__custom__', version_key) = 0");
+                                                    
+    $imported_zips = []; // zip filenames that have already been imported (a copy of the zip lives in the template directory)
+    $next = 1;           // next free index for the current version
+    // largest index of the existing names 'Πρότυπο N' (all templates), e.g. 'Πρότυπο 5' => next title 'Πρότυπο 6'
+    $title_index = 0;
+    foreach (Database::get()->queryArray("SELECT `name` FROM certificate_template") as $cert) {
+        if (preg_match('/^\s*Πρότυπο\s+(\d+)\s*$/u', $cert->name, $m)) {
+            $title_index = max($title_index, (int) $m[1]);
+        }
+    }
+    foreach ($system_certs as $cert) {
+        $cert_str = explode('__', $cert->version_key); // [version, N]
+        if (count($cert_str) == 2 && $cert_str[0] === $version_number && ctype_digit($cert_str[1])) {
+            $next = max($next, (int) $cert_str[1] + 1);
+        }
+        $cert_dir = strstr($cert->filename, '/', true);
+        if ($cert_dir !== false && $cert_dir !== '') {
+            foreach (glob($webDir . CERT_TEMPLATE_PATH . $cert_dir . '/*.zip') ?: [] as $zip) {
+                $imported_zips[basename($zip)] = true;
+            }
+        }
+    }
+
     $zipDir = $webDir . '/template/modern/certificates/';
-    $next = 1;
     $zipFiles = glob($zipDir . '*.zip');
     natsort($zipFiles);
     foreach ($zipFiles as $filepath) {
         $filename = basename($filepath);
+        if (isset($imported_zips[$filename])) {
+            continue; // already imported in a previous version (or a previous run) => leave it untouched
+        }
         validateUploadedFile($filename, 3);
-        $certificate_directory = safe_filename() . "/";
-        $certificate_path = $webDir . CERT_TEMPLATE_PATH . $certificate_directory;
-        make_dir($certificate_path);
 
-        $files_in_zip = array();
         $archive = new ZipArchive;
         if ($archive->open($filepath) === TRUE) {
             // check for file type in zip contents
             for ($i = 0; $i < $archive->numFiles; $i++) {
                 $stat = $archive->statIndex($i, ZipArchive::FL_ENC_RAW);
-                $files_in_zip[$i] = $stat['name'];
-                if (!empty(my_basename($files_in_zip[$i]))) {
-                    validateUploadedFile(my_basename($files_in_zip[$i]), 3, additional: ['html']);
+                if (!empty(my_basename($stat['name']))) {
+                    validateUploadedFile(my_basename($stat['name']), 3, additional: ['html']);
                 }
             }
+            $certificate_directory = safe_filename() . "/";
+            $certificate_path = $webDir . CERT_TEMPLATE_PATH . $certificate_directory;
+            make_dir($certificate_path);
             if ($archive->extractTo($certificate_path)) {
                 copy($filepath, $certificate_path . $filename);
-                $title = 'Πιστοποιητικό' . ' ' . $next;
-
-                $certExists = Database::get()->querySingle("SELECT id,`filename` FROM certificate_template WHERE `name` = ?s", $title);
-                if ($certExists && str_contains($certExists->filename, '/')) {
-                    $file_info = explode('/', $certExists->filename);
-                    if (count($file_info) > 0) {
-                        $oldfilePath = $webDir . CERT_TEMPLATE_PATH . $file_info[0];
-                        deleteDirectory($oldfilePath);
-                    }
-                    Database::get()->query("UPDATE certificate_template SET `filename` = ?s WHERE id = ?d", $certificate_directory, $certExists->id);
-                } else {
-                    Database::get()->query("INSERT INTO certificate_template SET
-                                                `name` = ?s,
-                                                `description` = ?s,
-                                                `filename` = ?s,
-                                                orientation = ?s,
-                                                all_courses = ?d",
-                                            $title, '', $certificate_directory, 'L', 1);
+                // safety: never reuse an existing key, e.g. if 45__1 already exists use the next free one
+                while (Database::get()->querySingle("SELECT id FROM certificate_template WHERE `version_key` = ?s", $version_number . '__' . $next)) {
+                    $next++;
                 }
-                
+                $version_key = $version_number . '__' . $next;
+                $title_index++;
+                $title = 'Πρότυπο ' . $title_index;
+                Database::get()->query("INSERT INTO certificate_template SET
+                                            `name` = ?s,
+                                            `description` = ?s,
+                                            `filename` = ?s,
+                                            orientation = ?s,
+                                            all_courses = ?d,
+                                            version_key = ?s",
+                                        $title, '', $certificate_directory, 'L', 1, $version_key);
+                $imported_zips[$filename] = true;
+                $next++;
+            } else {
+                deleteDirectory($certificate_path);
             }
-
             $archive->close();
         }
-        $next++;
     }
 }
 

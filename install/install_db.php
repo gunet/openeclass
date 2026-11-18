@@ -2415,6 +2415,7 @@ $db->query("CREATE TABLE `certificate_template` (
     `orientation` varchar(10),
     `all_courses` TINYINT not null default 1,
     `department_id` int(11) default null,
+    `version_key` varchar(255) default null,
     KEY `fk_certificate_template_hierarchy` (`department_id`),
     CONSTRAINT `fk_certificate_template_hierarchy`
         FOREIGN KEY (`department_id`) REFERENCES `hierarchy` (`id`)
