@@ -326,6 +326,9 @@ if (!isset($_POST['create_course'])) {
             $file_name = $_FILES['course_image']['name'];
             validateUploadedFile($file_name, 2);
             move_uploaded_file($_FILES['course_image']['tmp_name'], "$webDir/courses/$code/image/$file_name");
+            if (get_file_extension($file_name) == 'svg') { // sanitize svg files
+                file_put_contents("$webDir/courses/$code/image/$file_name", sanitizeSVGFile("$webDir/courses/$code/image/$file_name"));
+            }
             $course_image = $file_name;
         }
 

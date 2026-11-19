@@ -232,6 +232,9 @@ elseif ($_GET['action'] == 'add') {
                 validateUploadedFile($file_name, 2);
                 make_dir("$webDir/courses/facultyimg/$code/image");
                 move_uploaded_file($_FILES['faculty_image']['tmp_name'], "$webDir/courses/facultyimg/$code/image/$file_name");
+                if (get_file_extension($file_name) == 'svg') { // sanitize svg files
+                    file_put_contents("$webDir/courses/facultyimg/$code/image/$file_name", sanitizeSVGFile("$webDir/courses/facultyimg/$code/image/$file_name"));
+                }
                 $faculty_image = $file_name;
             }
 
@@ -399,6 +402,9 @@ elseif ($_GET['action'] == 'edit') {
                 validateUploadedFile($file_name, 2);
                 make_dir("$webDir/courses/facultyimg/$code/image");
                 move_uploaded_file($_FILES['faculty_image']['tmp_name'], "$webDir/courses/facultyimg/$code/image/$file_name");
+                if (get_file_extension($file_name) == 'svg') { // sanitize svg files
+                    file_put_contents("$webDir/courses/facultyimg/$code/image/$file_name", sanitizeSVGFile("$webDir/courses/facultyimg/$code/image/$file_name"));
+                }
                 $faculty_image = $file_name;
             }
 

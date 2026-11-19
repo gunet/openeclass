@@ -157,6 +157,9 @@ if (isset($_POST['submit'])) {
             if (!$error) {
                 $filename_final = $message_dir . '/' . $filename;
                 move_uploaded_file($filetmpname, $filename_final) or die($langUploadError);
+                if ($format == 'svg') { // sanitize svg files
+                    file_put_contents($filename_final, sanitizeSVGFile($filename_final));
+                }
                 @chmod($filename_final, 0644);
                 $msg = new Msg($uid, $cid, $subject, $_POST['body'], $recipients, $filename, $real_filename, $filesize);
             } else {

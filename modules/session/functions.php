@@ -1538,7 +1538,8 @@ function upload_session_doc($sid){
         validateUploadedFile($session_filename); // check file type
         $session_filename = add_ext_on_mime($session_filename);
         // File name used in file system and path field
-        $safe_session_filename = safe_filename(get_file_extension($session_filename));
+        $ext = get_file_extension($session_filename);
+        $safe_session_filename = safe_filename($ext);
         if($is_consultant && !isset($_POST['onBehalfOfUserID'])){
             $session_dir = "$webDir/courses/$course_code/session/session_$sid/";
         }elseif($is_consultant && isset($_POST['onBehalfOfUserID'])){
@@ -1569,6 +1570,9 @@ function upload_session_doc($sid){
         }
 
         if (move_uploaded_file($_FILES['file-upload']['tmp_name'], $spathfile)) {
+            if ($ext == 'svg') { // sanitize svg files
+                file_put_contents($spathfile, sanitizeSVGFile($spathfile));
+            }
             @chmod($spathfile, 0644);
             $session_real_filename = $_FILES['file-upload']['name'];
             $session_filepath = '/' . $safe_session_filename;
@@ -4107,6 +4111,7 @@ function reference_creation_by_uploaded_file($sid){
         validateUploadedFile($session_filename); // check file type
         $session_filename = add_ext_on_mime($session_filename);
         // File name used in file system and path field
+        $ext = get_file_extension($session_filename);
         $safe_session_filename = safe_filename(get_file_extension($session_filename));
         $session_dir = "$webDir/courses/$course_code/session/session_$sid/";
         if (!file_exists($session_dir)) {
@@ -4116,6 +4121,9 @@ function reference_creation_by_uploaded_file($sid){
         $spathfile = "$webDir/courses/$course_code/session/session_$sid/$safe_session_filename";
 
         if (move_uploaded_file($_FILES['file_reference_upload']['tmp_name'], $spathfile)) {
+            if ($ext == 'svg') { // sanitize svg files
+                file_put_contents($spathfile, sanitizeSVGFile($spathfile));
+            }
             @chmod($spathfile, 0644);
             $session_real_filename = $_FILES['file_reference_upload']['name'];
             $session_filepath = '/' . $safe_session_filename;

@@ -137,6 +137,9 @@ if ($is_editor) {
                 if (!is_null($extracted_file_name)) {
                     $zipFile->renameIndex($i, $extracted_file_name);
                     $zipFile->extractTo($basedir, $extracted_file_name);
+                    if (get_file_extension($extracted_file_name) == 'svg') { // sanitize svg files
+                        file_put_contents("$basedir/$extracted_file_name", sanitizeSVGFile("$basedir/$extracted_file_name"));
+                    }
                 }
             }
             $zipFile->close();
@@ -635,7 +638,7 @@ if ($can_upload or $user_upload) {
             $files_in_zip = array();
             $zipFile = new ZipArchive();
             $realFileSize = 0;
-            if ($zipFile->open($userFile) == TRUE) {
+            if ($zipFile->open($userFile)) {
                 // check for file type in zip contents
                 for ($i = 0; $i < $zipFile->numFiles; $i++) {
                     $stat = $zipFile->statIndex($i, ZipArchive::FL_ENC_RAW);
@@ -657,6 +660,9 @@ if ($can_upload or $user_upload) {
                     if (!is_null($extracted_file_name)) {
                         $zipFile->renameIndex($i, $extracted_file_name);
                         $zipFile->extractTo($basedir, $extracted_file_name);
+                        if (get_file_extension($extracted_file_name) == 'svg') { // sanitize svg files
+                            file_put_contents("$basedir/$extracted_file_name", sanitizeSVGFile("$basedir/$extracted_file_name"));
+                        }
                     }
                 }
                 $zipFile->close();
@@ -753,6 +759,9 @@ if ($can_upload or $user_upload) {
             }
         } elseif (isset($userFile)) {
             $fileUploadOK = @copy($userFile, $basedir . $file_path);
+            if (get_file_extension($fileName) == 'svg') { // sanitize svg files
+                file_put_contents("$basedir$file_path", sanitizeSVGFile("$basedir$file_path"));
+            }
         }
         require_once 'modules/admin/extconfig/externals.php';
 
@@ -1250,6 +1259,9 @@ if ($can_upload or $user_upload) {
                     Session::flash('alert-class', 'alert-danger');
                     redirect_to_current_dir();
                 } else {
+                    if ($newformat == 'svg') { // sanitize svg files
+                        file_put_contents("$basedir$newpath", sanitizeSVGFile("$basedir$newpath"));
+                    }
                     if (hasMetaData($oldpath, $basedir, $group_sql)) {
                         rename($basedir . $oldpath . ".xml", $basedir . $newpath . ".xml");
                         Database::get()->query("UPDATE document SET path = ?s, filename=?s WHERE $group_sql AND path = ?s"

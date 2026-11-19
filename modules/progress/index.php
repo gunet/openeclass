@@ -362,6 +362,9 @@ if ($is_editor) {
                 }
                 $spathfile = "$webDir/courses/$course_code/cert_logo/$safe_cert_logo";
                 if (move_uploaded_file($_FILES['cert_logo']['tmp_name'], $spathfile)) {
+                    if (get_file_extension($cert_logo) == 'svg') { // sanitize svg files
+                        file_put_contents($spathfile, sanitizeSVGFile($spathfile));
+                    }
                     $cert_logo_filename = $safe_cert_logo;
                 }
             }
@@ -394,6 +397,9 @@ if ($is_editor) {
                 }
                 $spathfile = "$webDir/courses/$course_code/cert_logo/$safe_cert_external_logo";
                 if (move_uploaded_file($_FILES['cert_external_logo']['tmp_name'], $spathfile)) {
+                    if (get_file_extension($cert_external_logo) == 'svg') { // sanitize svg files
+                        file_put_contents($spathfile, sanitizeSVGFile($spathfile));
+                    }
                     $cert_external_logo_filename = $safe_cert_external_logo;
                 }
             }
@@ -519,6 +525,9 @@ if ($is_editor) {
                     }
                     $spathfile = "$webDir/courses/$course_code/cert_logo/$safe_cert_logo";
                     if (move_uploaded_file($_FILES['cert_logo']['tmp_name'], $spathfile)) {
+                        if (get_file_extension($cert_logo) == 'svg') { // sanitize svg files
+                            file_put_contents($spathfile, sanitizeSVGFile($spathfile));
+                        }
                         $cert_logo_filename = $safe_cert_logo;
                     }
                 }
@@ -541,6 +550,9 @@ if ($is_editor) {
                     }
                     $spathfile = "$webDir/courses/$course_code/cert_logo/$safe_cert_external_logo";
                     if (move_uploaded_file($_FILES['cert_external_logo']['tmp_name'], $spathfile)) {
+                        if (get_file_extension($cert_external_logo) == 'svg') { // sanitize svg files
+                            file_put_contents($spathfile, sanitizeSVGFile($spathfile));
+                        }
                         $cert_external_logo_filename = $safe_cert_external_logo;
                     }
                 }

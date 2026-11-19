@@ -68,7 +68,7 @@ if (isset($_FILES['file']['name']) and !$_FILES['file']['error']) {
     $realFileSize = 0;
     $files_in_zip = array();
     $zipFile = new ZipArchive();
-    if ($zipFile->open($userFile) == TRUE) {
+    if ($zipFile->open($userFile)) {
         $diskUsed = dir_total_space($basedir);
         $diskQuotaDocument = Database::get()->querySingle("SELECT doc_quota AS quotatype FROM course WHERE id = ?d", $course_id)->quotatype;
         // check for file type in zip contents
@@ -91,6 +91,9 @@ if (isset($_FILES['file']['name']) and !$_FILES['file']['error']) {
             if (!is_null($extracted_file_name)) {
                 $zipFile->renameIndex($i, $extracted_file_name);
                 $zipFile->extractTo("$basedir/", $extracted_file_name);
+                if (get_file_extension($extracted_file_name) == 'svg') { // sanitize svg files
+                    file_put_contents("$basedir/$extracted_file_name", sanitizeSVGFile("$basedir/$extracted_file_name"));
+                }
             }
         }
         $zipFile->close();

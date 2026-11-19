@@ -122,6 +122,9 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
         
         $pathfile = "$webDir/courses/$courseCode/image/$safe_filename";
         if (move_uploaded_file($_FILES['audio-blob']['tmp_name'], $pathfile)) {
+            if (get_file_extension($filename) == 'svg') { // sanitize svg files
+                file_put_contents($pathfile, sanitizeSVGFile($pathfile));
+            }
             @chmod($pathfile, 0644);
             $real_filename = $_FILES['audio-blob']['name'];
             $filepath = '/' . $safe_filename;
@@ -204,6 +207,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['new_upload_file'])) {
 
     $pathfile = "$webDir/courses/$course_code/exercise/{$exercise_id}/$safe_filename";
     if (move_uploaded_file($_FILES['new_upload_file']['tmp_name'], $pathfile)) {
+        if (get_file_extension($filename) == 'svg') { // sanitize svg files
+            file_put_contents($pathfile, sanitizeSVGFile($pathfile));
+        }
         @chmod($pathfile, 0644);
         $real_filename = $_FILES['new_upload_file']['name'];
         $filepath = '/' . $safe_filename;

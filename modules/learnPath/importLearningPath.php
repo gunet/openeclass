@@ -610,7 +610,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && $_POST) {
                     $files_in_zip[$i] = $stat['name'];
                     // Validate filenames only for non-directory entries; a directory entry ends with a slash
                     // and has no extension, so it can never match the whitelist
-                    if (substr($stat['name'], -1) != '/') {
+                    if (!str_ends_with($stat['name'], '/')) {
                         validateUploadedFile($stat['name'], response: 'json');
                     }
                 }

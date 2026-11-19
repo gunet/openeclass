@@ -214,11 +214,11 @@ if (isset($_POST['import'])) {
                 for ($i = 0; $i < $archive->numFiles; $i++) {
                     $entry = $archive->statIndex($i)['name'];
                     $normalizedEntry = ltrim($entry, '/');
-                    if (strpos($normalizedEntry, "\0") !== false || preg_match('#(^|/)\\.\\.(/|$)#', $normalizedEntry)) {
+                    if (str_contains($normalizedEntry, "\0") || preg_match('#(^|/)\\.\\.(/|$)#', $normalizedEntry)) {
                         $invalidArchive = true;
                         break;
                     }
-                    if (substr($normalizedEntry, -1) === '/') {
+                    if (str_ends_with($normalizedEntry, '/')) {
                         continue; // directory
                     }
                     $extension = strtolower(pathinfo($normalizedEntry, PATHINFO_EXTENSION));
@@ -1719,6 +1719,9 @@ function upload_images($new_theme_id = null) {
                 $file_name = "$name-$i.$ext";
             }
             move_uploaded_file($_FILES[$image]['tmp_name'], "$webDir/courses/theme_data/$theme_id/$file_name");
+            if (get_file_extension("$webDir/courses/theme_data/$theme_id/$file_name") == 'svg') { // sanitize svg files
+                file_put_contents("$webDir/courses/theme_data/$theme_id/$file_name", sanitizeSVGFile("$webDir/courses/theme_data/$theme_id/$file_name"));
+            }
             $_POST[$image] = $file_name;
         }
     }

@@ -55,6 +55,9 @@ if (isset($_GET['delete_image'])) {
             $file_name = "$name-$i.$ext";
         }
         move_uploaded_file($_FILES['course_image']['tmp_name'], "$webDir/courses/$course_code/image/$file_name");
+        if (get_file_extension($file_name) == 'svg') { // sanitize svg files
+            file_put_contents("$webDir/courses/$course_code/image/$file_name", sanitizeSVGFile("$webDir/courses/$course_code/image/$file_name"));
+        }
         $extra_sql = ", course_image = ?s";
         $db_vars[] = $file_name;
     }

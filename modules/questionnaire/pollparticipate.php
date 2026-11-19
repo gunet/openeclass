@@ -223,7 +223,8 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['answer'])) {
     validateUploadedFile($filename); // check file type
     $filename = add_ext_on_mime($filename);
     // File name used in file system and path field
-    $safe_filename = safe_filename(get_file_extension($filename));
+    $ext = get_file_extension($filename);
+    $safe_filename = safe_filename($ext);
     $dir = "$webDir/courses/$course_code/poll_$pid/$currentUser/$qid/$sid/";
     if (!file_exists($dir)) {
         mkdir("$webDir/courses/$course_code/poll_$pid/$currentUser/$qid/$sid/", 0755, true);
@@ -256,6 +257,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['answer'])) {
     }
     $pathfile = "$webDir/courses/$course_code/poll_$pid/$currentUser/$qid/$sid/$safe_filename";
     if (move_uploaded_file($_FILES['answer']['tmp_name'], $pathfile)) {
+        if ($ext == 'svg') { // sanitize svg files
+            file_put_contents($pathfile, sanitizeSVGFile($pathfile));
+        }
         @chmod($pathfile, 0644);
         $real_filename = $_FILES['answer']['name'];
         $filepath = '/' . $safe_filename;
