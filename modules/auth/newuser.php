@@ -538,6 +538,9 @@ if (!isset($_POST['submit'])) {
                 </div>
             </div>";
 
+            $phone_html = $telephone? ("<br><span>$langTel: " . q($telephone) . "</span>"): '';
+            $email_html = $emailhelpdesk? ("<br><span>$langEmailAddress: <a href='mailto:$emailhelpdesk'>$emailhelpdesk</a></span>"): '';
+
             $body_html_topic_notify = "<!-- Body Section -->
                 <div id='mail-body'>
                     <br>
@@ -549,9 +552,10 @@ if (!isset($_POST['submit'])) {
                         </ul>
                         <p>" . ($vmail ? "$langMailVerificationSuccess<br>$langMailVerificationClick <a href='{$urlServer}modules/auth/mail_verify.php?h=$hmac&amp;id=$last_id'>{$urlServer}modules/auth/mail_verify.php?h=$hmac&amp;id=$last_id</a>" : "") .
                         "<br><br>" . "$langProblem" . "<br><br><br>" . "$langFormula" .
-                        "<br>" . "$administratorName" . "<br><br>" .
-                        "$langTel: $telephone " . "<br>" .
-                        "$langEmail: $emailhelpdesk" . "</p>
+                        "<br>" . "$administratorName" . "<br>" .
+                        "$phone_html" .
+                        "$email_html" .
+                        "</p>
                     </div>
                 </div>";
 
