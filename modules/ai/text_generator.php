@@ -59,7 +59,10 @@ try {
     $text = $aiService->generate($type,
         mb_substr(trim($_POST['title'] ?? ''), 0, 255),
         mb_substr(trim($_POST['notes'] ?? ''), 0, 2000),
-        ['course_title' => $currentCourseName, 'language' => $language]);
+        [
+            'course_title' => $currentCourseName, 
+            'language' => $language
+        ]);
 
     echo json_encode(['success' => true, 'text' => $text]);
 

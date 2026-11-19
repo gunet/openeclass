@@ -7915,3 +7915,5 @@ $langAITextNotesHelp = "Briefly describe what the text should say. The AI will u
 $langAITitleOrNotesRequired = "Please fill in the title or write notes for the AI.";
 $langAIReplaceText = "The current text will be replaced. Do you want to continue?";
 $langAINoText = "The AI did not return any text.";
+$langAITextFailed = "The text could not be generated. Please try again later.";
+$langAITooManyRequests = "You have made too many AI requests in a short time. Please try again in a few minutes.";

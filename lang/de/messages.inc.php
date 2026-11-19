@@ -7591,3 +7591,5 @@ $langAITextNotesHelp = "Beschreiben Sie kurz, was der Text enthalten soll. Die K
 $langAITitleOrNotesRequired = "Bitte geben Sie den Titel ein oder schreiben Sie Hinweise für die KI.";
 $langAIReplaceText = "Der aktuelle Text wird ersetzt. Möchten Sie fortfahren?";
 $langAINoText = "Die KI hat keinen Text geliefert.";
+$langAITextFailed = "Der Text konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.";
+$langAITooManyRequests = "Sie haben in kurzer Zeit zu viele KI-Anfragen gestellt. Bitte versuchen Sie es in einigen Minuten erneut.";

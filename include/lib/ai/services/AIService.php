@@ -397,7 +397,7 @@ class AIService {
      * @param string $action Action performed
      * @param array $metadata Additional metadata
      */
-    private function logAIUsage(string $action, array $metadata = []): void {
+    protected function logAIUsage(string $action, array $metadata = []): void {
         // TODO: Implement database logging
         // Database::get()->query("INSERT INTO ai_usage_log (user_id, course_id, action, metadata, created_at) VALUES (?, ?, ?, ?, ?)",
         //     [$this->userId, $this->courseId, $action, json_encode($metadata), date('Y-m-d H:i:s')]);

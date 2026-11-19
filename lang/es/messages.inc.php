@@ -7674,3 +7674,5 @@ $langAITextNotesHelp = "Describa brevemente qué debe decir el texto. La IA util
 $langAITitleOrNotesRequired = "Por favor, complete el título o escriba notas para la IA.";
 $langAIReplaceText = "El texto actual será reemplazado. ¿Desea continuar?";
 $langAINoText = "La IA no devolvió ningún texto.";
+$langAITextFailed = "No se pudo generar el texto. Inténtelo de nuevo más tarde.";
+$langAITooManyRequests = "Ha realizado demasiadas solicitudes a la IA en poco tiempo. Inténtelo de nuevo en unos minutos.";
