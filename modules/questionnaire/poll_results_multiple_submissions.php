@@ -345,7 +345,7 @@ $formUsers = Database::get()->queryArray("SELECT pur.id AS submission_id, pur.ui
 
 // Show results per question or per user
 $PollType = $thePoll->type;
-if ($PollType == POLL_NORMAL || $PollType == POLL_QUICK || $PollType == POLL_COURSE_EVALUATION) {
+if ($PollType == POLL_NORMAL || $PollType == POLL_MULTIPLE_SUBMISSIONS_HISTORY || $PollType == POLL_QUICK || $PollType == POLL_COURSE_EVALUATION) {
 
     $fromSessionView = '';
     $sessionArg = '';

@@ -177,18 +177,8 @@ if (isset($_GET['from_session_view']) && isset($_GET['del_user_answers'])) {
     }
 }
 
-// If poll has enabled google form feature, redirect to the new poll results
-$pollResultsAsGoogleForm = false;
-if (!is_null($thePoll->options)) {
-    $pollOptions = unserialize($thePoll->options);
-    foreach ($pollOptions as $opt) {
-        if (isset($opt['save_prev_user_answers']) && $opt['save_prev_user_answers'] == 1) {
-            $pollResultsAsGoogleForm = true;
-            break;
-        }
-    }
-}
-if ($pollResultsAsGoogleForm) {
+// Polls with multiple submissions history have their own results page (per submission)
+if ($thePoll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY) {
     $fromSessionView = '';
     $sessionArg = '';
     if (isset($_GET['from_session_view'])) {

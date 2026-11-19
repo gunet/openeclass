@@ -411,7 +411,8 @@ if ($is_editor) {
                     $poll->default_answer,
                     $poll->pagination,
                     $poll->require_answer,
-                    $poll->options
+                    $poll->options,
+                    $poll->type
                 );
                 $new_pid = Database::get()->query("INSERT INTO poll
                                     SET creator_id = ?d,
@@ -430,7 +431,8 @@ if ($is_editor) {
                                         active = 1,
                                         pagination = ?d,
                                         require_answer = ?d,
-                                        options = ?s", $poll_data)->lastInsertID;
+                                        options = ?s,
+                                        type = ?d", $poll_data)->lastInsertID;
                 if ($poll->assign_to_specific) {
                     Database::get()->query("INSERT INTO `poll_to_specific` (user_id, group_id, poll_id)
                                             SELECT user_id, group_id, ?d FROM `poll_to_specific`
@@ -551,7 +553,7 @@ function printPolls() {
         $langHasNotParticipated, $uid, $langConfirmDelete, $langResults,
         $langPurgeExercises, $langConfirmPurgeExercises, $langCreateDuplicate,
         $langCreateDuplicateIn, $langCurrentCourse, $langDate,
-        $langUserDuration, $m, $langQuickSurvey, $langChoiceLesson, $langGenQrCode,
+        $langUserDuration, $m, $langQuickSurvey, $langPollMultipleSubmissionsHistory, $langChoiceLesson, $langGenQrCode,
         $langWorkToUser, $langWorkAssignTo, $langWorkToGroup,
         $langSearch, $langWelcomeSelect, $langSelectAll, $langCourse,$langListChoices;
 
@@ -653,7 +655,7 @@ function printPolls() {
                     if  ($poll_ended == 1 || $poll_not_started == 1) { // poll out of date
                         $tool_content .= q($thepoll->name);
                     } else {
-                        if ($uid == 0 || $has_participated == 0 || $thepoll->multiple_submissions) {
+                        if ($uid == 0 || $has_participated == 0 || $thepoll->multiple_submissions || $thepoll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY) {
                             $tool_content .= "<a href='pollparticipate.php?course=$course_code&amp;UseCase=1&pid=$pid'>" . q($thepoll->name) . "</a>";
                         } else {
                             $tool_content .= q($thepoll->name);
@@ -663,6 +665,8 @@ function printPolls() {
 
                 if ($thepoll->type == POLL_QUICK) {
                     $tool_content .= "<div class='text-muted' style='font-size: 12px;'>$langQuickSurvey</div>";
+                } elseif ($thepoll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY) {
+                    $tool_content .= "<div class='text-muted' style='font-size: 12px;'>$langPollMultipleSubmissionsHistory</div>";
                 }
 
                 $tool_content .= "</div>
@@ -711,7 +715,7 @@ function printPolls() {
                                 'icon' => 'fa-copy',
                                 'icon-class' => 'warnLink',
                                 'icon-extra' => "data-pid='$pid'",
-                                'show' => $thepoll->type == POLL_NORMAL],
+                                'show' => in_array($thepoll->type, [POLL_NORMAL, POLL_MULTIPLE_SUBMISSIONS_HISTORY])],
                             ['title' => $langGenQrCode,
                                 'icon' => 'fa-solid fa-qrcode',
                                 'icon-class' => 'QRcodeOpen',
@@ -752,7 +756,7 @@ function printPolls() {
                     }
                     $tool_content .= "</td>";
 
-                    $line_chart_link = ($has_participated && $thepoll->show_results && ($thepoll->type == POLL_NORMAL || $thepoll->type == POLL_QUICK))? "" . icon('fa-line-chart', $langResults, "pollresults.php?course=$course_code&pid=$pid") : "" ;
+                    $line_chart_link = ($has_participated && $thepoll->show_results && ($thepoll->type == POLL_NORMAL || $thepoll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY || $thepoll->type == POLL_QUICK))? "" . icon('fa-line-chart', $langResults, "pollresults.php?course=$course_code&pid=$pid") : "" ;
                     $tool_content .= "<td class='text-end option-btn-cell'>
                                         <div style='padding-top:7px;padding-bottom:7px;'>$line_chart_link</div>
                                       </td></tr>";

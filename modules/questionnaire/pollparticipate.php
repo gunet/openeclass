@@ -229,17 +229,8 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['answer'])) {
     if (!file_exists($dir)) {
         mkdir("$webDir/courses/$course_code/poll_$pid/$currentUser/$qid/$sid/", 0755, true);
     } else {// delete prev file only if history of multiple submissions is not enabled.
-        $saveMultipleSubmission = false;
-        $poll = Database::get()->querySingle("SELECT options FROM poll WHERE pid = ?d AND course_id = ?d", $pid, $course_id);
-        if (isset($poll) && !is_null($poll->options)) {
-            $pollOptions = unserialize($poll->options, ['allowed_classes' => false]);
-            foreach ($pollOptions as $opt) {
-                if (isset($opt['save_prev_user_answers']) && $opt['save_prev_user_answers'] == 1) {
-                    $saveMultipleSubmission = true;
-                    break;
-                }
-            }
-        }
+        $poll = Database::get()->querySingle("SELECT type FROM poll WHERE pid = ?d AND course_id = ?d", $pid, $course_id);
+        $saveMultipleSubmission = ($poll && $poll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY);
         if (!$saveMultipleSubmission) {
             $folder = "$webDir/courses/$course_code/poll_$pid/$currentUser/$qid/$sid";
             if (is_dir($folder)) {
@@ -570,7 +561,7 @@ function printPollForm() {
     $pid = $_REQUEST['pid'];
     //      Get poll data
     $thePoll = Database::get()->querySingle("SELECT * FROM poll WHERE course_id = ?d AND pid = ?d ORDER BY pid",$course_id, $pid);
-    $multiple_submissions = $thePoll->multiple_submissions;
+    $multiple_submissions = ($thePoll->multiple_submissions || $thePoll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY);
     $default_answer = $thePoll->default_answer;
 
     // if ($thePoll->require_answer) {
@@ -995,6 +986,7 @@ function printPollForm() {
                                         if ($qTypeSubQuestion == QTYPE_SINGLE) {
                                             $resSubQAnswers = Database::get()->queryArray("SELECT * FROM poll_question_answer WHERE pqid = ?d", $theAnswer->sub_qid);
                                             $tool_content .= "<p tabindex='0' class='mb-2'>$SubQuestionText</p>";
+                                            $borderBottomCounter = 0;
                                             foreach ($resSubQAnswers as $an) {
                                                 $checkedSubQ = '';
                                                 if (isset($_SESSION['data_answers'][$an->pqid]) && $_SESSION['data_answers'][$an->pqid] == $an->pqaid) {
@@ -1011,6 +1003,10 @@ function printPollForm() {
                                                         </div>
                                                     </div>
                                                 </div>";
+                                                if ($borderBottomCounter == (count($resSubQAnswers) - 1)) {
+                                                    $tool_content .= "<hr>";
+                                                }
+                                                $borderBottomCounter++;
                                             }
                                         } elseif ($qTypeSubQuestion == QTYPE_MULTIPLE) {
                                             $qTypeSubQuestion = Database::get()->querySingle("SELECT qtype FROM poll_question WHERE pqid = ?d", $theAnswer->sub_qid)->qtype;
@@ -1390,16 +1386,7 @@ function submitPoll() {
 
     $unit_id = isset($_REQUEST['unit_id'])? intval($_REQUEST['unit_id']): null;
     $poll = Database::get()->querySingle("SELECT * FROM poll WHERE pid = ?d", $pid);
-    $savePreviousUserAnswers = false;
-    if (isset($poll) && !is_null($poll->options)) {
-        $pollOptions = unserialize($poll->options, ['allowed_classes' => false]);
-        foreach ($pollOptions as $opt) {
-            if (isset($opt['save_prev_user_answers']) && $opt['save_prev_user_answers'] == 1) {
-                $savePreviousUserAnswers = true;
-                break;
-            }
-        }
-    }
+    $savePreviousUserAnswers = ($poll && $poll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY);
     $default_answer = $poll->default_answer;
     $is_complete = true;
     $v = new Valitron\Validator($_POST);
@@ -1916,17 +1903,8 @@ function poll_upload_file($pid, $form_link, $qtype, $pqid, $currentUser) {
     } else {
         // If the user has uploaded a file and the user has canceled the poll, 
         // remove the uploaded file for the current question.
-        $saveMultipleSubmission = false;
-        $poll = Database::get()->querySingle("SELECT options FROM poll WHERE pid = ?d AND course_id = ?d", $pid, $course_id);
-        if (isset($poll) && !is_null($poll->options)) {
-            $pollOptions = unserialize($poll->options, ['allowed_classes' => false]);
-            foreach ($pollOptions as $opt) {
-                if (isset($opt['save_prev_user_answers']) && $opt['save_prev_user_answers'] == 1) {
-                    $saveMultipleSubmission = true;
-                    break;
-                }
-            }
-        }
+        $poll = Database::get()->querySingle("SELECT type FROM poll WHERE pid = ?d AND course_id = ?d", $pid, $course_id);
+        $saveMultipleSubmission = ($poll && $poll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY);
         if (!$saveMultipleSubmission) {
             $folderPath = "$webDir/courses/$course_code/poll_$pid/$currentUser/$pqid/$sessionID";
             if (is_dir($folderPath)) {

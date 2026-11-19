@@ -232,6 +232,7 @@ define('POLL_NORMAL', 0);
 define('POLL_COLLES', 1);
 define('POLL_ATTLS', 2);
 define('POLL_QUICK', 3);
+define('POLL_MULTIPLE_SUBMISSIONS_HISTORY', 4); // multiple submissions, all previous user answers are kept
 define('POLL_LIMESURVEY', 99);
 define('POLL_COURSE_EVALUATION', 100);
 

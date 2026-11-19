@@ -98,11 +98,27 @@ if (isset($_POST['submitPoll'])) {
             $PollAssignToSpecific = 0;
         }
         $PollAssignees = filter_input(INPUT_POST, 'ingroup', FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY);
-        $PollSurveyType = $_POST['survey_type'];
+        $PollSurveyType = intval($_POST['survey_type']);
+        if (isset($pid)) {
+            // Ο τύπος του ερωτηματολογίου δεν μπορεί να αλλάξει εφόσον υπάρχουν υποβολές από χρήστες ή έχουν προστεθεί ερωτήσεις. 
+            // Η μόνη εξαίρεση είναι η εναλλαγή μεταξύ γενικού τύπου και τύπου που επιτρέπουν πολλαπλές υποβολές με διατήρηση ιστορικού,
+            // υπό την προϋπόθεση ότι περιέχουν ερωτήσεις αλλά δεν έχουν ακόμη λάβει υποβολές από χρήστες.
+            $oldPoll = Database::get()->querySingle("SELECT type FROM poll WHERE pid = ?d AND course_id = ?d", $pid, $course_id);
+            if ($oldPoll && $oldPoll->type != $PollSurveyType) {
+                $switchableTypes = [POLL_NORMAL, POLL_MULTIPLE_SUBMISSIONS_HISTORY];
+                if (pollHasUserAnswers($pid) ||
+                    (hasPollQuestions($pid) && (!in_array($oldPoll->type, $switchableTypes) || !in_array($PollSurveyType, $switchableTypes)))) {
+                    $PollSurveyType = $oldPoll->type;
+                }
+            }
+        }
+        if ($PollSurveyType == POLL_MULTIPLE_SUBMISSIONS_HISTORY) {
+            // Πρέπει να είναι ενεργό η πολλαπλή υποβολή αν ο τύπος ερωτηματολογίου είναι με αποθήκευση ιστορικού υποβολών
+            $MulSubmissions = 1;
+        }
         $lti_template = $_POST['lti_template'] ?? NULL;
         $launchcontainer = $_POST['lti_launchcontainer'] ?? NULL;
         $display_position = (isset($_POST['display_position'])) ? $_POST['display_position'] : 0;
-        $save_prev_user_answers = (isset($_POST['save_prev_user_answers']) && isset($_POST['MulSubmissions'])) ? $_POST['save_prev_user_answers'] : null;
         //$require_answer = (isset($_POST['require_answer'])) ? $_POST['require_answer'] : 0;
         // We have added require answer for a specific question
         $require_answer = 0;
@@ -118,30 +134,6 @@ if (isset($_POST['submitPoll'])) {
                     ];
                 }
             }
-        }
-        if (!is_null($save_prev_user_answers)) {
-            // Do not change settings for multiple submissions if exist user's answers.
-            if (isset($pid) && isset($_GET['modifyPoll'])) {
-                $checkExAns = Database::get()->querySingle("SELECT pur.id FROM poll_user_record pur
-                                                            JOIN poll_answer_record par ON par.poll_user_record_id=pur.id
-                                                            WHERE pur.pid = ?d", $pid);
-                                                            
-                if ($checkExAns) {
-                    $PollOptions = Database::get()->querySingle("SELECT options FROM poll WHERE pid = ?d AND course_id = ?d", $pid, $course_id);
-                    if (!is_null($PollOptions->options)) {
-                        $optArr = unserialize($PollOptions->options);
-                        foreach ($optArr as $opt) {
-                            if (isset($opt['save_prev_user_answers'])) {
-                                $save_prev_user_answers = $opt['save_prev_user_answers'];
-                            }
-                        }
-                    }
-                }
-            }
-            
-            $msg_gr_arr[] = [
-                'save_prev_user_answers' => $save_prev_user_answers
-            ];
         }
         $response = (count($msg_gr_arr) > 0 ? serialize($msg_gr_arr) : null);
 
@@ -452,18 +444,16 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
             };
             $(poll_grade(langPoll));
 
-            if ($('#MulSubmissions').is(':checked')) {
-                $('#save_prev_user_answers_on_off').removeClass('d-none').addClass('d-block');
-            } else {
-                $('#save_prev_user_answers_on_off').removeClass('d-block').addClass('d-none');
-            }
-            $('#MulSubmissions').on('change', function () {
-                if ($(this).is(':checked')) {
-                    $('#save_prev_user_answers_on_off').removeClass('d-none').addClass('d-block');
+            // 'multiple submissions with history' poll type always allows multiple submissions
+            function toggleMulSubmissions() {
+                if ($('input[name=\"survey_type\"]:checked').val() == '" . POLL_MULTIPLE_SUBMISSIONS_HISTORY . "') {
+                    $('#MulSubmissions').prop('checked', true).prop('disabled', true);
                 } else {
-                    $('#save_prev_user_answers_on_off').removeClass('d-block').addClass('d-none');
+                    $('#MulSubmissions').prop('disabled', false);
                 }
-            });
+            }
+            toggleMulSubmissions();
+            $('input[name=\"survey_type\"]').on('change', toggleMulSubmissions);
 
         });
         function ajaxAssignees()
@@ -559,29 +549,10 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
     $link_back = isset($_GET['modifyPoll']) ? "admin.php?course=$course_code&amp;pid=$pid" : "index.php?course=$course_code";
     $pageName = isset($_GET['modifyPoll']) ? "$langEditPoll" : "$langCreatePoll";
 
-    $savePreviousUserAnswers = false;
-    if (isset($poll) && !is_null($poll->options)) {
-        $pollOptions = unserialize($poll->options);
-        foreach ($pollOptions as $opt) {
-            if (isset($opt['save_prev_user_answers']) && $opt['save_prev_user_answers'] == 1) {
-                $savePreviousUserAnswers = true;
-                break;
-            }
-        }
-    }
-
-    $disabledMultipleSubmissionCl = '';
-    $disabledMultipleSubmission = '';
+    $pollHasSubmissions = false;
     if (isset($_GET['modifyPoll'])) {
-        $checkExAns = Database::get()->queryArray("SELECT pur.id FROM poll_user_record pur
-                                                    JOIN poll_answer_record par ON par.poll_user_record_id=pur.id
-                                                    WHERE pur.pid = ?d", $pid);
-        if (count($checkExAns) > 0) {
-            $disabledMultipleSubmission = 'disabled';
-            $disabledMultipleSubmissionCl = "style='opacity: 0.5 !important;'";
-        }
+        $pollHasSubmissions = pollHasUserAnswers($pid);
     }
-    
 
     $disabledAssign = '';
     if (isset($pid)) {
@@ -647,158 +618,17 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                 ".rich_text_editor('PollDescription', 4, 52, $PollDescription, options: array('id' => 'PollDescription'))."
               </div>
             </div>
-            $accordion_item_end
-
-            " . $accordion_item('pollDates', 'fa-regular fa-calendar', $langWorkDates, $langPollDatesInfo) . "
-            <div class='input-append date form-group".(Session::getError('PollStart') ? " has-error" : "")."' id='startdatepicker' data-date='$PollStart' data-date-format='dd-mm-yyyy'>
-                <label for='PollStart' class='col-sm-12 control-label-notes mb-1'>$langStart <span class='asterisk Accent-200-cl'>(*)</span></label>
-                <div class='input-group'>
-                    <span class='add-on'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
-                    <input class='form-control mt-0' name='PollStart' id='PollStart' type='text' value='$PollStart'>
-                </div>
-                <span class='help-block Accent-200-cl'>".Session::getError('PollStart')."</span>
-            </div>
-
-            <div class='input-append date form-group".(Session::getError('PollEnd') ? " has-error" : "")." mt-4' id='enddatepicker' data-date='$PollEnd' data-date-format='dd-mm-yyyy'>
-                <label for='PollEnd' class='col-sm-12 control-label-notes mb-1'>$langPollEnd <span class='asterisk Accent-200-cl'>(*)</span></label>
-                <div class='input-group'>
-                    <span class='add-on'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
-                    <input class='form-control mt-0' name='PollEnd' id='PollEnd' type='text' value='$PollEnd'>
-                    <span class='help-block Accent-200-cl'>".Session::getError('PollEnd')."</span>
-
-                </div>
-            </div>
-            $accordion_item_end
-
-            " . $accordion_item('pollAnswers', 'fa-solid fa-square-poll-vertical', $langPollAnswersResults, $langPollAnswersResultsInfo) . "
-            <div class='form-group'>
-                <div class='col-sm-12 control-label-notes'>$langResults:</div>
-                <div class='col-sm-12'>
-                    <div class='checkbox'>
-                        <label class='label-container' aria-label='$langSelect'>
-                            <input type='checkbox' name='PollAnonymized' id='PollAnonymized' value='1'" .
-                        ($PollAnonymized ? ' checked' : '') .
-                        ($attempt_counter > 0 ? ' disabled' : '') . ">
-                                <span class='checkmark'></span>
-                                $langPollAnonymize
-                        </label>
-                    </div>
-                    <div class='checkbox'>
-                        <label class='label-container' aria-label='$langSelect'>
-                            <input type='checkbox' name='PollShowResults' id='PollShowResults' value='1' ".($PollShowResults ? 'checked' : '').">
-                            <span class='checkmark'></span>
-                            $langPollShowResults
-                        </label>
-                    </div>
-              </div>
-            </div>
-            <div class='form-group mt-4'>
-                <div class='col-sm-12 control-label-notes'>$langAnswers</div>
-                <div class='col-sm-12'>
-                    <div class='checkbox'>
-                        <label class='label-container' aria-label='$langSelect'>
-                            <input type='checkbox' name='MulSubmissions' id='MulSubmissions' value='1'" .
-                            ($MulSubmissions ? ' checked' : '') .">
-                            <span class='checkmark'></span>
-                            $langActivateMulSubmissions
-                        </label>
-                    </div>";
-                    
-                    $tool_content .= "
-                    <div class='col-12 col-md-9 ms-auto me-auto d-none' id='save_prev_user_answers_on_off'>
-                        <p class='mb-2'><strong>$langPollSavePrevUserAnswers</strong></p>
-                        <div class='radio mb-1' $disabledMultipleSubmissionCl>
-                            <label>
-                                <input type='radio' name='save_prev_user_answers' value='1' " . ($savePreviousUserAnswers ? 'checked' : ''). " $disabledMultipleSubmission>
-                                <span>$langYes</span>
-                            </label>
-                        </div>
-                        <div class='radio' $disabledMultipleSubmissionCl>
-                            <label>
-                                <input type='radio' name='save_prev_user_answers' value='0' " . (!$savePreviousUserAnswers ? 'checked' : ''). " $disabledMultipleSubmission>
-                                <span>$langNo</span>
-                            </label>
-                        </div>
-                    </div>
-                    ";
-                    
-                    $tool_content .= "
-                    <div class='checkbox'>
-                        <label class='label-container' aria-label='$langSelect'>
-                            <input type='checkbox' name='DefaultAnswer' id='DefaultAnswer' value='1'" .
-                            ($DefaultAnswer ? ' checked' : '') . ">
-                            <span class='checkmark'></span>
-                            $langActivateDefaultAnswer
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <div class='form-group mt-4'>
-              <label for='PollEndMessage' class='col-sm-12 control-label-notes'>$langPollEndMessage</label>
-              <div class='col-sm-12'>
-                ".rich_text_editor('PollEndMessage', 4, 52, $PollEndMessage, options: array('id' => 'PollEndMessage'))."
-              </div>
-            </div>
-            $accordion_item_end
-
-            " . $accordion_item('pollAssign', 'fa-solid fa-user-group', $langPollAssign, $langPollAssignInfo) . "
-            <div class='form-group'>
-                <div class='col-sm-12 control-label-notes'>$langWorkAssignTo</div>
-                <div class='col-sm-12'>
-                    <div class='radio mb-1'>
-                      <label>
-                        <input type='radio' id='assign_button_all' name='assign_to_specific' value='0'".($PollAssignToSpecific == 0 ? " checked" : "")." $disabledAssign>
-                        <span>$langWorkToAllUsers</span>
-                      </label>
-                    </div>
-                    <div class='radio mb-1'>
-                      <label>
-                        <input type='radio' id='assign_button_user' name='assign_to_specific' value='1'".($PollAssignToSpecific == 1 ? " checked" : "")." $disabledAssign>
-                        <span>$langWorkToUser</span>
-                      </label>
-                    </div>
-                    <div class='radio'>
-                      <label>
-                        <input type='radio' id='assign_button_group' name='assign_to_specific' value='2'".($PollAssignToSpecific == 2 ? " checked" : "")." $disabledAssign>
-                        <span>$langWorkToGroup</span>
-                      </label>
-                    </div>
-                </div>
-            </div>
-            <div class='form-group mt-4'>
-                <div class='col-sm-12 col-sm-offset-2'>
-                    <div class='table-responsive'>
-                        <table id='assignees_tbl' class='table-default".(isset($poll) && in_array($poll->assign_to_specific, [1, 2]) ? '' : ' hide')."'>
-                            <tr class='title1 list-header'>
-                              <td id='assignees' class='form-label'>$langStudents</td>
-                              <td class='text-center form-label'>$langMove</td>
-                              <td class='form-label'>$langWorkAssignTo</td>
-                            </tr>
-                            <tr>
-                              <td>
-                                <select aria-label='$langStudents' class='form-select h-100 rounded-0' id='assign_box' size='10' multiple>
-                                ".((isset($unassigned_options)) ? $unassigned_options : '')."
-                                </select>
-                              </td>
-                              <td class='text-center'>
-                                <input class='btn btn-outline-primary h-40px rounded-2' type='button' onClick=\"move('assign_box','assignee_box')\" value='   &gt;&gt;   ' /><br /><input class='btn btn-outline-primary h-40px rounded-2 mt-3' type='button' onClick=\"move('assignee_box','assign_box')\" value='   &lt;&lt;   ' />
-                              </td>
-                              <td width='40%'>
-                                <select aria-label='$langWorkAssignTo' class='form-select h-100 rounded-0' id='assignee_box' name='ingroup[]' size='10' multiple>
-                                ".((isset($assignee_options)) ? $assignee_options : '')."
-                                </select>
-                              </td>
-                            </tr>
-                        </table>
-                    </div>
-                </div>
-            </div>
             $accordion_item_end";
             $tool_content .= $accordion_item('pollType', 'fa-solid fa-list-check', $langPollTypeTitle, $langPollTypeInfo);
-            if (isset($_GET['modifyPoll']) and hasPollQuestions($pid)) {
+            $disabledHistorySwitch = '';
+            if (isset($_GET['modifyPoll']) and ($pollHasSubmissions or hasPollQuestions($pid))) {
                 $disabled = 'disabled';
-                $tool_content .= "<input type='hidden' name='survey_type' value='$PollSurveyType'>";
+                if (!$pollHasSubmissions and in_array($PollSurveyType, [POLL_NORMAL, POLL_MULTIPLE_SUBMISSIONS_HISTORY])) {
+                    $disabledHistorySwitch = '';
+                } else {
+                    $disabledHistorySwitch = 'disabled';
+                    $tool_content .= "<input type='hidden' name='survey_type' value='" . intval($PollSurveyType) . "'>";
+                }
             } else {
                 $disabled = '';
             }
@@ -807,9 +637,16 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                 <div class='col-sm-12'>
                     <div class='radio mb-1'>
                       <label>
-                        <input type='radio' id='general_type' name='survey_type' value='0'" . (($PollSurveyType == POLL_NORMAL || isset($_GET['newPoll'])) ? " checked" : "") . " $disabled>
+                        <input type='radio' id='general_type' name='survey_type' value='0'" . (($PollSurveyType == POLL_NORMAL || (isset($_GET['newPoll']) && $PollSurveyType === '')) ? " checked" : "") . " $disabledHistorySwitch>
                         <span>$langGeneralSurvey </span>
                       </label>
+                    </div>
+                    <div class='radio mb-1 d-flex justify-content-start align-items-center gap-2'>
+                      <label>
+                        <input type='radio' id='multiple_history_type' name='survey_type' value='" . POLL_MULTIPLE_SUBMISSIONS_HISTORY . "'" . ($PollSurveyType == POLL_MULTIPLE_SUBMISSIONS_HISTORY ? " checked" : "") . " $disabledHistorySwitch>
+                        <span>$langPollMultipleSubmissionsHistory</span>
+                      </label>
+                      <span class='fa-solid fa-circle-info' data-bs-toggle='tooltip' data-bs-placement='top' title='" . q($langPollMultipleSubmissionsHistoryInfo) . "' style='margin-bottom: 10px;'></span>
                     </div>
                     <div class='radio mb-1'>
                       <label>
@@ -994,7 +831,137 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
             });
         </script>";
     }
-    $tool_content .= "$accordion_item_end
+    $tool_content .= $accordion_item_end;
+
+    $tool_content .= "
+
+            " . $accordion_item('pollDates', 'fa-regular fa-calendar', $langWorkDates, $langPollDatesInfo) . "
+            <div class='input-append date form-group".(Session::getError('PollStart') ? " has-error" : "")."' id='startdatepicker' data-date='$PollStart' data-date-format='dd-mm-yyyy'>
+                <label for='PollStart' class='col-sm-12 control-label-notes mb-1'>$langStart <span class='asterisk Accent-200-cl'>(*)</span></label>
+                <div class='input-group'>
+                    <span class='add-on'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
+                    <input class='form-control mt-0' name='PollStart' id='PollStart' type='text' value='$PollStart'>
+                </div>
+                <span class='help-block Accent-200-cl'>".Session::getError('PollStart')."</span>
+            </div>
+
+            <div class='input-append date form-group".(Session::getError('PollEnd') ? " has-error" : "")." mt-4' id='enddatepicker' data-date='$PollEnd' data-date-format='dd-mm-yyyy'>
+                <label for='PollEnd' class='col-sm-12 control-label-notes mb-1'>$langPollEnd <span class='asterisk Accent-200-cl'>(*)</span></label>
+                <div class='input-group'>
+                    <span class='add-on'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
+                    <input class='form-control mt-0' name='PollEnd' id='PollEnd' type='text' value='$PollEnd'>
+                    <span class='help-block Accent-200-cl'>".Session::getError('PollEnd')."</span>
+
+                </div>
+            </div>
+            $accordion_item_end
+
+            " . $accordion_item('pollAnswers', 'fa-solid fa-square-poll-vertical', $langPollAnswersResults, $langPollAnswersResultsInfo) . "
+            <div class='form-group'>
+                <div class='col-sm-12 control-label-notes'>$langResults:</div>
+                <div class='col-sm-12'>
+                    <div class='checkbox'>
+                        <label class='label-container' aria-label='$langSelect'>
+                            <input type='checkbox' name='PollAnonymized' id='PollAnonymized' value='1'" .
+                        ($PollAnonymized ? ' checked' : '') .
+                        ($attempt_counter > 0 ? ' disabled' : '') . ">
+                                <span class='checkmark'></span>
+                                $langPollAnonymize
+                        </label>
+                    </div>
+                    <div class='checkbox'>
+                        <label class='label-container' aria-label='$langSelect'>
+                            <input type='checkbox' name='PollShowResults' id='PollShowResults' value='1' ".($PollShowResults ? 'checked' : '').">
+                            <span class='checkmark'></span>
+                            $langPollShowResults
+                        </label>
+                    </div>
+              </div>
+            </div>
+            <div class='form-group mt-4'>
+                <div class='col-sm-12 control-label-notes'>$langAnswers</div>
+                <div class='col-sm-12'>
+                    <div class='checkbox'>
+                        <label class='label-container' aria-label='$langSelect'>
+                            <input type='checkbox' name='MulSubmissions' id='MulSubmissions' value='1'" .
+                            ($MulSubmissions ? ' checked' : '') .">
+                            <span class='checkmark'></span>
+                            $langActivateMulSubmissions
+                        </label>
+                    </div>
+                    <div class='checkbox'>
+                        <label class='label-container' aria-label='$langSelect'>
+                            <input type='checkbox' name='DefaultAnswer' id='DefaultAnswer' value='1'" .
+                            ($DefaultAnswer ? ' checked' : '') . ">
+                            <span class='checkmark'></span>
+                            $langActivateDefaultAnswer
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class='form-group mt-4'>
+              <label for='PollEndMessage' class='col-sm-12 control-label-notes'>$langPollEndMessage</label>
+              <div class='col-sm-12'>
+                ".rich_text_editor('PollEndMessage', 4, 52, $PollEndMessage, options: array('id' => 'PollEndMessage'))."
+              </div>
+            </div>
+            $accordion_item_end
+
+            " . $accordion_item('pollAssign', 'fa-solid fa-user-group', $langPollAssign, $langPollAssignInfo) . "
+            <div class='form-group'>
+                <div class='col-sm-12 control-label-notes'>$langWorkAssignTo</div>
+                <div class='col-sm-12'>
+                    <div class='radio mb-1'>
+                      <label>
+                        <input type='radio' id='assign_button_all' name='assign_to_specific' value='0'".($PollAssignToSpecific == 0 ? " checked" : "")." $disabledAssign>
+                        <span>$langWorkToAllUsers</span>
+                      </label>
+                    </div>
+                    <div class='radio mb-1'>
+                      <label>
+                        <input type='radio' id='assign_button_user' name='assign_to_specific' value='1'".($PollAssignToSpecific == 1 ? " checked" : "")." $disabledAssign>
+                        <span>$langWorkToUser</span>
+                      </label>
+                    </div>
+                    <div class='radio'>
+                      <label>
+                        <input type='radio' id='assign_button_group' name='assign_to_specific' value='2'".($PollAssignToSpecific == 2 ? " checked" : "")." $disabledAssign>
+                        <span>$langWorkToGroup</span>
+                      </label>
+                    </div>
+                </div>
+            </div>
+            <div class='form-group mt-4'>
+                <div class='col-sm-12 col-sm-offset-2'>
+                    <div class='table-responsive'>
+                        <table id='assignees_tbl' class='table-default".(isset($poll) && in_array($poll->assign_to_specific, [1, 2]) ? '' : ' hide')."'>
+                            <tr class='title1 list-header'>
+                              <td id='assignees' class='form-label'>$langStudents</td>
+                              <td class='text-center form-label'>$langMove</td>
+                              <td class='form-label'>$langWorkAssignTo</td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <select aria-label='$langStudents' class='form-select h-100 rounded-0' id='assign_box' size='10' multiple>
+                                ".((isset($unassigned_options)) ? $unassigned_options : '')."
+                                </select>
+                              </td>
+                              <td class='text-center'>
+                                <input class='btn btn-outline-primary h-40px rounded-2' type='button' onClick=\"move('assign_box','assignee_box')\" value='   &gt;&gt;   ' /><br /><input class='btn btn-outline-primary h-40px rounded-2 mt-3' type='button' onClick=\"move('assignee_box','assign_box')\" value='   &lt;&lt;   ' />
+                              </td>
+                              <td width='40%'>
+                                <select aria-label='$langWorkAssignTo' class='form-select h-100 rounded-0' id='assignee_box' name='ingroup[]' size='10' multiple>
+                                ".((isset($assignee_options)) ? $assignee_options : '')."
+                                </select>
+                              </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            $accordion_item_end";
+    $tool_content .= "
             </div>
             <div class='form-group mt-5'>
               <div class='col-12 d-flex justify-content-end align-items-center'>".
@@ -1711,6 +1678,8 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
 
     if ($poll->type == POLL_NORMAL) {
         $poll_type = $langGeneralSurvey;
+    } else if ($poll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY) {
+        $poll_type = $langPollMultipleSubmissionsHistory;
     } else if($poll->type == POLL_COLLES) {
         $poll_type = $langCollesSurvey." $langSurvey";
     } else if($poll->type == POLL_ATTLS) {
@@ -1869,7 +1838,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
     </div>
     ";
 
-    if ($poll->type == POLL_NORMAL || $poll->type == POLL_COURSE_EVALUATION) {
+    if ($poll->type == POLL_NORMAL || $poll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY || $poll->type == POLL_COURSE_EVALUATION) {
         $tool_content .= action_bar(array(
             array('title' => $langNewQu,
                   'level' => 'primary-label',
