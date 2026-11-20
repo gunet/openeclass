@@ -100,6 +100,16 @@ function startModule(int $pathId, int $moduleId, int $attempt, $unitParamPlain):
         }
     } // else anonymous: record nothing
 
+    $umpId = 0;
+    if ($uid) {
+        $umpRow = Database::get()->querySingle("SELECT `user_module_progress_id`
+                FROM `lp_user_module_progress`
+               WHERE `user_id` = ?d
+                 AND `learnPath_module_id` = ?d
+                 AND `attempt` = ?d", $uid, $learnPathModuleId, $attempt);
+        $umpId = $umpRow ? (int) $umpRow->user_module_progress_id : 0;
+    }
+
     // Get info about launched module
     $module = Database::get()->querySingle("SELECT `contentType`, `startAsset_id`, `name`
             FROM `lp_module`
@@ -119,6 +129,15 @@ function startModule(int $pathId, int $moduleId, int $attempt, $unitParamPlain):
             if ($uid) { // Directly pass this module
                 $directly_pass_lp_module((int) $uid, $learnPathModuleId);
             } // else anonymous: record nothing
+            if (strtolower(pathinfo($assetPath, PATHINFO_EXTENSION)) === 'pdf') {
+                // Same-origin pdf.js viewer: unlike the browser's PDF plugin it lets the
+                // player's time tracker observe reading activity. FILE_PHP__LP_MODE is
+                // deliberately not set: on mobile it makes file.php return a download
+                // page instead of the file, which would break pdf.js's fetch.
+                $moduleStartAssetPage = $urlServer . "modules/learnPath/navigation/showPdf.php?course=$course_code$unitParamPlain&viewModule_id=$moduleId";
+                break;
+            }
+
             $file_url = file_url($assetPath);
             $play_url = file_playurl($assetPath);
 
@@ -211,5 +230,6 @@ function startModule(int $pathId, int $moduleId, int $attempt, $unitParamPlain):
         'learnPathModuleId' => $learnPathModuleId,
         'moduleId' => $moduleId,
         'pathId' => $pathId,
+        'umpId' => $umpId,
     ]);
 }

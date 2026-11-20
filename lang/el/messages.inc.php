@@ -3470,6 +3470,10 @@ $langGradeCorrect = 'Διόρθωση';
 $langAddFeedback = "Προσθήκη ανατροφοδότησης";
 $langExit = "Έξοδος";
 $langLearningPathProgressOutdated = "Η προβολή της προόδου μπορεί να είναι αποσυγχρονισμένη. Θα ανανεωθεί αυτόματα.";
+$langLPStillThere = "Είστε ακόμα εδώ; Η καταγραφή χρόνου σε αυτή την ενότητα έχει διακοπεί μέχρι να συνεχίσετε.";
+$langLPPdfZoomIn = "Μεγέθυνση";
+$langLPPdfZoomOut = "Σμίκρυνση";
+$langLPPdfFitWidth = "Προσαρμογή στο πλάτος";
 
 /* * ***********************************************
  * lessontools.php

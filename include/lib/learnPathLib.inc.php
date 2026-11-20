@@ -55,6 +55,16 @@ define('CTLINK_', 'LINK');
 define('CTMEDIA_', 'MEDIA');
 define('CTMEDIALINK_', 'MEDIALINK');
 
+/**
+ * Content types with time tracking support.
+ * Labels are excluded. SCORM content and exercises have their own time tracking.
+ */
+const LP_TIME_TRACKED_TYPES = [CTDOCUMENT_, CTLINK_, CTMEDIA_, CTMEDIALINK_, CTCOURSE_DESCRIPTION_, CTSCORMASSET_];
+
+function lp_is_time_tracked_type(?string $contentType): bool {
+    return in_array($contentType, LP_TIME_TRACKED_TYPES, true);
+}
+
 /*
  * mode used by {@link commentBox($type, $mode)} and {@link nameBox($type, $mode)}
  */
@@ -631,7 +641,7 @@ function get_learnPath_progress_details($lpid, $lpUid, $total=true, $from_date =
             if ($global_status[$module->attempt] === "" || (enum_lesson_status($module->STATUS) < enum_lesson_status($global_status[$module->attempt]))) {
                 $global_status[$module->attempt] = $module->STATUS;
             }
-            $totalTime = addScormTime($totalTime, $global_time[$module->attempt]);
+            $totalTime = addScormTime($totalTime, $mtt);
         }
 
         $bestAttempt = 1; // discover best attempt

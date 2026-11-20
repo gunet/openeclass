@@ -29,6 +29,7 @@ require_once 'include/lib/learnPathLib.inc.php';
 require_once 'modules/learnPath/viewerlib/startModule.php';
 require_once 'modules/learnPath/viewerlib/response_helpers.php';
 require_once 'modules/learnPath/viewerlib/updateProgress.php';
+require_once 'modules/learnPath/viewerlib/trackTime.php';
 require_once 'modules/learnPath/viewerlib/scormData.php';
 require_once 'modules/learnPath/viewerlib/render_helpers.php';
 require_once 'modules/learnPath/viewerlib/header.php';
@@ -122,6 +123,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'prepareModule') {
         'learnPathModuleId' => $startModuleResult['learnPathModuleId'],
         'moduleId' => $startModuleResult['moduleId'],
         'pathId' => $startModuleResult['pathId'],
+        'umpId' => $startModuleResult['umpId'] ?? 0,
+        'trackTime' => $uid && lp_is_time_tracked_type($targetContentType),
         'scormData' => $scormApiData,
         'commitUrl' => $commitUrl,
     ], 200);
@@ -163,6 +166,31 @@ if (isset($_GET['action']) && $_GET['action'] === 'updateProgress') {
     exit;
 }
 
+// Time-tracking heartbeat for non-SCORM modules (via viewerlib/trackTime.php)
+if (isset($_GET['action']) && $_GET['action'] === 'trackTime') {
+    session_write_close();
+    $payloadJson = trackTime();
+    if ($payloadJson === '') {
+        resp_no_content(204);
+        exit;
+    }
+    $payload = json_decode($payloadJson, true);
+    $status = 200;
+    if (!is_array($payload)) {
+        $payload = ['ok' => false, 'error' => 'Internal error', 'code' => 'LP_ERROR'];
+        $status = 500;
+    } elseif (isset($payload['ok']) && $payload['ok'] === false) {
+        $status = match ($payload['code'] ?? '') {
+            'LP_BAD_REQUEST' => 400,
+            'LP_FORBIDDEN', 'LP_NOT_AUTH' => 401,
+            'LP_NOT_FOUND' => 404,
+            default => 500,
+        };
+    }
+    resp_send_json($payload, $status);
+    exit;
+}
+
 // detect attempt — only runs on full page loads (AJAX endpoints exit above)
 if ($uid) {
     $maxAttempt = intval(Database::get()->querySingle("SELECT MAX(attempt) AS maxatt
@@ -179,10 +207,12 @@ $startModuleResponse = startModule($pathId, $moduleId, $attempt, $unitParamPlain
 $startModuleData = $startModuleResponse ? json_decode($startModuleResponse, true) : null;
 $moduleStartAssetPage = '';
 $moduleContentType = null;
+$initialUmpId = 0;
 
 if ($startModuleData && !empty($startModuleData['ok'])) {
     $moduleStartAssetPage = $startModuleData['moduleStartAssetPage'] ?? '';
     $moduleContentType = $startModuleData['contentType'] ?? null;
+    $initialUmpId = (int) ($startModuleData['umpId'] ?? 0);
 }
 
 $isScorm = ($moduleContentType == CTSCORM_ || $moduleContentType == CTSCORMASSET_);
@@ -216,6 +246,10 @@ $data = [
     'scormApiScript'       => $scormApiScript,
     'initialModuleId'      => $moduleId,
     'presenceUrl'          => $urlAppend . "modules/learnPath/record_action.php?course=$course_code",
+    'initialUmpId'         => $initialUmpId,
+    'initialTrackTime'     => $uid && $initialUmpId && lp_is_time_tracked_type($moduleContentType),
+    'trackTimeUrl'         => $urlAppend . "modules/learnPath/viewer.php?course=$course_code$unitParamPlain&action=trackTime",
+    'csrfToken'            => $_SESSION['csrf_token'] ?? '',
 ];
 
 view_lp_player('modules.learnPath.viewer', $data);
