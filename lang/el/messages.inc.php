@@ -8626,3 +8626,6 @@ $langAIThemePrimary = "Βασικό χρώμα";
 $langAIThemeSecondary = "Δευτερεύον χρώμα";
 $langAIThemeAccent = "Χρώμα έμφασης";
 $langAIThemeBackground = "Χρώμα φόντου";
+$langAIThemeLogo = "Λογότυπο πλατφόρμας (προαιρετικό)";
+$langAIThemeLogoHelp = "Το θέμα θα δημιουργηθεί με βάση τα χρώματα του λογότυπου. Στην Τ.Ν. στέλνονται μόνο τα χρώματα, όχι η εικόνα. PNG, JPEG, GIF ή WebP έως 2 MB.";
+$langAIThemeLogoInvalid = "Δεν ήταν δυνατή η ανάγνωση χρωμάτων από το λογότυπο. Ανεβάστε εικόνα PNG, JPEG, GIF ή WebP έως 2 MB.";

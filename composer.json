@@ -30,7 +30,8 @@
         "symfony/expression-language": "^6.4",
         "smalot/pdfparser": "^2.0",
         "ondrej-vrto/php-filename-sanitize": "^1.6",
-        "enshrined/svg-sanitize": "^1.1"
+        "enshrined/svg-sanitize": "^1.1",
+        "ksubileau/color-thief-php": "^3.0"
     },
     "repositories": [
         {

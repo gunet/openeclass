@@ -823,6 +823,11 @@ if (isset($_POST['optionsSave'])) {
                                         '<div class=\"form-group mt-4\">'+
                                             '<div class=\"control-label-notes\">$langAIThemeColors</div>'+
                                             '<div class=\"row g-3\">' + $ai_color_fields_js + '</div>'+
+                                        '</div>'+
+                                        '<div class=\"form-group mt-4\">'+
+                                            '<label for=\"theme_logo\" class=\"form-label\">" . js_escape($langAIThemeLogo) . "</label>'+
+                                            '<input type=\"file\" class=\"form-control\" name=\"theme_logo\" id=\"theme_logo\" accept=\"image/png,image/jpeg,image/gif,image/webp\">'+
+                                            '<div class=\"form-text\">" . js_escape($langAIThemeLogoHelp) . "</div>'+
                                         '</div>". addslashes(generate_csrf_token_form_field()) ."'+
                                     '</form>'+
                                 '</div>'+
@@ -841,7 +846,9 @@ if (isset($_POST['optionsSave'])) {
                                     url: $('#AiCreateThemeForm').attr('action'),
                                     type: 'POST',
                                     dataType: 'json',
-                                    data: $('#AiCreateThemeForm').serialize(),
+                                    data: new FormData($('#AiCreateThemeForm')[0]),
+                                          processData: false,
+                                          contentType: false,
                                     success: function (response) {
                                         // New theme created: reload to show it in preview mode (Activate / Exit bar)
                                         if (response && response.theme_id) {

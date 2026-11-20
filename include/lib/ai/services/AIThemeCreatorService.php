@@ -466,7 +466,7 @@ class AIThemeCreatorService extends AIService {
                "Always respond with a valid, minified JSON object (no spaces, no line breaks).";
     }
 
-    private function buildPrompt(array $keys, string $title, string $description, string $colorPalette): string {
+    private function buildPrompt(array $keys, string $title, string $description, string $colorPalette, array $logoColors = []): string {
         // Numbered elements instead of key names: the response is about 3 times shorter (see mapIndexedColors())
         $keyLines = [];
         $index = 1;
@@ -482,9 +482,13 @@ class AIThemeCreatorService extends AIService {
         if ($description !== '') {
             $prompt .= "Theme notes:\n$description\n";
         }
+        if ($logoColors) {
+            $prompt .= "Brand colors from the platform logo (most used first): " . implode(', ', $logoColors) .
+                       ". Build the theme around these colors: use them for the primary, accent and header colors, and derive matching backgrounds, texts and states from them.\n";
+        }
         if ($colorPalette !== '') {
             $prompt .= "Color palette to follow: $colorPalette\n";
-        } else {
+        } elseif (!$logoColors) {
             $prompt .= "Choose an attractive, harmonious color palette that matches the title and notes.\n";
         }
 
@@ -496,7 +500,7 @@ class AIThemeCreatorService extends AIService {
         return $prompt . "\nRules:\n- " . implode("\n- ", $rules) . "\n\n";
     }
 
-    public function generateTheme(string $title, string $description, string $colorPalette) {
+    public function generateTheme(string $title, string $description, string $colorPalette, array $logoColors = []) {
         global $langAINotAvailable, $langAINotEnabledCourse;
 
         if (!$this->canUserUseAI()) {
@@ -509,7 +513,7 @@ class AIThemeCreatorService extends AIService {
 
         $keys = array_diff_key(self::colorStyleTypes(), self::linked_color_keys, self::contrast_color_keys, self::always_enabled_styles);
 
-        $data = $provider->completeJSON($this->buildInstructions(), $this->buildPrompt($keys, $title, $description, $colorPalette));
+        $data = $provider->completeJSON($this->buildInstructions(), $this->buildPrompt($keys, $title, $description, $colorPalette, $logoColors));
 
         $styles = self::filterColorStyles(self::mapIndexedColors($data, $keys));
         foreach (self::linked_color_keys as $key => $sourceKey) {
@@ -539,7 +543,21 @@ class AIThemeCreatorService extends AIService {
         $styles = self::always_enabled_styles + $styles;
 
         $this->generatedSvgs = $this->generateSvgImages($provider, $title, $description, $styles);
- 
+
+        foreach (self::svg_text_overlays as $imageKey => $textKey) {
+            if (!isset($this->generatedSvgs[$imageKey])) {
+                continue;
+            }
+            $imageColors = self::svgColors($this->generatedSvgs[$imageKey]);
+            if ($imageColors) {
+                $preferred = isset($styles[$textKey]) ? [$styles[$textKey]] : [];
+                $contrast = self::contrastColor($imageColors, $styles, self::min_text_contrast, $preferred);
+                if ($contrast !== null) {
+                    $styles[$textKey] = $contrast;
+                }
+            }
+        }
+
         foreach (self::svg_image_copies as $key => $sourceKey) {
             if (isset($this->generatedSvgs[$sourceKey])) {
                 $this->generatedSvgs[$key] = $this->generatedSvgs[$sourceKey];
@@ -704,7 +722,7 @@ class AIThemeCreatorService extends AIService {
         'loginImg' => 'Homepage jumbotron background, wide landscape, viewBox 0 0 1920 600',
         'loginBgImage' => 'Login page full-screen background, viewBox 0 0 1920 1080',
         'imageUploadForm' => 'Illustration beside platform creation forms, portrait, viewBox 0 0 600 800',
-        'imageUploadBriefProfilePortfolio' => 'Background section image like a card panel. Generate light mode svg.'
+        'imageUploadBriefProfilePortfolio' => 'Portfolio profile panel background like a card panel, wide banner, viewBox 0 0 1200 300. Generate light mode svg'
     ];
 
     // svg σε ίδια κλειδιά
@@ -712,10 +730,32 @@ class AIThemeCreatorService extends AIService {
         'imageUploadRegistration' => 'imageUploadForm',   // registration form image = creation form image
     ];
 
+
+    const svg_text_overlays = [
+        'imageUploadBriefProfilePortfolio' => 'BriefProfilePortfolioTextColor',   // portfolio profile texts
+    ];
+
+    /**
+     * @brief The colors used in an SVG (fill, stop-color, style fill/stop-color), as hex / rgb(a)
+     * @param string $svg sanitized SVG markup
+     * @return array distinct colors that colorLuminance() can read
+     */
+    private static function svgColors(string $svg): array {
+        preg_match_all('/(?:fill|stop-color)\s*[=:]\s*["\']?\s*(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))/i', $svg, $matches);
+        $colors = [];
+        foreach (array_unique($matches[1]) as $color) {
+            if (self::colorLuminance($color) !== null) {
+                $colors[] = $color;
+            }
+        }
+        return $colors;
+    }
+
     // Max size SVG
     const svg_max_bytes = 100000;
 
-    // SVG elements kept by sanitizeSvg(); everything else (script, style, foreignObject, image, a, ...) is removed
+    // SVG elements kept by sanitizeSvg() (via AIThemeSvgAllowedTags); everything else (script, style,
+    // foreignObject, image, a, text, ...) is removed, stricter than the enshrined/svg-sanitize default list
     const svg_allowed_elements = ['svg', 'g', 'defs', 'title', 'desc', 'path', 'rect', 'circle', 'ellipse',
         'line', 'polyline', 'polygon', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask',
         'pattern', 'use', 'symbol'];
@@ -743,7 +783,13 @@ class AIThemeCreatorService extends AIService {
     private function buildSvgPrompt(string $title, string $description, array $styles): string {
         $prompt = "Images (key: purpose):\n";
         foreach (self::svg_image_types as $key => $purpose) {
-            $prompt .= "$key: $purpose\n";
+            $prompt .= "$key: $purpose";
+            // Κείμενο τοποθετημένο πάνω στην εικόνα: το ai ενημερώνεται, ώστε το κείμενο στην εικόνα να παραμείνει ευανάγνωστο.
+            $textKey = self::svg_text_overlays[$key] ?? null;
+            if ($textKey !== null && isset($styles[$textKey])) {
+                $prompt .= ". Profile text in $styles[$textKey] is placed over this SVG, so draw the artwork only with colors that have at least 4.5:1 contrast against $styles[$textKey] (the value is still full SVG markup, not a color)";
+            }
+            $prompt .= "\n";
         }
 
         $paletteKeys = ['bgColor', 'BgColorWrapperHeader', 'buttonBgColor', 'linkColor',
@@ -783,12 +829,17 @@ class AIThemeCreatorService extends AIService {
 
         $svgs = [];
         foreach (self::svg_image_types as $key => $purpose) {
-            if (isset($data[$key]) && is_string($data[$key])) {
-                $svg = self::sanitizeSvg($data[$key]);
-                if ($svg !== null) {
-                    $svgs[$key] = $svg;
-                }
+            if (!isset($data[$key]) || !is_string($data[$key])) {
+                error_log("AI theme creator SVG: no SVG returned for $key");
+                continue;
             }
+            $svg = self::sanitizeSvg($data[$key]);
+            if ($svg === null) {
+                // Log the start of what came back (e.g. a color instead of SVG markup), never the whole response
+                error_log("AI theme creator SVG: rejected value for $key: " . mb_substr(preg_replace('/\s+/', ' ', $data[$key]), 0, 120));
+                continue;
+            }
+            $svgs[$key] = $svg;
         }
         return $svgs;
     }
@@ -802,41 +853,36 @@ class AIThemeCreatorService extends AIService {
         // Browsers render an SVG image only with the SVG namespace
         $svg = preg_replace('/<svg\b(?![^>]*\bxmlns\s*=)/', '<svg xmlns="http://www.w3.org/2000/svg"', $svg, 1);
 
+        $sanitizer = new \enshrined\svgSanitize\Sanitizer();
+        $sanitizer->setAllowedTags(new AIThemeSvgAllowedTags());
+        $sanitizer->removeRemoteReferences(true);
+        $sanitizer->removeXMLTag(true);
+        $clean = $sanitizer->sanitize($svg);
+        if (!is_string($clean) || trim($clean) === '') {
+            return null;
+        }
+
         $dom = new DOMDocument();
         $previous = libxml_use_internal_errors(true);
-        $loaded = $dom->loadXML($svg, LIBXML_NONET);
+        $loaded = $dom->loadXML($clean, LIBXML_NONET);
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
-
-        // No DOCTYPE (entities) and the root must be <svg>
-        if (!$loaded || $dom->doctype !== null || !$dom->documentElement
+        if (!$loaded || !$dom->documentElement
             || $dom->documentElement->localName !== 'svg'
             || $dom->documentElement->namespaceURI !== 'http://www.w3.org/2000/svg') {
             return null;
         }
 
-        $xpath = new DOMXPath($dom);
-
-        foreach (iterator_to_array($xpath->query('//comment() | //processing-instruction()')) as $node) {
-            $node->parentNode->removeChild($node);
-        }
-        foreach (iterator_to_array($xpath->query('//*')) as $element) {
-            if (!in_array($element->localName, self::svg_allowed_elements, true) && $element->parentNode) {
-                $element->parentNode->removeChild($element);
-            }
-        }
-        foreach (iterator_to_array($xpath->query('//@*')) as $attr) {
-            $name = strtolower($attr->localName);
-            $value = $attr->value;
-            $unsafe = str_starts_with($name, 'on')
-                || ($name === 'href' && !str_starts_with(trim($value), '#'))
-                || preg_match('/javascript:|data:|expression\s*\(|@import|url\s*\(\s*[\'"]?\s*(?!#)/i', $value);
-            if ($unsafe) {
+        
+        $removed = false;
+        foreach (iterator_to_array((new DOMXPath($dom))->query('//@*')) as $attr) {
+            if (preg_match('/url\s*\(\s*[\'"]?\s*data:/i', $attr->value)) {
                 $attr->ownerElement->removeAttributeNode($attr);
+                $removed = true;
             }
         }
 
-        return $dom->saveXML($dom->documentElement);
+        return $removed ? $dom->saveXML($dom->documentElement) : trim($clean);
     }
 
     public static function storeSvgImages(string $themeDir, array $svgs): array {
@@ -872,6 +918,7 @@ class AIThemeCreatorService extends AIService {
         'bgColorContainerPortfolioInfo' => 'rgba(255, 0, 0, 0)',
         'BgColorWrapperPortfolioCourses' => 'rgba(255, 0, 0, 0)',
         'FormsBoxShadow' => 'rgba(0, 0, 0, 0)',
+        'BoxShadowRowTables' => 'rgba(0, 0, 0, 0)',
         'BgColorAnnouncementHomepageLink' => 'rgba(0, 0, 0, 0)',
         'bgColorSectionPortfolioBtns' => 'rgba(255, 0, 0, 0)',
         'BriefProfilePortfolioBgColor' => 'rgba(255, 0, 0, 0)',
@@ -924,4 +971,14 @@ class AIThemeCreatorService extends AIService {
     }
  
 
+}
+
+/**
+ * @brief Element whitelist for enshrined/svg-sanitize in AIThemeCreatorService::sanitizeSvg():
+ * only the shape / gradient elements of AIThemeCreatorService::svg_allowed_elements
+ */
+class AIThemeSvgAllowedTags implements \enshrined\svgSanitize\data\TagInterface {
+    public static function getTags() {
+        return AIThemeCreatorService::svg_allowed_elements;
+    }
 }
