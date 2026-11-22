@@ -561,7 +561,7 @@ if ($userdata) {
         if (isset($_GET['type']) && isset($_GET['er_id'])) {
             if ($_GET['type'] == 'assignment' || $_GET['type'] == 'submission') {
                 $info = Database::get()->querySingle("SELECT data FROM eportfolio_resource WHERE user_id = ?d
-                                    AND resource_type = ?d AND id = ?d AND ".$visibility_query, $id, 'work_submission', intval($_GET['er_id']));
+                                    AND resource_type = ?s AND id = ?d AND ".$visibility_query, $id, 'work_submission', intval($_GET['er_id']));
                 if ($info) {
                     $data_array = unserialize($info->data);
                     if ($_GET['type'] == 'assignment') {
@@ -579,7 +579,7 @@ if ($userdata) {
                 }
             } elseif ($_GET['type'] == 'mydocs') {
                 $info = Database::get()->querySingle("SELECT data FROM eportfolio_resource WHERE user_id = ?d
-                                    AND resource_type = ?d AND id = ?d AND ".$visibility_query, $id, 'mydocs', intval($_GET['er_id']));
+                                    AND resource_type = ?s AND id = ?d AND ".$visibility_query, $id, 'mydocs', intval($_GET['er_id']));
 
                 if ($info) {
                     $data_array = unserialize($info->data);
@@ -589,7 +589,7 @@ if ($userdata) {
                 }
             } elseif ($_GET['type'] == 'external_achievements') {
                 $info = Database::get()->querySingle("SELECT data FROM eportfolio_resource WHERE user_id = ?d
-                                    AND resource_type = ?d AND id = ?d AND ".$visibility_query, $id, 'external_achievements', intval($_GET['er_id']));
+                                    AND resource_type = ?s AND id = ?d AND ".$visibility_query, $id, 'external_achievements', intval($_GET['er_id']));
 
                 if ($info) {
                     $data_array = unserialize($info->data);
