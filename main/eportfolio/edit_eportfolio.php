@@ -46,7 +46,6 @@ require_once 'include/lib/fileUploadLib.inc.php';
 $image_path = $webDir . '/courses/userimg/' . $uid;
 
 check_uid();
-check_guest();
 
 $toolName = $langMyePortfolio;
 $pageName = $langEditChange;
