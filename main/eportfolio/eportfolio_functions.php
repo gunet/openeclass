@@ -679,6 +679,11 @@ function process_eportfolio_fields_data() {
         if (substr($key, 0, 4) == 'epf_') { //e-portfolio fields input names start with epf_
             $field_name = substr($key, 4);
             $result = Database::get()->querySingle("SELECT id, required, datatype FROM eportfolio_fields WHERE shortname = ?s", $field_name);
+
+            if (!$result) {
+                continue;
+            }
+
             $field_id = $result->id;
             $required = $result->required;
             //delete old values if exist
@@ -736,6 +741,11 @@ function epf_validate(&$valitron_object) {
         if (substr($key, 0, 4) == 'epf_') { //e-portfolio fields input names start with epf_
             $shortname = substr($key, 4);
             $result = Database::get()->querySingle("SELECT name, datatype, required FROM eportfolio_fields WHERE shortname = ?s", $shortname);
+
+            if (!$result) {
+                continue;
+            }
+
             $datatype = $result->datatype;
             $field_name = $result->name;
             $required = $result->required;
