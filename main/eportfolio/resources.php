@@ -114,6 +114,13 @@ $userdata = Database::get()->querySingle("SELECT surname, givenname, eportfolio_
 if ($userdata) {
     if ($uid == $id) {
 
+        if (isset($_POST['visibility']) && !in_array($_POST['visibility'], [EPF_VISIBLE_PUBLIC, EPF_VISIBLE_USERS, EPF_VISIBLE_PRIVATE])) {
+            Session::flash('message', $langGeneralError);
+            Session::flash('alert-class', 'alert-danger');
+            redirect_to_home_page("main/eportfolio/resources.php");
+            exit;
+        }
+
         if (isset($_GET['toggle_val'])) {
             if ($_GET['toggle_val'] == 'on') {
                 Database::get()->query("UPDATE user SET eportfolio_enable = ?d WHERE id = ?d", 1, $id);
