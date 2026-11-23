@@ -7,6 +7,22 @@
 <script type='text/javascript'>
     $(document).ready(function(){
 
+        // Cloud-drive picker selection on this Uppy page: submit the chosen file's
+        // reference to the same upload endpoint so the server downloads it directly.
+        window.cloudDriveOnSelect = function (fileJSON) {
+            var $form = $('<form>', { method: 'POST', action: '{!! $backUrl !!}' });
+            var add = function (name, value) {
+                $('<input>', { type: 'hidden', name: name }).val(value).appendTo($form);
+            };
+            var creatorEl = document.querySelector('input[name="file_creator"]');
+            add('fileCloudInfo', fileJSON);
+            add('uploadPath', '{{ $curDirPath }}');
+            add('file_creator', creatorEl ? creatorEl.value : '');
+            add('file_copyrighted', '0');
+            add('token', '{{ $_SESSION['csrf_token'] }}');
+            $form.appendTo(document.body).trigger('submit');
+        };
+
         let isUppyLoaded = false;
 
         async function loadUppy() {
@@ -359,6 +375,11 @@
                             <div class='border-card p-2 rounded-2'>
 
                                 <div id="uppy"></div>
+
+                                @if (count(CloudDriveManager::getValidDrives()))
+                                    <div class='text-center text-muted my-3'>— {{ trans('langOr') }} —</div>
+                                    {!! CloudDriveManager::renderAsButtons() !!}
+                                @endif
 
                                 <div>
                                     <div class='form-group mt-4'>

@@ -19,12 +19,17 @@
  */
 
 require_once 'oauthdrive.php';
+require_once 'vendor/autoload.php';
+
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
+
 
 final class OneDrive extends OAuthDrive {
 
-    private $client_id;
-    private $redirect_url;
-    private $client_secret;
+    private string $client_id;
+    private string $redirect_url;
+    private string $client_secret;
 
     public function __construct() {
         if ($this->isPresent()) {
@@ -34,69 +39,103 @@ final class OneDrive extends OAuthDrive {
         }
     }
 
-    public function isValid() {
+    public function isValid(): bool {
         return true;
     }
 
-    public function getDisplayName() {
+    public function getDisplayName(): string {
         return "OneDrive";
     }
 
-    public function isAuthorized() {
+    public function isAuthorized(): bool {
         $token = $this->getAuthorizeToken();
         if (!$token)
             return false;
-        $result = $this->retrieve("https://apis.live.net/v5.0/me/skydrive?access_token=$token");
-        return !property_exists($result, "error");
+        try {
+            $client = new Client();
+            $response = $client->get('https://graph.microsoft.com/v1.0/me', [
+                'headers' => [
+                    'Authorization' => "Bearer $token"
+                ]
+            ]);
+            $me = json_decode($response->getBody(), true);
+            return !in_array("error", $me);
+        } catch (ClientException $ex) {
+            return false;
+        }
     }
 
-    public function getAuthURL() {
-        return "https://login.live.com/oauth20_authorize.srf?client_id=" . $this->client_id . "&scope=wl.skydrive&response_type=code&redirect_uri=" . urlencode($this->redirect_url);
+    public function getAuthURL(): string {
+        return "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?" . http_build_query([
+            'client_id' => $this->client_id,
+            'response_type' => 'code',
+            'redirect_uri' => $this->redirect_url,
+            'response_mode' => 'query',
+            'scope' => 'offline_access Files.ReadWrite User.Read'
+        ]);
     }
 
-    public function authorize($code) {
-        $this->setAuthorizeToken($this->retrieve("https://login.live.com/oauth20_token.srf", "client_id=$this->client_id&redirect_uri=$this->redirect_url&client_secret=$this->client_secret&code=$code&grant_type=authorization_code")
-                ->access_token);
-        return true;
+    public function authorize($code): bool {
+        try {
+            $client = new Client();
+            $tokenUrl = "https://login.microsoftonline.com/common/oauth2/v2.0/token";
+            $response = $client->post($tokenUrl, [
+                'form_params' => [
+                    'client_id' => $this->client_id,
+                    'client_secret' => $this->client_secret,
+                    'code' => $_GET['code'],
+                    'redirect_uri' => $this->redirect_url,
+                    'grant_type' => 'authorization_code'
+                ]
+            ]);
+            $data = json_decode($response->getBody(), true);
+            $accessToken = $data['access_token'];
+            $this->setAuthorizeToken($accessToken);
+            return true;
+        } catch (ClientException $ex) {
+            return false;
+        }
     }
 
-    public function getFiles($dir) {
+    public function getFiles($dir): array {
         $access = $this->getAuthorizeToken();
         $files = array();
-        $wantsRoot = strcmp($dir, "") == 0;
-        if ($wantsRoot) {
-            $parent_id = $this->retrieve("https://apis.live.net/v5.0/me/skydrive?access_token=$access")->id;
-            $result = $this->retrieve("https://apis.live.net/v5.0/$parent_id/files?access_token=$access")->data;
-            foreach ($result as $file) {
-                $files[] = $this->getCloudFile($file);
+        $path = strlen($dir) == 0 ? "root" : "items/" . $dir;
+        $client = new Client();
+        $url = "https://graph.microsoft.com/v1.0/me/drive/$path/children";
+        while ($url) {
+            $response = $client->get($url, [
+                'headers' => [
+                    'Authorization' => "Bearer $access"
+                ]
+            ]);
+            $body = json_decode($response->getBody(), true);
+            foreach ($body['value'] as $item) {
+                $files[] = new CloudFile($item['name'], $item['id'], isset($item['folder']), $item['size'], $this->getName());
             }
-        } else {
-            $result = $this->retrieve("https://apis.live.net/v5.0/$dir/files?access_token=$access")->data;
-            foreach ($result as $file) {
-                $files[] = $this->getCloudFile($file);
-            }
+            $url = $body['@odata.nextLink'] ?? null;
         }
         return $files;
     }
 
-    private function retrieve($get, $post = null) {
-        return json_decode($this->downloadToOutput($get, $post));
-    }
-
-    private function getCloudFile($file) {
-        $name = $file->name;
-        $id = $file->id;
-        if (strcmp(substr($id, 0, 5), "file.") == 0) {
-            return new CloudFile($name, $file->source, false, null, $this->getName());
-        } else {
-            return new CloudFile($name, $id, true, null, $this->getName());
-        }
-    }
-
-    public function store($cloudfile, $path) {
+    public function store($cloudfile, $path): int {
         if (!$this->isAuthorized())
             return CloudDriveResponse::AUTHORIZATION_ERROR;
-        return $this->downloadToFile($cloudfile->id(), $path);
+        try {
+            $accessToken = $this->getAuthorizeToken();
+            $client = new Client();
+            $response = $client->get("https://graph.microsoft.com/v1.0/me/drive/items/" . $cloudfile->id() . "/content", [
+                'headers' => [
+                    'Authorization' => "Bearer $accessToken"
+                ],
+                'stream' => true // Important for large files
+            ]);
+            $body = $response->getBody();
+            file_put_contents($path, $body);
+            return CloudDriveResponse::OK;
+        } catch (ClientException $ex) {
+            return CloudDriveResponse::FILE_NOT_SAVED;
+        }
     }
 
 }

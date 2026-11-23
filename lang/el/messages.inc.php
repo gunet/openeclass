@@ -8633,3 +8633,10 @@ $langAIThemeBackground = "Χρώμα φόντου";
 $langAIThemeLogo = "Λογότυπο πλατφόρμας (προαιρετικό)";
 $langAIThemeLogoHelp = "Το θέμα θα δημιουργηθεί με βάση τα χρώματα του λογότυπου. Στην Τ.Ν. στέλνονται μόνο τα χρώματα, όχι η εικόνα. PNG, JPEG, GIF ή WebP έως 2 MB.";
 $langAIThemeLogoInvalid = "Δεν ήταν δυνατή η ανάγνωση χρωμάτων από το λογότυπο. Ανεβάστε εικόνα PNG, JPEG, GIF ή WebP έως 2 MB.";
+
+// Cloud Drives
+$langCloudDriveAuthBlocked = "Το παράθυρο της Εξουσιοδότησης αποκλείστηκε. Παρακαλούμε επιτρέψτε τα αναδυόμενα παράθυρα για αυτόν τον ιστότοπο και δοκιμάστε ξανά.";
+$langCloudDriveAuthCancelled = "Η Εξουσιοδότηση ακυρώθηκε ή δεν ολοκληρώθηκε.";
+$langCloudDriveAuthFailed = "Η Εξουσιοδότηση απέτυχε";
+$langRetry = "Δοκιμάστε πάλι";
+$langCloudDriveUnableLogin = "Δεν είναι δυνατή η σύνδεση με τα δοθέντα διαπιστευτήρια";

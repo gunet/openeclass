@@ -26,7 +26,6 @@ class GoogleDriveApp extends OAuthDriveApp {
 
     public function __construct() {
         parent::__construct();
-        $this->registerParam(new GenericRequiredParam($this->getName(), "e-mail εγκατάστασης", GoogleDriveApp::EMAIL));
     }
 
     public function getDisplayName() {
@@ -41,18 +40,8 @@ class GoogleDriveApp extends OAuthDriveApp {
         return $GLOBALS['langGoogleDriveLongDescription'];
     }
 
-    public function validateApp() {
-        global $langErrorGoogleDrive;
-
-        $keyPath = realpath(dirname(__FILE__) . "/../../drives/plugins") . "/googledrive_key.p12";
-        if (file_exists($keyPath))
-            return null;
-
-        return "$langErrorGoogleDrive $keyPath" ;
-    }
-
     protected function getURLDefaultValue() {
-        return $this->getBaseURL() . "modules/drives/popup.php?clouddrive=googledrive";
+        return $this->getBaseURL() . "modules/drives/plugins/googledrive_callback.php";
     }
 
     protected function getAppParamName() {

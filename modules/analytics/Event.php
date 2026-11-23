@@ -20,8 +20,8 @@
 require_once 'ElementTypes.php';
 require_once 'PeriodType.php';
 
-class Event implements Sabre\Event\EventEmitterInterface {
-    use Sabre\Event\EventEmitterTrait;
+class Event implements Sabre\Event\EmitterInterface {
+    use Sabre\Event\EmitterTrait;
 
     protected $context;
     protected $elements;

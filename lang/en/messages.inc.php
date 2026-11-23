@@ -7925,3 +7925,10 @@ $langAIReplaceText = "The current text will be replaced. Do you want to continue
 $langAINoText = "The AI did not return any text.";
 $langAITextFailed = "The text could not be generated. Please try again later.";
 $langAITooManyRequests = "You have made too many AI requests in a short time. Please try again in a few minutes.";
+
+// Cloud Drives
+$langCloudDriveAuthBlocked = "Authorization window was blocked. Please allow popups for this site and try again.";
+$langCloudDriveAuthCancelled = "Authorization was cancelled or did not complete.";
+$langCloudDriveAuthFailed = "Authorization failed";
+$langRetry = "Retry";
+$langCloudDriveUnableLogin = "Unable to login with given credentials";

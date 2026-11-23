@@ -20,54 +20,44 @@
 
 session_start();
 require_once '../clouddrive.php';
+
+use Jenssegers\Blade\Blade;
+
 $drive = CloudDriveManager::getSessionDrive();
 
 $url = trim(addslashes(array_key_exists('url', $_POST) ? $_POST['url'] : $drive->getDefaultURL()));
 $username = trim(addslashes(array_key_exists('username', $_POST) ? $_POST['username'] : ""));
 $password = array_key_exists('password', $_POST) ? $_POST['password'] : "";
-$username_value = ($username == "")? "value='' placeholder='Username'" : "value='" . q($username) . "'";
 
 if ($drive->checkCredentials($url, $username, $password)) {
     header('Location: ' . '../popup.php?' . $drive->getDriveDefaultParameter() . "&" . $drive->getCallbackName() . '=' . $drive->encodeCredentials($url, $username, $password));
     die();
 }
 
-echo '<head>';
-echo '<title>User Login</title>';
-echo '<meta http-equiv="Content-Type" content="text/html; charset=utf-8">';
-echo '<meta name="viewport" content="width=device-width, initial-scale=1.0">';
-echo '<link rel="stylesheet" href="../../../template/modern/css/bootstrap.min.css?v=3.1">';
-echo '</head>';
-
-echo '<body style="background-color: #efefef; padding-top:30px;">';
-echo '<div class="container">';
-echo '<div class="col-xs-12">';
-
-echo '<h4 class="text-center"> - Login Form - </h4><br>';
-
-if ($username || $password) {
-    echo '<div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation fa-lg"></i><span>Unable to login with given credentials</span></div>';
+$views = $webDir . '/resources/views/';
+$cacheDir = $webDir . '/storage/views/';
+if (!is_dir($cacheDir)) {
+    mkdir($cacheDir, 0755, true);
+}
+if (!is_writable($cacheDir)) {
+    $cacheDir = sys_get_temp_dir() . '/storage';
+    if (!(is_dir($cacheDir) or mkdir($cacheDir, 0755, true))) {
+        die("Error: Unable to find a writable storage directory.");
+    }
 }
 
-echo '<form action="credential_auth.php?' . $drive->getDriveDefaultParameter() . '" method="POST">';
+$template_base = $urlAppend . 'template/' . $theme;
 
-echo '<div class="form-group">';
-echo '<input type="url" class="form-control text-center" id="url" name="url" value="' . q($url) . '">';
-echo '</div>';
+$themeOverrideUrl = ($theme_id && file_exists($webDir . '/' . $theme_css))
+    ? $urlAppend . 'courses/theme_data/' . $theme_id . '/style_str.css?v=' . CACHE_SUFFIX
+    : '';
 
-echo '<div class="form-group">';
-echo '<input type="text" class="form-control text-center" id="username" name="username" '.$username_value.'>';
-echo '</div>';
-
-echo '<div class="form-group">';
-echo '<input type="password" class="form-control text-center" id="password" name="password" placeholder="Password">';
-echo '</div>';
-
-echo '<div class="form-group">';
-echo '<input type="submit" class="btn submitAdminBtn btn-block" value="Submit">';
-echo '</div>';
-
-echo '</form>';
-echo '</div>';
-echo '</div>';
-echo '</body>';
+$blade = new Blade($views, $cacheDir);
+echo $blade->make('modules.drives.plugins.credential_auth', [
+    'url' => $url,
+    'username' => $username,
+    'driveParam' => $drive->getDriveDefaultParameter(),
+    'template_base' => $template_base,
+    'language' => $language,
+    'themeOverrideUrl' => $themeOverrideUrl,
+])->render();

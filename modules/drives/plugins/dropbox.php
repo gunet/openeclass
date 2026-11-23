@@ -21,96 +21,117 @@
 require_once 'oauthdrive.php';
 require_once 'vendor/autoload.php';
 
-use Dropbox as dbx;
+use Kunnu\Dropbox\DropboxApp as dbxApp;
+use Kunnu\Dropbox\Dropbox as dbx;
+use Kunnu\Dropbox\Exceptions\DropboxClientException;
 
 final class DropBox extends OAuthDrive {
 
-    private $appInfo = null;
+    private ?dbx $dbx = null;
+    private ?dbxApp $app = null;
+    private ?dbx $dbxInfo = null;
+    private ?dbxApp $appInfo = null;
 
-    const CLIENT = "Open eClass/3.0";
-    const SESSION_TOKEN = "dropbox-auth-csrf-token";
-
-    private function init() {
-        if (!$this->appInfo) {
-            $this->appInfo = dbx\AppInfo::loadFromJson(array("key" => $this->getClientID(), "secret" => $this->getSecret()));
+    /**
+     * @throws DropboxClientException
+     */
+    private function init($accessToken): void {
+        if (!$this->app) {
+            $this->app = new dbxApp($this->getClientID(), $this->getSecret(), $accessToken);
+            $this->dbx = new dbx($this->app);
         }
     }
 
-    public function isValid() {
+    /**
+     * @throws DropboxClientException
+     */
+    private function initInfo(): void {
+        if (!$this->appInfo) {
+            $this->appInfo = new dbxApp($this->getClientID(), $this->getSecret());
+            $this->dbxInfo = new dbx($this->appInfo);
+        }
+    }
+
+    public function isValid(): bool {
         return true;
     }
 
-    public function getDisplayName() {
+    public function getDisplayName(): string {
         return "DropBox";
     }
 
-    public function isAuthorized() {
+    public function isAuthorized(): bool {
         $token = $this->getAuthorizeToken();
         if (!$token)
             return false;
-        $this->init();
-        $dbxClient = new Dropbox\Client($this->getAuthorizeToken(), Dropbox::CLIENT);
         try {
-            $dbxClient->getAccountInfo();
+            $this->init($token);
+            $account = $this->dbx->getCurrentAccount();
             return true;
-        } catch (Exception $ex) {
+        } catch (DropboxClientException $ex) {
             return false;
         }
     }
 
-    public function getAuthURL() {
-        $this->init();
-        $csrfTokenStore = new dbx\ArrayEntryStore($_SESSION, Dropbox::SESSION_TOKEN);
-        $webAuth = new dbx\WebAuth($this->appInfo, Dropbox::CLIENT, $this->getRedirect(), $csrfTokenStore);
-        $authorizeUrl = $webAuth->start();
-        return $authorizeUrl;
+    /**
+     * @throws DropboxClientException
+     */
+    public function getAuthURL(): string {
+        $this->initInfo();
+        $authHelper = $this->dbxInfo->getAuthHelper();
+        return $authHelper->getAuthUrl($this->getRedirect());
     }
 
-    public function getCallbackToken() {
+    public function getCallbackToken(): ?array {
         $name = $this->getCallbackName();
         return isset($_GET[$name]) ? array($name => $_GET[$name], 'state' => $_GET['state']) : null;
     }
 
-    public function authorize($code) {
-        $this->init();
+    public function authorize($callback_auth): bool {
         try {
-            $csrfTokenStore = new dbx\ArrayEntryStore($_SESSION, Dropbox::SESSION_TOKEN);
-            $webAuth = new dbx\WebAuth($this->appInfo, Dropbox::CLIENT, $this->getRedirect(), $csrfTokenStore);
-            list($accessToken, $userId, $urlState) = $webAuth->finish($code);
-            $this->setAuthorizeToken($accessToken);
+            $this->initInfo();
+            $authHelper = $this->dbxInfo->getAuthHelper();
+            $accessToken = $authHelper->getAccessToken($callback_auth['code'], $callback_auth['state'], $this->getRedirect());
+            $this->setAuthorizeToken($accessToken->getToken());
             return true;
-        } catch (Dropbox\Exception $ex) {
+        } catch (DropboxClientException $ex) {
             return false;
         }
     }
 
-    public function getFiles($dir) {
-        $access = $this->getAuthorizeToken();
+    /**
+     * @throws DropboxClientException
+     */
+    public function getFiles($dir): array {
         $files = array();
-        $dbxClient = new dbx\Client($access, Dropbox::CLIENT);
-        $metadata = $dbxClient->getMetadataWithChildren(strlen($dir) == 0 ? "/" : $dir);
-        $pathsize = strlen($metadata['path']);
-        if ($pathsize > 1)
-            $pathsize++;
-        foreach ($metadata['contents'] as $file) {
-            $path = $file['path'];
-            $files[] = new CloudFile(substr($path, -(strlen($path) - $pathsize)), $file['path'], $file['is_dir'], $file['bytes'], $this->getName());
+        $this->init($this->getAuthorizeToken());
+        $listFolderContents = $this->dbx->listFolder(strlen($dir) == 0 ? "/" : $dir);
+        while (true) {
+            $items = $listFolderContents->getItems();
+            foreach ($items->all() as $item) {
+                /** @var Kunnu\Dropbox\Models\FolderMetadata $item */
+                $files[] = new CloudFile($item->getName(), $item->getPathLower(), ($item->getTag() === 'folder'), 0, $this->getName());
+            }
+            if (!$listFolderContents->hasMoreItems()) {
+                break;
+            }
+            $listFolderContents = $this->dbx->listFolderContinue($listFolderContents->getCursor());
         }
         return $files;
     }
 
-    public function store($cloudfile, $path) {
+    public function store($cloudfile, $path): int {
         if (!$this->isAuthorized())
             return CloudDriveResponse::AUTHORIZATION_ERROR;
         try {
-            $fout = fopen($path, "w+b");
-            $dbxClient = new dbx\Client($this->getAuthorizeToken(), Dropbox::CLIENT);
-            $fileMetadata = $dbxClient->getFile($cloudfile->id(), $fout);
-            fclose($fout);
-            if (is_null($fileMetadata))
+            $this->init($this->getAuthorizeToken());
+            $file = $this->dbx->download($cloudfile->id(), $path);
+            $fileMetadata = $file->getMetadata();
+            if (is_null($fileMetadata)) {
                 return CloudDriveResponse::FILE_NOT_FOUND;
+            }
             return CloudDriveResponse::OK;
-        } catch (Exception $ex) {
+        } catch (DropboxClientException $ex) {
             return CloudDriveResponse::FILE_NOT_SAVED;
         }
     }

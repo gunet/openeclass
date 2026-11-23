@@ -22,6 +22,7 @@ require_once 'vendor/autoload.php';
 require_once 'credentialdrive.php';
 
 use Sabre\DAV\Client;
+use Sabre\HTTP\ClientHttpException;
 
 class WebDAV extends CredentialDrive {
 
@@ -66,14 +67,21 @@ class WebDAV extends CredentialDrive {
             $reqpath = $path;
         }
         $suffixlen = strlen($reqpath);
-        $response = $connection->propfind($requrl, array('{DAV:}getcontentlength'), 1);
+        try {
+            $response = $connection->propfind($requrl, array('{DAV:}getcontentlength'), 1);
+        } catch (ClientHttpException $e) {
+            // error_log('WebDAV propfind failed for ' . $requrl . ': ' . $e->getMessage());
+            return array();
+        }
         $files = array();
         if ($response)
             foreach ($response as $fullname => $meta) {
+                if ($fullname === $reqpath) continue;
                 $size = array_key_exists('{DAV:}getcontentlength', $meta) ? $meta['{DAV:}getcontentlength'] : null;
                 $filename = substr($fullname, $suffixlen);
                 if (strcmp(substr($filename, strlen($filename) - 1), "/") == 0)
                     $filename = substr($filename, 0, strlen($filename) - 1);
+                if ($filename === '') continue;
                 $files[] = new CloudFile(urldecode($filename), $fullname, $size == null, $size, $this->getName());
             }
         return $files;

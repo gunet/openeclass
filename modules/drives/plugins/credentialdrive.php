@@ -34,20 +34,22 @@ abstract class CredentialDrive extends CloudDrive {
     }
 
     public function isAuthorized() {
-        if (is_null($this->url)) {
-            $token = $this->getAuthorizeToken();
-            if ($token) {
-                $array = json_decode($token);
-                $url = $array->l;
-                $username = $array->u;
-                $password = $array->p;
-                if ($this->checkCredentials($url, $username, $password)) {
-                    $this->url = $url;
-                    $this->username = $username;
-                    $this->password = $password;
-                    return true;
-                }
-            }
+        if (!is_null($this->url)) {
+            return true;
+        }
+        $token = $this->getAuthorizeToken();
+        if (!$token) {
+            return false;
+        }
+        $array = json_decode($token);
+        if (!$array || !isset($array->l, $array->u, $array->p)) {
+            return false;
+        }
+        if ($this->checkCredentials($array->l, $array->u, $array->p)) {
+            $this->url = $array->l;
+            $this->username = $array->u;
+            $this->password = $array->p;
+            return true;
         }
         return false;
     }

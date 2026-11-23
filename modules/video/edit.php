@@ -69,6 +69,11 @@ if (isset($_GET['form_input'])) {
 $data['form_input'] = $form_input;
 $data['form_enctype'] = $form_enctype;
 
+$pendingCloudUpload = CloudDriveManager::getFileUploadPending();
+if ($pendingCloudUpload) {
+    $data['pendingCloudUpload'] = $pendingCloudUpload;
+}
+
 $searchEngine = SearchEngineFactory::create();
 
 // handle submitted data
