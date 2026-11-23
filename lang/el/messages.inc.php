@@ -3469,6 +3469,10 @@ $langGradeCorrect = 'Διόρθωση';
 $langAddFeedback = "Προσθήκη ανατροφοδότησης";
 $langExit = "Έξοδος";
 $langLearningPathProgressOutdated = "Η προβολή της προόδου μπορεί να είναι αποσυγχρονισμένη. Θα ανανεωθεί αυτόματα.";
+$langLPStillThere = "Είστε ακόμα εδώ; Η καταγραφή χρόνου σε αυτή την ενότητα έχει διακοπεί μέχρι να συνεχίσετε.";
+$langLPPdfZoomIn = "Μεγέθυνση";
+$langLPPdfZoomOut = "Σμίκρυνση";
+$langLPPdfFitWidth = "Προσαρμογή στο πλάτος";
 
 /* * ***********************************************
  * lessontools.php
@@ -8627,6 +8631,9 @@ $langAIThemePrimary = "Βασικό χρώμα";
 $langAIThemeSecondary = "Δευτερεύον χρώμα";
 $langAIThemeAccent = "Χρώμα έμφασης";
 $langAIThemeBackground = "Χρώμα φόντου";
+$langAIThemeLogo = "Λογότυπο πλατφόρμας (προαιρετικό)";
+$langAIThemeLogoHelp = "Το θέμα θα δημιουργηθεί με βάση τα χρώματα του λογότυπου. Στην Τ.Ν. στέλνονται μόνο τα χρώματα, όχι η εικόνα. PNG, JPEG, GIF ή WebP έως 2 MB.";
+$langAIThemeLogoInvalid = "Δεν ήταν δυνατή η ανάγνωση χρωμάτων από το λογότυπο. Ανεβάστε εικόνα PNG, JPEG, GIF ή WebP έως 2 MB.";
 $langAIThemeUseImage = "Επιλογή εικόνας για την αρχική σελίδα από τη βιβλιοθήκη εικόνων";
 $langAIThemeDescriptionOrColorRequired = "Γράψτε μια περιγραφή ή επιλέξτε τουλάχιστον ένα χρώμα.";
 $langAIThemeNoPalette = "Η Τ.Ν. δεν επέστρεψε αξιοποιήσιμη χρωματική παλέτα.";
