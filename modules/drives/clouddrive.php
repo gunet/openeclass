@@ -27,7 +27,7 @@ require_once $path . '/../admin/extconfig/externals.php';
 foreach (CloudDriveManager::$DRIVENAMES as $driveName)
     require_once 'plugins/' . strtolower($driveName) . '.php';
 
-load_js('jstree3');
+load_js('jstree');
 
 final class CloudDriveManager {
 
