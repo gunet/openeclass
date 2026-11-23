@@ -7668,3 +7668,4 @@ $langAIReplaceText = "Il testo attuale verrà sostituito. Vuoi continuare?";
 $langAINoText = "L'IA non ha restituito alcun testo.";
 $langAITextFailed = "Non è stato possibile generare il testo. Riprova più tardi.";
 $langAITooManyRequests = "Hai effettuato troppe richieste all'IA in poco tempo. Riprova tra qualche minuto.";
+$langAIOffTopic = "L'IA può scrivere solo testi didattici sul corso. Modifica il titolo o le tue note.";

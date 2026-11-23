@@ -7595,3 +7595,4 @@ $langAIReplaceText = "Der aktuelle Text wird ersetzt. Möchten Sie fortfahren?";
 $langAINoText = "Die KI hat keinen Text geliefert.";
 $langAITextFailed = "Der Text konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.";
 $langAITooManyRequests = "Sie haben in kurzer Zeit zu viele KI-Anfragen gestellt. Bitte versuchen Sie es in einigen Minuten erneut.";
+$langAIOffTopic = "Die KI kann nur Lehrtexte zum Kurs erstellen. Bitte ändern Sie den Titel oder Ihre Hinweise.";

@@ -7929,7 +7929,7 @@ $langAiThemeCreator = "Theme creator";
 $langAiImageGenerator = "Image generation";
 $langAITextFailed = "The text could not be generated. Please try again later.";
 $langAITooManyRequests = "You have made too many AI requests in a short time. Please try again in a few minutes.";
-$langAITooManyRequests = "You have made too many AI requests in a short time. Please try again in a few minutes.";
+$langAIOffTopic = "The AI can only write educational text about the course. Please change the title or your notes.";
 
 // Cloud Drives
 $langCloudDriveAuthBlocked = "Authorization window was blocked. Please allow popups for this site and try again.";
