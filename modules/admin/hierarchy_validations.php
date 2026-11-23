@@ -64,7 +64,7 @@ function validateNode($id, $checkOwn) {
  * @param boolean $checkOwn - Optional validation (if true) of current user's node access
  */
 function validateParentId($id, $checkOwn) {
-    global $head_content, $tree, $user, $uid, $langBack, $langNotAllowed;
+    global $head_content, $tree, $user, $uid, $langNotAllowed;
     $notallowed = "$langNotAllowed";
 
     // special parent check
@@ -94,8 +94,7 @@ function validateParentId($id, $checkOwn) {
  * @param boolean $checkOwn - Optional validation (if true) of current user's node access
  */
 function validateUserNodes($userId, $checkOwn) {
-    global $head_content, $tree, $user, $uid,
-    $langBack, $langNotAllowed;
+    global $head_content, $tree, $user, $uid, $langNotAllowed;
 
     $notallowed = "$langNotAllowed";
 
@@ -127,14 +126,14 @@ function validateUserNodes($userId, $checkOwn) {
 
 /**
  * Validate a course's existence (and proper integer) based on its courseId value.
- * Optionally, validate that the current user has proper access for this given course
- * (the given course must be within the nodes subtree that the current user belongs to).
+ * Optionally, validate that the current user has proper access to this given course
+ * (the given course must be within the node subtree that the current user belongs to).
  *
  * @param int     $courseId - The course's id
  * @param boolean $checkOwn - Optional validation (if true) of current user's node access
  */
 function validateCourseNodes($courseId, $checkOwn) {
-    global $head_content, $tree, $course, $user, $uid, $langBack, $langNotAllowed;
+    global $head_content, $tree, $course, $user, $uid, $langNotAllowed;
 
     $notallowed = "$langNotAllowed";
 
@@ -170,8 +169,10 @@ function validateCourseNodes($courseId, $checkOwn) {
  * @param string $message - The optional error message to display
  */
 function exitWithError($message) {
+
     Session::flash('message',$message);
     Session::flash('alert-class', 'alert-danger');
+    redirect_to_home_page();
 }
 
 /**
