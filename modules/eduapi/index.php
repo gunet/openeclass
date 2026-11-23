@@ -30,7 +30,7 @@ require_once 'modules/admin/extconfig/externals.php';
 use modules\eduapi\Service;
 use modules\eduapi\Sync;
 
-load_js('jstree3');
+load_js('jstree');
 
 $toolName = $langAdmin;
 $pageName = $langEduApiSync;
