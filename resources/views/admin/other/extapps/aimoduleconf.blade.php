@@ -375,7 +375,7 @@
                             }
                             Object.entries(response.models).forEach(function ([key, label]) {
                                 var selected = '';
-                                if (key === '{{ $currentModelName }}') {
+                                if (key === savedModel) {
                                     selected = ' selected';
                                 }
                                 $('#modelDropdown').append('<option value=\"' + key + '\"' + selected + '>' + label + '</option>');

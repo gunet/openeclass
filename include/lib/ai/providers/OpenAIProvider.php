@@ -53,7 +53,9 @@ class OpenAIProvider extends AbstractAIProvider {
             'gpt-6-astra' => 'GPT-6 Astra',
             'gpt-5.6-terra' => 'GPT-5.6 Terra',
             'gpt-5.6-luna' => 'GPT-5.6 Luna',
-            'gpt-5-mini' => 'GPT-5 Mini'
+            'gpt-5-mini' => 'GPT-5 Mini',
+            'gpt-image-1' => 'GPT Image 1 (Image Generation)',
+            'gpt-image-1-mini' => 'GPT Image 1 Mini (Image Generation)'
         ];
     }
 
@@ -541,4 +543,88 @@ class OpenAIProvider extends AbstractAIProvider {
         return $formattedData;
     }
 
+    /**
+     * Generate an image using OpenAI DALL-E
+     *
+     * @param string $prompt Prompt describing the image
+     * @param array $options Options (model, size, quality)
+     * @return string Binary image data (PNG)
+     * @throws Exception
+     */
+    public function generateImage(string $prompt, array $options = []): string {
+        $this->checkUsable();
+
+        $model = $options['model'] ?? 'gpt-image-1';
+        $size = $options['size'] ?? '1024x1024';
+
+        $requestData = [
+            'model' => $model,
+            'prompt' => $prompt,
+            'n' => 1,
+            'size' => $size
+        ];
+
+        if (!empty($options['quality'])) {
+            $requestData['quality'] = $options['quality'];
+        }
+
+        try {
+            $response = $this->makeApiRequest('https://api.openai.com/v1/images/generations', $requestData);
+        } catch (Exception $e) {
+            if (stripos($e->getMessage(), 'does not exist') !== false || stripos($e->getMessage(), 'not found') !== false) {
+                $modelsResp = $this->makeApiRequest('https://api.openai.com/v1/models', [], 'GET');
+                $availableIds = array_column($modelsResp['data'] ?? [], 'id');
+                $imageCandidates = array_values(array_filter($availableIds, function ($id) {
+                    return stripos($id, 'image') !== false || stripos($id, 'dall-e') !== false;
+                }));
+                if (empty($imageCandidates)) {
+                    throw new Exception($e->getMessage() . " (Your API key has no image generation models available. Check your OpenAI Project/Organization permissions.)");
+                }
+                // Pick the first available image model that differs from the failed one
+                $fallbackModel = null;
+                foreach ($imageCandidates as $candidate) {
+                    if ($candidate !== $model) {
+                        $fallbackModel = $candidate;
+                        break;
+                    }
+                }
+                if (!$fallbackModel) {
+                    throw $e;
+                }
+                $requestData['model'] = $fallbackModel;
+                $response = $this->makeApiRequest('https://api.openai.com/v1/images/generations', $requestData);
+            } else {
+                throw $e;
+            }
+        }
+
+        if (!empty($response['data'][0]['b64_json'])) {
+            $imageData = base64_decode($response['data'][0]['b64_json']);
+            if ($imageData === false) {
+                throw new Exception("Failed to decode base64 image data");
+            }
+            return $imageData;
+        } elseif (!empty($response['data'][0]['url'])) {
+            $ch = curl_init($response['data'][0]['url']);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_TIMEOUT => 60,
+                CURLOPT_SSL_VERIFYPEER => true
+            ]);
+            $imageData = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $curlError = curl_error($ch);
+            curl_close($ch);
+
+            if ($imageData === false || $httpCode !== 200) {
+                throw new Exception("Failed to download image from generated URL: " . ($curlError ?: "HTTP $httpCode"));
+            }
+            return $imageData;
+        }
+
+        throw new Exception("No image returned from OpenAI API");
+    }
+
 }
+

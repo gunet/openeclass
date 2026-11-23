@@ -30,6 +30,7 @@ $require_editor = true;
 require_once '../../include/baseTheme.php';
 require_once 'include/lib/fileUploadLib.inc.php';
 require_once 'include/lib/ai/services/AITextGeneratorService.php';
+require_once 'include/lib/ai/services/AIImageGeneratorService.php';
 
 $toolName = $langCourseProgram;
 
@@ -79,6 +80,14 @@ if (isset($_GET['delete_image'])) {
         }
     }
 
+    if (!empty($_POST['ai_generated_image'])) {
+        $aiImage = basename($_POST['ai_generated_image']);
+        if (is_file("$webDir/courses/$course_code/image/$aiImage")) {
+            $extra_sql = ", course_image = ?s";
+            $db_vars[] = $aiImage;
+        }
+    }
+
     $db_vars[] = $course_id;
     Database::get()->query("UPDATE course SET description = ?s, home_layout = ?d$extra_sql WHERE id = ?d", $db_vars);
     // update index
@@ -117,5 +126,6 @@ foreach($dir_images as $image) {
 }
 $data['image_content'] = $image_content;
 $data['aiTextGenerator'] = (new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR);
+$data['aiImageGenerator'] = (new AIImageGeneratorService($course_id, $uid))->isImageGeneratorEnabled();
 
 view('modules.course_home.editdesc', $data);

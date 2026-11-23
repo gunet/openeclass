@@ -129,6 +129,12 @@ if (isset($_GET['edit_provider'])) {
     $keep_key = !$api_key && !empty($_POST['provider_id']) &&
         Database::get()->querySingle("SELECT 1 FROM ai_providers WHERE id = ?d AND provider_type = ?s", $_POST['provider_id'], $provider_type);
 
+    if ($api_key !== '' && !preg_match('/^[\x21-\x7E]+$/', $api_key)) {
+        Session::Messages($langInvalidData ?? 'Το API Key πρέπει να περιέχει μόνο λατινικούς χαρακτήρες (ASCII) χωρίς κενά.', 'alert-warning');
+        redirect_to_home_page('modules/admin/aimoduleconf.php?' .
+            (!empty($_POST['provider_id']) ? 'edit_provider=' . intval($_POST['provider_id']) : 'add_provider'));
+    }
+
     if ($provider_type && ($api_key || $keep_key) && $model) {
         try {
             if (!empty($_POST['provider_id'])) {
@@ -146,7 +152,7 @@ if (isset($_GET['edit_provider'])) {
                                     $provider_type, ucfirst($provider_type) . ' Provider', $provider_type, $api_key, $api_key, $model, $endpoint_url, $ai_enabled, $provider_id);
             } else {
                 // Insert new provider
-                $provider_id = Database::get()->query("INSERT INTO ai_providers (name, provider_type, api_key, model_name, endpoint_url, enabled, created, updated, expired)
+                $insertResult = Database::get()->query("INSERT INTO ai_providers (name, provider_type, api_key, model_name, endpoint_url, enabled, created, updated, expired)
                                             VALUES (?s, ?s, ?s, ?s, ?s, ?s, " . DBHelper::timeAfter() . "," . DBHelper::timeAfter() . ", ?t)",
                                         ucfirst($provider_type) . ' Provider',
                                         $provider_type,
@@ -154,7 +160,11 @@ if (isset($_GET['edit_provider'])) {
                                         $model,
                                         $endpoint_url,
                                         $ai_enabled,
-                                        $expirationDate)->lastInsertID;
+                                        $expirationDate);
+                if (!$insertResult || empty($insertResult->lastInsertID)) {
+                    throw new Exception('Failed to insert AI provider.');
+                }
+                $provider_id = $insertResult->lastInsertID;
             }
 
             // Hierarchy nodes covered by the provider; none means the whole platform

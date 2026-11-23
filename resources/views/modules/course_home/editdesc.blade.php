@@ -65,6 +65,13 @@
                                                 <li class='nav-item' role='presentation'>
                                                     <button class='nav-link' id='tabs-selectImage-tab' data-bs-toggle='tab' data-bs-target='#tabs-selectImage' type='button' role='tab' aria-controls='tabs-selectImage' aria-selected='false'>{{ trans('langAddPicture') }}</button>
                                                 </li>
+                                                @if (!empty($aiImageGenerator))
+                                                    <li class='nav-item' role='presentation'>
+                                                        <button class='nav-link' id='tabs-aiImage-tab' data-bs-toggle='tab' data-bs-target='#tabs-aiImage' type='button' role='tab' aria-controls='tabs-aiImage' aria-selected='false'>
+                                                            <i class='fa-solid fa-wand-magic-sparkles me-1'></i>{{ trans('langAIGenerate') }}
+                                                        </button>
+                                                    </li>
+                                                @endif
                                             </ul>
                                             <div class='tab-content mt-3' id='tabs-tabContent'>
                                                 <div class='tab-pane fade show active' id='tabs-upload' role='tabpanel' aria-labelledby='tabs-upload-tab'>
@@ -78,6 +85,28 @@
                                                     <label for='selectedImage'>{{ trans('langImageSelected') }}:</label>
                                                     <input type='text'class='form-control border-0 pe-none px-0' id='selectedImage'>
                                                 </div>
+                                                @if (!empty($aiImageGenerator))
+                                                    <div class='tab-pane fade' id='tabs-aiImage' role='tabpanel' aria-labelledby='tabs-aiImage-tab'>
+                                                        <div class='card panelCard card-default p-3'>
+                                                            <label for='ai_image_prompt' class='form-label'>{{ trans('langAITextNotes') }} / Prompt:</label>
+                                                            <textarea id='ai_image_prompt' class='form-control mb-2' rows='2' placeholder='{{ course_id_to_title($course_id) }}'>{{ course_id_to_title($course_id) }}</textarea>
+                                                            <div class='d-flex align-items-center gap-2 mb-3'>
+                                                                <button type='button' id='btnGenerateAiImage' class='btn submitAdminBtn btn-sm'>
+                                                                    <i class='fa-solid fa-wand-magic-sparkles me-1'></i>{{ trans('langAIGenerate') }}
+                                                                </button>
+                                                                <div id='aiImageSpinner' class='d-none'>
+                                                                    <span class='spinner-border spinner-border-sm me-1 text-primary' role='status'></span>
+                                                                    <small class='text-muted'>{{ trans('langAIGeneratingText') }}...</small>
+                                                                </div>
+                                                            </div>
+                                                            <div id='aiImagePreviewContainer' class='d-none mt-2'>
+                                                                <label class='form-label d-block text-success'><i class='fa-solid fa-check me-1'></i>{{ trans('langImageSelected') }}:</label>
+                                                                <img id='aiImagePreview' src='' alt='Generated Course Image' style='max-height: 180px; max-width: 280px; border-radius: 8px;' class='img-thumbnail mb-2 d-block'>
+                                                                <input type='hidden' id='ai_generated_image' name='ai_generated_image' value=''>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                @endif
                                             </div>
                                         @endif
                                     </div>
@@ -152,6 +181,44 @@
             document.getElementById('choose_from_list').value = id_img;
             $('#CoursesImagesModal').modal('hide');
             document.getElementById('selectedImage').value = '{{ trans('langSelect') }}:'+id_img;
+        });
+
+        $(document).on('click', '#btnGenerateAiImage', function() {
+            var $btn = $(this);
+            var prompt = $('#ai_image_prompt').val().trim();
+            var courseTitle = '{{ js_escape(course_id_to_title($course_id)) }}';
+            var $spinner = $('#aiImageSpinner');
+            var $previewContainer = $('#aiImagePreviewContainer');
+
+            $btn.prop('disabled', true);
+            $spinner.removeClass('d-none');
+
+            $.ajax({
+                url: '{{ $urlAppend }}modules/ai/image_generator.php?course={{ $course_code }}',
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    title: courseTitle,
+                    prompt: prompt,
+                    token: '{{ $_SESSION['csrf_token'] }}'
+                },
+                success: function(response) {
+                    if (response.success && response.image_url) {
+                        $('#aiImagePreview').attr('src', response.image_url);
+                        $('#ai_generated_image').val(response.filename);
+                        $previewContainer.removeClass('d-none');
+                    } else {
+                        alert(response.error || '{{ js_escape(trans('langAINotAvailable')) }}');
+                    }
+                },
+                error: function(xhr) {
+                    alert((xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : '{{ js_escape(trans('langAINotAvailable')) }}');
+                },
+                complete: function() {
+                    $btn.prop('disabled', false);
+                    $spinner.addClass('d-none');
+                }
+            });
         });
     });
 </script>

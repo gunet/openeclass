@@ -29,6 +29,15 @@ abstract class AbstractAIProvider implements AIProviderInterface {
 
     }
 
+    /**
+     * Get the model name for this provider
+     *
+     * @return string Model name
+     */
+    public function getModelName(): string {
+        return $this->modelName;
+    }
+
 
     /**
      * Get the default model for this provider
@@ -281,5 +290,18 @@ abstract class AbstractAIProvider implements AIProviderInterface {
      */
     public function evaluateText(string $prompt, array $options = []): array {
         throw new Exception("Text evaluation not implemented for " . $this->getProviderType() . " provider");
+    }
+
+    /**
+     * Default implementation of generateImage
+     * Concrete providers supporting image generation should override this method
+     *
+     * @param string $prompt Prompt describing the image
+     * @param array $options Options (model, size, quality)
+     * @return string Binary image data
+     * @throws Exception If not implemented by concrete provider
+     */
+    public function generateImage(string $prompt, array $options = []): string {
+        throw new Exception("Image generation is not supported by the " . $this->getProviderType() . " provider");
     }
 }

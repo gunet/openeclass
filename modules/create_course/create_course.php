@@ -31,6 +31,7 @@ if ($session->status !== USER_TEACHER && !$is_departmentmanage_user) { // if we 
 // Load AI service for course creation
 try {
     require_once 'include/lib/ai/services/AICourseExtractionService.php';
+    require_once 'include/lib/ai/services/AIImageGeneratorService.php';
 } catch (Exception $e) {
     // AI service not available, continue without it
     error_log("AI Course Service Error: " . $e->getMessage());
@@ -230,9 +231,13 @@ if (!isset($_POST['create_course'])) {
 
         // Check if AI service is available
         $data['ai_available'] = false;
+        $data['aiImageGenerator'] = false;
         try {
             if (class_exists('AICourseExtractionService')) {
                 $data['ai_available'] = AICourseExtractionService::isEnabled($uid);
+            }
+            if (class_exists('AIImageGeneratorService')) {
+                $data['aiImageGenerator'] = (new AIImageGeneratorService(null, $uid))->isImageGeneratorEnabled();
             }
         } catch (Exception $e) {
             error_log("AI availability check failed: " . $e->getMessage());
@@ -345,6 +350,22 @@ if (!isset($_POST['create_course'])) {
                 echo "Error : Not Copied";
             } else {
                 $course_image = $image_without_ext . "." . $ext;
+            }
+        }
+
+        if (!empty($_POST['ai_generated_image'])) {
+            $aiFilename = basename($_POST['ai_generated_image']);
+            if (!empty($_SESSION['ai_generated_temp_images'][$aiFilename]) && is_file($_SESSION['ai_generated_temp_images'][$aiFilename])) {
+                $tempPath = $_SESSION['ai_generated_temp_images'][$aiFilename];
+                $targetDir = "$webDir/courses/$code/image";
+                if (!is_dir($targetDir)) {
+                    make_dir($targetDir);
+                }
+                if (@rename($tempPath, "$targetDir/$aiFilename") || @copy($tempPath, "$targetDir/$aiFilename")) {
+                    @unlink($tempPath);
+                    $course_image = $aiFilename;
+                }
+                unset($_SESSION['ai_generated_temp_images'][$aiFilename]);
             }
         }
 
