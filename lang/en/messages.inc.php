@@ -7926,7 +7926,7 @@ $langAINoText = "The AI did not return any text.";
 $langAiThemeCreator = "Theme creator";
 $langAiImageGenerator = "Image generation";
 $langAITextFailed = "The text could not be generated. Please try again later.";
-$langAITooManyRequests = "You have made too many AI requests in a short time. Please try again in a few minutes.";=======
+$langAITooManyRequests = "You have made too many AI requests in a short time. Please try again in a few minutes.";
 $langAITooManyRequests = "You have made too many AI requests in a short time. Please try again in a few minutes.";
 
 // Cloud Drives
