@@ -29,6 +29,7 @@ $require_help = true;
 $helpTopic = 'AddCourseUnits';
 require_once '../../include/baseTheme.php';
 require_once 'modules/tags/moduleElement.class.php';
+require_once 'include/lib/ai/services/AITextGeneratorService.php';
 
 if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
     if (isset($_POST['assign_type'])) {
@@ -46,8 +47,9 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
     }
 }
 
+//load_js('select2');
 load_js('tools.js');
-load_js('select2');
+load_js('slimselect');
 load_js('bootstrap-datepicker');
 
 $data['start_week'] = $data['finish_week'] = '';
@@ -139,5 +141,6 @@ $data['postUrl'] = "index.php?course=$course_code" .
     ($data['unitId'] ? "&id=$data[unitId]": '');
 $data['descriptionEditor'] = rich_text_editor('unitdescr', 10, 20, $unitDescr, options: array('id' => 'unitdescr'));
 $data['tagInput'] = $data['unitId']? eClassTag::tagInput($data['unitId']): eClassTag::tagInput();
+$data['aiTextGenerator'] = (new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR);
 
 view('modules.units.info', $data);

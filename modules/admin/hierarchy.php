@@ -43,7 +43,7 @@ require_once 'hierarchy_validations.php';
 $tree = new Hierarchy();
 $user = new User();
 
-load_js('jstree3');
+load_js('jstree');
 
 $toolName = $langAdmin;
 $pageName = $langHierarchy;
@@ -217,7 +217,7 @@ elseif ($_GET['action'] == 'add') {
             Session::flash('alert-class', 'alert-danger');
             redirect_to_home_page("modules/admin/hierarchy.php?a=1");
         }
-        // Check for greek letters
+        // Check for Greek letters
         elseif (!empty($code) && !preg_match("/^[A-Z0-9a-z_-]+$/", $code)) {
             Session::flash('message', $langGreekCode);
             Session::flash('alert-class', 'alert-danger');
@@ -232,6 +232,9 @@ elseif ($_GET['action'] == 'add') {
                 validateUploadedFile($file_name, 2);
                 make_dir("$webDir/courses/facultyimg/$code/image");
                 move_uploaded_file($_FILES['faculty_image']['tmp_name'], "$webDir/courses/facultyimg/$code/image/$file_name");
+                if (get_file_extension($file_name) == 'svg') { // sanitize svg files
+                    file_put_contents("$webDir/courses/facultyimg/$code/image/$file_name", sanitizeSVGFile("$webDir/courses/facultyimg/$code/image/$file_name"));
+                }
                 $faculty_image = $file_name;
             }
 
@@ -387,8 +390,11 @@ elseif ($_GET['action'] == 'edit') {
             Session::flash('message',$langEmptyNodeName);
             Session::flash('alert-class', 'alert-danger');
             redirect_to_home_page("modules/admin/hierarchy.php?action=edit&id=" . $id);
+        } elseif (!empty($code) && !preg_match("/^[A-Z0-9a-z_-]+$/", $code)) {
+            Session::flash('message', $langGreekCode);
+            Session::flash('alert-class', 'alert-danger');
+            redirect_to_home_page("modules/admin/hierarchy.php?a=1");
         } else {
-
             // OK Update the node
             $faculty_image = null;
             if (isset($_FILES['faculty_image']) && is_uploaded_file($_FILES['faculty_image']['tmp_name'])) {
@@ -396,6 +402,9 @@ elseif ($_GET['action'] == 'edit') {
                 validateUploadedFile($file_name, 2);
                 make_dir("$webDir/courses/facultyimg/$code/image");
                 move_uploaded_file($_FILES['faculty_image']['tmp_name'], "$webDir/courses/facultyimg/$code/image/$file_name");
+                if (get_file_extension($file_name) == 'svg') { // sanitize svg files
+                    file_put_contents("$webDir/courses/facultyimg/$code/image/$file_name", sanitizeSVGFile("$webDir/courses/facultyimg/$code/image/$file_name"));
+                }
                 $faculty_image = $file_name;
             }
 

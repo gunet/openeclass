@@ -126,7 +126,7 @@ function is_admin($username, $password) {
         }
 
         if (!password_verify($password, $user->password)) {
-            if (strlen($user->password) < 60 and md5($password) == $user->password) {
+            if (strlen($user->password) < 60 and md5($password) === $user->password) {
                 return true;
             }
             return false;
@@ -4186,8 +4186,7 @@ function upgrade_to_4_4($tbl_options) : void
                    $tbl_options"
           );
     }
-    
-    
+
     if (!DBHelper::fieldExists('user_badge', 'add_my_profile')) {
         Database::get()->query("ALTER TABLE user_badge ADD add_my_profile INT NOT NULL DEFAULT 0");
     }
@@ -4216,10 +4215,56 @@ function upgrade_to_4_4($tbl_options) : void
         Database::get()->query("ALTER TABLE `certificate` ADD `logo` VARCHAR(255) DEFAULT NULL AFTER `title`");
     }
 
+    if (!DBHelper::tableExists('eduapi_course_offerings')) {
+        Database::get()->query("CREATE TABLE `eduapi_course_offerings` (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `sourced_id` VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+            `course_id` INT NOT NULL,
+            `academic_session_id` VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+            `academic_session_code` VARCHAR(100) DEFAULT NULL,
+            `organization_code` VARCHAR(100) DEFAULT NULL,
+            `title` TEXT DEFAULT NULL,
+            `last_sync` DATETIME DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `sourced_id` (`sourced_id`),
+            FOREIGN KEY (`course_id`) REFERENCES `course` (`id`)
+                ON DELETE CASCADE
+        ) $tbl_options");
+    }
+
+    if (!DBHelper::tableExists('eduapi_persons')) {
+        Database::get()->query("CREATE TABLE `eduapi_persons` (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `sourced_id` VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+            `user_id` INT NOT NULL,
+            `username` VARCHAR(190) DEFAULT NULL,
+            `email` VARCHAR(255) DEFAULT NULL,
+            `last_sync` DATETIME DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `sourced_id` (`sourced_id`),
+            UNIQUE KEY `user_id` (`user_id`),
+            FOREIGN KEY (`user_id`) REFERENCES `user` (`id`)
+                ON DELETE CASCADE
+        ) $tbl_options");
+    }
+
+    if (!DBHelper::tableExists('eduapi_nodes')) {
+        Database::get()->query("CREATE TABLE `eduapi_nodes` (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `ref_key` VARCHAR(150) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+            `hierarchy_id` INT NOT NULL,
+            `last_sync` DATETIME DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `ref_key` (`ref_key`),
+            FOREIGN KEY (`hierarchy_id`) REFERENCES `hierarchy` (`id`)
+                ON DELETE CASCADE
+        ) $tbl_options");
+    }
+
     installBadgeIcons($webDir);
     upgrade_active_theme();
-    upgrade_certificates();
 }
+
 /**
  * @brief upgrade queries for 4.5
  * @param $tbl_options
@@ -4242,6 +4287,84 @@ function upgrade_to_4_5($tbl_options) : void
         ) $tbl_options");
     } elseif (!DBHelper::fieldExists('cadmos_course', 'created')) {
         Database::get()->query("ALTER TABLE `cadmos_course` ADD `created` datetime DEFAULT CURRENT_TIMESTAMP AFTER `source`");
+    }
+
+    if (!DBHelper::tableExists('ai_provider_department')) {
+        Database::get()->query("CREATE TABLE `ai_provider_department` (
+            `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `provider` INT NOT NULL,
+            `department` INT NOT NULL,
+            UNIQUE KEY `aipdep_unique` (`provider`,`department`),
+            FOREIGN KEY (`department`) REFERENCES `hierarchy` (`id`) ON DELETE CASCADE
+        ) $tbl_options");
+    }
+
+    if (!DBHelper::tableExists('ai_user_provider')) {
+        Database::get()->query("CREATE TABLE `ai_user_provider` (
+            `user_id` INT NOT NULL PRIMARY KEY,
+            `provider_type` VARCHAR(50) NOT NULL,
+            `api_key` TEXT NOT NULL,
+            `model_name` VARCHAR(255) NOT NULL,
+            `endpoint_url` VARCHAR(255) DEFAULT NULL,
+            `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE
+        ) $tbl_options");
+    }
+
+    if (!DBHelper::tableExists('ai_usage_log')) {
+        Database::get()->query("CREATE TABLE `ai_usage_log` (
+            `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `user_id` INT DEFAULT NULL,
+            `course_id` INT DEFAULT NULL,
+            `ai_module` SMALLINT DEFAULT NULL,
+            `provider_id` INT DEFAULT NULL,
+            `user_key` TINYINT NOT NULL DEFAULT 0,
+            `provider_type` VARCHAR(50) NOT NULL,
+            `model_name` VARCHAR(255) NOT NULL,
+            `input_tokens` INT NOT NULL DEFAULT 0,
+            `output_tokens` INT NOT NULL DEFAULT 0,
+            `reasoning_tokens` INT NOT NULL DEFAULT 0,
+            `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY `user_created` (`user_id`, `created`),
+            KEY `course_created` (`course_id`, `created`)
+        ) $tbl_options");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'logo')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `logo` VARCHAR(255) DEFAULT NULL AFTER `title`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'signature')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `signature` VARCHAR(255) DEFAULT NULL AFTER `logo`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'logo_ex')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `logo_ex` VARCHAR(255) DEFAULT NULL AFTER `logo`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'logo_footer')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `logo_footer` VARCHAR(255) DEFAULT NULL AFTER `logo_ex`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'optional_text')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `optional_text` TEXT DEFAULT NULL AFTER `description`");
+    }
+
+    if (!DBHelper::fieldExists('certified_users', 'cert_optional_text')) {
+        Database::get()->query("ALTER TABLE `certified_users` ADD `cert_optional_text` TEXT DEFAULT NULL AFTER `cert_message`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'template_title')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `template_title` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci DEFAULT NULL AFTER `title`");
+    }
+
+    if (!DBHelper::fieldExists('certificate', 'cert_type')) {
+        Database::get()->query("ALTER TABLE `certificate` ADD `cert_type` TINYINT NOT NULL DEFAULT 1 AFTER `template_title`");
+    }
+
+    if (!DBHelper::fieldExists('group_category', 'visible')) {
+        Database::get()->query("ALTER TABLE `group_category` ADD `visible` TINYINT NOT NULL DEFAULT 1");
     }
 }
 
@@ -4880,6 +5003,9 @@ function finalize_upgrade(): void
         // set_config('theme_options_id', Database::get()->querySingle('SELECT id FROM theme_options WHERE name = ?s', 'Open eClass 2020 - Default')->id);
         set_config('theme_options_id', 0);
     }
+    // Import new certificate templates from /template/modern/certificates.
+    upgrade_certificates(ECLASS_VERSION);
+
     set_config('version', ECLASS_VERSION);
 }
 
@@ -5470,7 +5596,11 @@ function upgrade_active_theme() {
         $cssFile = "$webDir/courses/theme_data/$theme_id/style_str.css";
         if (file_exists($cssFile)) {
             $theme_options = Database::get()->querySingle("SELECT * FROM theme_options WHERE id = ?d", $theme_id);
-            $theme_options_styles = unserialize($theme_options->styles);
+            $theme_options_styles = unserialize($theme_options->styles,
+                [
+                    'allowed_classes' => ['stdClass'],
+                    'max_depth' => 0,
+                ]);
             $theme_options_styles['bgColorContainerPortfolioInfo'] = 'rgba(0,0,0,0)';
             $theme_options_styles['bgBorderColorSectionContainers'] = $theme_options_styles['BorderLeftToRightColumnCourseBgColor'] ?? 'rgba(0,0,0,0)';
             $theme_options_styles['bgColorSectionContainers'] = $theme_options_styles['bgColor'] ?? 'rgba(0,0,0,0)';
@@ -5494,7 +5624,7 @@ function upgrade_active_theme() {
                     }
                     .portfolio-courses-container .padding-default{
                         background-color: $theme_options_styles[bgColorSectionContainers] !important;
-                    } 
+                    }
                     .main-container.main-container-login {
                         background-color: transparent !important;
                     }
@@ -5505,7 +5635,7 @@ function upgrade_active_theme() {
                 $style .= "
                     @media(min-width: 992px) {
                         .portfolio-profile-container .padding-default,
-                        .main-section .main-container, 
+                        .main-section .main-container,
                         .portfolio-courses-container .padding-default,
                         .col_maincontent_active,
                         .ContentLeftNav,
@@ -5515,7 +5645,7 @@ function upgrade_active_theme() {
                     }
                     @media(max-width: 991px) {
                         .portfolio-profile-container .padding-default,
-                        .main-section .main-container, 
+                        .main-section .main-container,
                         .portfolio-courses-container .padding-default,
                         .col_maincontent_active,
                         .ContentLeftNav,
@@ -5535,7 +5665,7 @@ function upgrade_active_theme() {
                         .portfolio-courses-container .padding-default,
                         .portfolio-profile-container .padding-default{
                             border:solid 1px $theme_options_styles[bgBorderColorSectionContainers] !important;
-                        } 
+                        }
                         .main-container.main-container-login {
                             border: 0px !important;
                             padding: 0 !important;
@@ -5547,7 +5677,7 @@ function upgrade_active_theme() {
             if(isset($theme_options_styles['enable_aside_main_cards'])) {
                 $style .= "
                     @media (max-width: 991px) {
-                        .ContentLeftNav, 
+                        .ContentLeftNav,
                         .main-maincontent {
                             border: 0px !important;
                         }
@@ -5577,7 +5707,7 @@ function upgrade_active_theme() {
                             padding: 32px 16px 32px 16px;
                         }
                     }
-                
+
                     @media (min-width: 992px) {
                         .portfolio-profile-container .padding-default {
                             margin-top: 28px !important;
@@ -5630,7 +5760,7 @@ function upgrade_active_theme() {
                             padding: 45px 55px !important;
                             border-radius: 32px !important;
                             margin-bottom: 28px !important;
-                        } 
+                        }
                         body:has(.sidebar-card) .main-maincontent {
                             border-top-left-radius: 0px;
                             border-top-right-radius: 32px;
@@ -5666,7 +5796,7 @@ function upgrade_active_theme() {
                         }
                         .portfolio-courses-container .padding-default {
                             border-radius: 4px !important;
-                        } 
+                        }
                         body:has(.sidebar-card) .main-maincontent {
                             border-top-right-radius: 4px;
                             border-bottom-right-radius: 4px;
@@ -5682,56 +5812,201 @@ function upgrade_active_theme() {
                 ";
             }
 
+            // Text Editor
+            /////////////////////////////////////////////////////////////
+            if(isset($theme_options_styles['ColorHyperTexts'])) {
+                $style .= "
+                    .tox .tox-statusbar,
+                    .tox .tox-statusbar a, 
+                    .tox .tox-statusbar__path-item, 
+                    .tox .tox-statusbar__wordcount {
+                        color:$theme_options_styles[ColorHyperTexts] !important;
+                    }
+                ";
+            }
+            if (isset($theme_options_styles['buttonBgColor'])) {
+                $style .= "
+                    .tox .tox-tbtn {
+                        background: $theme_options_styles[buttonBgColor] !important;
+                    }
+                ";
+            }
+            if (isset($theme_options_styles['buttonHoverBgColor'])) {
+                $style .= "
+                    .tox .tox-tbtn:hover,
+                    .tox .tox-tbtn:focus {
+                        background: $theme_options_styles[buttonHoverBgColor] !important;
+                    }
+                ";
+            }
+            if (isset($theme_options_styles['buttonTextColor'])) {
+                $style .= "
+                    .tox .tox-tbtn {
+                        color: $theme_options_styles[buttonTextColor] !important;
+                    }
+                    .tox .tox-tbtn svg {
+                        display: block;
+                        fill: $theme_options_styles[buttonTextColor] !important;
+                    }
+                ";
+            }
+            if(isset($theme_options_styles['BgTextEditor'])) {
+                $style .= "
+                    .tox .tox-edit-area__iframe {
+                        background-color: $theme_options_styles[BgTextEditor] !important;
+                    }
+
+                    .tox:not(.tox-tinymce-inline) .tox-editor-header {
+                        background-color: $theme_options_styles[BgTextEditor] !important;
+                    }
+
+                    .tox .tox-toolbar-overlord {
+                        background-color: $theme_options_styles[BgTextEditor] !important;
+                    }
+
+                    .tox .tox-toolbar, .tox .tox-toolbar__overflow, .tox .tox-toolbar__primary {
+                        background-color: $theme_options_styles[BgTextEditor] !important;
+                    }
+
+                    .tox .tox-statusbar {
+                        background-color: $theme_options_styles[BgTextEditor] !important;
+                        border-top: 1px solid $theme_options_styles[BgTextEditor] !important;
+                    }
+                ";
+            }
+
+            // Add css rules
+            ///////////////////////////////////////////////////////////////////////////////////
             if (!empty($style)) {
                 file_put_contents($cssFile, $style, FILE_APPEND);
             }
-           
         }
     }
-
 }
 
 /**
  * @upgrade certificates
+ * @param string|null $version the version we upgrade to (default: the version stored in config)
  * @return void
  */
-function upgrade_certificates() {
+function upgrade_certificates(?string $version = null) {
     global $webDir;
 
-    $zipDir = $webDir . '/template/modern/certificates/';
-    $next = 1;
-    foreach (glob($zipDir . '*.zip') as $filepath) {
-        $filename = basename($filepath);
-        validateUploadedFile($filename, 3);
-        $certificate_directory = safe_filename() . "/";
-        $certificate_path = $webDir . CERT_TEMPLATE_PATH . $certificate_directory;
-        make_dir($certificate_path);
+    // keep only the digits of the version, e.g. '4.5-dev' => '45', '4.0.1' => '401', '4.3.3' => '433'
+    $version_number = preg_replace('/\D/', '', (string) ($version ?? get_config('version')));
 
-        $files_in_zip = array();
+    if (!DBHelper::fieldExists('certificate_template', 'version_key')) {
+        Database::get()->query("ALTER TABLE `certificate_template` ADD `version_key` VARCHAR(255) DEFAULT NULL");
+        $certs = Database::get()->queryArray("SELECT id,filename FROM certificate_template WHERE version_key IS NULL ORDER BY id");
+        $next_old = $next_new = $next_custom = 1;
+        foreach ($certs as $cert) {
+            if (str_ends_with($cert->filename, '/')) { // new templates (4.x and after) from /template/modern/certificates => '<hash>/'
+                $version_key = $version_number . '__' . $next_new++;
+            } elseif (str_contains($cert->filename, '/')) { // templates uploaded by the administrator => '<hash>/<file>'
+                $version_key = $version_number . '__custom__' . $next_custom++;
+            } else { // old templates (3.x) => 'certificateN.html'
+                $version_key = '3__' . $next_old++;
+            }
+            Database::get()->query("UPDATE certificate_template SET version_key = ?s WHERE id = ?d", $version_key, $cert->id);
+        }
+    }
+
+    // Όλα τα certificate templates που δεν ανήκουν στην 3.x έκδοση και δεν είναι custom.
+    // Δηλαδή όσα έχουν ήδη εισαχθεί από το /template/modern/certificates (σε οποιαδήποτε έκδοση).
+    // Π.χ. '44__1' => Ναι, '45__2' => Ναι, '3__1' => Οχι, '45__custom__1' => Οχι
+    $system_certs = Database::get()->queryArray("SELECT `filename`, `version_key` FROM certificate_template
+                                                    WHERE LEFT(version_key, 3) <> '3__'
+                                                    AND LOCATE('__custom__', version_key) = 0");
+                                                    
+    $imported_zips = []; // zip filenames that have already been imported (a copy of the zip lives in the template directory)
+    $next = 1;           // next free index for the current version
+    // largest index of the existing names 'Πρότυπο N' (all templates), e.g. 'Πρότυπο 5' => next title 'Πρότυπο 6'
+    $title_index = 0;
+    foreach (Database::get()->queryArray("SELECT `name` FROM certificate_template") as $cert) {
+        if (preg_match('/^\s*Πρότυπο\s+(\d+)\s*$/u', $cert->name, $m)) {
+            $title_index = max($title_index, (int) $m[1]);
+        }
+    }
+    foreach ($system_certs as $cert) {
+        $cert_str = explode('__', $cert->version_key); // [version, N]
+        if (count($cert_str) == 2 && $cert_str[0] === $version_number && ctype_digit($cert_str[1])) {
+            $next = max($next, (int) $cert_str[1] + 1);
+        }
+        $cert_dir = strstr($cert->filename, '/', true);
+        if ($cert_dir !== false && $cert_dir !== '') {
+            foreach (glob($webDir . CERT_TEMPLATE_PATH . $cert_dir . '/*.zip') ?: [] as $zip) {
+                $imported_zips[basename($zip)] = true;
+            }
+        }
+    }
+
+    $zipDir = $webDir . '/template/modern/certificates/';
+    $zipFiles = glob($zipDir . '*.zip');
+    natsort($zipFiles);
+    foreach ($zipFiles as $filepath) {
+        $filename = basename($filepath);
+        if (isset($imported_zips[$filename])) {
+            continue; // already imported in a previous version (or a previous run) => leave it untouched
+        }
+        validateUploadedFile($filename, 3);
+
         $archive = new ZipArchive;
         if ($archive->open($filepath) === TRUE) {
             // check for file type in zip contents
             for ($i = 0; $i < $archive->numFiles; $i++) {
                 $stat = $archive->statIndex($i, ZipArchive::FL_ENC_RAW);
-                $files_in_zip[$i] = $stat['name'];
-                if (!empty(my_basename($files_in_zip[$i]))) {
-                    validateUploadedFile(my_basename($files_in_zip[$i]), 3);
+                if (!empty(my_basename($stat['name']))) {
+                    validateUploadedFile(my_basename($stat['name']), 3, additional: ['html']);
                 }
             }
+            $certificate_directory = safe_filename() . "/";
+            $certificate_path = $webDir . CERT_TEMPLATE_PATH . $certificate_directory;
+            make_dir($certificate_path);
             if ($archive->extractTo($certificate_path)) {
                 copy($filepath, $certificate_path . $filename);
-                $title = 'Πιστοποιητικό' . ' ' . $next;
+                // safety: never reuse an existing key, e.g. if 45__1 already exists use the next free one
+                while (Database::get()->querySingle("SELECT id FROM certificate_template WHERE `version_key` = ?s", $version_number . '__' . $next)) {
+                    $next++;
+                }
+                $version_key = $version_number . '__' . $next;
+                $title_index++;
+                $title = 'Πρότυπο ' . $title_index;
                 Database::get()->query("INSERT INTO certificate_template SET
-                                                name = ?s,
-                                                description = ?s,
-                                                filename = ?s,
-                                                orientation = ?s,
-                                                all_courses = ?d",
-                                            $title, '', $certificate_directory, 'L', 1);
+                                            `name` = ?s,
+                                            `description` = ?s,
+                                            `filename` = ?s,
+                                            orientation = ?s,
+                                            all_courses = ?d,
+                                            version_key = ?s",
+                                        $title, '', $certificate_directory, 'L', 1, $version_key);
+                $imported_zips[$filename] = true;
+                $next++;
+            } else {
+                deleteDirectory($certificate_path);
             }
-
             $archive->close();
         }
-        $next++;
     }
+}
+
+function deleteDirectory($dir) {
+    if (!is_dir($dir)) {
+        return false;
+    }
+
+    foreach (scandir($dir) as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+
+        $path = $dir . DIRECTORY_SEPARATOR . $item;
+
+        if (is_dir($path)) {
+            deleteDirectory($path);
+        } else {
+            unlink($path);
+        }
+    }
+
+    return rmdir($dir);
 }

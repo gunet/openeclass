@@ -13,6 +13,7 @@ abstract class AbstractAIProvider implements AIProviderInterface {
     protected $endpointUrl;
     protected $enabled;
     protected $providerConfig;
+    protected $aiModule = null;
 
     /**
      * Constructor
@@ -71,14 +72,9 @@ abstract class AbstractAIProvider implements AIProviderInterface {
      * @return array Generated questions
      */
     public function generateQuestions(string $content, array $options = []): array {
-        global $langAPIKeyNotConfigured, $langProviderDisabled;
-
-        if (!$this->enabled) {
-            throw new Exception($langProviderDisabled);
-        }
-
-        if (empty($this->apiKey)) {
-            throw new Exception($langAPIKeyNotConfigured);
+        $this->checkUsable();
+        if (!empty($options['document']) and !$this->supportsDocumentInput()) {
+            throw new Exception("Document input is not supported by the " . $this->getProviderType() . " provider");
         }
 
         // Set default options
@@ -149,10 +145,17 @@ abstract class AbstractAIProvider implements AIProviderInterface {
         $difficulty = $options['difficulty'];
         $count = $options['question_count'];
         $language = $options['language'] === 'el' ? 'Greek' : 'English';
+        if ($content === '' and !empty($options['document'])) {
+            $contentSection = empty($options['document']['pages'])
+                ? "Content: the attached document.\n\n"
+                : "Content: pages {$options['document']['pages']} of the attached document. Ignore the other pages.\n\n";
+        } else {
+            $contentSection = "Content:\n{$content}\n\n";
+        }
 
         return "Generate {$count} educational questions in {$language} based on the following content. " .
                "Question types: {$questionTypes}. Difficulty level: {$difficulty}.\n\n" .
-               "Content:\n{$content}\n\n" .
+               $contentSection .
                "IMPORTANT Rules for output:\n" .
                "- For multiple choice: options must be an array of strings (e.g. [\"Option A\", \"Option B\", \"Option C\", \"Option D\"]), and correct_answer_index must be the 0-based integer index of the correct option (e.g. 0, 1, 2, 3).\n" .
                "- For true/false: options must be [\"False\", \"True\"], and correct_answer_index must be 0 for False or 1 for True.\n" .
@@ -195,16 +198,76 @@ abstract class AbstractAIProvider implements AIProviderInterface {
     }
 
     /**
-     * Log API usage for monitoring
-     * TODO: Implement proper logging when admin system is ready
-     *
-     * @param string $action Action performed
-     * @param array $metadata Additional metadata
+     * @brief Check that the provider can be sent requests
+     * @throws Exception if it is disabled or has no API key
      */
-    protected function logApiUsage(string $action, array $metadata = []) {
-        // TODO: Implement logging to database
-        // For now, just log to error log
-        error_log("AI API Usage - Provider: {$this->getProviderType()}, Action: {$action}, Metadata: " . json_encode($metadata));
+    protected function checkUsable(): void {
+        global $langAPIKeyNotConfigured, $langProviderDisabled;
+
+        if (!$this->enabled) {
+            throw new Exception($langProviderDisabled);
+        }
+        if (empty($this->apiKey)) {
+            throw new Exception($langAPIKeyNotConfigured);
+        }
+    }
+
+    /**
+     * @brief Whether generateQuestions() can read a PDF passed as $options['document']
+     * @return bool
+     */
+    public function supportsDocumentInput(): bool {
+        return false;
+    }
+
+    /**
+     * @brief Set the AI module (AI_MODULE_*) this provider is used for, recorded with its usage
+     * @param int $ai_module
+     */
+    public function setAIModule(int $ai_module): void {
+        $this->aiModule = $ai_module;
+    }
+
+    /**
+     * @brief Record the tokens used by an API request in ai_usage_log, for the current user and course.
+     * A provider built from a user's own key (ai_user_provider row) is recorded as such.
+     * @param string $model Model the request was sent to
+     * @param array $usage The response's usage block (OpenAI-compatible field names)
+     */
+    protected function logApiUsage(string $model, array $usage) {
+        $user_key = isset($this->providerConfig['user_id']);
+        try {
+            Database::get()->query("INSERT INTO ai_usage_log
+                    (user_id, course_id, ai_module, provider_id, user_key, provider_type, model_name, input_tokens, output_tokens, reasoning_tokens)
+                    VALUES (?d, ?d, ?d, ?d, ?d, ?s, ?s, ?d, ?d, ?d)",
+                $GLOBALS['uid'] ?? null,
+                $GLOBALS['course_id'] ?? null,
+                $this->aiModule,
+                $user_key ? null : ($this->providerConfig['id'] ?? null),
+                $user_key ? 1 : 0,
+                $this->getProviderType(),
+                $model,
+                $usage['prompt_tokens'] ?? 0,
+                $usage['completion_tokens'] ?? 0,
+                $usage['completion_tokens_details']['reasoning_tokens'] ?? 0);
+        } catch (Exception $e) {
+            // Usage tracking must never break the AI call itself
+            error_log("Failed to log AI usage: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Default implementation of completeJSON
+     * Concrete providers should override this method
+     *
+     * @param string $instructions System instructions
+     * @param string $prompt The request
+     * @param array $options Request options
+     * @return array The decoded JSON object
+     * @throws Exception If not implemented by concrete provider
+     */
+    public function completeJSON(string $instructions, string $prompt, array $options = []): array {
+        throw new Exception("JSON completion not implemented for " . $this->getProviderType() . " provider");
     }
 
     /**

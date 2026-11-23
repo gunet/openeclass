@@ -37,6 +37,8 @@
   ==============================================================================
  */
 
+use enshrined\svgSanitize\Sanitizer;
+
 require_once 'modules/search/classes/ConstantsUtil.php';
 require_once 'modules/search/classes/SearchEngineFactory.php';
 
@@ -291,14 +293,14 @@ function process_extracted_file($file_in_zip) {
     if (!isset($uploadPath)) {
         $uploadPath = '';
     }
-    $file_category = isset($_POST['file_category'])? $_POST['file_category']: 0;
-    $file_creator = isset($_POST['file_creator'])? $_POST['file_creator']: '';
-    $file_author = isset($_POST['file_author'])? $_POST['file_author']: '';
-    $file_subject = isset($_POST['file_subject'])? $_POST['file_subject']: '';
-    $file_language = isset($_POST['file_language'])? $_POST['file_language']: '';
-    $file_copyrighted = isset($_POST['file_copyrighted'])? $_POST['file_copyrighted']: '';
-    $file_comment = isset($_POST['file_comment'])? $_POST['file_comment']: '';
-    $file_description = isset($_POST['file_description'])? $_POST['file_description']: '';
+    $file_category = $_POST['file_category'] ?? 0;
+    $file_creator = $_POST['file_creator'] ?? '';
+    $file_author = $_POST['file_author'] ?? '';
+    $file_subject = $_POST['file_subject'] ?? '';
+    $file_language = $_POST['file_language'] ?? '';
+    $file_copyrighted = $_POST['file_copyrighted'] ?? '';
+    $file_comment = $_POST['file_comment'] ?? '';
+    $file_description = $_POST['file_description'] ?? '';
     $stored_filename = $file_in_zip['name'];
     if (invalid_utf8($stored_filename)) {
         $stored_filename = cp737_to_utf8($stored_filename);
@@ -308,7 +310,7 @@ function process_extracted_file($file_in_zip) {
     $file_date = date("Y\-m\-d G\:i\:s", $file_in_zip['mtime']);
     $path = make_path($uploadPath, $path_components);
     $searchEngine = SearchEngineFactory::create();
-    // is a directory ?
+    // is a directory?
     if (substr($file_in_zip['name'], -1 == '/') and $file_in_zip['size'] == 0) {
         // Directory has been created by make_path(),
         // only need to update the index
@@ -382,10 +384,9 @@ function process_extracted_file($file_in_zip) {
             'filepath' => $path,
             'filename' => $filename,
             'comment' => $file_comment));
-        // File will be extracted with new encoded filename
-        //$new_filename_in_zip = $basedir . $path;
-        $new_filename_in_zip = substr($path, 1);
-        return $new_filename_in_zip;
+        // File will be extracted with a new encoded filename
+        //$new_filename_in_zip = $basedir. $path;
+        return substr($path, 1);
     }
 }
 
@@ -439,11 +440,12 @@ function make_path($path, $path_components) {
  * @param string  $filename   - The given filename.
  * @param integer $menuTypeID - The menu type to display in case of error.
  * @param string  $response   - How to handle errors - one of 'html', 'session' or 'json'
+ * @param array   $additional - Additional extensions to add to whitelist
  */
-function validateUploadedFile($filename, $menuTypeID = 2, $response = 'html') {
+function validateUploadedFile($filename, $menuTypeID = 2, $response = 'html', $additional = []) {
     global $tool_content, $head_content, $langBack, $langUploadedFileNotAllowed, $langContactAdmin;
 
-    if (!isWhitelistAllowed($filename)) {
+    if (!isWhitelistAllowed($filename, $additional)) {
         if ($response == 'html') {
             $tool_content .= "<div class='alert alert-danger'><i class='fa-solid fa-circle-xmark fa-lg'></i><span>$langUploadedFileNotAllowed <b>" . q($filename) . "</b> $langContactAdmin<br><a href='javascript:history.go(-1)'>$langBack</a></span></div><br>";
             draw($tool_content, $menuTypeID, null, $head_content);
@@ -482,22 +484,33 @@ function validateRenamedFile($filename, $menuTypeID = 2) {
 /**
  * Check whether a filename is allowed by the whitelist or not.
  *
- * @param  string  $filename - The filename to check against the whitelist.
- * @return boolean           - Whether the whitelist allows the specific filename extension or not.
+ * @param  string  $filename   - The filename to check against the whitelist.
+ * @param  array   $additional - Additional extensions to add to whitelist
+ * @return boolean             - Whether the whitelist allows the specific filename extension or not.
  */
-function isWhitelistAllowed($filename) {
+function isWhitelistAllowed($filename, $additional = []) {
     global $is_editor, $uid, $is_admin;
+    static $whitelist_cache = [];
 
-    $wh = get_config('student_upload_whitelist');
-    $wh2 = ($is_editor or $is_admin) ? get_config('teacher_upload_whitelist') : '';
-
-    $wh .= (strlen($wh2) > 0) ? ', ' . $wh2 : '';
-
-    $wh3 = fetchUserWhitelist($uid);
-    $wh .= (!is_null($wh3)) ? ', ' . $wh3 : '';
-
-    $whitelist = explode(',', preg_replace('/\s+/', '', $wh)); // strip any whitespace
-
+    $cache_key = (($is_editor || $is_admin) ? 't' : 's') . '-' . (int) $uid;
+    if (!isset($whitelist_cache[$cache_key])) {
+        $parts = [(string) get_config('student_upload_whitelist')];
+        if ($is_editor || $is_admin) {
+            $parts[] = (string) get_config('teacher_upload_whitelist');
+        }
+        if ($uid) {
+            $parts[] = (string) fetchUserWhitelist($uid);
+        }
+        // join with a comma so adjacent lists never merge into a bogus extension, then drop empty entries
+        $whitelist_cache[$cache_key] = array_values(array_filter(
+            explode(',', preg_replace('/\s+/', '', implode(',', $parts))),
+            fn($ext) => $ext !== ''
+        ));
+    }
+    $whitelist = $whitelist_cache[$cache_key];
+    if ($additional) {
+        $whitelist = array_merge($whitelist, $additional);
+    }
     // Hard-code common PHP file extensions exclusion
     if (preg_match('/\.(php.?|phtml|phar)$/i', $filename)) {
         return false;
@@ -519,7 +532,11 @@ function isWhitelistAllowed($filename) {
  */
 function fetchUserWhitelist($uid) {
     $r = Database::get()->querySingle("SELECT whitelist FROM user WHERE id = ?d", $uid);
-    return $r->whitelist;
+    if ($r) {
+        return $r->whitelist;
+    } else {
+        return null;
+    }
 }
 
 /**
@@ -535,4 +552,15 @@ function getPureFileExtension($filename) {
     } else {
         return '';
     }
+}
+
+/**
+ * @brief Sanitizes an SVG file and returns it if the file content is safe
+ * @param string $file filename to the SVG file to sanitize
+ * @return string|false The original file name when sanitization succeeds, or false when sanitization fails
+ */
+function sanitizeSVGFile($file) {
+
+    $sanitizer = new Sanitizer();
+    return $sanitizer->sanitize(file_get_contents($file));
 }

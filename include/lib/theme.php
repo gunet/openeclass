@@ -50,11 +50,42 @@ function theme_initialization() {
     $VideoUploadedInJumbotron = 0;
     $enable_box_logo = 0;
 
+    if (!empty($_SESSION['ai_theme_styles'])) {
+        $ai_theme_styles = unserialize($_SESSION['ai_theme_styles'], ['allowed_classes' => false]);
+        $ai_theme_name = $_SESSION['ai_theme_name'] ?? '';
+        $ai_theme_svgs = !empty($_SESSION['ai_theme_svgs']) ? unserialize($_SESSION['ai_theme_svgs'], ['allowed_classes' => false]) : [];
+        unset($_SESSION['ai_theme_styles'], $_SESSION['ai_theme_name'], $_SESSION['ai_theme_svgs']);
+
+        if (is_array($ai_theme_styles) && $ai_theme_styles) {
+            if ($ai_theme_name === '') {
+                $ai_theme_name = 'AI theme ' . date('Y-m-d H:i');
+            }
+            $theme_id = Database::get()->query("INSERT INTO theme_options (name, styles, version, tenant_id) VALUES (?s, ?s, 4, ?d)",
+                $ai_theme_name, serialize($ai_theme_styles), $tenant ? $tenant->id : null)->lastInsertID;
+            if (!is_dir("$webDir/courses/theme_data/$theme_id")) {
+                make_dir("$webDir/courses/theme_data/$theme_id");
+            }
+            if (is_array($ai_theme_svgs) && $ai_theme_svgs) {
+                require_once "$webDir/include/lib/ai/services/AIThemeCreatorService.php";
+                $ai_svg_files = AIThemeCreatorService::storeSvgImages("$webDir/courses/theme_data/$theme_id", $ai_theme_svgs);
+                if ($ai_svg_files) {
+                    Database::get()->query("UPDATE theme_options SET styles = ?s WHERE id = ?d",
+                        serialize(array_merge($ai_theme_styles, $ai_svg_files)), $theme_id);
+                }
+            }
+            $_SESSION['theme_changed'] = true;
+        }
+    }
+
     //////////////////////////////////////////  Theme creation  ///////////////////////////////////////////////
 
     if ($theme_id) {
         $theme_options = Database::get()->querySingle("SELECT * FROM theme_options WHERE id = ?d", $theme_id);
-        $theme_options_styles = unserialize($theme_options->styles);
+        $theme_options_styles = unserialize($theme_options->styles,
+            [
+                'allowed_classes' => ['stdClass'],
+                'max_depth' => 0,
+            ]);
         $urlThemeData = $urlAppend . 'courses/theme_data/' . $theme_id;
 
         $styles_str .= "
@@ -823,6 +854,13 @@ function theme_initialization() {
                 .showCoursesPics:not(:has(.active)) i {
                     color:$theme_options_styles[ColorHyperTexts] ;
                 }
+
+                .tox .tox-statusbar,
+                .tox .tox-statusbar a, 
+                .tox .tox-statusbar__path-item, 
+                .tox .tox-statusbar__wordcount {
+                    color:$theme_options_styles[ColorHyperTexts] !important;
+                }
             ";
         }
 
@@ -843,7 +881,9 @@ function theme_initialization() {
                 .pg-progress-label,
                 .pg-stat-label,
                 .pg-progress-pct,
-                .pg-lvl-pts { 
+                .pg-lvl-pts,
+                .exercise-accordion .accordion-item,
+                .exercise-accordion .accordion-subtitle { 
                     color: $theme_options_styles[ColorMutedTexts] !important;
                 }
             ";
@@ -2190,6 +2230,10 @@ function theme_initialization() {
                     border-color: $theme_options_styles[buttonBgColor] !important;
                 }
 
+                .tox .tox-tbtn {
+                    background: $theme_options_styles[buttonBgColor] !important;
+                }
+
             ";
 
             $colorChevronLeftRight = "$theme_options_styles[buttonBgColor]";
@@ -2364,6 +2408,11 @@ function theme_initialization() {
                 .lb-page-btn.lb-page-active:focus{
                     background: $theme_options_styles[buttonHoverBgColor] !important;
                     border-color: $theme_options_styles[buttonHoverBgColor] !important;
+                }
+
+                .tox .tox-tbtn:hover,
+                .tox .tox-tbtn:focus {
+                    background: $theme_options_styles[buttonHoverBgColor] !important;
                 }
 
             ";
@@ -2544,6 +2593,15 @@ function theme_initialization() {
 
                 .lb-page-btn.lb-page-active{
                     color: $theme_options_styles[buttonTextColor] !important;
+                }
+
+                .tox .tox-tbtn {
+                    color: $theme_options_styles[buttonTextColor] !important;
+                }
+
+                .tox .tox-tbtn svg {
+                    display: block;
+                    fill: $theme_options_styles[buttonTextColor] !important;
                 }
 
             ";
@@ -5390,6 +5448,28 @@ function theme_initialization() {
                   itox-i-checkbox {
                     background-image: -webkit-linear-gradient(top,#fff,$theme_options_styles[BgTextEditor]) !important;
                   }
+
+                .tox .tox-edit-area__iframe {
+                    background-color: $theme_options_styles[BgTextEditor] !important;
+                }
+
+                .tox:not(.tox-tinymce-inline) .tox-editor-header {
+                    background-color: $theme_options_styles[BgTextEditor] !important;
+                }
+
+                .tox .tox-toolbar-overlord {
+                    background-color: $theme_options_styles[BgTextEditor] !important;
+                }
+
+                .tox .tox-toolbar, .tox .tox-toolbar__overflow, .tox .tox-toolbar__primary {
+                    background-color: $theme_options_styles[BgTextEditor] !important;
+                }
+
+                .tox .tox-statusbar {
+                    background-color: $theme_options_styles[BgTextEditor] !important;
+                    border-top: 1px solid $theme_options_styles[BgTextEditor] !important;
+                }
+
             ";
         }
 
@@ -5403,6 +5483,10 @@ function theme_initialization() {
             $styles_str .= "
                 tox-panel {
                     border: solid 1px $theme_options_styles[BgBorderTextEditor] !important;
+                }
+
+                .tox-tinymce {
+                    border: solid 2px $theme_options_styles[BgBorderTextEditor] !important;
                 }
             ";
         }
@@ -6872,6 +6956,19 @@ function theme_initialization() {
                     background: $theme_options_styles[BgPanels];
                 }
 
+                .exercise-accordion .accordion-body {
+                    background-color: $theme_options_styles[BgPanels];
+                }
+
+                .exercise-accordion .accordion-button,
+                .exercise-accordion .accordion-button:not(.collapsed){
+                    background-color: $theme_options_styles[BgPanels];
+                }
+
+                .exercise-accordion .accordion-item {
+                    background-color: $theme_options_styles[BgPanels];
+                }
+
 
             ";
         }
@@ -6989,6 +7086,14 @@ function theme_initialization() {
 
                 .epf-panel-card {
                     border: 1px solid $theme_options_styles[clBorderPanels] !important;
+                }
+
+                .exercise-accordion .accordion-body {
+                    border-top: 1px solid $theme_options_styles[clBorderPanels];
+                }
+
+                .exercise-accordion .accordion-item {
+                    border: 1px solid $theme_options_styles[clBorderPanels];
                 }
 
 

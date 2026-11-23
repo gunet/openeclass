@@ -163,7 +163,7 @@ $db->query("CREATE TABLE `agenda` (
 $db->query("CREATE TABLE `course` (
   `id` INT NOT NULL auto_increment,
   `uuid` VARCHAR(40) NOT NULL DEFAULT 0,
-  `code` VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `code` VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `lang` VARCHAR(16) NOT NULL DEFAULT 'el',
   `title` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci NOT NULL DEFAULT '',
   `keywords` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci NOT NULL,
@@ -544,6 +544,7 @@ $db->query("CREATE TABLE IF NOT EXISTS `group_category` (
     `course_id` INT NOT NULL,
     `name` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci NOT NULL,
     `description` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
+    `visible` TINYINT NOT NULL DEFAULT 1,
     PRIMARY KEY (`id`, `course_id`)) $tbl_options");
 
 $db->query("CREATE TABLE IF NOT EXISTS `glossary` (
@@ -1207,6 +1208,7 @@ $db->query("CREATE TABLE IF NOT EXISTS `poll_question_answer` (
     `pqid` INT NOT NULL DEFAULT 0,
     `answer_text` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci NOT NULL,
     `sub_qid` INT NOT NULL DEFAULT 0,
+    `sub_question` INT NOT NULL DEFAULT 0,
     `weight` FLOAT NULL) $tbl_options");
 
 $db->query("CREATE TABLE IF NOT EXISTS `assignment` (
@@ -2158,7 +2160,8 @@ $db->query("CREATE TABLE IF NOT EXISTS `gradebook_activities` (
     `module_auto_type` TINYINT NOT NULL DEFAULT 0,
     `auto` TINYINT NOT NULL DEFAULT 0,
     `visible` TINYINT NOT NULL DEFAULT 0,
-    `extra_credit` BOOL DEFAULT 0 NOT NULL) $tbl_options");
+    `extra_credit` BOOL DEFAULT 0 NOT NULL,
+    `passing_grade` FLOAT NULL) $tbl_options");
 
 $db->query("CREATE TABLE IF NOT EXISTS `gradebook_book` (
     `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -2412,6 +2415,7 @@ $db->query("CREATE TABLE `certificate_template` (
     `orientation` varchar(10),
     `all_courses` TINYINT not null default 1,
     `department_id` int(11) default null,
+    `version_key` varchar(255) default null,
     KEY `fk_certificate_template_hierarchy` (`department_id`),
     CONSTRAINT `fk_certificate_template_hierarchy`
         FOREIGN KEY (`department_id`) REFERENCES `hierarchy` (`id`)
@@ -2438,7 +2442,14 @@ $db->query("CREATE TABLE `certificate` (
   `issuer` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci not null default '',
   `template` MEDIUMINT,
   `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci not null,
+  `template_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci DEFAULT NULL,
+  `cert_type` TINYINT NOT NULL DEFAULT 1,
+  `logo` VARCHAR(255) DEFAULT NULL,
+  `logo_ex` VARCHAR(255) DEFAULT NULL,
+  `logo_footer` VARCHAR(255) DEFAULT NULL,
+  `signature` VARCHAR(255) DEFAULT NULL,
   `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
+  `optional_text` TEXT DEFAULT NULL,
   `message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
   `autoassign` TINYINT not null default 1,
   `active` TINYINT not null default 1,
@@ -2609,6 +2620,7 @@ $db->query("CREATE TABLE `certified_users` (
   `course_title` varchar(255) NOT NULL DEFAULT '',
   `cert_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci NOT NULL DEFAULT '',
   `cert_message`  TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
+  `cert_optional_text` TEXT DEFAULT NULL,
   `cert_id` INT NOT NULL,
   `cert_issuer` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci DEFAULT NULL,
   `user_fullname` varchar(255) NOT NULL DEFAULT '',
@@ -2930,6 +2942,8 @@ $db->query("CREATE TABLE api_token (
     `created` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `expired` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `read_only` BOOLEAN NOT NULL DEFAULT 0,
+    `all_courses` BOOLEAN NOT NULL DEFAULT 1,
     CONSTRAINT FOREIGN KEY (`department_id`) REFERENCES `hierarchy` (`id`),
     PRIMARY KEY (`id`)) $tbl_options");
 
@@ -2967,6 +2981,39 @@ $db->query("CREATE TABLE `ai_courses` (
     `course_id` int NOT NULL,
     `ai_module` int NOT NULL,
     PRIMARY KEY (`id`), KEY (`ai_module`, `course_id`))  $tbl_options");
+
+$db->query("CREATE TABLE `ai_provider_department` (
+    `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `provider` INT NOT NULL,
+    `department` INT NOT NULL,
+    UNIQUE KEY `aipdep_unique` (`provider`,`department`),
+    FOREIGN KEY (`department`) REFERENCES `hierarchy` (`id`) ON DELETE CASCADE) $tbl_options");
+
+$db->query("CREATE TABLE `ai_user_provider` (
+    `user_id` INT NOT NULL PRIMARY KEY,
+    `provider_type` VARCHAR(50) NOT NULL,
+    `api_key` TEXT NOT NULL,
+    `model_name` VARCHAR(255) NOT NULL,
+    `endpoint_url` VARCHAR(255) DEFAULT NULL,
+    `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE) $tbl_options");
+
+$db->query("CREATE TABLE `ai_usage_log` (
+    `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT DEFAULT NULL,
+    `course_id` INT DEFAULT NULL,
+    `ai_module` SMALLINT DEFAULT NULL,
+    `provider_id` INT DEFAULT NULL,
+    `user_key` TINYINT NOT NULL DEFAULT 0,
+    `provider_type` VARCHAR(50) NOT NULL,
+    `model_name` VARCHAR(255) NOT NULL,
+    `input_tokens` INT NOT NULL DEFAULT 0,
+    `output_tokens` INT NOT NULL DEFAULT 0,
+    `reasoning_tokens` INT NOT NULL DEFAULT 0,
+    `created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY `user_created` (`user_id`, `created`),
+    KEY `course_created` (`course_id`, `created`)) $tbl_options");
 
 $db->query("CREATE TABLE `course_invitation` (
     `id` INT NOT NULL AUTO_INCREMENT,
@@ -3032,7 +3079,7 @@ $db->query("CREATE TABLE `mod_session` (
         `course_id` INT NOT NULL,
         `consent` INT NOT NULL DEFAULT 1,
         PRIMARY KEY(id),
-        FOREIGN KEY (course_id) REFERENCES course(id) ON DELETE CASCADE) 
+        FOREIGN KEY (course_id) REFERENCES course(id) ON DELETE CASCADE)
     $tbl_options");
 
 $db->query("CREATE TABLE `mod_session_users` (
@@ -3041,7 +3088,7 @@ $db->query("CREATE TABLE `mod_session_users` (
         `participants` INT NOT NULL DEFAULT 0,
         `is_accepted` INT NOT NULL DEFAULT 0,
         PRIMARY KEY(id),
-        FOREIGN KEY (session_id) REFERENCES mod_session(id) ON DELETE CASCADE) 
+        FOREIGN KEY (session_id) REFERENCES mod_session(id) ON DELETE CASCADE)
     $tbl_options");
 
 $db->query("CREATE TABLE `session_resources` (
@@ -3060,7 +3107,7 @@ $db->query("CREATE TABLE `session_resources` (
         `deliverable_comments` TEXT DEFAULT NULL,
         `passage` TEXT DEFAULT NULL,
         PRIMARY KEY(id),
-        FOREIGN KEY (session_id) REFERENCES mod_session(id) ON DELETE CASCADE) 
+        FOREIGN KEY (session_id) REFERENCES mod_session(id) ON DELETE CASCADE)
     $tbl_options");
 
 $db->query("CREATE TABLE `mod_session_completion` (
@@ -3069,7 +3116,7 @@ $db->query("CREATE TABLE `mod_session_completion` (
         `session_id` INT NOT NULL,
         PRIMARY KEY (`id`),
         FOREIGN KEY (`course_id`) REFERENCES `course` (`id`) ON DELETE CASCADE,
-        FOREIGN KEY (`session_id`) REFERENCES `mod_session` (`id`) ON DELETE CASCADE) 
+        FOREIGN KEY (`session_id`) REFERENCES `mod_session` (`id`) ON DELETE CASCADE)
     $tbl_options");
 
 $db->query("CREATE TABLE `session_user_material` (
@@ -3080,7 +3127,7 @@ $db->query("CREATE TABLE `session_user_material` (
       `content` MEDIUMTEXT,
       PRIMARY KEY (`id`),
       FOREIGN KEY (`course_id`) REFERENCES `course` (`id`) ON DELETE CASCADE,
-      FOREIGN KEY (`session_id`) REFERENCES `mod_session` (`id`) ON DELETE CASCADE) 
+      FOREIGN KEY (`session_id`) REFERENCES `mod_session` (`id`) ON DELETE CASCADE)
     $tbl_options");
 
 $db->query("CREATE TABLE `session_poll_comments` (
@@ -3096,7 +3143,7 @@ $db->query("CREATE TABLE `session_poll_comments` (
         FOREIGN KEY (`course_id`) REFERENCES `course` (`id`) ON DELETE CASCADE,
         FOREIGN KEY (`session_id`) REFERENCES `mod_session` (`id`) ON DELETE CASCADE,
         FOREIGN KEY (`poll_id`) REFERENCES `poll` (`pid`) ON DELETE CASCADE,
-        FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE) 
+        FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE)
     $tbl_options");
 
 // External Repositories
@@ -3212,6 +3259,46 @@ $db->query("CREATE TABLE `cadmos_course` (
     FOREIGN KEY (`course_id`) REFERENCES `course` (`id`) ON DELETE CASCADE,
     FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE
 ) $tbl_options");
+
+$db->query("CREATE TABLE IF NOT EXISTS `eduapi_course_offerings` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `sourced_id` VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `course_id` INT NOT NULL,
+    `academic_session_id` VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+    `academic_session_code` VARCHAR(100) DEFAULT NULL,
+    `organization_code` VARCHAR(100) DEFAULT NULL,
+    `title` TEXT DEFAULT NULL,
+    `last_sync` DATETIME DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `sourced_id` (`sourced_id`),
+    FOREIGN KEY (`course_id`) REFERENCES `course` (`id`)
+        ON DELETE CASCADE
+    ) $tbl_options");
+
+$db->query("CREATE TABLE IF NOT EXISTS `eduapi_persons` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `sourced_id` VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `user_id` INT NOT NULL,
+    `username` VARCHAR(190) DEFAULT NULL,
+    `email` VARCHAR(255) DEFAULT NULL,
+    `last_sync` DATETIME DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `sourced_id` (`sourced_id`),
+    UNIQUE KEY `user_id` (`user_id`),
+    FOREIGN KEY (`user_id`) REFERENCES `user` (`id`)
+        ON DELETE CASCADE
+    ) $tbl_options");
+
+$db->query("CREATE TABLE IF NOT EXISTS `eduapi_nodes` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `ref_key` VARCHAR(150) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `hierarchy_id` INT NOT NULL,
+    `last_sync` DATETIME DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `ref_key` (`ref_key`),
+    FOREIGN KEY (`hierarchy_id`) REFERENCES `hierarchy` (`id`)
+        ON DELETE CASCADE
+    ) $tbl_options");
 
 $_SESSION['theme'] = 'modern';
 

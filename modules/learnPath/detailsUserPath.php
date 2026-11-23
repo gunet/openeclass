@@ -238,7 +238,7 @@ foreach ($elementList as $module) {
     //-- accessed
     $tool_content .= "<td>" . format_locale_date(strtotime($module['accessed']), 'short') . "</td>";
 
-    if ($module['contentType'] == CTSCORM_) {
+    if ($module['contentType'] == CTSCORM_ || lp_is_time_tracked_type($module['contentType'])) {
         $session_time = $module['session_time']? preg_replace("/\.[0-9]{0,2}/", "", $module['session_time']): '';
         $total_time = $module['total_time']? preg_replace("/\.[0-9]{0,2}/", "", $module['total_time']): '';
         $global_time[$module['attempt']] = addScormTime($global_time[$module['attempt']], $total_time);
@@ -285,7 +285,11 @@ foreach ($elementList as $module) {
                 format_locale_date(strtotime($module['accessed']), 'short'), $total_time,
                 disp_lesson_status($module['lesson_status']), $dataProgress, $displayScore
               ];
-    $totalTime = addScormTime($totalTime, $global_time[$module['attempt']]);
+}
+
+// sum the final per-attempt totals
+foreach ($global_time as $attemptTime) {
+    $totalTime = addScormTime($totalTime, $attemptTime);
 }
 
 if ($moduleNbT == 0) {

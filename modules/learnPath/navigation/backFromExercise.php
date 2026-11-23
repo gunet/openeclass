@@ -22,11 +22,15 @@
 // to click next after finishing an exercise.
 
 $require_current_course = true;
-require_once '../../../include/init.php';
-
+if (isset($_GET['unit'])) {
+    require_once '../../../include/init.php';
+} else {
+    require_once '../../../include/baseTheme.php';
+}
 $theme_id = get_config('theme_options_id') ?? 0;
+?>
 
-?><!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=<?php echo $charset ?>">
@@ -45,11 +49,11 @@ $theme_id = get_config('theme_options_id') ?? 0;
         <div id="content" style="width:800px; margin: 0 auto;">
             <br /><br /><br />
             <?php
-            if ($_GET['op'] == 'cancel') {
-                echo "<div class='alert alert-warning'><i class='fa-solid fa-triangle-exclamation fa-lg'></i><span>$langExerciseCancelled</span></div>";
-            } elseif ($_GET['op'] == 'finish') { // exercise done
-                echo "<div class='alert alert-success'><i class='fa-solid fa-circle-check fa-lg'></i><span>$langExerciseDone</span></div>";
-            }
+                if ($_GET['op'] == 'cancel') {
+                    echo "<div class='alert alert-warning'><i class='fa-solid fa-triangle-exclamation fa-lg'></i><span>$langExerciseCancelled</span></div>";
+                } elseif ($_GET['op'] == 'finish') { // exercise done
+                    echo "<div class='alert alert-success'><i class='fa-solid fa-circle-check fa-lg'></i><span>$langExerciseDone</span></div>";
+                }
             ?>
         </div>
 </html>

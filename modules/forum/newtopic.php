@@ -47,7 +47,13 @@ if (isset($_GET['topic'])) {
 $unit = isset($_GET['unit'])? intval($_GET['unit']): null;
 $res_type = isset($_GET['res_type']);
 
-$myrow = Database::get()->querySingle("SELECT id, name FROM forum WHERE id = ?d AND course_id = ?d", $forum, $course_id);
+$forum_vis_check = $is_editor ? '' : 'AND COALESCE(visible, 1) = 1';
+$myrow = Database::get()->querySingle("SELECT id, name FROM forum WHERE id = ?d AND course_id = ?d $forum_vis_check", $forum, $course_id);
+
+if (!$myrow) {
+    header("Location: index.php?course=$course_code");
+    exit();
+}
 
 $forum_name = $myrow->name;
 $forum_id = $myrow->id;
@@ -99,6 +105,9 @@ if (isset($_POST['submit'])) {
             mkdir("$webDir/courses/$course_code/forum/", 0755);
         }
         if (move_uploaded_file($_FILES['topic_file']['tmp_name'], "$webDir/courses/$course_code/forum/$safe_topic_filename")) {
+            if (get_file_extension($topic_filename) == 'svg') { // sanitize svg files
+                file_put_contents("$webDir/courses/$course_code/forum/$safe_topic_filename", sanitizeSVGFile("$webDir/courses/$course_code/forum/$safe_topic_filename"));
+            }
             @chmod("$webDir/courses/$course_code/forum/$safe_topic_filename", 0644);
             $topic_real_filename = $_FILES['topic_file']['name'];
             $topic_filepath = $safe_topic_filename;

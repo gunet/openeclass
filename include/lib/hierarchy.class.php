@@ -531,6 +531,16 @@ class Hierarchy {
         }
         $langEmptyNodeSelect = js_escape($langEmptyNodeSelect);
         $js = <<<jContent
+<style>
+.jstree-proton .jstree-hidden,
+.jstree-proton .jstree-node.jstree-hidden {
+    display: none !important;
+}
+.jstree-proton .jstree-search {
+    font-weight: bold;
+    color: var(--bs-primary, #0d6efd) !important;
+}
+</style>
 <script type="text/javascript">
 /* <![CDATA[ */
 
@@ -590,7 +600,24 @@ $(document).ready(function() {
     });
 
     $( "#js-tree" ).jstree({
-        "plugins" : ["sort"],
+        "plugins" : ["sort", "search"],
+        "search" : {
+            "ajax" : {
+                "url" : "{$urlAppend}modules/hierarchy/nodes.php?search=1",
+                "type" : "POST",
+                "data" : {
+                    "options" : $joptions
+                }
+            },
+            "show_only_matches" : true,
+            "show_only_matches_children" : false,
+            "search_callback" : function(str, node) {
+                if (!node.text) return false;
+                var normStr = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+                var normText = node.text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+                return normText.indexOf(normStr) !== -1;
+            }
+        },
         "core" : {
             "data" : {
                 "url" : "{$urlAppend}modules/hierarchy/nodes.php",
@@ -616,6 +643,45 @@ $(document).ready(function() {
             } else {
                 return (priorityA < priorityB) ? 1 : -1;
             }
+        }
+    });
+
+    $( "#js-tree" ).on("search.jstree", function(e, data) {
+        if (!data.res.length) {
+            $( "#js-tree" ).jstree(true).hide_all();
+        }
+    });
+
+    $( "#js-tree" ).on("clear_search.jstree", function() {
+        $( "#js-tree" ).jstree(true).show_all();
+    });
+
+    var searchTimeout = false;
+    $( "#treeSearch" ).on("keyup input", function() {
+        if (searchTimeout) {
+            clearTimeout(searchTimeout);
+        }
+        var searchVal = $(this).val().trim();
+        searchTimeout = setTimeout(function() {
+            if (searchVal.length >= 3) {
+                $( "#js-tree" ).jstree(true).search(searchVal);
+            } else {
+                $( "#js-tree" ).jstree(true).clear_search();
+            }
+        }, 300);
+    });
+
+    $( "#treeSearch" ).on("keydown", function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+        }
+    });
+
+    $( "#treeModal" ).on("hidden.bs.modal", function () {
+        $( "#treeSearch" ).val("");
+        var tree = $( "#js-tree" ).jstree(true);
+        if (tree) {
+            tree.clear_search();
         }
     });
 
@@ -660,7 +726,9 @@ jContent;
      * @return string  $html - The returned HTML code
      */
     private function buildHtmlNodePicker($options) {
-        global $langNodeAdd, $langNodeDel, $langCancel, $langSelect, $langClose;
+        global $langNodeAdd, $langNodeDel, $langCancel, $langSelect, $langClose, $langSearch;
+
+        $searchPlaceholder = (!empty($langSearch)) ? $langSearch : 'Search';
 
         $params = (array_key_exists('params', $options)) ? $options['params'] : '';
         $defaults = (array_key_exists('defaults', $options)) ? $options['defaults'] : '';
@@ -723,12 +791,14 @@ jContent;
         $html .= '<div class="modal fade" id="treeModal" tabindex="-1" role="dialog" aria-labelledby="treeModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h2 class="modal-title" id="treeModalLabel">' . q($langNodeAdd) . '</h2>
-                    <button type="button" class="close treeModalClose" aria-label="'.$langClose.'"></button>
-
+                <div class="modal-header d-flex flex-column align-items-stretch gap-2">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <h2 class="modal-title m-0" id="treeModalLabel">' . q($langNodeAdd) . '</h2>
+                        <button type="button" class="close treeModalClose" aria-label="'.$langClose.'"></button>
+                    </div>
+                    <input type="search" id="treeSearch" class="form-control" placeholder="' . q($searchPlaceholder) . '..." autocomplete="off">
                 </div>
-                <div class="modal-body">
+                <div class="modal-body" style="max-height: calc(100vh - 280px); overflow-y: auto;">
                     <div id="js-tree"></div>
                 </div>
                 <div class="modal-footer">
@@ -743,7 +813,9 @@ jContent;
 
 
     private function buildHtmlNodePickerIndirect($options) {
-        global $langNodeAdd, $langNodeDel, $langCancel, $langSelect, $langClose;
+        global $langNodeAdd, $langNodeDel, $langCancel, $langSelect, $langClose, $langSearch;
+
+        $searchPlaceholder = (!empty($langSearch)) ? $langSearch : 'Search';
 
         $params = (array_key_exists('params', $options)) ? $options['params'] : '';
         $defaults = (array_key_exists('defaults', $options)) ? $options['defaults'] : '';
@@ -806,12 +878,14 @@ jContent;
         $html .= '<div class="modal fade" id="treeModal" tabindex="-1" role="dialog" aria-labelledby="treeModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
-                <div class="modal-header">
-                     <h2 class="modal-title" id="treeModalLabel">' . q($langNodeAdd) . '</h2>
-                    <button type="button" class="close treeModalClose" aria-label="'.$langClose.'"></button>
-
+                <div class="modal-header d-flex flex-column align-items-stretch gap-2">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <h2 class="modal-title m-0" id="treeModalLabel">' . q($langNodeAdd) . '</h2>
+                        <button type="button" class="close treeModalClose" aria-label="'.$langClose.'"></button>
+                    </div>
+                    <input type="search" id="treeSearch" class="form-control" placeholder="' . q($searchPlaceholder) . '..." autocomplete="off">
                 </div>
-                <div class="modal-body">
+                <div class="modal-body" style="max-height: calc(100vh - 280px); overflow-y: auto;">
                     <div id="js-tree"></div>
                 </div>
                 <div class="modal-footer">

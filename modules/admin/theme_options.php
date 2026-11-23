@@ -21,6 +21,7 @@
 $require_departmentmanage_user = true;
 require_once '../../include/baseTheme.php';
 require_once 'include/lib/fileUploadLib.inc.php';
+require_once 'include/lib/ai/services/AIThemeCreatorService.php';
 //Default Styles
 $defaults = array(
                 'rgba(255, 255, 255, 1)' => array('leftNavBgColor','bgColorContainerPortfolioInfo', 'leftNavBgColorSmallScreen','bgColor','buttonTextColor','textColorPortfolioButtons', 'bgColorContentPlatform', 'clAlertInfo', 'clAlertWarning', 'clAlertSuccess', 'clAlertDanger',
@@ -117,8 +118,13 @@ if (isset($_GET['export'])) {
         if (!is_dir("courses/theme_data")) make_dir('courses/theme_data');
         $theme_options = Database::get()->querySingle("SELECT * FROM theme_options WHERE id = ?d", $theme_id);
         $theme_name = $theme_options->name;
+        
+        $styles = unserialize($theme_options->styles,
+            [
+                'allowed_classes' => ['stdClass'],
+                'max_depth' => 0,
+            ]);
 
-        $styles = unserialize($theme_options->styles);
         $export_data = base64_encode(serialize($theme_options));
         $export_data_file = 'courses/theme_data/theme_options.txt';
         file_put_contents('courses/theme_data/theme_options.txt', $export_data);
@@ -192,14 +198,6 @@ if (isset($_POST['import'])) {
             make_dir('courses/theme_data');
         }
         if (move_uploaded_file($_FILES['themeFile']['tmp_name'], "courses/theme_data/$file_name")) {
-            require_once 'modules/admin/extconfig/externals.php';
-            $connector = AntivirusApp::getAntivirus();
-            if ($connector->isEnabled()) {
-                $output=$connector->check("courses/theme_data/$file_name");
-                if($output->status==$output::STATUS_INFECTED){
-                    AntivirusApp::block($output->output);
-                }
-            }
             $archive = new ZipArchive();
             if ($archive->open("courses/theme_data/$file_name")) {
                 // Allowed theme payload: metadata text plus the asset types themes already use (css/js overrides, images, icons, web fonts).
@@ -216,11 +214,11 @@ if (isset($_POST['import'])) {
                 for ($i = 0; $i < $archive->numFiles; $i++) {
                     $entry = $archive->statIndex($i)['name'];
                     $normalizedEntry = ltrim($entry, '/');
-                    if (strpos($normalizedEntry, "\0") !== false || preg_match('#(^|/)\\.\\.(/|$)#', $normalizedEntry)) {
+                    if (str_contains($normalizedEntry, "\0") || preg_match('#(^|/)\\.\\.(/|$)#', $normalizedEntry)) {
                         $invalidArchive = true;
                         break;
                     }
-                    if (substr($normalizedEntry, -1) === '/') {
+                    if (str_ends_with($normalizedEntry, '/')) {
                         continue; // directory
                     }
                     $extension = strtolower(pathinfo($normalizedEntry, PATHINFO_EXTENSION));
@@ -426,7 +424,11 @@ if (isset($_POST['optionsSave'])) {
         redirect_to_home_page('modules/admin/theme_options.php');
     }
 
-    $theme_options_styles = unserialize($theme_options->styles);
+    $theme_options_styles = unserialize($theme_options->styles,
+        [
+            'allowed_classes' => ['stdClass'],
+            'max_depth' => 0,
+        ]);
     @removeDir("$webDir/courses/theme_data/$theme_id");
     Database::get()->query("DELETE FROM theme_options WHERE id = ?d", $theme_id);
     if($_GET['delThemeId'] == $active_theme) {
@@ -477,6 +479,25 @@ if (isset($_POST['optionsSave'])) {
     $tenant_theme_ids_js_array = json_encode($tenant_theme_ids);
 
     $is_tenant_js = $tenant ? 1 : 0;
+
+    $ai_color_fields = '';
+    $ai_color_labels = ['primary' => $langAIThemePrimary, 'secondary' => $langAIThemeSecondary, 'accent' => $langAIThemeAccent, 'canvas' => $langAIThemeBackground];
+    $ai_color_defaults = ['primary' => '#0073e6', 'secondary' => '#2b3944', 'accent' => '#c44601', 'canvas' => '#f7f9fe'];
+
+    foreach ($ai_color_labels as $role => $label) {
+        $label = q($label);
+        $ai_color_fields .= "
+            <div class='col-sm-6 col-12'>
+                <div class='d-flex align-items-center gap-2'>
+                    <input type='checkbox' class='form-check-input mt-0' id='ai_use_color_$role' name='use_color_$role'>
+                    <input type='color' class='form-control form-control-color' id='ai_color_$role' name='color_$role' value='$ai_color_defaults[$role]' aria-label='$label'>
+                    <label for='ai_use_color_$role' class='mb-0'>$label</label>
+                </div>
+            </div>";
+    }
+    $ai_color_fields_js = json_encode($ai_color_fields, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
+
+    $aiThemeService = new AIThemeCreatorService(null, $uid);
 
     $head_content .= "
     <script>
@@ -777,6 +798,93 @@ if (isset($_POST['optionsSave'])) {
             $('.nav-link-2').on('click', function () {
                 $('.nav-link-1.active').removeClass('active');
             });
+
+
+            $('.AiCreateTheme').click(function (e)
+            {
+                e.preventDefault();
+                bootbox.dialog({
+                    title: '$langAiCreateTheme',
+                    message: '<div class=\"row\">'+
+                                '<div class=\"col-sm-12\">'+
+                                    '<form action=\"{$urlAppend}modules/ai/ai_theme_creator.php\" id=\"AiCreateThemeForm\" class=\"form-horizontal\" role=\"form\" enctype=\"multipart/form-data\" method=\"post\">'+
+                                        '<div class=\"form-group\">'+
+                                            '<div class=\"col-sm-12\">'+
+                                                '<label for=\"theme_title\" class=\"form-label\">$langTitle</label>'+
+                                                '<input class=\"form-control\" name=\"theme_title\" id=\"theme_title\">'+
+                                            '</div>'+
+                                        '</div>'+
+                                        '<div class=\"form-group mt-4\">'+
+                                            '<div class=\"col-sm-12\">'+
+                                                '<label for=\"theme_description\" class=\"form-label\">$langDescription</label>'+
+                                                '<textarea cols=\"10\" rows=\"10\" class=\"form-control\" name=\"theme_description\" id=\"theme_description\"></textarea>'+
+                                            '</div>'+
+                                        '</div>'+
+                                        '<div class=\"form-group mt-4\">'+
+                                            '<div class=\"control-label-notes\">$langAIThemeColors</div>'+
+                                            '<div class=\"row g-3\">' + $ai_color_fields_js + '</div>'+
+                                        '</div>'+
+                                        '<div class=\"form-group mt-4\">'+
+                                            '<label for=\"theme_logo\" class=\"form-label\">" . js_escape($langAIThemeLogo) . "</label>'+
+                                            '<input type=\"file\" class=\"form-control\" name=\"theme_logo\" id=\"theme_logo\" accept=\"image/png,image/jpeg,image/gif,image/webp\">'+
+                                            '<div class=\"form-text\">" . js_escape($langAIThemeLogoHelp) . "</div>'+
+                                        '</div>". addslashes(generate_csrf_token_form_field()) ."'+
+                                    '</form>'+
+                                '</div>'+
+                            '</div>',
+                    buttons: {
+                        success: {
+                            label: '$langCreate',
+                            className: 'submitAdminBtn',
+                            callback: function () {
+                                var dialog = this;
+                                var \$btn = dialog.find('.submitAdminBtn');
+                                var originalHtml = \$btn.html();
+                                \$btn.prop('disabled', true).html('<span class=\"spinner-border spinner-border-sm me-2\"></span>" . js_escape($langPleaseWait) . "');
+
+                                $.ajax({
+                                    url: $('#AiCreateThemeForm').attr('action'),
+                                    type: 'POST',
+                                    dataType: 'json',
+                                    data: new FormData($('#AiCreateThemeForm')[0]),
+                                          processData: false,
+                                          contentType: false,
+                                    success: function (response) {
+                                        // New theme created: reload to show it in preview mode (Activate / Exit bar)
+                                        if (response && response.theme_id) {
+                                            window.location.href = '{$urlAppend}modules/admin/theme_options.php';
+                                            return;
+                                        }
+                                        var styles = (response && response.styles) ? response.styles : {};
+                                        $.each(styles, function (key, value) {
+                                            var \$input = $('input.colorpicker').filter(function () {
+                                                return this.name === key;
+                                            });
+                                            if (\$input.length) {
+                                                \$input.val(value).spectrum('set', value);
+                                            }
+                                        });
+                                        dialog.modal('hide');
+                                    },
+                                    error: function (xhr) {
+                                        alert((xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : '" . js_escape($langAINotAvailable) . "');
+                                        \$btn.prop('disabled', false).html(originalHtml);
+                                    }
+                                });
+
+                                return false;
+                            }
+                        },
+                        cancel: {
+                            label: '$langCancel',
+                            className: 'cancelAdminBtn'
+                        }
+                    }
+                });
+
+
+            });
+
         });
     </script>";
     $all_themes = Database::get()->queryArray("SELECT * FROM theme_options WHERE version = 4 ORDER BY name, id");
@@ -787,7 +895,11 @@ if (isset($_POST['optionsSave'])) {
 
     if ($theme_id) {
         $theme_options = Database::get()->querySingle("SELECT * FROM theme_options WHERE id = ?d", $theme_id);
-        $theme_options_styles = unserialize($theme_options->styles);
+        $theme_options_styles = unserialize($theme_options->styles,
+            [
+                'allowed_classes' => ['stdClass'],
+                'max_depth' => 0,
+            ]);
     }
     initialize_settings();
 
@@ -1126,7 +1238,14 @@ if (isset($_POST['optionsSave'])) {
             'icon' => 'fa-upload',
             'modal-class' => 'uploadTheme',
             'button-class' => 'btn-success',
-            'level' => 'primary-label')
+            'level' => 'primary-label'),
+        array('title' => $langAiCreateTheme,
+            'url' => "#",
+            'icon' => 'fa-solid fa-wand-magic',
+            'modal-class' => 'AiCreateTheme',
+            'button-class' => 'btn-success',
+            'level' => 'primary-label',
+            'show' => $aiThemeService->canUserUseAI() && $aiThemeService->getModuleProvider(AI_MODULE_THEME_CREATOR))
         ),false);
 
     $tool_content .= $action_bar;
@@ -1607,13 +1726,8 @@ function upload_images($new_theme_id = null) {
                 $file_name = "$name-$i.$ext";
             }
             move_uploaded_file($_FILES[$image]['tmp_name'], "$webDir/courses/theme_data/$theme_id/$file_name");
-            require_once 'modules/admin/extconfig/externals.php';
-            $connector = AntivirusApp::getAntivirus();
-            if($connector->isEnabled() == true ){
-                $output=$connector->check("$webDir/courses/theme_data/$theme_id/$file_name");
-                if($output->status==$output::STATUS_INFECTED){
-                    AntivirusApp::block($output->output);
-                }
+            if (get_file_extension("$webDir/courses/theme_data/$theme_id/$file_name") == 'svg') { // sanitize svg files
+                file_put_contents("$webDir/courses/theme_data/$theme_id/$file_name", sanitizeSVGFile("$webDir/courses/theme_data/$theme_id/$file_name"));
             }
             $_POST[$image] = $file_name;
         }
@@ -1624,10 +1738,10 @@ function upload_images($new_theme_id = null) {
 
 // General settings
 function build_general_settings() {
-    global $langForm, $langViewPlatform, $langSettingSelect, $theme_options_styles, $langViewBoxedType,
-           $langHelpBoxedWidthInfo, $langViewFluidType, $langHelpFluidWidthInfo, $langLayoutConfig, $langLayout,
+    global $langForm, $langViewPlatform, $langSettingSelect, $theme_options_styles,
+           $langHelpBoxedWidthInfo, $langHelpFluidWidthInfo, $langLayoutConfig, $langLayout,
            $langBoxed, $langFluid, $langFluidContainerWidth, $langLogoConfig, $langLogo, $langLogoNormal, $logo_field,
-           $langLogoSmall, $small_logo_field, $langFavicon, $faviconUpload, $urlServer, $langDisplayOptionsImg, 
+           $langLogoSmall, $small_logo_field, $langFavicon, $faviconUpload, $urlServer,
            $langDisplayPlatformAsCardLayout, $langDisplayPlatformAsCardLayoutNoBorderRadius, $head_content,
            $langBgColorCardView, $langBgBorderColorCardView;
 

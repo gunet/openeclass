@@ -30,6 +30,7 @@ require_once 'include/lib/user.class.php';
 require_once 'include/lib/hierarchy.class.php';
 require_once 'hierarchy_validations.php';
 require_once 'modules/admin/custom_profile_fields_functions.php';
+require_once 'include/lib/ai/AIProviderFactory.php';
 
 $tree = new Hierarchy();
 $user = new User();
@@ -45,7 +46,7 @@ if (!isset($_REQUEST['u'])) {
 
 $verified_mail = isset($_REQUEST['verified_mail']) ? intval($_REQUEST['verified_mail']) : 2;
 
-load_js('jstree3');
+load_js('jstree');
 load_js('bootstrap-datetimepicker');
 
 $navigation[] = array('url' => 'index.php', 'name' => $langAdmin);
@@ -56,14 +57,6 @@ $pageName = "$langEditUser: " . uid_to_name($u);
 $u_submitted = $_POST['u_submitted'] ?? '';
 
 if ($u) {
-    $is_saek_admin  = $is_departmentmanage_user && !$is_admin;
-    if ($is_saek_admin) {
-        if (!getTenantUserIfBelongs($u)) {
-            Session::flash('message', $langForbidden);
-            Session::flash('alert-class', 'alert-danger');
-            redirect_to_home_page('modules/admin/');
-        }
-    }
     if (isDepartmentAdmin())
         validateUserNodes(intval($u), true);
 
@@ -149,7 +142,7 @@ if ($u) {
                 'icon' => 'fa-sign-in',
                 'level' => 'primary',
                 'button-class' => 'btn-default change-user-link',
-                'show' => $is_admin
+                'show' => change_user_rights($u)
             ),
             array(
                 'title' => $langEditAuth,
@@ -205,6 +198,11 @@ if ($u) {
         }
 
         $data['last_login_date'] = $last_login_date;
+        // The user's own AI provider, if set; the key itself is never shown
+        $ai_provider = Database::get()->querySingle('SELECT provider_type, model_name FROM ai_user_provider WHERE user_id = ?d', $u);
+        $data['ai_provider'] = $ai_provider ?
+            (AIProviderFactory::getProviderDisplayNames()[$ai_provider->provider_type] ?? $ai_provider->provider_type) . ' – ' . $ai_provider->model_name :
+            '-';
         $data['checked'] = (!$info->disable_course_registration) ? 'checked' : '';
         // Show HybridAuth provider data
         $data['ext_uid'] = Database::get()->queryArray('SELECT * FROM user_ext_uid WHERE user_id = ?d', $u);

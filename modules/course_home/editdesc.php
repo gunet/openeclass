@@ -29,6 +29,7 @@ $require_editor = true;
 
 require_once '../../include/baseTheme.php';
 require_once 'include/lib/fileUploadLib.inc.php';
+require_once 'include/lib/ai/services/AITextGeneratorService.php';
 
 $toolName = $langCourseProgram;
 
@@ -54,13 +55,8 @@ if (isset($_GET['delete_image'])) {
             $file_name = "$name-$i.$ext";
         }
         move_uploaded_file($_FILES['course_image']['tmp_name'], "$webDir/courses/$course_code/image/$file_name");
-        require_once 'modules/admin/extconfig/externals.php';
-        $connector = AntivirusApp::getAntivirus();
-        if($connector->isEnabled()){
-            $output=$connector->check("$webDir/courses/$course_code/image/$file_name");
-            if($output->status==$output::STATUS_INFECTED){
-                AntivirusApp::block($output->output);
-            }
+        if (get_file_extension($file_name) == 'svg') { // sanitize svg files
+            file_put_contents("$webDir/courses/$course_code/image/$file_name", sanitizeSVGFile("$webDir/courses/$course_code/image/$file_name"));
         }
         $extra_sql = ", course_image = ?s";
         $db_vars[] = $file_name;
@@ -120,5 +116,6 @@ foreach($dir_images as $image) {
     }
 }
 $data['image_content'] = $image_content;
+$data['aiTextGenerator'] = (new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR);
 
 view('modules.course_home.editdesc', $data);

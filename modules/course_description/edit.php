@@ -26,6 +26,7 @@ $require_editor = true;
 
 require_once '../../include/baseTheme.php';
 require_once 'include/log.class.php';
+require_once 'include/lib/ai/services/AITextGeneratorService.php';
 
 $toolName = $langSyllabus;
 $pageName = $langEditCourseProgram;
@@ -64,6 +65,7 @@ foreach ($types as $type) {
 $data['titleError'] = Session::getError('editTitle') ? " has-error" : "";
 
 $data['text_area_comments'] = rich_text_editor('editComments', 4, 20, $comments, options: array('id' => 'editComments'));
+$data['aiTextGenerator'] = (new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR);
 
 $data['form_buttons'] = form_buttons(array(
             array(

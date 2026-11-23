@@ -64,7 +64,9 @@ if (isset($_GET['id'])) {
     }
 
     if ($can_modify) {
-        load_js('select2');
+        //load_js('select2');
+        load_js('tools.js');
+        load_js('slimselect');
         $data['editUrl'] = $urlAppend . 'modules/request/edit.php?course=' . $course_code . '&id=' . $id;
         $data['course_users'] = Database::get()->queryArray("SELECT user_id,
                 CONCAT(surname, ' ', givenname) name, email
@@ -162,6 +164,7 @@ if (isset($_GET['id'])) {
         $fileName = $filePath = null;
         if (isset($_FILES['requestFile']) and is_uploaded_file($_FILES['requestFile']['tmp_name'])) {
             validateUploadedFile($_FILES['requestFile']['name']);
+            $ext = get_file_extension($_FILES['requestFile']['name']);
             $workPath = $webDir . "/courses/" . $course_code . "/request";
             $filePath = safe_filename();
             if (!(is_dir($workPath) or make_dir($workPath))) {
@@ -170,6 +173,9 @@ if (isset($_GET['id'])) {
                 redirect_to_home_page($data['targetUrl'], true);
             }
             if (move_uploaded_file($_FILES['requestFile']['tmp_name'], "$workPath/$filePath")) {
+                if ($ext == 'svg') { // sanitize svg files
+                    file_put_contents("$workPath/$filePath", sanitizeSVGFile("$workPath/$filePath"));
+                }
                 $fileName = $_FILES['requestFile']['name'];
             } else {
                 Session::flash('message',$langGeneralError);

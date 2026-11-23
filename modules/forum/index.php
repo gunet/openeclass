@@ -83,6 +83,21 @@ if (isset($_GET['forumcatnotify'])) { // modify forum category notification
         Database::get()->query("INSERT INTO forum_notify SET user_id = ?d, forum_id = ?d, notify_sent = 1, course_id = ?d", $uid, $forum_id, $course_id);
     }
     redirect("index.php?course=$course_code");
+} elseif ($is_editor and (isset($_GET['forumvisible']) or isset($_GET['forumvis']))) {
+    if (isset($_GET['forum_id'])) {
+        $forum_id = intval($_GET['forum_id']);
+        $param_vis = isset($_GET['forumvisible']) ? $_GET['forumvisible'] : $_GET['forumvis'];
+        if ($param_vis === '0' || $param_vis === '1') {
+            $new_vis = intval($param_vis);
+        } else {
+            $cur_vis = Database::get()->querySingle("SELECT visible FROM forum WHERE id = ?d AND course_id = ?d", $forum_id, $course_id);
+            $new_vis = ($cur_vis && $cur_vis->visible) ? 0 : 1;
+        }
+        Database::get()->query("UPDATE forum SET visible = ?d WHERE id = ?d AND course_id = ?d", $new_vis, $forum_id, $course_id);
+        Session::flash('message', $langViMod);
+        Session::flash('alert-class', 'alert-success');
+        redirect_to_home_page("modules/forum/index.php?course=$course_code");
+    }
 }
 
 /*
@@ -93,9 +108,10 @@ $categories = Database::get()->queryArray("SELECT id, cat_title FROM forum_categ
 $total_categories = count($categories);
 
 if ($total_categories > 0) {
+    $visibility_check = $is_editor ? '' : 'AND COALESCE(f.visible, 1) = 1';
     $forum_row = Database::get()->queryArray("SELECT f.id forum_id, f.*, p.post_time, p.topic_id, p.poster_id
             FROM forum f LEFT JOIN forum_post p ON p.id = f.last_post_id
-            WHERE f.course_id = ?d
+            WHERE f.course_id = ?d $visibility_check
             ORDER BY f.cat_id, f.id", $course_id);
 
     $tool_content .= "<div class='col-12'>
@@ -182,7 +198,7 @@ if ($total_categories > 0) {
                 unset($last_post);
                 $cat_id = $cat_row->id;
                 $human_last_post_time = '';
-                if (Database::get()->querySingle("SELECT COUNT(*) AS count FROM forum WHERE cat_id = ?d AND course_id = ?d", $cat_id, $course_id)->count > 0) {
+                if (Database::get()->querySingle("SELECT COUNT(*) AS count FROM forum f WHERE f.cat_id = ?d AND f.course_id = ?d $visibility_check", $cat_id, $course_id)->count > 0) {
                     // if category forum topics are found
                     if ($forum_data->cat_id == $cat_id) {
                         if ($forum_data->post_time) {
@@ -208,6 +224,7 @@ if ($total_categories > 0) {
                         $total_topics = $forum_data->num_topics;
                         $desc = q($forum_data->desc);
                         $forum_id = $forum_data->id;
+                        $forum_visible = intval($forum_data->visible);
                         $is_member = false;
                         $group_id = init_forum_group_info($forum_id);
                         $member = $is_member ? "&nbsp;&nbsp;($langMyGroup)" : '';
@@ -233,7 +250,9 @@ if ($total_categories > 0) {
                                 $forum_action_notify = false;
                             }
                         }
-                        $tool_content .= "<tr><td>";
+                        $vis_class = ($forum_visible == 0) ? " class='not_visible'" : "";
+                        $image_invisible = ($forum_visible == 0) ? ' ' . icon('fa-eye-slash') : '';
+                        $tool_content .= "<tr$vis_class><td>";
                         if ($is_editor or !$group_id or ($has_forum and $is_member)) {
                             $forum_active = true;
                             if ($forum_action_notify) {
@@ -241,7 +260,7 @@ if ($total_categories > 0) {
                             }
                             $tool_content .= "<a href='viewforum.php?course=$course_code&amp;forum=$forum_id'>
                                                                 $forum_name
-                                                                </a><div class='smaller'>" . $member . "</div>";
+                                                                </a>$image_invisible<div class='smaller'>" . $member . "</div>";
                         } else {
                             $forum_active = $is_editor || ($has_forum && $is_member);
                             $tool_content .= $forum_name;
@@ -266,6 +285,8 @@ if ($total_categories > 0) {
                             $forum_link_notify = toggle_link($forum_action_notify);
                         }
                         $tool_content .= "<td class='text-end'>";
+                        $target_vis = ($forum_visible == 1) ? 0 : 1;
+                        $vis_link = "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;forumvisible=$target_vis&amp;forum_id=$forum_id";
 
                         $tool_content .= action_button(
                             array(
@@ -273,6 +294,11 @@ if ($total_categories > 0) {
                                     'title' => $langEditChange,
                                     'url' => "forum_admin.php?course=$course_code&amp;forumgoedit=yes&amp;forum_id=$forum_id&amp;cat_id=$catNum",
                                     'icon' => 'fa-edit',
+                                    'show' => $is_editor),
+                                array(
+                                    'title' => ($forum_visible == 1) ? $langViewHide : $langViewShow,
+                                    'url' => $vis_link,
+                                    'icon' => ($forum_visible == 1) ? 'fa-eye-slash' : 'fa-eye',
                                     'show' => $is_editor),
                                 array(
                                     'title' => $forum_action_notify ? $langStopNotify : $langNotify,

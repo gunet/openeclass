@@ -167,6 +167,11 @@
                                 </a>
                             </li>
                             <li class="list-group-item element">
+                                <a class='TextBold' href="{{$urlAppend}}modules/admin/multicoursedit.php">
+                                    {{ trans('langMultiCourseEdit') }}
+                                </a>
+                            </li>
+                            <li class="list-group-item element">
                                 <a class='TextBold' href="{{$urlAppend}}modules/admin/multicoursedel.php">
                                     {{ trans('langMultiCourseDelete') }}
                                 </a>
@@ -219,6 +224,11 @@
                             <li class="list-group-item element">
                                 <a class='TextBold' href="{{$urlAppend}}modules/admin/extapp.php">
                                     {{ trans('langExtAppConfig') }}
+                                </a>
+                            </li>
+                            <li class="list-group-item element">
+                                <a class='TextBold' href="{{$urlAppend}}modules/admin/aimoduleconf.php">
+                                    {{ trans('langAINode') }}
                                 </a>
                             </li>
                             <li class="list-group-item element">
@@ -367,6 +377,16 @@
                                     {{ trans('langHierarchy') }}
                                 </a>
                             </li>
+                            @php
+                                $eduApiApp = ExtAppManager::getApp('eduapi');
+                            @endphp
+                            @if ($eduApiApp && $eduApiApp->isEnabled())
+                                <li class="list-group-item element">
+                                    <a href="{{$urlAppend}}modules/eduapi/index.php" class='TextBold'>
+                                        {{ trans('langEduApiSync') }}
+                                    </a>
+                                </li>
+                            @endif
                             @if (get_config('enable_tenant'))
                                 <li class="list-group-item element">
                                     <a href="{{$urlAppend}}modules/admin/tenants.php" class='TextBold'>

@@ -66,7 +66,11 @@ try {
     }
 
     // Initialize AI evaluation service
-    $aiService = new AIExerciseEvaluationService();
+    $provider = (new AIService($course_id, $uid))->getModuleProvider(AI_MODULE_FREE_TEXT_EVALUATION);
+    if (!$provider) {
+        throw new Exception('AI evaluation service is not available');
+    }
+    $aiService = new AIExerciseEvaluationService($provider);
     if (!$aiService->isEnabledForQuestion($answerRecord->question_id, $course_id)) {
         throw new Exception('AI evaluation service is not available');
     }

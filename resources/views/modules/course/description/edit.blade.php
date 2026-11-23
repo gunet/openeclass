@@ -54,7 +54,17 @@
                                         </div>
                                     </div>
                                     <div class='form-group mt-4'>
-                                        <label for='editComments' class='col-sm-12 control-label-notes'>{{ trans('langContent') }}</label>
+                                        @if ($aiTextGenerator)
+                                            @include('layouts.partials.ai_text_generator', [
+                                                'type' => 'course_syllabus',
+                                                'titleInput' => 'titleSel',
+                                                'text_editor' => 'editComments',
+                                                'label' => trans('langContent'),
+                                                'info' => trans('langAITextNotesHelp')
+                                            ])
+                                        @else
+                                            <label for='editComments' class='col-sm-12 control-label-notes'>{{ trans('langContent') }}</label>
+                                        @endif
                                         <div class='col-sm-12'>
                                             {!! $text_area_comments !!}
                                         </div>

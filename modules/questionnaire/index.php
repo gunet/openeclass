@@ -40,6 +40,7 @@ require_once 'include/lib/fileManageLib.inc.php';
 require_once 'include/lib/fileUploadLib.inc.php';
 /* * ** The following is added for statistics purposes ** */
 require_once 'include/action.php';
+require_once 'include/lib/ai/services/AIQuestionnaireService.php';
 $action = new action();
 $action->record(MODULE_ID_QUESTIONNAIRE);
 /* * *********************************** */
@@ -60,7 +61,7 @@ $head_content .= "<script type='text/javascript'>
         $(document).ready(function() {
             $('#polls').DataTable ({
                 'columns': [ null, null, null, { orderable: false } ],
-                'fnDrawCallback': function (settings) { typeof MathJax !== 'undefined' && MathJax.typeset(); },
+                'fnDrawCallback': function (settings) { typeof MathJax !== 'undefined' && typeof MathJax.typeset === 'function' && MathJax.typeset(); },
                 'lengthMenu': [10, 20, 30 , -1],
                 'sPaginationType': 'full_numbers',
                 'bAutoWidth': true,
@@ -128,7 +129,7 @@ $head_content .= "<script type='text/javascript'>
                             }
                         });
                         dialog.init(function() {
-                            typeof MathJax !== 'undefined' && MathJax.typeset();
+                            typeof MathJax !== 'undefined' && typeof MathJax.typeset === 'function' && MathJax.typeset();
                         });
                     }
                   });
@@ -410,7 +411,8 @@ if ($is_editor) {
                     $poll->default_answer,
                     $poll->pagination,
                     $poll->require_answer,
-                    $poll->options
+                    $poll->options,
+                    $poll->type
                 );
                 $new_pid = Database::get()->query("INSERT INTO poll
                                     SET creator_id = ?d,
@@ -429,7 +431,8 @@ if ($is_editor) {
                                         active = 1,
                                         pagination = ?d,
                                         require_answer = ?d,
-                                        options = ?s", $poll_data)->lastInsertID;
+                                        options = ?s,
+                                        type = ?d", $poll_data)->lastInsertID;
                 if ($poll->assign_to_specific) {
                     Database::get()->query("INSERT INTO `poll_to_specific` (user_id, group_id, poll_id)
                                             SELECT user_id, group_id, ?d FROM `poll_to_specific`
@@ -513,12 +516,19 @@ if ($is_editor) {
             redirect_to_home_page('modules/questionnaire/index.php?course='.$course_code);
         }
     }
+    $aiService = new AIQuestionnaireService($course_id, $uid);
     $action_bar = action_bar(array(
             array('title' => $langCreatePoll,
                   'url' => "admin.php?course=$course_code&amp;newPoll=yes",
                   'icon' => 'fa-plus-circle',
                   'level' => 'primary-label',
-                  'button-class' => 'btn-success')
+                  'button-class' => 'btn-success'),
+            array('title' => $langAICreateQuestionnaire,
+                  'url' => "ai_generate.php?course=$course_code",
+                  'icon' => 'fa-magic',
+                  'level' => 'primary-label',
+                  'button-class' => 'btn-info',
+                  'show' => $aiService->isEnabledForCourse(AI_MODULE_QUESTIONNAIRE))
             ));
     $tool_content .= $action_bar;
 
@@ -543,8 +553,9 @@ function printPolls() {
         $langHasNotParticipated, $uid, $langConfirmDelete, $langResults,
         $langPurgeExercises, $langConfirmPurgeExercises, $langCreateDuplicate,
         $langCreateDuplicateIn, $langCurrentCourse, $langDate,
-        $langUserDuration, $m, $langQuickSurvey, $langChoiceLesson, $langGenQrCode,
-        $langWorkToUser, $langWorkAssignTo, $langWorkToGroup;
+        $langUserDuration, $m, $langQuickSurvey, $langPollMultipleSubmissionsHistory, $langChoiceLesson, $langGenQrCode,
+        $langWorkToUser, $langWorkAssignTo, $langWorkToGroup,
+        $langSearch, $langWelcomeSelect, $langSelectAll, $langCourse,$langListChoices;
 
     $poll_check = 0;
     $query = "SELECT * FROM poll WHERE course_id = ?d";
@@ -644,7 +655,7 @@ function printPolls() {
                     if  ($poll_ended == 1 || $poll_not_started == 1) { // poll out of date
                         $tool_content .= q($thepoll->name);
                     } else {
-                        if ($uid == 0 || $has_participated == 0 || $thepoll->multiple_submissions) {
+                        if ($uid == 0 || $has_participated == 0 || $thepoll->multiple_submissions || $thepoll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY) {
                             $tool_content .= "<a href='pollparticipate.php?course=$course_code&amp;UseCase=1&pid=$pid'>" . q($thepoll->name) . "</a>";
                         } else {
                             $tool_content .= q($thepoll->name);
@@ -654,6 +665,8 @@ function printPolls() {
 
                 if ($thepoll->type == POLL_QUICK) {
                     $tool_content .= "<div class='text-muted' style='font-size: 12px;'>$langQuickSurvey</div>";
+                } elseif ($thepoll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY) {
+                    $tool_content .= "<div class='text-muted' style='font-size: 12px;'>$langPollMultipleSubmissionsHistory</div>";
                 }
 
                 $tool_content .= "</div>
@@ -702,7 +715,7 @@ function printPolls() {
                                 'icon' => 'fa-copy',
                                 'icon-class' => 'warnLink',
                                 'icon-extra' => "data-pid='$pid'",
-                                'show' => $thepoll->type == POLL_NORMAL],
+                                'show' => in_array($thepoll->type, [POLL_NORMAL, POLL_MULTIPLE_SUBMISSIONS_HISTORY])],
                             ['title' => $langGenQrCode,
                                 'icon' => 'fa-solid fa-qrcode',
                                 'icon-class' => 'QRcodeOpen',
@@ -743,7 +756,7 @@ function printPolls() {
                     }
                     $tool_content .= "</td>";
 
-                    $line_chart_link = ($has_participated && $thepoll->show_results && ($thepoll->type == POLL_NORMAL || $thepoll->type == POLL_QUICK))? "" . icon('fa-line-chart', $langResults, "pollresults.php?course=$course_code&pid=$pid") : "" ;
+                    $line_chart_link = ($has_participated && $thepoll->show_results && ($thepoll->type == POLL_NORMAL || $thepoll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY || $thepoll->type == POLL_QUICK))? "" . icon('fa-line-chart', $langResults, "pollresults.php?course=$course_code&pid=$pid") : "" ;
                     $tool_content .= "<td class='text-end option-btn-cell'>
                                         <div style='padding-top:7px;padding-bottom:7px;'>$line_chart_link</div>
                                       </td></tr>";
@@ -764,7 +777,7 @@ function printPolls() {
                     </div>
                     <div class='modal-body'>
                         <div class='form-group'>
-                          <select class='form-select' id='course_id' name='clone_to_course_id' aria-label='$langChoiceLesson'>
+                          <select class='form-control' id='course_id' name='clone_to_course_id' aria-label='$langChoiceLesson'>
                             <option value='$course_id' selected>--- $langCurrentCourse ---</option>
                           </select>
                         </div>
@@ -780,34 +793,70 @@ function printPolls() {
             <script>
               $(function () {
                 $(document).on('click', '.warnLink', function(e) {
+                
+
+                    // var pid = $(this).data('pid');
+                    // $('#clone_form').attr('action', '" . js_escape($_SERVER['SCRIPT_NAME']) . "?course=$course_code&pid=' + pid);
+                    // $('#cloneModal').modal('show').on('hide.bs.modal', function () {
+                    //   if ($('#course_id').hasClass('select2-hidden-accessible')) {
+                    //     $('#course_id').select2('destroy');
+                    //   }
+                    // });
+                    // $('#course_id').select2({
+                    //   width: '100%',
+                    //   selectOnClose: true,
+                    //   dropdownParent: $('#cloneModal'),
+                    //   ajax: {
+                    //     url: '" . js_escape($urlAppend . 'main/coursefeed.php') .  "',
+                    //     dataType: 'json',
+                    //     delay: 250,
+                    //     data: function (params) {
+                    //       return {
+                    //         term: params.term,
+                    //         page: params.page || 1
+                    //       };
+                    //     }
+                    //   }
+                    // });
+
+
                     var pid = $(this).data('pid');
                     $('#clone_form').attr('action', '" . js_escape($_SERVER['SCRIPT_NAME']) . "?course=$course_code&pid=' + pid);
-                    $('#cloneModal').modal('show').on('hide.bs.modal', function () {
-                      if ($('#course_id').hasClass('select2-hidden-accessible')) {
-                        $('#course_id').select2('destroy');
-                      }
-                    });
-                    $('#course_id').select2({
-                      width: '100%',
-                      selectOnClose: true,
-                      dropdownParent: $('#cloneModal'),
-                      ajax: {
-                        url: '" . js_escape($urlAppend . 'main/coursefeed.php') .  "',
-                        dataType: 'json',
-                        delay: 250,
-                        data: function (params) {
-                          return {
-                            term: params.term,
-                            page: params.page || 1
-                          };
+                    $('#cloneModal').modal({
+                        focus: false
+                    }).modal('show');
+
+                    var courseSelect = slimSelectFun(
+                        '#course_id',
+                        '" . js_escape(trans('langSearch')) . "', 
+                        '" . js_escape(trans('langWelcomeSelect')) . "', 
+                        '" . js_escape(trans('langSelectAll')) . "', 
+                        '" . js_escape(trans('langCourses')) . "',
+                        {
+                            url: '" . js_escape($urlAppend . 'main/coursefeed.php') . "',
+                            dataType: 'json',
+                            dataResponse: 'results',
+                            afterOpen: true,
+                            delay: 250,
+                            params: function(searchValue) {
+                                return {
+                                    term: searchValue,
+                                    page: 1
+                                };
+                            }
                         }
-                      }
+                    );
+
+                    $('#cloneModal').off('hide.bs.modal.courseSelect').on('hide.bs.modal.courseSelect', function() { 
+                        courseSelect.destroy(); 
                     });
+
                     e.preventDefault();
                 });
               });
             </script>";
-        load_js('select2');
+        //load_js('select2');
+        load_js('slimselect');
     }
 }
 

@@ -232,6 +232,7 @@ define('POLL_NORMAL', 0);
 define('POLL_COLLES', 1);
 define('POLL_ATTLS', 2);
 define('POLL_QUICK', 3);
+define('POLL_MULTIPLE_SUBMISSIONS_HISTORY', 4); // multiple submissions, all previous user answers are kept
 define('POLL_LIMESURVEY', 99);
 define('POLL_COURSE_EVALUATION', 100);
 
@@ -258,11 +259,15 @@ define('MYDOCS', 4);
 define('MYSESSIONS',5);
 define('SESSION_REFERENCE',6);
 define('ORAL_QUESTION',7);
-define('UPLOAD_FILE_QUESTION', 8);
 
 // path for certificates / badges templates
 define('CERT_TEMPLATE_PATH', "/courses/user_progress_data/cert_templates/");
 define('BADGE_TEMPLATE_PATH', "/courses/user_progress_data/badge_templates/");
+
+// certificate document type (intro phrase before the student name, placeholder %cert_intro%)
+define('CERT_TYPE_CUSTOM', 0);        // no intro phrase, only the student name
+define('CERT_TYPE_CERTIFICATE', 1);   // "Πιστοποιείται ότι ο/η:"
+define('CERT_TYPE_ATTESTATION', 2);   // "Βεβαιώνεται ότι ο/η:"
 
 // interval in minutes for counting online users
 define('MAX_IDLE_TIME', 10);
@@ -273,3 +278,7 @@ define('JQUERY_VERSION', '-3.6.0');
 define('AI_MODULE_QUESTION_POOL', 1);
 define('AI_MODULE_FREE_TEXT_EVALUATION', 2);
 define('AI_MODULE_CREATE_COURSE', 3);
+// 4 and 5 are taken on other branches (code review, chatbots)
+define('AI_MODULE_QUESTIONNAIRE', 6);
+define('AI_MODULE_TEXT_GENERATOR', 7);
+define('AI_MODULE_THEME_CREATOR', 8);

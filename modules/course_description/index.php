@@ -152,7 +152,7 @@ function updateCourseDescription($cdId, $title, $comments, $type) {
                 comments = ?s,
                 type = ?d,
                 update_dt = " . DBHelper::timeAfter() . "
-                WHERE id = ?d", $title, $comments, $type, intval($cdId));
+                WHERE id = ?d AND course_id = ?d", $title, purify($comments), $type, intval($cdId), $course_id);
     } else {
         $res = Database::get()->querySingle("SELECT MAX(`order`) AS max FROM course_description WHERE course_id = ?d", $course_id);
         $maxorder = ($res->max !== false) ? intval($res->max) + 1 : 1;

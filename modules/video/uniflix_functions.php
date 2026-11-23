@@ -92,6 +92,7 @@ function isUniFlixEnabled() {
 
 function getUniFlixJavaScript() {
     global $langOk;
+
     $head = '';
     if (isset($_GET['form_input']) && $_GET['form_input'] === 'uniflix') {
         $head .= <<<hContent
@@ -137,15 +138,6 @@ hContent;
     return $head;
 }
 
-function getUniFlixButton() {
-    global $course_code, $langAddUniFlixVideoLink;
-
-    return array('title' => $langAddUniFlixVideoLink,
-        'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;form_input=uniflix",
-        'icon' => 'fa-plus-circle',
-        'level' => 'primary-label',
-        'button-class' => 'btn-success');
-}
 
 function getUniFlixSignedToken() {
     global $course_code;
@@ -230,6 +222,7 @@ function getUniFlixSignedTokenForVideo($rid) {
 
 function requestUniFlixJSON() {
     global $course_code;
+
     $jsonPublicObj = null;
     $jsonPrivateObj = null;
     $checkAuth = false;
@@ -269,9 +262,11 @@ function requestUniFlixJSON() {
     return array($jsonPublicObj, $jsonPrivateObj, $checkAuth);
 }
 
-function storeUniFlixResources($jsonPublicObj, $jsonPrivateObj, $checkAuth) {
+
+function storeResources($jsonPublicObj, $jsonPrivateObj, $submittedResources) {
+
     global $course_id;
-    $submittedResources = $_POST['UniFlixResources'];
+
     $submittedCategory = $_POST['selectcategory'];
     $searchEngine = SearchEngineFactory::create();
 
@@ -351,3 +346,5 @@ function storeUniFlixResources($jsonPublicObj, $jsonPrivateObj, $checkAuth) {
         }
     }
 }
+
+

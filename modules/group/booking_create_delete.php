@@ -34,10 +34,8 @@ require_once 'include/log.class.php';
 require_once 'modules/group/group_functions.php';
 
 //show all events
-if(isset($_POST['action']) or isset($_GET['view'])) {
-
-    if(isset($_GET['view']) and isset($_GET['show_tutor']) and isset($_GET['show_group'])){
-
+if (isset($_POST['action']) or isset($_GET['view'])) {
+    if (isset($_GET['view']) and isset($_GET['show_tutor']) and isset($_GET['show_group'])) {
         $group_id = intval($_GET['show_group']);
         $tutor_id = intval($_GET['show_tutor']);
 
@@ -76,49 +74,46 @@ if(isset($_POST['action']) or isset($_GET['view'])) {
     }
 
     // add new event section
-    elseif($_POST['action'] == "add"){
-
+    elseif($_POST['action'] == "add") {
         //Before add booking, check if tutor has deleted the current date for booking
         $checkDateTutorExist = Database::get()->querySingle("SELECT COUNT(id) as c FROM tutor_availability_group
                                                                 WHERE user_id = ?d
                                                                 AND group_id = ?d
                                                                 AND start = ?t
                                                                 AND end = ?t
-                                                                AND lesson_id = ?d",$_POST['tutor_Id'],$_POST['group_Id'],$_POST["start"],$_POST["end"],$_POST['course_Id'])->c;
+                                                                AND lesson_id = ?d",
+                                            $_POST['tutor_Id'], $_POST['group_Id'], $_POST["start"], $_POST["end"], $course_id)->c;
 
-        if($checkDateTutorExist > 0){
-
-            //check if another user has made booking before continue
+        if($checkDateTutorExist > 0) { //check if another user has made booking before continue
             $checkOtherUserBooking = Database::get()->querySingle("SELECT COUNT(id) as c FROM booking
                                                                         WHERE lesson_id = ?d
                                                                         AND group_id = ?d
                                                                         AND tutor_id = ?d
                                                                         AND start = ?t
-                                                                        AND end = ?t",$_POST['course_Id'],$_POST['group_Id'],$_POST['tutor_Id'],$_POST["start"],$_POST["end"])->c;
+                                                                        AND end = ?t",
+                                            $course_id, $_POST['group_Id'], $_POST['tutor_Id'], $_POST["start"], $_POST["end"])->c;
 
 
-            if($checkOtherUserBooking == 0){
-
+            if($checkOtherUserBooking == 0) {
                 $add = Database::get()->query("INSERT INTO booking SET
                                     lesson_id = ?d,
                                     group_id = ?d,
                                     tutor_id = ?d,
                                     title = ?s,
                                     start = ?t,
-                                    end = ?t",$_POST["course_Id"], $_POST['group_Id'], $_POST["tutor_Id"],$_POST['title'],date('Y-m-d H:i:s', strtotime($_POST["start"])), date('Y-m-d H:i:s',strtotime($_POST["end"])));
-
-
+                                    end = ?t",
+                    $course_id, $_POST['group_Id'], $_POST["tutor_Id"],$_POST['title'], date('Y-m-d H:i:s', strtotime($_POST["start"])), date('Y-m-d H:i:s',strtotime($_POST["end"])));
 
                 $add_bookind_by_user = Database::get()->query("INSERT INTO booking_user SET
-                                                booking_id = ?d,
-                                                simple_user_id = ?d",$add->lastInsertID,$uid);
+                                                                        booking_id = ?d,
+                                                                        simple_user_id = ?d", $add->lastInsertID, $uid);
 
 
                 //send email to the tutor about the booking from user
                 $userName = $_POST['title'];
-                $tutorName = Database::get()->querySingle("SELECT givenname FROM user WHERE id = ?d",$_POST["tutor_Id"])->givenname;
-                $tutorSurname = Database::get()->querySingle("SELECT surname FROM user WHERE id = ?d",$_POST["tutor_Id"])->surname;
-                $emailUser = Database::get()->querySingle("SELECT email FROM user WHERE id = ?d",$_POST["tutor_Id"])->email;
+                $tutorName = uid_to_name($_POST["tutor_Id"], 'givenname');
+                $tutorSurname = uid_to_name($_POST["tutor_Id"], 'surname');
+                $emailUser = uid_to_email($_POST["tutor_Id"]);
                 $dateFrom = $_POST["start"];
                 $dateEnd = $_POST["end"];
 
@@ -154,44 +149,31 @@ if(isset($_POST['action']) or isset($_GET['view'])) {
                         </div>
                     </div>";
 
-                $emailsubject = $siteName.':'.$langAddBookingByUser;
-
+                $emailsubject = $siteName.': '.$langAddBookingByUser;
                 $emailbody = $emailHeader.$emailMain;
-
                 $emailPlainBody = html2text($emailbody);
-
                 send_mail_multipart('', '', '', $emailUser, $emailsubject, $emailPlainBody, $emailbody);
-
                 echo 1;
-
-
-            }else{
+            } else {
                 echo 0;
             }
-
-        }else{
+        } else {
             echo 2;
         }
-
-
-
-
         exit();
-
     }
 
     // remove event
-    elseif($_POST['action'] == "delete"){
-
+    elseif ($_POST['action'] == "delete") {
         $event_id = $_POST['id'];
-        $tutor_availabity_group_id = Database::get()->queryArray("SELECT * FROM tutor_availability_group WHERE id = ?d",$event_id);
+        $tutor_availabity_group_id = Database::get()->queryArray("SELECT * FROM tutor_availability_group WHERE id = ?d AND lesson_id", $event_id, $course_id);
 
         $tutor_user = '';
         $tutor_group = '';
         $tutor_start = '';
         $tutor_end = '';
-        if(count($tutor_availabity_group_id) > 0){
-            foreach($tutor_availabity_group_id as $m){
+        if (count($tutor_availabity_group_id) > 0) {
+            foreach($tutor_availabity_group_id as $m) {
                 $tutor_user = $m->user_id;
                 $tutor_group = $m->group_id;
                 $tutor_start = $m->start;
@@ -203,7 +185,7 @@ if(isset($_POST['action']) or isset($_GET['view'])) {
                                                         AND group_id = ?d
                                                         AND tutor_id = ?d
                                                         AND start = ?t
-                                                        AND end = ?t",$course_id,$tutor_group,$tutor_user,$tutor_start,$tutor_end)->id;
+                                                        AND end = ?t", $course_id, $tutor_group, $tutor_user, $tutor_start, $tutor_end)->id;
 
             //send email to the tutor about canceling booking by user
             $userName = Database::get()->querySingle("SELECT title FROM booking WHERE id = ?d",$bookingId)->title;
@@ -227,7 +209,7 @@ if(isset($_POST['action']) or isset($_GET['view'])) {
                         <div id='mail-header'>
                             <br>
                             <div>
-                                <div id='header-title'>$langDeleteBookingByUser</div>
+                                <div id='header-title'>$langHaveDoneBooking</div>
                             </div>
                         </div>";
 
@@ -254,32 +236,24 @@ if(isset($_POST['action']) or isset($_GET['view'])) {
                         </div>
                     </div>";
 
-                $emailsubject = $siteName.':'.$langDeleteBookingByUser.'--'.$userName;
-
+                $emailsubject = $siteName.': '.$langHaveDoneBooking.'--'.$userName;
                 $emailbody = $emailHeader.$emailMain;
-
                 $emailPlainBody = html2text($emailbody);
-
                 send_mail_multipart('', '', '', $emailUser, $emailsubject, $emailPlainBody, $emailbody);
 
                 echo 1;
             }
-
-        }else{
+        } else {
             echo 0;
         }
-
         exit();
-
     }
-
 }
 
 
-function classNameBooking($bookingTutorStart,$bookingTutorEnd,$tutor_id,$group_id){
+function classNameBooking($bookingTutorStart,$bookingTutorEnd,$tutor_id,$group_id): string
+{
     global $uid, $course_id;
-
-    $html_bookingClassName = '';
 
     $hasExpired = false;
     $now = date('Y-m-d H:i:s', strtotime('now'));
@@ -287,7 +261,7 @@ function classNameBooking($bookingTutorStart,$bookingTutorEnd,$tutor_id,$group_i
         $hasExpired = true;
     }
 
-    //check if other mentee has booking with this mentor before continue
+    //check if another mentee has booking with this mentor before continue
     $checkBookingByOtherUserOfGroup = Database::get()->querySingle("SELECT COUNT(id) as id FROM booking
                                                                       WHERE id IN (SELECT booking_id FROM booking_user WHERE simple_user_id NOT IN (?d))
                                                                       AND lesson_id = ?d AND group_id = ?d
@@ -305,23 +279,21 @@ function classNameBooking($bookingTutorStart,$bookingTutorEnd,$tutor_id,$group_i
 
         if(count($BookingByUser) > 0){
             $html_bookingClassName = 'bookingDelete';
-        }else{
+        } else {
             $html_bookingClassName = 'bookingAdd';
         }
-    }else{
-        if($hasExpired){
+    } else {
+        if ($hasExpired) {
             $html_bookingClassName = 'pe-none opacity-help';
-        }else{
+        } else {
             $html_bookingClassName = 'pe-none';
         }
-
     }
-
-
     return $html_bookingClassName;
 }
 
-function TitleBooking($bookingTutorStart,$bookingTutorEnd,$tutor_id,$group_id){
+function TitleBooking($bookingTutorStart,$bookingTutorEnd,$tutor_id,$group_id): string
+{
     global $uid, $course_id ,$langHaveDoneBooking, $langDoBooking, $langDisableBooking, $langBookingIsDone, $langAcceptBooking, $langYes, $langNo;
 
     $html_bookingTitle = '';
@@ -360,24 +332,20 @@ function TitleBooking($bookingTutorStart,$bookingTutorEnd,$tutor_id,$group_id){
         }else{
             $html_bookingTitle .= "<p class='text-center TextBold simple-user-booking-event smallText'>$langDoBooking<p>";
         }
-    }else{
-        if($hasExpired){
+    } else {
+        if ($hasExpired) {
             $html_bookingTitle .= "<p class='text-center TextBold simple-user-booking-event smallText'>$langDisableBooking</p>";
-        }else{
+        } else {
             $html_bookingTitle .= "<p class='text-center TextBold simple-user-booking-event smallText'>$langBookingIsDone</p>";
         }
-
     }
-
-
     return $html_bookingTitle;
 }
 
 
-function ColorExistBooking($bookingTutorStart,$bookingTutorEnd,$tutor_id,$group_id){
+function ColorExistBooking($bookingTutorStart,$bookingTutorEnd,$tutor_id,$group_id): string
+{
     global $uid, $course_id;
-
-    $html_bookingExist = '';
 
     $hasExpired = false;
     $now = date('Y-m-d H:i:s', strtotime('now'));
@@ -385,7 +353,7 @@ function ColorExistBooking($bookingTutorStart,$bookingTutorEnd,$tutor_id,$group_
         $hasExpired = true;
     }
 
-    //check if other mentee has booking with this mentor before continue
+    //check if another mentee has booking with this mentor before continue
     $checkBookingByOtherUserOfGroup = Database::get()->querySingle("SELECT COUNT(id) as id FROM booking
                                                                       WHERE id IN (SELECT booking_id FROM booking_user WHERE simple_user_id NOT IN (?d))
                                                                       AND lesson_id = ?d AND group_id = ?d
@@ -401,30 +369,24 @@ function ColorExistBooking($bookingTutorStart,$bookingTutorEnd,$tutor_id,$group_
                                                         AND end = ?t
                                                         AND id IN (SELECT booking_id FROM booking_user WHERE simple_user_id = ?d)",$course_id,$group_id,$tutor_id,$bookingTutorStart,$bookingTutorEnd,$uid);
 
-        if(count($BookingByUser) > 0){
+        if (count($BookingByUser) > 0) {
             $html_bookingExist = '#1E7E0E';
-            foreach($BookingByUser as $b){
-                if($b->accepted == 1){
+            foreach($BookingByUser as $b) {
+                if ($b->accepted == 1) {
                     $html_bookingExist = '#FFC0CB';
-                }else{
+                } else {
                     $html_bookingExist = '#1E7E0E';
                 }
             }
-        }else{
+        } else {
             $html_bookingExist = '#337ab7';
         }
-    }else{
-        if($hasExpired){
+    } else {
+        if ($hasExpired) {
             $html_bookingExist = '#000000';
-        }else{
+        } else {
             $html_bookingExist = '#ffa500';
         }
-
     }
-
     return $html_bookingExist;
 }
-
-
-
-

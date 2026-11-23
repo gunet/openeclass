@@ -111,6 +111,7 @@ function createCoursesDom($coursesArr) {
             $c->appendChild(new DOMAttr('teacher', trim($course->prof_names)));
             $c->appendChild(new DOMAttr('description', $descriptionStr));
             $c->appendChild(new DOMAttr('image', "$course_image"));
+            $c->appendChild(new DOMAttr('lang', "$course->lang"));
             $k++;
         }
     }

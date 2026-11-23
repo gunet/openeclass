@@ -1,11 +1,15 @@
 @extends('layouts.default')
 
 @push('head_styles')
-    <link href="{{ $urlAppend }}js/jstree3/themes/proton/style.min.css" type='text/css' rel='stylesheet'>
+    <link href="{{ $urlAppend }}js/jstree/themes/proton/style.min.css" type='text/css' rel='stylesheet'>
+    <style>
+        #courseSettingsAccordion .accordion-button.accordion-button-static { cursor: default; }
+        #courseSettingsAccordion .accordion-button.accordion-button-static::after { display: none !important; content: none !important; }
+    </style>
 @endpush
 
 @push('head_scripts')
-    <script type='text/javascript' src='{{ $urlAppend }}js/jstree3/jstree.min.js'></script>
+    <script type='text/javascript' src='{{ $urlAppend }}js/jstree/jstree.min.js'></script>
     <script type='text/javascript' src='{{ $urlAppend }}js/pwstrength.js'></script>
     <script type='text/javascript' src='{{ $urlAppend }}js/tools.js'></script>
 
@@ -32,6 +36,11 @@
         function registrationDateVisibility() {
             var isRegistrationSelected = $('#coursewithregistration').is(':checked');
             $('#course_registration_date').toggle(isRegistrationSelected);
+        }
+
+        function toggleUserRequests() {
+            var isClosedCourse = $('input[name="formvisible"]:checked').val() === '0';
+            $('#course_user_requests').toggle(isClosedCourse);
         }
 
         function displayImages(images, type, contentId) {
@@ -114,6 +123,7 @@
             displayCoursePassword();
             registrationDateVisibility();
             updateVisibility();
+            toggleUserRequests();
 
             $('#coursepassword').keyup(function () {
                 $('#result').html(checkStrength($('#coursepassword').val()))
@@ -214,6 +224,8 @@
                     $('#courseRegStartDate').datepicker('hide');
                 }
             });
+
+            $('input[name="formvisible"]').on('change', toggleUserRequests);
 
             var hasImported = {{ $course_has_import? 'true' : 'false' }};
             $('.importCourse').on('click', function (e) {
@@ -326,12 +338,35 @@
 
                     <div class='d-lg-flex gap-4 mt-4'>
                         <div class='flex-grow-1'>
-                            <div class='form-wrapper form-edit rounded'>
+                            <div class='form-wrapper form-edit rounded' style="padding: 0px !important; border: 0px !important; background-color: transparent !important;">
 
                                 <form class='form-horizontal' role='form' method='post' action="{{ $_SERVER['SCRIPT_NAME'] }}?course_code={{ $course_code }}"
                                       onsubmit='return validateNodePickerForm();'>
                                     <fieldset>
                                         <legend class='mb-0' aria-label="{{ trans('langForm') }}"></legend>
+
+                                        <div class="accordion exercise-accordion" id="courseSettingsAccordion">
+
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header">
+                                                <button class="accordion-button accordion-button-static"
+                                                        type="button"
+                                                        tabindex="-1">
+                                                    <span class="accordion-icon">
+                                                        <i class="fa-solid fa-file-lines"></i>
+                                                    </span>
+                                                    <span class="accordion-title">
+                                                        <span class="accordion-title-text">
+                                                            {{ trans('langBasicItems') }}
+                                                        </span>
+                                                        <small class="accordion-subtitle">
+                                                            {{ trans('langCourseSettingsBasicInfo') }}
+                                                        </small>
+                                                    </span>
+                                                </button>
+                                            </h2>
+                                            <div id="courseSettingsBasic" class="accordion-collapse">
+                                                <div class="accordion-body">
                                         <div class='form-group'>
                                             <label for='fcode'
                                                    class='col-sm-12 control-label-notes'>{{ trans('langCode') }}</label>
@@ -369,8 +404,43 @@
                                             </div>
                                         </div>
 
+                                        <div class='form-group mt-4'>
+                                            <label for='course_language_id'
+                                                   class='col-sm-12 control-label-notes'>{{ trans('langLanguage') }}</label>
+                                            <div class='col-sm-12'>
+                                                {!! $lang_select_options !!}
+                                            </div>
+                                        </div>
+
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header">
+                                                <button class="accordion-button"
+                                                        type="button"
+                                                        data-bs-toggle="collapse"
+                                                        data-bs-target="#courseSettingsFormat"
+                                                        aria-expanded="false"
+                                                        aria-controls="courseSettingsFormat">
+                                                    <span class="accordion-icon">
+                                                        <i class="fa-solid fa-table-cells-large"></i>
+                                                    </span>
+                                                    <span class="accordion-title">
+                                                        <span class="accordion-title-text">
+                                                            {{ trans('langCourseFormatTitle') }}
+                                                        </span>
+                                                        <small class="accordion-subtitle">
+                                                            {{ trans('langCourseFormatInfo') }}
+                                                        </small>
+                                                    </span>
+                                                </button>
+                                            </h2>
+                                            <div id="courseSettingsFormat" class="accordion-collapse collapse">
+                                                <div class="accordion-body">
                                         @if(get_config('show_collaboration') && !get_config('show_always_collaboration'))
-                                            <div class='form-group mt-4'>
+                                            <div class='form-group'>
                                                 <div class='col-sm-12'>
                                                     <label class='control-label-notes' for='type_collab'>{!! trans('langWhatTypeOfCourse') !!}</label>
                                                     <div class='checkbox'>
@@ -384,7 +454,7 @@
                                             </div>
                                         @endif
 
-                                        <div class='form-group mt-4'>
+                                        <div class='form-group @if(get_config('show_collaboration') && !get_config('show_always_collaboration')) mt-4 @endif'>
                                             <div class='col-sm-12 control-label-notes mb-2'>
                                                 {{ trans('langCourseFormat') }}
                                             </div>
@@ -438,11 +508,38 @@
                                             @endif
                                         </div>
 
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header">
+                                                <button class="accordion-button"
+                                                        type="button"
+                                                        data-bs-toggle="collapse"
+                                                        data-bs-target="#courseSettingsAccess"
+                                                        aria-expanded="false"
+                                                        aria-controls="courseSettingsAccess">
+                                                    <span class="accordion-icon">
+                                                        <i class="fa-solid fa-lock"></i>
+                                                    </span>
+                                                    <span class="accordion-title">
+                                                        <span class="accordion-title-text">
+                                                            {{ trans('langCourseAccessTypeTitle') }}
+                                                        </span>
+                                                        <small class="accordion-subtitle">
+                                                            {{ trans('langCourseAccessTypeInfo') }}
+                                                        </small>
+                                                    </span>
+                                                </button>
+                                            </h2>
+                                            <div id="courseSettingsAccess" class="accordion-collapse collapse">
+                                                <div class="accordion-body">
                                         @if (isset($isOpenCourseCertified))
                                             <input type='hidden' name='course_license' value='{{ getIndirectReference($course_license) }}'>
                                         @endif
 
-                                        <div class='form-group mt-4'>
+                                        <div class='form-group'>
                                             <div class='col-sm-12 control-label-notes mb-2'>
                                                 {{ trans('langConfidentiality') }}
                                             </div>
@@ -496,8 +593,35 @@
                                             </div>
                                         </div>
 
-                                        <div class='form-group mt-3' id="course_password_panel">
-                                            <div class='checkbox mb-2 mt-4'>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header">
+                                                <button class="accordion-button"
+                                                        type="button"
+                                                        data-bs-toggle="collapse"
+                                                        data-bs-target="#courseSettingsRegistrations"
+                                                        aria-expanded="false"
+                                                        aria-controls="courseSettingsRegistrations">
+                                                    <span class="accordion-icon">
+                                                        <i class="fa-solid fa-user-plus"></i>
+                                                    </span>
+                                                    <span class="accordion-title">
+                                                        <span class="accordion-title-text">
+                                                            {{ trans('langCourseRegistrationsTitle') }}
+                                                        </span>
+                                                        <small class="accordion-subtitle">
+                                                            {{ trans('langCourseRegistrationsInfo') }}
+                                                        </small>
+                                                    </span>
+                                                </button>
+                                            </h2>
+                                            <div id="courseSettingsRegistrations" class="accordion-collapse collapse">
+                                                <div class="accordion-body">
+                                        <div class='form-group' id="course_password_panel">
+                                            <div class='checkbox mb-2'>
                                                 <label class='label-container' aria-label="{{ trans('langSelect') }}">
                                                     <input type='checkbox' id='faculty_users_registration' name='faculty_users_registration' @if (setting_get(SETTING_FACULTY_USERS_REGISTRATION, $course_id) == 1) checked @endif>
                                                     <span class='checkmark'></span>{{ trans('langFacultyUsersRegistrationLegend') }}
@@ -556,15 +680,34 @@
                                             </div>
                                         </div>
 
-                                        <div class='form-group mt-4'>
-                                            <label for='course_language_id'
-                                                   class='col-sm-12 control-label-notes'>{{ trans('langLanguage') }}</label>
-                                            <div class='col-sm-12'>
-                                                {!! $lang_select_options !!}
+                                                </div>
                                             </div>
                                         </div>
 
-                                        <div class='form-group mt-4'>
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header">
+                                                <button class="accordion-button"
+                                                        type="button"
+                                                        data-bs-toggle="collapse"
+                                                        data-bs-target="#courseSettingsLicense"
+                                                        aria-expanded="false"
+                                                        aria-controls="courseSettingsLicense">
+                                                    <span class="accordion-icon">
+                                                        <i class="fa-regular fa-copyright"></i>
+                                                    </span>
+                                                    <span class="accordion-title">
+                                                        <span class="accordion-title-text">
+                                                            {{ trans('langOpenCoursesLicense') }}
+                                                        </span>
+                                                        <small class="accordion-subtitle">
+                                                            {{ trans('langCourseLicenseInfo') }}
+                                                        </small>
+                                                    </span>
+                                                </button>
+                                            </h2>
+                                            <div id="courseSettingsLicense" class="accordion-collapse collapse">
+                                                <div class="accordion-body">
+                                        <div class='form-group'>
                                             <div class='col-sm-12 control-label-notes mb-2'>{{ trans('langOpenCoursesLicense') }}</div>
                                             <div class='col-sm-12'>
                                                 <div class='radio mb-2'>
@@ -595,7 +738,34 @@
                                             </div>
                                         </div>
 
-                                        <div class='row input-append date form-group mt-4'>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header">
+                                                <button class="accordion-button"
+                                                        type="button"
+                                                        data-bs-toggle="collapse"
+                                                        data-bs-target="#courseSettingsDuration"
+                                                        aria-expanded="false"
+                                                        aria-controls="courseSettingsDuration">
+                                                    <span class="accordion-icon">
+                                                        <i class="fa-regular fa-calendar"></i>
+                                                    </span>
+                                                    <span class="accordion-title">
+                                                        <span class="accordion-title-text">
+                                                            {{ trans('langWorkDates') }}
+                                                        </span>
+                                                        <small class="accordion-subtitle">
+                                                            {{ trans('langCourseDurationInfo') }}
+                                                        </small>
+                                                    </span>
+                                                </button>
+                                            </h2>
+                                            <div id="courseSettingsDuration" class="accordion-collapse collapse">
+                                                <div class="accordion-body">
+                                        <div class='row input-append date form-group'>
                                             <label for='courseStartDate' class='col-12 control-label-notes mb-1'>
                                                 {{ trans('langStart') }} {{ trans('langsOfCourse') }}
                                             </label>
@@ -637,10 +807,33 @@
                                             </div>
                                         </div>
 
-                                        <h2 class='text-heading-h3 mt-4'>
-                                            {{ trans('langOtherOptions') }}
-                                        </h2>
+                                                </div>
+                                            </div>
+                                        </div>
 
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header">
+                                                <button class="accordion-button"
+                                                        type="button"
+                                                        data-bs-toggle="collapse"
+                                                        data-bs-target="#courseSettingsOther"
+                                                        aria-expanded="false"
+                                                        aria-controls="courseSettingsOther">
+                                                    <span class="accordion-icon">
+                                                        <i class="fa-solid fa-sliders"></i>
+                                                    </span>
+                                                    <span class="accordion-title">
+                                                        <span class="accordion-title-text">
+                                                            {{ trans('langOtherOptions') }}
+                                                        </span>
+                                                        <small class="accordion-subtitle">
+                                                            {{ trans('langOtherOptionsInfo') }}
+                                                        </small>
+                                                    </span>
+                                                </button>
+                                            </h2>
+                                            <div id="courseSettingsOther" class="accordion-collapse collapse">
+                                                <div class="accordion-body">
                                         @if (get_config('offline_course'))
                                             <div class='checkbox mb-2 mt-2'>
                                                 <label class='label-container' aria-label="{{ trans('langSelect') }}">
@@ -651,14 +844,14 @@
                                             </div>
                                         @endif
 
-                                        @if (course_status($course_id) == COURSE_CLOSED)
-                                            <div class='checkbox mb-2 mt-2'>
+                                        {{-- @if (course_status($course_id) == COURSE_CLOSED) --}}
+                                            <div id = "course_user_requests" class='checkbox mb-2 mt-2' style="display:none;">
                                                 <label class='label-container' aria-label="{{ trans('langSelect') }}">
                                                     <input type='checkbox' name='disable_log_course_user_requests' @if (setting_get(SETTING_COURSE_USER_REQUESTS_DISABLE, $course_id) == 0) checked @endif>
                                                     <span class='checkmark'></span>{{ trans('langCourseUserRequests') }}
                                                 </label>
                                             </div>
-                                        @endif
+                                        {{-- @endif --}}
 
                                         <div class='checkbox mb-2 mt-2'>
                                             <label class='label-container' aria-label="{{ trans('langSelect') }}">
@@ -737,11 +930,35 @@
                                             </label>
                                         </div>
 
-                                        <div class='form-group mt-4'>
-                                            <h2 class='text-heading-h3'>
-                                                {{ trans('langCoursePrintSetting') }}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header">
+                                                <button class="accordion-button"
+                                                        type="button"
+                                                        data-bs-toggle="collapse"
+                                                        data-bs-target="#courseSettingsPrint"
+                                                        aria-expanded="false"
+                                                        aria-controls="courseSettingsPrint">
+                                                    <span class="accordion-icon">
+                                                        <i class="fa-solid fa-print"></i>
+                                                    </span>
+                                                    <span class="accordion-title">
+                                                        <span class="accordion-title-text">
+                                                            {{ trans('langCoursePrintSetting') }}
+                                                        </span>
+                                                        <small class="accordion-subtitle">
+                                                            {{ trans('langCoursePrintSettingInfo') }}
+                                                        </small>
+                                                    </span>
+                                                </button>
                                             </h2>
-                                            <div class='col-sm-12 control-label-notes mt-3'>
+                                            <div id="courseSettingsPrint" class="accordion-collapse collapse">
+                                                <div class="accordion-body">
+                                        <div class='form-group'>
+                                            <div class='col-sm-12 control-label-notes'>
                                                 {{ trans('langCoursePrintHeaderImage') }}
                                                 <span class="ms-2"><small>{{ trans('langReportImageNotFound') }}</small></span>
                                                 @if($print_header_image_url)
@@ -840,6 +1057,12 @@
                                                     <option value="1" {{ setting_get(SETTING_COURSE_REPORT_VIEW_TYPE, $course_id) == '1' ? 'selected' : '' }}>{{ trans('langLandScapePage') }}</option>
                                                 </select>
                                             </div>
+                                        </div>
+
+                                                </div>
+                                            </div>
+                                        </div>
+
                                         </div>
 
                                         {!! showSecondFactorChallenge() !!}

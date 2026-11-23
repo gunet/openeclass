@@ -284,9 +284,7 @@ function directory_selection($source_value, $command, $entryToExclude, $director
 
 
 /**
- * @brief Create a zip file with the contents of documents path $downloadDir
- * @global type $basedir
- * @global type $group_sql
+ * @brief Create a zip file with the contents of the document path $downloadDir 
  * @param type $zip_filename
  * @param type $downloadDir
  * @param type $include_invisible
@@ -303,7 +301,6 @@ function zip_documents_directory($zip_filename, $downloadDir, $include_invisible
         new RecursiveDirectoryIterator($topdir),
         RecursiveIteratorIterator::LEAVES_ONLY
     );
-
     foreach ($files as $name => $file) {
         // Get real and filename to be added for current file
         $filePath = fix_directory_separator($file->getRealPath());
@@ -341,7 +338,6 @@ function zip_documents_directory($zip_filename, $downloadDir, $include_invisible
 
 /**
  * @brief Creates mapping between encoded filenames and real filenames
- * @global type $group_sql
  * @param type $downloadDir
  * @param type $include_invisible
  */
@@ -353,23 +349,23 @@ function create_map_to_real_filename($downloadDir, $include_invisible) {
     $encoded_filenames = $decoded_filenames = $filename = array();
 
     $hidden_dirs = array();
-    $sql = Database::get()->queryArray("SELECT path, filename, visible, format, extra_path, public FROM document
+    $sql = Database::get()->queryArray("SELECT path, filename, visible, format, extra_path, public, prevent_download FROM document
                                 WHERE $group_sql AND
                                       path LIKE ?s", "$downloadDir%");
     foreach ($sql as $files) {
         if ($cpath = common_doc_path($files->extra_path, true)) {
-            if ($GLOBALS['common_doc_visible'] and ($include_invisible or $files->visible == 1)) {
+            if ($GLOBALS['common_doc_visible'] and ($include_invisible or ($files->visible == 1 and $files->prevent_download == 0))) {
                 $GLOBALS['common_docs'][$files->path] = $cpath;
             }
         }
-        $GLOBALS['path_visibility'][$files->path] = ($include_invisible or resource_access($files->visible, $files->public));
-        array_push($encoded_filenames, $files->path);
-        array_push($filename, str_replace(['/', '\\'], '_', $files->filename));
+        $GLOBALS['path_visibility'][$files->path] = ($include_invisible or (resource_access($files->visible, $files->public) && $files->prevent_download == 0));
+        $encoded_filenames[] = $files->path;
+        $filename[] = str_replace(['/', '\\'], '_', $files->filename);
         if (!$include_invisible and $files->format == '.dir' and !resource_access($files->visible, $files->public)) {
             $parentdir = preg_replace('|/[^/]+$|', '', $files->path);
             // Don't need to check lower-level hidden dir if parent is there
             if (array_search($parentdir, $hidden_dirs) === false) {
-                array_push($hidden_dirs, $files->path);
+                $hidden_dirs[] = $files->path;
             }
         }
     }
@@ -402,17 +398,17 @@ function create_map_to_real_filename($downloadDir, $include_invisible) {
 
 /**
  * Check if a path (from document table extra_path field) points to a common
- * document and if so return the full path on disk, else return false.
+ *  document, and if so return the full path on disk, else return false.
  * Sets global $common_doc_visible = false if file pointed to is invisible
  *
- * @global string $webDir
- * @global bool $common_doc_visible
  * @param string $extra_path
  * @param bool $full Return full on-disk path
  * @return string|boolean
  */
 function common_doc_path($extra_path, $full = false) {
+
     global $webDir, $common_doc_visible;
+
     if (!is_null($extra_path) and preg_match('#^common:(/.*)$#', $extra_path, $matches)) {
         $cpath = $matches[1];
         $q = Database::get()->querySingle("SELECT visible FROM document

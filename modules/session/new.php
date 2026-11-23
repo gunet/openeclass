@@ -157,7 +157,7 @@ if(isset($_POST['submit'])){
       $session_id = $insert->lastInsertID;
 
       // Completion session automatically.
-      add_certificate('badge', $langSessionCompletion, '', $langSessionCompletionMessage,'', q(get_config('institution')), 1, -1, null, 0, $session_id);
+      add_certificate('badge', $langSessionCompletion, '', '', $langSessionCompletionMessage,'', q(get_config('institution')), 1, -1, null, 0, $session_id);
       Database::get()->query("INSERT INTO mod_session_completion SET course_id = ?d, session_id = ?d",$course_id, $session_id);
       $badge = Database::get()->querySingle("SELECT id FROM badge WHERE course_id = ?d AND session_id = ?d",$course_id, $session_id);
       if($badge){

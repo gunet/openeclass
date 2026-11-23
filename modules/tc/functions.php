@@ -110,7 +110,9 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
         $langGoToMicrosoftTeamsLink, $langGoToMicrosoftTeamsLinkText,
         $langGoToZoomLink, $langGoToZoomLinkText, $langZoomUserNotRegistered, $langGoToWebexLinkText,
         $langGoToWebexLink, $urlServer, $langZoomUserNotFound, $langImgFormsDes,
-        $langSelect, $langForm, $langOpenNewTab;
+        $langSelect, $langForm, $langOpenNewTab, $langBasicItems, $langTcBasicInfo,
+        $langWorkDates, $langTcScheduleInfo, $langTcSettings, $langTcSettingsInfo,
+        $langTcParticipantsInfo, $langTcExternalUsersInfo, $langTcBBBOptions, $langTcBBBOptionsInfo;
 
 
     $BBBEndDate = Session::has('BBBEndDate') ? Session::get('BBBEndDate') : "";
@@ -250,11 +252,46 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
         $disabled = '';
     }
 
+    // accordion section header, same design as the assignment / exercise / course forms
+    $accordion_item = function ($id, $icon, $title, $info, $show = '') {
+        return "<div class='accordion-item'>
+            <h2 class='accordion-header'>
+                <button class='accordion-button' type='button' data-bs-toggle='collapse' data-bs-target='#$id'
+                        aria-expanded='" . ($show ? 'true' : 'false') . "' aria-controls='$id'>
+                    <span class='accordion-icon'><i class='$icon'></i></span>
+                    <span class='accordion-title'>
+                        <span class='accordion-title-text'>$title</span>
+                        <small class='accordion-subtitle'>$info</small>
+                    </span>
+                </button>
+            </h2>
+            <div id='$id' class='accordion-collapse collapse $show'>
+                <div class='accordion-body'>";
+    };
+    $accordion_item_end = "</div></div></div>";
+
     $tool_content .= "
+    <style>
+        #tcAccordion .accordion-button.accordion-button-static { cursor: default; }
+        #tcAccordion .accordion-button.accordion-button-static::after { display: none !important; content: none !important; }
+    </style>
     <div class='d-lg-flex gap-4 mt-4'>
-    <div class='flex-grow-1'><div class='form-wrapper form-edit rounded'>
+    <div class='flex-grow-1'><div class='form-wrapper form-edit rounded' style='padding: 0px !important; border: 0px !important; background-color: transparent !important;'>
         <form class='form-horizontal' role='form' name='sessionForm' action='$_SERVER[SCRIPT_NAME]?course=$course_code&tc_type=$tc_type&for_session_module=$for_session_module' method='post' >
-        <fieldset><legend class='mb-0' aria-label='$langForm'></legend>";
+        <fieldset><legend class='mb-0' aria-label='$langForm'></legend>
+        <div class='accordion exercise-accordion' id='tcAccordion'>
+        <div class='accordion-item'>
+            <h2 class='accordion-header'>
+                <button class='accordion-button accordion-button-static' type='button' tabindex='-1'>
+                    <span class='accordion-icon'><i class='fa-solid fa-file-lines'></i></span>
+                    <span class='accordion-title'>
+                        <span class='accordion-title-text'>$langBasicItems</span>
+                        <small class='accordion-subtitle'>$langTcBasicInfo</small>
+                    </span>
+                </button>
+            </h2>
+            <div id='tcBasic' class='accordion-collapse'>
+                <div class='accordion-body'>";
 
         if ($tc_type == 'googlemeet') { // google meet
             $tool_content .= "<div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><span>$langGoToGoogleMeetLink</span></div>";
@@ -338,7 +375,9 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
                 $textarea
             </div>
         </div>
-        <div class='form-group mt-4'>
+        $accordion_item_end
+        " . $accordion_item('tcSchedule', 'fa-regular fa-calendar', $langWorkDates, $langTcScheduleInfo) . "
+        <div class='form-group'>
             <label for='start_session' class='col-sm-12 control-label-notes'>$langStart</label>
             <div class='col-sm-12'>
                 <input class='form-control' type='text' name='start_session' id='start_session' value='$start_session'>
@@ -357,6 +396,29 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
                     <input class='form-control mt-0' name='BBBEndDate' id='BBBEndDate' type='text' value='$BBBEndDate'".($enableEndDate ? '' : ' disabled').">
                 </div>
                 <span class='help-block'>".(Session::hasError('BBBEndDate') ? Session::getError('BBBEndDate') : "&nbsp;&nbsp;&nbsp;<i class='fa fa-share fa-rotate-270'></i> $langBBBEndHelpBlock")."</span>
+            </div>
+        </div>
+        <div class='form-group mt-4'>
+            <label for='minutes_before' class='col-sm-12 control-label-notes'>$langBBBSessionAvailable</label>
+            <div class='col-sm-12'>" . selection(array(10 => '10', 15 => '15', 30 => '30'), 'minutes_before', $unlock_interval, "id='minutes_before'") . "
+                $langBBBMinutesBefore
+            </div>
+        </div>
+        $accordion_item_end
+        " . $accordion_item('tcSettings', 'fa-solid fa-sliders', $langTcSettings, $langTcSettingsInfo) . "
+        <div class='form-group'>
+            <div class='col-sm-12 control-label-notes mb-2'>$langNewBBBSessionStatus:</div>
+            <div class='col-sm-12'>
+                    <div class='radio mb-2'>
+                      <label>
+                        <input type='radio' id='active_button' name='status' value='1' " . (($status==1) ? "checked" : "") . ">
+                        $langVisible
+                      </label>
+                      <label style='margin-left: 10px;'>
+                        <input type='radio' id='inactive_button' name='status' value='0' " . (($status==0) ? "checked" : "") .">
+                       $langInvisible
+                      </label>
+                    </div>
             </div>
         </div>";
         $en_recordings = has_enable_recordings($server_id);
@@ -380,37 +442,6 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
             </div>";
         }
         $tool_content .= "<div class='form-group mt-4'>
-            <div class='col-sm-12 control-label-notes mb-2'>$langNewBBBSessionStatus:</div>
-            <div class='col-sm-12'>
-                    <div class='radio mb-2'>
-                      <label>
-                        <input type='radio' id='active_button' name='status' value='1' " . (($status==1) ? "checked" : "") . ">
-                        $langVisible
-                      </label>
-                      <label style='margin-left: 10px;'>
-                        <input type='radio' id='inactive_button' name='status' value='0' " . (($status==0) ? "checked" : "") .">
-                       $langInvisible
-                      </label>
-                    </div>
-            </div>
-        </div>
-        <div class='form-group mt-4'>
-            <div class='col-sm-12 control-label-notes mb-2'>$langAnnouncements</div>
-            <div class='col-sm-12'>
-                     <div class='checkbox'>
-                     <label class='label-container' aria-label='$langSelect'>
-                        <input type='checkbox' name='addAnnouncement' value='1'><span class='checkmark'></span>$langBBBAnnDisplay
-                      </label>
-                    </div>
-            </div>
-        </div>
-        <div class='form-group mt-4'>
-            <label for='minutes_before' class='col-sm-12 control-label-notes'>$langBBBSessionAvailable</label>
-            <div class='col-sm-12'>" . selection(array(10 => '10', 15 => '15', 30 => '30'), 'minutes_before', $unlock_interval, "id='minutes_before'") . "
-                $langBBBMinutesBefore
-            </div>
-        </div>
-        <div class='form-group mt-4'>
             <label for='sessionUsers' class='col-sm-12 control-label-notes'>$langBBBSessionMaxUsers</label>
             <div class='col-sm-12'>
                 <input class='form-control' type='number' min='1' pattern='\d+' name='sessionUsers' id='sessionUsers' value='$value_session_users'>";
@@ -427,8 +458,20 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
 
         $tool_content .= "
             </div>
-        </div>";
-        $tool_content .= "<div class='form-group mt-4'>
+        </div>
+        <div class='form-group mt-4'>
+            <div class='col-sm-12 control-label-notes mb-2'>$langAnnouncements</div>
+            <div class='col-sm-12'>
+                     <div class='checkbox'>
+                     <label class='label-container' aria-label='$langSelect'>
+                        <input type='checkbox' name='addAnnouncement' value='1'><span class='checkmark'></span>$langBBBAnnDisplay
+                      </label>
+                    </div>
+            </div>
+        </div>
+        $accordion_item_end";
+        $tool_content .= $accordion_item('tcParticipants', 'fa-solid fa-users', $langParticipants, $langTcParticipantsInfo);
+        $tool_content .= "<div class='form-group'>
                 <label for='select-groups' class='col-sm-12 control-label-notes'>$langParticipants</label>
                 <div class='col-sm-12'>
                 <select name='groups[]' multiple='multiple' class='form-control' id='select-groups'>";
@@ -488,8 +531,9 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
                     </div>
             </div>
         </div>
-
-        <div class='form-group mt-4'>
+        $accordion_item_end
+        " . $accordion_item('tcExternalUsers', 'fa-solid fa-user-plus', $langBBBExternalUsers, $langTcExternalUsersInfo) . "
+        <div class='form-group'>
             <div class='col-sm-12 control-label-notes'>$langBBBExternalUsers:</div>
             <div class='col-sm-12'>
                 <table id='user-list' class='table'>
@@ -555,18 +599,12 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
                       </label>
                     </div>
             </div>
-        </div>";
+        </div>
+        $accordion_item_end";
     // bbb specific additional options
     if ($tc_type == 'bbb') {
-        $tool_content .= "<div class='clearfix mt-4'>
-                            <a role='button' data-bs-toggle='collapse' href='#MoreInfo' aria-expanded='false' aria-controls='MoreInfo'>
-                                 <div class='panel-heading' style='margin-bottom: 0px;'>
-                                       <span class='fa fa-chevron-down fa-fw'></span> $langReadMore
-                                 </div>
-                            </a>
-                          </div>
-                        <div class='collapse $options_show' id='MoreInfo'>
-                            <div class='form-group mt-4'>
+        $tool_content .= $accordion_item('MoreInfo', 'fa-solid fa-video', $langTcBBBOptions, $langTcBBBOptionsInfo, $options_show) . "
+                            <div class='form-group'>
                                 <div class='col-sm-10 col-sm-offset-2'>
                                          <div class='checkbox'>
                                          <label class='label-container' aria-label='$langSelect'>
@@ -647,11 +685,12 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        $accordion_item_end
                         ";
         }
 
     $tool_content .= "
+        </div>
         $submit_id
         <div class='form-group mt-5'>
             <div class='col-sm-10 col-sm-offset-2'>
@@ -751,6 +790,13 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
             }
 
             $(function () {
+
+                // Open the accordion section that contains a validation error
+                const \$errorPanel = $('#tcAccordion .accordion-collapse').has('.has-error').first();
+                if (\$errorPanel.length) {
+                    \$errorPanel.addClass('show');
+                    $('[data-bs-target=\"#' + \$errorPanel.attr('id') + '\"]').attr('aria-expanded', 'true');
+                }
 
                 $('#newExtEmail, #newExtName').on('keypress', function(event) {
                     if (event.keyCode === 13) {
@@ -1178,25 +1224,27 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
                                                     AND u.email IS NOT NULL", $course_id);
 
             } else {
-                $r_group = '';
+                $placeholders = '';
+                $r_group = [];
                 foreach ($_POST['groups'] as $group) {
-                    if (preg_match('/^_/', $group)) { // find group users (if any)
+                    if (str_starts_with($group, '_')) { // find group users (if any)
                         $g_id = intval((substr($group, 1, strlen($group))));
-                        $q = Database::get()->queryArray("SELECT user_id FROM group_members WHERE group_id = $g_id");
+                        $q = Database::get()->queryArray("SELECT user_id FROM group_members WHERE group_id = ?d", $g_id);
                         if ($q) {
                             foreach ($q as $row) {
-                                $r_group .= "'$row->user_id'" .',';
+                                $r_group[] = $row->user_id;
                             }
                         }
+                        $placeholders = implode(', ', array_fill(0, count($r_group), '?d'));
                     } else {
-                        $r_group .= "'$group'" .',';
+                        $r_group[] = $group;
+                        $placeholders = implode(', ', array_fill(0, count($r_group), '?s'));
                     }
                 }
-                $r_group = rtrim($r_group,',');
                 $result = Database::get()->queryArray("SELECT course_user.user_id, user.email
                                                             FROM course_user, user
-                                                       WHERE course_id = ?d AND user.id IN ($r_group) AND
-                                                             course_user.user_id = user.id", $course_id);
+                                                       WHERE course_id = ?d AND user.id IN ($placeholders) AND
+                                                             course_user.user_id = user.id", $course_id, $r_group);
 
             }
             foreach($result as $row) {

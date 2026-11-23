@@ -75,16 +75,20 @@ function create_course($public_code, $lang, $title, $description, $departments, 
 function course_index($code) {
     global $webDir;
 
-    $fd = fopen($webDir . "/courses/$code/index.php", "w");
-    chmod($webDir . "/courses/$code/index.php", 0644);
-    if (!$fd) {
+    if (!empty($code) && !preg_match("/^[A-Z0-9a-z_-]+$/", $code)) {
         return false;
-    }
-    fwrite($fd, "<?php\nsession_start();\n" .
+    } else {
+        $fd = fopen($webDir . "/courses/$code/index.php", "w");
+        chmod($webDir . "/courses/$code/index.php", 0644);
+        if (!$fd) {
+            return false;
+        }
+        fwrite($fd, "<?php\nsession_start();\n" .
             "\$_SESSION['dbname']='$code';\n" .
             "include '../../modules/course_home/course_home.php';\n");
-    fclose($fd);
-    return true;
+        fclose($fd);
+        return true;
+    }
 }
 
 /**
@@ -173,12 +177,6 @@ function default_modules_collaboration() {
 
 }
 
-/**
- * @brief Import CADMOS file (.cdm) into course
- * @param string $code course code
- * @param string $filename CADMOS file path
- * @return boolean
- */
 /**
  * @brief Import CADMOS JSON data into course
  * @param int $course_id course ID
@@ -354,6 +352,12 @@ function import_cadmos_data($course_id, $course_code, $cadmos) {
     return true;
 }
 
+/**
+ * @brief Import CADMOS file (.cdm) into course
+ * @param string $code course code
+ * @param string $filename CADMOS file path
+ * @return boolean
+ */
 function import_cadmos_file($course_id, $course_code, $path) {
     global $webDir;
 
@@ -363,6 +367,12 @@ function import_cadmos_file($course_id, $course_code, $path) {
     }
     $zip = new ZipArchive;
     if ($zip->open($path)) {
+        for ($i = 0; $i < $zip->numFiles; $i++) { // check for file type in zip contents
+            $filename = $zip->getNameIndex($i);
+            if (!empty(my_basename($filename))) {
+                validateUploadedFile(my_basename($filename), 3, 'html', ['json']);
+            }
+        }
         $zip->extractTo($target);
         $zip->close();
         $cadmos = json_decode(file_get_contents("$target/source.json"));

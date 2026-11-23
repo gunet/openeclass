@@ -333,21 +333,13 @@ function question_answer_details($eurid, $qid) {
                 break;
                 case UPLOAD_FILE:
                     $hyperLink = '';
-                    $userDoc = Database::get()->querySingle("SELECT subsystem_id,`filename`,lock_user_id FROM document 
-                                                             WHERE course_id = ?d 
-                                                             AND subsystem = ?d 
-                                                             AND `path` = ?s", $course_id, UPLOAD_FILE_QUESTION, $data->answer);
-
-                    if ($userDoc) {
-                        $filePath = $data->answer;
-                        $fileName = $userDoc->filename;
-                        $user_record_id = $userDoc->lock_user_id;
-                        $question_id = $userDoc->subsystem_id;
-                        $userRecord = Database::get()->querySingle("SELECT eid,`uid` FROM exercise_user_record WHERE eurid = ?d", $user_record_id);
-                        $exercise_id = $userRecord->eid;
-                        $user_id = $userRecord->uid;
-                        if (file_exists("$webDir/courses/$course_code/exercise/$user_id/$exercise_id/$question_id$filePath")) {
-                            $pathUrl = $urlServer . "courses/$course_code/exercise/$user_id/$exercise_id/$question_id$filePath";
+                    $fileInfo = unserialize($data->answer, ['allowed_classes' => false]);  
+                    if (isset($fileInfo['filepath']) && isset($fileInfo['filename'])) {
+                        $filePath = $fileInfo['filepath'] ?? '';
+                        $fileName = $fileInfo['filename'] ?? '';
+                        $exercise_id = Database::get()->querySingle("SELECT eid FROM exercise_user_record WHERE eurid = ?d", $eurid)->eid;
+                        if (file_exists("$webDir/courses/$course_code/exercise/{$exercise_id}{$filePath}")) {
+                            $pathUrl = $urlServer . "courses/$course_code/exercise/{$exercise_id}{$filePath}";
                             $hyperLink = 'HYPERLINK("' . $pathUrl . '", "' . $fileName . '")';
                             $content .= $hyperLink;
                         }
@@ -355,14 +347,27 @@ function question_answer_details($eurid, $qid) {
                 break;    
                 case ORAL:
                     $hyperLink = '';
-                    $file = Database::get()->querySingle("SELECT `path` FROM document WHERE course_id = ?d
-                                                            AND subsystem = ?d AND subsystem_id = ?d
-                                                            AND lock_user_id = ?d", $course_id, ORAL_QUESTION, $data->question_id, $eurid);
-                    if ($file && file_exists("$webDir/courses/$course_code/image" . $file->path)) {
-                        $pathUrl = $urlServer . "courses/$course_code/image" . $file->path;
-                        $fileName = "recording-file-$data->question_id-$eurid";
-                        $hyperLink = 'HYPERLINK("' . $pathUrl . '", "' . $fileName . '")';
-                        $content .= $hyperLink;
+                    if (isset($data->answer) && is_string($data->answer) && str_contains($data->answer, '.mp3')) {// old way
+                        $file = Database::get()->querySingle("SELECT `path` FROM document WHERE course_id = ?d
+                                                                AND subsystem = ?d AND subsystem_id = ?d
+                                                                AND lock_user_id = ?d", $course_id, ORAL_QUESTION, $data->question_id, $eurid);
+                        if ($file && file_exists("$webDir/courses/$course_code/image" . $file->path)) {
+                            $pathUrl = $urlServer . "courses/$course_code/image" . $file->path;
+                            $fileName = "recording-file-$data->question_id-$eurid";
+                            $hyperLink = 'HYPERLINK("' . $pathUrl . '", "' . $fileName . '")';
+                            $content .= $hyperLink;
+                        }
+                    } elseif (isset($data->answer) && is_string($data->answer) && str_contains($data->answer, '.mka')) {// new way
+                        $fileInfo = unserialize($data->answer, ['allowed_classes' => false]);  
+                        if (isset($fileInfo['filepath']) && isset($fileInfo['filename'])) {
+                            $filePath = $fileInfo['filepath'] ?? '';
+                            $fileName = 'recording-file';
+                            if (file_exists("$webDir/courses/$course_code/image" . $filePath)) {
+                                $pathUrl = $urlServer . "courses/$course_code/image" . $filePath;
+                                $hyperLink = 'HYPERLINK("' . $pathUrl . '", "' . $fileName . '")';
+                                $content .= $hyperLink;
+                            }
+                        }
                     }
                 break;
             }

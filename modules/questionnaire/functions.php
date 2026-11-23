@@ -40,6 +40,20 @@ function validate_qtype($qtype)
 }
 
 /**
+ * @brief check if poll has user answers submitted from the questionnaire module
+ * @param $pid
+ * @return bool
+ */
+function pollHasUserAnswers($pid)
+{
+    $answer = Database::get()->querySingle("SELECT pur.id FROM poll_user_record pur
+                                            JOIN poll_answer_record par ON par.poll_user_record_id = pur.id
+                                            WHERE pur.pid = ?d
+                                            LIMIT 1", $pid);
+    return (bool) $answer;
+}
+
+/**
  * @brief chech if poll has questions
  * @param $pid
  * @return bool

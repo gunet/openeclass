@@ -359,28 +359,18 @@ function exercise_init_countdown(params) {
             }));
         }
 
-        // Checking oral answers
-        $('.btnSaveRecording').on('click', function() {
-            var id = $(this).attr('id');
-            var parts = id.split('-');
-            if (parts.length == 4) {
-                var qid = parts[3];
-                answered[qid] = true;
-            }
-        });
-        $('.deleteRecording').on('click', function() {
-            var qid = $(this).attr('data-id');
-            answered[qid] = false;
-        });
-
-        // Checking ordering answers
-        $('.sorting-controls .move-up, .sorting-controls .move-down').on('click', function() {
-            var qid = $(this).attr('data-question-id');
-            answered[qid] = true;
-        });
-        $('.reorder-btn .fa').on('mousedown', function() {
-            var qid = $(this).attr('data-icon');
-            answered[qid] = true;
+        // Checking ordering answers: any reordering of the items (buttons or
+        // drag with Sortable) changes the children of the CardList container
+        if ('MutationObserver' in window) {
+            $('.qPanel [id^=CardList_]').each(function () {
+                var qid = this.id.replace('CardList_', '');
+                new MutationObserver(function () {
+                    answered[qid] = true;
+                }).observe(this, { childList: true });
+            });
+        }
+        $('.qPanel').on('click', '.sorting-controls .move-up, .sorting-controls .move-down', function () {
+            answered[$(this).attr('data-question-id')] = true;
         });
 
         // Checking calculated through input-text answers
@@ -400,27 +390,25 @@ function exercise_init_countdown(params) {
             }
         });
 
-        // Checking drag and drop (text,markers) answers
-        $('.draggable').on('mouseup click', function() {
-            var poolId = $(this).attr('data-pool-id');
-            var parts = poolId.split('_');
-            var qid = parts[1];
-            setTimeout(function() {
-                var questionBlanks = document.querySelectorAll('#qPanel' + qid + ' .blank');
-                answered[qid] = true; // assume answered unless a blank isn't filled
-                questionBlanks.forEach(function(blank) {
-                    // Wrap the DOM element with jQuery for convenience
-                    var $blank = $(blank);
-                    // Check if the blank contains a div with class 'draggable dropped-word'
-                    var hasDraggable = $blank.find('div.draggable.dropped-word').length > 0;
-                    // Optional: also check if the blank's text is empty
-                    var isEmpty = $.trim($blank.text()) === '';
-                    if (!hasDraggable && isEmpty) {
-                        answered[qid] = false; // Found an unanswered blank
-                    }
-                });
-            }, 50); // 50ms delay
-        });
+        // Question types whose answer is set programmatically (no change events),
+        // so their state is read from the DOM at submit time
+        var checkAnsweredFromDom = function () {
+            qids.forEach(function (id) {
+                // Drag and drop (text, markers): every blank must contain a dropped word
+                var blanks = $('.blank[data-card-id="words_' + id + '"]');
+                if (blanks.length) {
+                    answered[id] = blanks.filter(function () {
+                        return $(this).find('.dropped-word').length === 0;
+                    }).length === 0;
+                    return;
+                }
+                // Oral (recording) and file upload: hidden input filled after a successful save / upload
+                var hidden = $('#hidden-recording-' + id + ', #choice_' + id);
+                if (hidden.length) {
+                    answered[id] = $.trim(hidden.val()) !== '';
+                }
+            });
+        }
 
         // Checking old question types with input texts , radio buttons and selections.
         // Do not calculate the input texts that have been initialized by calculated question.
@@ -460,6 +448,7 @@ function exercise_init_countdown(params) {
         $('.exercise').submit(function (e) {
             var unansweredCount = 0;
             var firstUnanswered;
+            checkAnsweredFromDom();
             if ('tinymce' in window) {
                 // Check for empty tinyMCE instances
                 tinymce.get().forEach(function (e) {
@@ -1023,7 +1012,7 @@ function q(str) {
 }
 
 
-function slimSelectFun (element_id, langSearch, langWelcomeSelect, langSelectAll, langListChoices) {
+function slimSelectFun (element_id, langSearch, langWelcomeSelect, langSelectAll, langListChoices, ajaxOptions = null) {
     var selectIdOption = $(element_id);
     var optionsData = [];
     selectIdOption.find('option').each(function() {
@@ -1034,7 +1023,6 @@ function slimSelectFun (element_id, langSearch, langWelcomeSelect, langSelectAll
             disabled: $(this).is(':disabled')
         });
     });
-    // Wrap all options into a group
     var groupedData = [
         {
             label: langListChoices,
@@ -1043,12 +1031,198 @@ function slimSelectFun (element_id, langSearch, langWelcomeSelect, langSelectAll
             options: optionsData
         }
     ];
-    new SlimSelect({
+    var config = {
         select: element_id,
         settings: {
             placeholderText: langWelcomeSelect,
-            searchPlaceholder: langSearch
+            searchPlaceholder: langSearch,
+            searchHighlight: true
         },
         data: groupedData
-    });
+    };
+
+
+    if (ajaxOptions) {
+        config.events = {
+            search: (searchValue, selected, catalog) => {
+                return new Promise((resolve, reject) => {
+                    if (ajaxOptions.minimumInputLength && searchValue.length < ajaxOptions.minimumInputLength) {
+                        return reject('Η αναζήτηση θα πρέπει να περιλαμβάνει τουλάχιστον ' + ajaxOptions.minimumInputLength + ' χαρακτήρες');
+                    }
+
+
+                    /*
+                     * Build AJAX parameters
+                     */
+                    var params = {};
+                    if (typeof ajaxOptions.params === 'function') {
+                        params = ajaxOptions.params(searchValue, selected,catalog);
+                    } else if (ajaxOptions.params) {
+                        params = {
+                            ...ajaxOptions.params
+                        };
+                    }
+
+                    /*
+                     * AJAX request
+                     */
+                    $.ajax({
+                        url: ajaxOptions.url,
+                        type: ajaxOptions.type || 'GET',
+                        dataType: ajaxOptions.dataType || 'json',
+                        data: params
+                    }).done(function(resp) {
+                        var data = [];
+                        var dataRes = ajaxOptions.dataResponse;
+                        if (dataRes == 'items') {
+                            data = resp.items;
+                        } else if (dataRes == 'results') {
+                            data = resp.results;
+                        } else if (dataRes == 'tags') {
+                            data = resp;
+                        } else if (dataRes == 'aaData') {
+                            data = resp.aaData;
+                        }
+                        if (ajaxOptions.processResults) {
+                            data = ajaxOptions.processResults(data);
+                        }
+                        const options = data.filter(item => {
+                                return !selected.some(
+                                    selectedItem => {
+                                        return String(selectedItem.value) === String(item.id);
+                                    }
+                                );
+                            }).map(item => {
+                                return {
+                                    text: item.text,
+                                    value: String(item.id)
+                                };
+                            });
+
+                        if (!options.length) {
+                            return reject('Δεν βρέθηκαν αποτελέσματα');
+                        }
+
+                        resolve([
+                            {
+                                label: langListChoices,
+                                selectAll: true,
+                                selectAllText: langSelectAll,
+                                options: options
+                            }
+                        ]);
+
+                    }).fail(function(xhr) {
+                        //console.error('error:', xhr);
+                        reject('Σφάλμα κατά τη λήψη αποτελεσμάτων');
+                    });
+
+                });
+            },
+            afterChange: (newVal) => {
+                if (!ajaxOptions.tags || !ajaxOptions.tokenSeparators || !ajaxOptions.tokenSeparators.length) {
+                    return;
+                }
+
+                let selectedValues = [];
+                const escapedSeparators = ajaxOptions.tokenSeparators.map(separator => {
+                    return separator.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                });
+                const separatorRegex = new RegExp(escapedSeparators.join('|'));
+
+                for (let i = 0; i < newVal.length; i++) {
+                    const values = newVal[i].text.split(separatorRegex);
+                    for (let j = 0; j < values.length; j++) {
+                        const value = values[j].trim();
+                        if (!value || selectedValues.includes(value)) {
+                            continue;
+                        }
+                        selectedValues.push(value);
+                        slimSelectInstance.addOption({
+                            text: value,
+                            value: value
+                        });
+                    }
+                }
+
+                slimSelectInstance.setSelected(selectedValues);
+            }
+        };
+
+        if (ajaxOptions && (ajaxOptions.tags || ajaxOptions.createSearchChoice)) {
+            config.events.addable = function(value) {
+                value = value.trim();
+
+                if (!value) {
+                    return false;
+                }
+
+                return {
+                    text: value,
+                    value: value
+                };
+            };
+        }
+
+        if (ajaxOptions && ajaxOptions.afterOpen) {
+            config.events.afterOpen = function() {
+                var params = {};
+                if (typeof ajaxOptions.params === 'function') {
+                    params = ajaxOptions.params('');
+                } else if (ajaxOptions.params) {
+                    params = {
+                        ...ajaxOptions.params
+                    };
+                }
+                $.ajax({
+                        url: ajaxOptions.url,
+                        type: ajaxOptions.type || 'GET',
+                        dataType: ajaxOptions.dataType || 'json',
+                        data: params
+                    }).done(function(resp) {
+                        var data = [];
+                        var dataRes = ajaxOptions.dataResponse;
+                        if (dataRes == 'items') {
+                            data = resp.items;
+                        } else if (dataRes == 'results') {
+                            data = resp.results;
+                        } else if (dataRes == 'tags') {
+                            data = resp;
+                        } else if (dataRes == 'aaData') {
+                            data = resp.aaData;
+                        }
+                        if (ajaxOptions.processResults) {
+                            data = ajaxOptions.processResults(data);
+                        }
+
+                        if (!data.length) {
+                            return;
+                        }
+
+                        const options = data.map(item => {
+                            return {
+                                text: item.text,
+                                value: String(item.id)
+                            };
+                        });
+
+                        slimSelectInstance.setData([
+                            {
+                                label: langListChoices,
+                                selectAll: true,
+                                selectAllText: langSelectAll,
+                                options: options
+                            }
+                        ]);
+
+                    }).fail(function(xhr) {
+                        console.error('Σφάλμα κατά τη λήψη αποτελεσμάτων:', xhr);
+                    });
+            };
+        }
+    }
+
+    var slimSelectInstance = new SlimSelect(config);
+    return slimSelectInstance;
 }
+

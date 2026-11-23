@@ -114,6 +114,13 @@ $userdata = Database::get()->querySingle("SELECT surname, givenname, eportfolio_
 if ($userdata) {
     if ($uid == $id) {
 
+        if (isset($_POST['visibility']) && !in_array($_POST['visibility'], [EPF_VISIBLE_PUBLIC, EPF_VISIBLE_USERS, EPF_VISIBLE_PRIVATE])) {
+            Session::flash('message', $langGeneralError);
+            Session::flash('alert-class', 'alert-danger');
+            redirect_to_home_page("main/eportfolio/resources.php");
+            exit;
+        }
+
         if (isset($_GET['toggle_val'])) {
             if ($_GET['toggle_val'] == 'on') {
                 Database::get()->query("UPDATE user SET eportfolio_enable = ?d WHERE id = ?d", 1, $id);
@@ -480,11 +487,11 @@ if ($userdata) {
             $info = Database::get()->querySingle("SELECT resource_type, data FROM eportfolio_resource WHERE user_id = ?d AND id = ?d", $uid, $er_id);
             if ($info) {
                 if ($info->resource_type == 'work_submission') {
-                    $data_array = unserialize($info->data);
+                    $data_array = unserialize($info->data, ['allowed_classes' => false]);
                     @unlink($webDir.'/'.$data_array["assignment_file"]);
                     @unlink($webDir.'/'.$data_array["submission_file"]);
                 } elseif ($info->resource_type == 'mydocs') {
-                    $data_array = unserialize($info->data);
+                    $data_array = unserialize($info->data, ['allowed_classes' => false]);
                     @unlink($webDir.'/'.$data_array["file_path"]);
                 }
                 Database::get()->query("DELETE FROM eportfolio_resource WHERE id = ?d", $er_id);
@@ -561,9 +568,9 @@ if ($userdata) {
         if (isset($_GET['type']) && isset($_GET['er_id'])) {
             if ($_GET['type'] == 'assignment' || $_GET['type'] == 'submission') {
                 $info = Database::get()->querySingle("SELECT data FROM eportfolio_resource WHERE user_id = ?d
-                                    AND resource_type = ?d AND id = ?d AND ".$visibility_query, $id, 'work_submission', intval($_GET['er_id']));
+                                    AND resource_type = ?s AND id = ?d AND ".$visibility_query, $id, 'work_submission', intval($_GET['er_id']));
                 if ($info) {
-                    $data_array = unserialize($info->data);
+                    $data_array = unserialize($info->data, ['allowed_classes' => false]);
                     if ($_GET['type'] == 'assignment') {
                         $file_info = $data_array['assignment_file'];
                     } elseif ($_GET['type'] == 'submission') {
@@ -579,20 +586,20 @@ if ($userdata) {
                 }
             } elseif ($_GET['type'] == 'mydocs') {
                 $info = Database::get()->querySingle("SELECT data FROM eportfolio_resource WHERE user_id = ?d
-                                    AND resource_type = ?d AND id = ?d AND ".$visibility_query, $id, 'mydocs', intval($_GET['er_id']));
+                                    AND resource_type = ?s AND id = ?d AND ".$visibility_query, $id, 'mydocs', intval($_GET['er_id']));
 
                 if ($info) {
-                    $data_array = unserialize($info->data);
+                    $data_array = unserialize($info->data, ['allowed_classes' => false]);
                     $file = str_replace('\\', '/', $webDir)."/".$data_array['file_path'];
                     $extension = pathinfo($file, PATHINFO_EXTENSION);
                     send_file_to_client($file, 'file.'.$extension, null, true);
                 }
             } elseif ($_GET['type'] == 'external_achievements') {
                 $info = Database::get()->querySingle("SELECT data FROM eportfolio_resource WHERE user_id = ?d
-                                    AND resource_type = ?d AND id = ?d AND ".$visibility_query, $id, 'external_achievements', intval($_GET['er_id']));
+                                    AND resource_type = ?s AND id = ?d AND ".$visibility_query, $id, 'external_achievements', intval($_GET['er_id']));
 
                 if ($info) {
-                    $data_array = unserialize($info->data);
+                    $data_array = unserialize($info->data, ['allowed_classes' => false]);
                     $file = str_replace('\\', '/', $webDir)."/".$data_array['file_path'];
                     $extension = pathinfo($file, PATHINFO_EXTENSION);
                     send_file_to_client($file, 'file.'.$extension, null, true);
@@ -604,7 +611,7 @@ if ($userdata) {
     if (isset($_GET['action']) && $_GET['action'] == 'showBlogPost' && isset($_GET['er_id'])) {
         $post = Database::get()->querySingle("SELECT * FROM eportfolio_resource WHERE user_id = ?d AND resource_type = ?s AND id = ?d AND ".$visibility_query, $id, 'blog', intval($_GET['er_id']));
         if ($post) {
-            $data = unserialize($post->data);
+            $data = unserialize($post->data, ['allowed_classes' => false]);
             if (!empty($post->course_title)) {
                 $post->course_title = $langCourse.': '.q($post->course_title);
             } else {
@@ -764,7 +771,7 @@ if ($userdata) {
             $tool_content .= "<div class='mt-3'>";
 
             foreach ($myCertificates as $mycertificate) {
-                $data = unserialize($mycertificate->data);
+                $data = unserialize($mycertificate->data, ['allowed_classes' => false]);
                 if (!empty($mycertificate->course_title)) {
                     $mycertificate->course_title = $langCourse.': '.q($mycertificate->course_title);
                 } else {
@@ -820,7 +827,7 @@ if ($userdata) {
                 
                 $certFilename = '';
                 $cert_file = '';
-                $certTemplate = unserialize($mycertificate->data);
+                $certTemplate = unserialize($mycertificate->data, ['allowed_classes' => false]);
                 if ($certTemplate) {
                     $certFilename = Database::get()->querySingle("SELECT `filename` FROM certificate_template WHERE id = ?d", $certTemplate['template'])->filename;
                     if (!str_contains($certFilename, '.html')) { // new way
@@ -872,7 +879,7 @@ if ($userdata) {
             $tool_content .= "<div class='mt-3'>";
 
             foreach ($myBadges as $mybadge) {
-                $data = unserialize($mybadge->data);
+                $data = unserialize($mybadge->data, ['allowed_classes' => false]);
                 if (!empty($mybadge->course_title)) {
                     $mybadge->course_title = $langCourse.': '.q($mybadge->course_title);
                 } else {
@@ -1012,7 +1019,7 @@ if ($userdata) {
 
             $tool_content .= "</tr>";
             foreach ($external_achievements as $ext_achieve) {
-                $data = unserialize($ext_achieve->data);
+                $data = unserialize($ext_achieve->data, ['allowed_classes' => false]);
                 if (empty($data['title'])) {
                     $filename = q($data['filename']);
                 } else {
@@ -1108,7 +1115,7 @@ if ($userdata) {
 
             foreach ($submissions as $submission) {
                 $tool_content .= "<div class='col'>";
-                $data = unserialize($submission->data);
+                $data = unserialize($submission->data, ['allowed_classes' => false]);
                 if (is_null($data['grade'])) {
                     $data['grade'] = '-';
                 }
@@ -1257,7 +1264,7 @@ if ($userdata) {
 
             $tool_content .= "</tr>";
             foreach ($docs as $doc) {
-                $data = unserialize($doc->data);
+                $data = unserialize($doc->data, ['allowed_classes' => false]);
                 if (empty($data['title'])) {
                     $filename = q($data['filename']);
                 } else {
@@ -1352,7 +1359,7 @@ if ($userdata) {
 
             foreach ($blog_posts as $post) {
                 $tool_content .= "<div class='col'>";
-                $data = unserialize($post->data);
+                $data = unserialize($post->data, ['allowed_classes' => false]);
                 if (!empty($post->course_title)) {
                     $post->course_title = $langCourse.': '.q($post->course_title);
                 } else {
@@ -1447,7 +1454,7 @@ if ($userdata) {
 
             foreach ($notes as $note) {
                 $tool_content .= "<div class='col'>";
-                $data = unserialize($note->data);
+                $data = unserialize($note->data, ['allowed_classes' => false]);
                 if (!empty($note->course_title)) {
                     $note_course_title = $langCourse.': '.q($note->course_title);
                 } else {
@@ -1555,7 +1562,7 @@ if ($uid == $id) {
 
 function cmp($obj1, $obj2)
 {
-    $data1 = unserialize($obj1->data);
+    $data1 = unserialize($obj1->data, ['allowed_classes' => false]);
     if (array_key_exists('subm_date', $data1)) {
         $key = 'subm_date';
     } elseif (array_key_exists('timestamp', $data1)) {
@@ -1564,7 +1571,7 @@ function cmp($obj1, $obj2)
         $key = 'date_modified';
     }
     $data1 = strtotime($data1[$key]);
-    $data2 = unserialize($obj2->data);
+    $data2 = unserialize($obj2->data, ['allowed_classes' => false]);
     $data2 = strtotime($data2[$key]);
 
     if ($data1 < $data2)

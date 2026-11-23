@@ -83,8 +83,7 @@ if ($cadmos) {
     }
 
     // Check course creation permissions (Teacher or Department Manager)
-    $is_dep_mgr = Database::get()->querySingle("SELECT user_id FROM hierarchy_user WHERE user_id = ?d LIMIT 1", $user->id);
-    if ($user->status != USER_TEACHER && !$is_dep_mgr) {
+    if (!($user->status == USER_TEACHER or $is_departmentmanage_user)) {
         http_response_code(403);
         echo json_encode(['error' => 'User does not have course creation privileges']);
         exit;
@@ -291,14 +290,6 @@ if (!isset($_POST['create_course'])) {
             $file_name = $_FILES['course_image']['name'];
             validateUploadedFile($file_name, 2);
             move_uploaded_file($_FILES['course_image']['tmp_name'], "$webDir/courses/$code/image/$file_name");
-            require_once 'modules/admin/extconfig/externals.php';
-            $connector = AntivirusApp::getAntivirus();
-            if ($connector->isEnabled()) {
-                $output = $connector->check("$webDir/courses/$code/image/$file_name");
-                if ($output->status == $output::STATUS_INFECTED) {
-                    AntivirusApp::block($output->output);
-                }
-            }
             $course_image = $file_name;
         }
 

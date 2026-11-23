@@ -153,6 +153,12 @@
                                 <div class='col-sm-10'><p class='form-control-static'>{{ $last_login_date }}&nbsp;&mdash;&nbsp; <small><a href='user_last_logins.php?u={{ $u }}'>{{ trans('langUserLastLogins') }}</a></small></p></div>
                             </div>
                             <div class='form-group mt-4'>
+                                <div class='col-sm-12 control-label-notes'>{{ trans('langAIMyProvider') }}</div>
+                                <div class='col-sm-12'>
+                                    <p class='form-control-static'>{{ $ai_provider }}</p>
+                                </div>
+                            </div>
+                            <div class='form-group mt-4'>
                                 <div class='col-sm-12 control-label-notes'>{{ trans('langUserID') }}</div>
                                 <div class='col-sm-12'>
                                     <p class='form-control-static'>{{ $u }}</p>

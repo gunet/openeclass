@@ -1,6 +1,7 @@
 <?php
 
 require_once dirname(__DIR__) . '/AIProviderFactory.php';
+require_once __DIR__ . '/AIDocumentService.php';
 
 /**
  * Main AI Service class for OpenEclass
@@ -30,7 +31,8 @@ class AIService {
      * @return bool True if AI is available and configured
      */
     public function isAvailable(): bool {
-        return $this->primaryProvider !== null && AIProviderFactory::hasEnabledProviders();
+        return ($this->primaryProvider !== null && AIProviderFactory::hasEnabledProviders())
+            || self::getUserProviderConfig($this->userId) !== null;
     }
 
     /**
@@ -40,24 +42,116 @@ class AIService {
      * @return bool True if AI is enabled for the current course
      */
     public function isEnabledForCourse($ai_module_id): bool {
-        $q = Database::get()->querySingle("SELECT ai_modules.id, ai_module_id, name, model_name, all_courses, enabled FROM ai_modules 
-                    JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id 
-                        AND ai_module_id = ?d 
-                        AND enabled = 1", $ai_module_id);
-        if ($q) {
-            if ($q->all_courses == 1) {
-                return true;
-            } else {
-                $q2 = Database::get()->querySingle("SELECT * FROM ai_courses WHERE course_id = ?d AND ai_module = ?d", $this->courseId, $q->id);
-                if ($q2) {
-                    return true;
-                } else {
-                    return false;
-                }
-            }
-        } else {
-            return false;
+        return $this->getModuleProviderConfig($ai_module_id) !== null;
+    }
+
+    /**
+     * @brief Find the provider for an AI module in the current course.
+     * The module must be enabled for the course. An institutional provider that
+     * covers one of the course's hierarchy nodes is preferred; otherwise the
+     * current user's own provider is used, if they have one.
+     * @param int $ai_module_id
+     * @return object|null ai_providers or ai_user_provider row
+     */
+    public function getModuleProviderConfig(int $ai_module_id): ?object {
+        $q = Database::get()->queryArray("SELECT ai_modules.id AS ai_module, all_courses, ai_providers.*
+                    FROM ai_modules
+                    LEFT JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id
+                    WHERE ai_module_id = ?d
+                    ORDER BY ai_modules.id", $ai_module_id);
+        $q = array_filter($q, function ($row) {
+            return $row->all_courses or
+                Database::get()->querySingle("SELECT 1 FROM ai_courses WHERE course_id = ?d AND ai_module = ?d", $this->courseId, $row->ai_module);
+        });
+        if (!$q) {
+            return null;
         }
+        $institutional = array_filter($q, function ($row) {
+            return $row->id and $row->enabled;
+        });
+        return self::selectProviderForCourse($institutional, $this->courseId)
+            ?? self::getUserProviderConfig($this->userId);
+    }
+
+    /**
+     * @brief Get a user's own AI provider, if they have one and the admin allows it
+     * @param int|null $user_id
+     * @return object|null ai_user_provider row
+     */
+    public static function getUserProviderConfig(?int $user_id): ?object {
+        if (!$user_id or !get_config('ai_user_keys', 1)) {
+            return null;
+        }
+        return Database::get()->querySingle("SELECT * FROM ai_user_provider WHERE user_id = ?d", $user_id) ?: null;
+    }
+
+    /**
+     * @brief Get a provider instance for an AI module in the current course
+     * @param int $ai_module_id
+     * @return AIProviderInterface|null
+     */
+    public function getModuleProvider(int $ai_module_id): ?AIProviderInterface {
+        $config = $this->getModuleProviderConfig($ai_module_id);
+        if (!$config) {
+            return null;
+        }
+        $provider = AIProviderFactory::create($config->provider_type, (array) $config);
+        $provider->setAIModule($ai_module_id);
+        return $provider;
+    }
+
+    /**
+     * @brief Pick the provider attached to the hierarchy node closest to the course.
+     * @param array $configs candidate ai_providers rows, in order of preference for ties
+     * @param int|null $course_id
+     * @return object|null
+     */
+    public static function selectProviderForCourse(array $configs, ?int $course_id): ?object {
+        return self::selectProvider($configs, 'course_department', 'course', $course_id);
+    }
+
+    /**
+     * @brief Pick the provider attached to the hierarchy node closest to the user.
+     * @param array $configs candidate ai_providers rows, in order of preference for ties
+     * @param int|null $user_id
+     * @return object|null
+     */
+    public static function selectProviderForUser(array $configs, ?int $user_id): ?object {
+        return self::selectProvider($configs, 'user_department', 'user', $user_id);
+    }
+
+    private static function selectProvider(array $configs, string $table, string $column, ?int $id): ?object {
+        $best = null;
+        $bestCoverage = null;
+        foreach ($configs as $config) {
+            $coverage = self::providerCoverage($config->id, $table, $column, $id);
+            if ($coverage !== null and ($bestCoverage === null or $coverage > $bestCoverage)) {
+                $best = $config;
+                $bestCoverage = $coverage;
+            }
+        }
+        return $best;
+    }
+
+    /**
+     * @brief How specifically a provider covers a course or user: null if it doesn't,
+     * 0 if it covers the whole platform (no nodes), otherwise the lft of the deepest
+     * covering node. Covering nodes are ancestors of the same node, so a larger lft
+     * means a closer ancestor.
+     */
+    private static function providerCoverage(int $provider_id, string $table, string $column, ?int $id): ?int {
+        if (!Database::get()->querySingle("SELECT 1 FROM ai_provider_department WHERE provider = ?d", $provider_id)) {
+            return 0;
+        }
+        if (!$id) {
+            return null;
+        }
+        $q = Database::get()->querySingle("SELECT MAX(p.lft) AS lft FROM ai_provider_department apd
+                    JOIN hierarchy p ON p.id = apd.department
+                    JOIN hierarchy h ON h.lft BETWEEN p.lft AND p.rgt
+                    JOIN `$table` d ON d.department = h.id
+                    WHERE apd.provider = ?d AND d.`$column` = ?d", $provider_id, $id);
+        return ($q and $q->lft !== null) ? intval($q->lft) : null;
     }
 
     /**
@@ -96,22 +190,75 @@ class AIService {
             throw new Exception("$langAIUserForbidden");
         }
 
-        if (!$this->isEnabledForCourse(AI_MODULE_QUESTION_POOL)) {
+        $provider = $this->getModuleProvider(AI_MODULE_QUESTION_POOL);
+        if (!$provider) {
             throw new Exception("$langAINotEnabledCourse");
         }
 
         // Log the AI usage
         $this->logAIUsage('question_generation', [
             'content_length' => strlen($content),
-            'options' => $options
+            'document_size' => isset($options['document']) ? strlen($options['document']['data']) : 0,
+            'options' => array_diff_key($options, ['document' => true])
         ]);
 
         try {
-            return $this->primaryProvider->generateQuestions($content, $options);
+            return $provider->generateQuestions($content, $options);
         } catch (Exception $e) {
             $this->logAIError('question_generation', $e->getMessage());
             throw $e;
         }
+    }
+
+    /**
+     * Whether the provider an AI module uses in this course can read a PDF itself
+     *
+     * @param int $ai_module_id
+     * @return bool
+     */
+    public function canReadDocuments(int $ai_module_id): bool {
+        $provider = $this->getModuleProvider($ai_module_id);
+        return $provider and $provider->supportsDocumentInput();
+    }
+
+    /**
+     * @brief Prepare a document for an AI request: its text when it has any, otherwise
+     * (a PDF without a text layer, e.g. a scan) the PDF itself, cut down to the selected
+     * pages, if the module's provider reads documents
+     * @param object $file Document from AIDocumentService (path, filename, extension)
+     * @param string $pages page or slide range; empty for the whole document
+     * @param int $ai_module_id
+     * @return array 'content' (text to send; empty when the file is sent) and 'document'
+     *               (provider option or null), plus 'text_length' and 'truncated' for
+     *               text, or 'read_as_file'
+     */
+    protected function prepareDocument(object $file, string $pages, int $ai_module_id): array {
+        try {
+            $text = AIDocumentService::extractText($file->path, $file->extension, $pages);
+        } catch (AIDocumentNoTextException $e) {
+            if ($file->extension !== 'pdf' or !$this->canReadDocuments($ai_module_id)) {
+                throw $e;
+            }
+            $data = trim($pages) === '' ? null : AIDocumentService::getPDFPages($file->path, $pages);
+            return [
+                'content' => '',
+                'document' => [
+                    'filename' => $file->filename,
+                    'data' => $data ?? file_get_contents($file->path),
+                    // A file that couldn't be cut down is sent whole, with the pages to use
+                    'pages' => $data === null ? $pages : ''
+                ],
+                'read_as_file' => true
+            ];
+        }
+
+        $content = AIDocumentService::limitText($text);
+        return [
+            'content' => $content,
+            'document' => null,
+            'text_length' => mb_strlen($content),
+            'truncated' => mb_strlen($content) < mb_strlen($text)
+        ];
     }
 
     /**
@@ -165,20 +312,22 @@ class AIService {
     }
 
     /**
-     * Get AI provider information for display
+     * Get information on the provider an AI module uses in the current course, for display
      *
+     * @param int $ai_module_id
      * @return array Provider information
      */
-    public function getProviderInfo(): array {
-        if (!$this->primaryProvider) {
+    public function getProviderInfo(int $ai_module_id): array {
+        $provider = $this->getModuleProvider($ai_module_id);
+        if (!$provider) {
             return ['name' => 'None', 'type' => 'none', 'available' => false];
         }
 
         return [
-            'name' => $this->primaryProvider->getDisplayName(),
-            'type' => $this->primaryProvider->getProviderType(),
+            'name' => $provider->getDisplayName(),
+            'type' => $provider->getProviderType(),
             'available' => true,
-            'models' => $this->primaryProvider->getAvailableModels()
+            'models' => $provider->getAvailableModels()
         ];
     }
 
@@ -189,12 +338,16 @@ class AIService {
     public static function getAIServices(): array {
 
         global $langCourseCreate, $langQuestionPool, $langExercises,
-               $langEvaluationFreeText, $langSyllabus;
+               $langEvaluationFreeText, $langSyllabus, $langQuestionnaire,
+               $langAITextGenerator, $langAiThemeCreator;
 
         return [
             AI_MODULE_QUESTION_POOL => "$langExercises - $langQuestionPool",
             AI_MODULE_FREE_TEXT_EVALUATION => "$langExercises - $langEvaluationFreeText",
-            AI_MODULE_CREATE_COURSE => "$langCourseCreate - $langSyllabus (syllabus)"
+            AI_MODULE_CREATE_COURSE => "$langCourseCreate - $langSyllabus (syllabus)",
+            AI_MODULE_QUESTIONNAIRE => $langQuestionnaire,
+            AI_MODULE_TEXT_GENERATOR => $langAITextGenerator,
+            AI_MODULE_THEME_CREATOR => $langAiThemeCreator
         ];
     }
 
@@ -244,7 +397,7 @@ class AIService {
      * @param string $action Action performed
      * @param array $metadata Additional metadata
      */
-    private function logAIUsage(string $action, array $metadata = []): void {
+    protected function logAIUsage(string $action, array $metadata = []): void {
         // TODO: Implement database logging
         // Database::get()->query("INSERT INTO ai_usage_log (user_id, course_id, action, metadata, created_at) VALUES (?, ?, ?, ?, ?)",
         //     [$this->userId, $this->courseId, $action, json_encode($metadata), date('Y-m-d H:i:s')]);

@@ -59,12 +59,13 @@ if (isset($_GET['parent_post'])) {
     $parent_post = 0;
 }
 
+$extra_vis = $is_editor ? '' : 'AND COALESCE(t.visible, 1) = 1';
 $myrow = Database::get()->querySingle("SELECT f.name, t.title, t.locked
             FROM forum f, forum_topic t
-            WHERE f.id = $forum
-            AND t.id = $topic
+            WHERE f.id = ?d
+            AND t.id = ?d
             AND t.forum_id = f.id
-            AND f.course_id = ?d", $course_id);
+            AND f.course_id = ?d $extra_vis", $forum, $topic, $course_id);
 
 $forum_name = $myrow->name;
 $topic_title = $myrow->title;
@@ -102,10 +103,10 @@ if ($topic_locked == 1) {
 }
 
 if (isset($_POST['submit'])) {
-    $message = $_POST['message'];
+    $message = purify(trim($_POST['message']));
     $poster_ip = Log::get_client_ip();
     $parent_post = $_POST['parent_post'];
-    if (trim($message) == '') {
+    if ($message == '') {
         $tool_content .= "<div class='col-sm-12'>
                 <div class='alert alert-warning'><i class='fa-solid fa-triangle-exclamation fa-lg'></i><span>$langEmptyMsg</span></div>
             </div>
@@ -127,6 +128,9 @@ if (isset($_POST['submit'])) {
             mkdir("$webDir/courses/$course_code/forum/", 0755);
         }
         if (move_uploaded_file($_FILES['topic_file']['tmp_name'], "$webDir/courses/$course_code/forum/$safe_topic_filename")) {
+            if (get_file_extension($topic_filename) == 'svg') { // sanitize svg files
+                file_put_contents("$webDir/courses/$course_code/forum/$safe_topic_filename", sanitizeSVGFile("$webDir/courses/$course_code/forum/$safe_topic_filename"));
+            }
             @chmod("$webDir/courses/$course_code/forum/$safe_topic_filename", 0644);
             $topic_real_filename = $_FILES['topic_file']['name'];
             $topic_filepath = $safe_topic_filename;

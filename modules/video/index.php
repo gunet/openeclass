@@ -40,10 +40,8 @@ require_once 'include/lib/multimediahelper.class.php';
 require_once 'include/lib/mediaresource.factory.php';
 require_once 'include/log.class.php';
 require_once 'modules/admin/extconfig/externals.php';
-require_once 'modules/admin/extconfig/opendelosapp.php';
 require_once 'modules/admin/extconfig/uniflixapp.php';
 require_once 'video_functions.php';
-require_once 'delos_functions.php';
 require_once 'uniflix_functions.php';
 
 $toolName = $langVideo;
@@ -170,13 +168,6 @@ if ($display_tools) {
             'level' => 'primary-label',
             'button-class' => 'btn-success');
     }
-    if (isDelosEnabled()) {
-        $actionBarArray[] = array('title' => $langAddOpenDelosVideoLink,
-            'url' => $urlAppend . "modules/video/edit.php?course=" . $course_code . "&amp;form_input=opendelos",
-            'icon' => 'fa-plus-circle',
-            'level' => 'primary-label',
-            'button-class' => 'btn-success');
-    }
     $action_bar = action_bar($actionBarArray);
 }
 
@@ -195,15 +186,7 @@ if ($is_in_tinymce) {
 add_units_navigation(TRUE); // TODO: test
 ModalBoxHelper::loadModalBox(true);
 
-if (isset($_GET['form_input']) and $_GET['form_input'] === 'opendelos') {
-    load_js('datatables');
-    list($jsonPublicObj, $jsonPrivateObj, $checkAuth) = requestDelosJSON();
-    $data['jsonPublicObj'] = $jsonPublicObj;
-    $data['jsonPrivateObj'] = $jsonPrivateObj;
-    $data['checkAuth'] = $checkAuth;
-    $data['currentVideoLinks'] = getCurrentVideoLinks();
-    view('modules.video.editdelos', $data);
-} else if (isset($_GET['form_input']) and $_GET['form_input'] === 'uniflix') {
+if (isset($_GET['form_input']) and $_GET['form_input'] === 'uniflix') {
     load_js('datatables');
     list($jsonPublicObj, $jsonPrivateObj, $checkAuth) = requestUniFlixJSON();
     $data['jsonPublicObj'] = $jsonPublicObj;

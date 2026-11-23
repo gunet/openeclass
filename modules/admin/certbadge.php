@@ -29,7 +29,7 @@ require_once 'modules/progress/process_functions.php';
 
 load_js('tools.js');
 load_js('slimselect');
-//var_dump($_SESSION);
+
 function has_full_rights_on_certificate($certificate_department_id) {
     global $is_admin, $is_departmentmanage_user;
 
@@ -273,13 +273,20 @@ if (isset($_POST['submit_cert_template'])) { // insert certificate template
         $allcourses = 0; // cert template is assigned to specific courses
     }
     if (isset($_POST['cert_id'])) {
+        if (isset($_POST['certhtmlfile']) && str_contains($_POST['certhtmlfile'], '/')) {
+            die("Error : The filename cannot contain /");
+        }
         if ($_FILES['filename']['size'] > 0) { // replace file if needed
             $filename = $_FILES['filename']['name'];
             validateUploadedFile($filename, 3);
-            if (move_uploaded_file($_FILES['filename']['tmp_name'], "$webDir" . CERT_TEMPLATE_PATH . "$filename")) {
+            $certificate_directory = safe_filename() . "/";
+            $certificate_path = $webDir . CERT_TEMPLATE_PATH . $certificate_directory;
+            $certificate_file = $certificate_path . $filename;
+            make_dir($certificate_path);
+            if (move_uploaded_file($_FILES['filename']['tmp_name'], $certificate_file)) {
                 $files_in_zip = array();
                 $archive = new ZipArchive;
-                if ($archive->open("$webDir" . CERT_TEMPLATE_PATH . "$filename")) {
+                if ($archive->open($certificate_file) === TRUE) {
                     // check for file type in zip contents
                     for ($i = 0; $i < $archive->numFiles; $i++) {
                         $stat = $archive->statIndex($i, ZipArchive::FL_ENC_RAW);
@@ -288,18 +295,31 @@ if (isset($_POST['submit_cert_template'])) { // insert certificate template
                             validateUploadedFile(my_basename($files_in_zip[$i]), 3);
                         }
                     }
-                    if ($archive->extractTo("$webDir" . CERT_TEMPLATE_PATH)) {
+                    if ($archive->extractTo($certificate_path)) {
                         $archive->close();
-                        $old_file = Database::get()->querySingle("SELECT filename FROM certificate_template WHERE id = ?d", $_POST['cert_id'])->filename;
-                        unlink($webDir . CERT_TEMPLATE_PATH . $old_file); // delete old template
+                        $old_cert = Database::get()->querySingle("SELECT `filename`, `version_key` FROM certificate_template WHERE id = ?d", $_POST['cert_id']);
+                        $old_dir = strstr($old_cert->filename, '/', true);
+                        if ($old_dir !== false && $old_dir !== '' && $old_dir !== '.' && $old_dir !== '..') {
+                            // Κρατάμε το ίδιο filename
+                            deleteDirectory($webDir . CERT_TEMPLATE_PATH . $old_dir);
+                            if (rename(rtrim($certificate_path, '/'), $webDir . CERT_TEMPLATE_PATH . $old_dir)) {
+                                $certificate_directory = $old_dir . '/';
+                            }
+                        }
+                        $newfilename = $certificate_directory . str_replace('.html', '', $_POST['certhtmlfile']);
+                        $version_key = $old_cert->version_key;
+                        if (!$version_key || !str_contains($version_key, '__custom__')) {
+                            $version_key = next_custom_cert_version_key();
+                        }
                         Database::get()->querySingle("UPDATE certificate_template SET
                                                         name = ?s,
                                                         description = ?s,
                                                         filename = ?s,
                                                         orientation = ?s,
-                                                        all_courses = ?s
+                                                        all_courses = ?s,
+                                                        version_key = ?s
                                                        WHERE id = ?d",
-                                                    $_POST['name'], $_POST['description'], $_POST['certhtmlfile'], $_POST['orientation'], $allcourses, $_POST['cert_id']);
+                                                    $_POST['name'], $_POST['description'], $newfilename, $_POST['orientation'], $allcourses, $version_key, $_POST['cert_id']);
                         Database::get()->query("DELETE FROM course_certificate_template WHERE certificate_template_id = ?d", $_POST['cert_id']);
                         if ($allcourses == 0) {
                             foreach ($cert_template_courses as $cert_template_course_id) {
@@ -329,6 +349,9 @@ if (isset($_POST['submit_cert_template'])) { // insert certificate template
             }
         }
     } else {
+        if (isset($_POST['certhtmlfile']) && str_contains($_POST['certhtmlfile'], '/')) {
+            die("Error : The filename cannot contain /");
+        }
         $filename = $_FILES['filename']['name'];
         validateUploadedFile($filename, 3);
         $certificate_directory = safe_filename() . "/";
@@ -338,7 +361,7 @@ if (isset($_POST['submit_cert_template'])) { // insert certificate template
         if (move_uploaded_file($_FILES['filename']['tmp_name'], $certificate_file)) {
             $files_in_zip = array();
             $archive = new ZipArchive;
-            if ($archive->open($certificate_file)) {
+            if ($archive->open($certificate_file) === TRUE) {
                 // check for file type in zip contents
                 for ($i = 0; $i < $archive->numFiles; $i++) {
                     $stat = $archive->statIndex($i, ZipArchive::FL_ENC_RAW);
@@ -349,13 +372,17 @@ if (isset($_POST['submit_cert_template'])) { // insert certificate template
                 }
                 if ($archive->extractTo($certificate_path)) {
                     $archive->close();
+                    // Αφόρα τα custom certificates που ανεβάζει ένας διαχειριστής στην πλατφόρμα.
+                    // Θα έχουν version_key => '45__custom__1', '3__1', '45__1'
+                    $version_key = next_custom_cert_version_key();
                     $q = Database::get()->query("INSERT INTO certificate_template SET
                                         name = ?s,
                                         description = ?s,
                                         filename = ?s,
                                         orientation = ?s,
                                         all_courses = ?s,
-                                        department_id=?d", $_POST['name'], $_POST['description'], $certificate_directory . $_POST['certhtmlfile'], $_POST['orientation'], $allcourses, $tenant_department_id);
+                                        department_id=?d,
+                                        version_key = ?s", $_POST['name'], $_POST['description'], $certificate_directory . str_replace('.html', '', $_POST['certhtmlfile']), $_POST['orientation'], $allcourses, $tenant_department_id, $version_key);
                     $cert_template_id = $q->lastInsertID;
                     if ($allcourses == 0) {
                         foreach ($cert_template_courses as $cert_template_course_id) {
@@ -483,7 +510,14 @@ if (isset($_GET['action'])) {
 
             $cert_name = $cert_data->name;
             $cert_description = $cert_data->description;
-            $cert_htmlfile = $cert_data->filename;
+            if (str_contains($cert_data->filename, '/')) { // new way
+                $old_filepath_info = explode('/', $cert_data->filename);
+                if (count($old_filepath_info) > 1) {
+                    $cert_htmlfile = $old_filepath_info[1];
+                } 
+            } else { // old way
+                $cert_htmlfile = $cert_data->filename;
+            }
             $cert_orientation = $cert_data->orientation;
             $cert_all_courses = $cert_data->all_courses;
             if ($cert_orientation == "P") {
@@ -775,7 +809,7 @@ if (isset($_GET['action'])) {
                 foreach ($sql1 as $cert_data) {
                     $is_allowed_to_configure_certificate = has_full_rights_on_certificate($cert_data->department_id);
                     $oldCert = false;
-                    if (!str_contains($cert_data->filename, '.html')) { // new way
+                    if (str_contains($cert_data->filename, '/')) { // new way
                         $cert_image_path = getFilepaths(true, $cert_data->id, 'thumbnail');
                         $thumbnailPath = getFilenames(true, $cert_data->id, 'thumbnail');
                     } else { // old way
@@ -914,3 +948,41 @@ draw($tool_content, 3, null, $head_content);
 
 
 
+function next_custom_cert_version_key(): string {
+    $certs_keys = Database::get()->queryArray("SELECT `version_key` FROM certificate_template
+                                                WHERE LEFT(version_key, 3) <> '3__'
+                                                AND LOCATE('__custom__', version_key) > 0");
+    $certs_keys_arr = [];
+    foreach ($certs_keys as $k) {
+        $cert_str = explode('__', $k->version_key);
+        if (count($cert_str) == 3 && ctype_digit($cert_str[2])) {
+            $certs_keys_arr[] = (int) $cert_str[2];
+        }
+    }
+    $next = (count($certs_keys_arr) > 0) ? (max($certs_keys_arr) + 1) : 1;
+    $version_number = preg_replace('/\D/', '', (string) get_config('version'));
+
+    return $version_number . '__custom__' . $next;
+}
+
+function deleteDirectory($dir) {
+    if (!is_dir($dir)) {
+        return false;
+    }
+
+    foreach (scandir($dir) as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+
+        $path = $dir . DIRECTORY_SEPARATOR . $item;
+
+        if (is_dir($path)) {
+            deleteDirectory($path);
+        } else {
+            unlink($path);
+        }
+    }
+
+    return rmdir($dir);
+}

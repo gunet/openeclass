@@ -62,7 +62,13 @@ if (($group_id) and !$is_editor) {
     }
 }
 
-$myrow = Database::get()->querySingle("SELECT id, name FROM forum WHERE id = ?d AND course_id = ?d", $forum_id, $course_id);
+$forum_vis_check = $is_editor ? '' : 'AND COALESCE(visible, 1) = 1';
+$myrow = Database::get()->querySingle("SELECT id, name FROM forum WHERE id = ?d AND course_id = ?d $forum_vis_check", $forum_id, $course_id);
+
+if (!$myrow) {
+    header("Location: index.php?course=$course_code");
+    exit();
+}
 
 $forum_name = $myrow->name;
 $forum_id = $myrow->id;
@@ -140,7 +146,7 @@ if (($is_editor) and isset($_GET['topicdel'])) {
         //delete forum posts rating first
         Database::get()->query("DELETE FROM rating WHERE rtype = ?s AND rid = ?d", 'forum_post', $r->id);
         Database::get()->query("DELETE FROM rating_cache WHERE rtype = ?s AND rid = ?d", 'forum_post', $r->id);
-        Database::get()->query("DELETE FROM forum_post WHERE id = $r->id");
+        Database::get()->query("DELETE FROM forum_post WHERE id = ?d", $r->id);
         triggerForumGame($course_id, $uid, ForumEvent::DELPOST);
         triggerTopicGame($course_id, $uid, ForumTopicEvent::DELPOST, $topic_id);
         triggerForumAnalytics($course_id, $uid, ForumAnalyticsEvent::FORUMEVENT);
@@ -172,10 +178,10 @@ if (($is_editor) and isset($_GET['topicdel'])) {
     }
 
     Database::get()->query("UPDATE forum SET num_topics = ?d,
-                                num_posts = num_posts-$number_of_posts,
+                                `num_posts` = `num_posts`-?d,
                                 last_post_id = ?d
                             WHERE id = ?d
-                                AND course_id = ?d", $num_topics, $last_post, $forum_id, $course_id);
+                                AND course_id = ?d", $num_topics, $number_of_posts, $last_post, $forum_id, $course_id);
     Database::get()->query("DELETE FROM forum_notify WHERE topic_id = ?d AND course_id = ?d", $topic_id, $course_id);
     Session::flash('message',$langTopicDeleted);
     Session::flash('alert-class', 'alert-success');
@@ -208,22 +214,56 @@ if (isset($_GET['topicpin'])) {
 if ($is_editor and isset($_GET['topiclock'])) {
     if (isset($_GET['topic_id'])) {
         $topic_id = intval($_GET['topic_id']);
+        Database::get()->query("UPDATE forum_topic SET locked = !locked WHERE id = ?d AND forum_id = ?d", $topic_id, $forum_id);
+        $locked = Database::get()->querySingle("SELECT locked FROM forum_topic WHERE id = ?d AND forum_id = ?d", $topic_id, $forum_id)->locked;
+        if ($locked == 0) {
+            Session::flash('message', $langUnlockedTopic);
+        } else {
+            Session::flash('message', $langLockedTopic);
+        }
+        Session::flash('alert-class', 'alert-success');
+        $redirect_url = "modules/forum/viewforum.php?course=$course_code&forum=$forum_id";
+        if ($unit) {
+            $redirect_url .= "&unit=$unit";
+        }
+        if (isset($_GET['start']) and $_GET['start'] > 0) {
+            $redirect_url .= "&start=" . intval($_GET['start']);
+        }
+        redirect_to_home_page($redirect_url);
     }
-    Database::get()->query("UPDATE forum_topic SET locked = !locked WHERE id = ?d", $topic_id);
-    $locked = Database::get()->querySingle("SELECT locked FROM forum_topic WHERE id = ?d", $topic_id)->locked;
-    if ($locked == 0) {
-        $tool_content .= "<div class='col-sm-12'><div class='alert alert-success'><i class='fa-solid fa-circle-check fa-lg'></i><span>$langUnlockedTopic</span></div></div>";
-    } else {
-        $tool_content .= "<div class='col-sm-12'><div class='alert alert-success'><i class='fa-solid fa-circle-check fa-lg'></i><span>$langLockedTopic</span></div></div>";
-    }
-
 }
 
-$result = Database::get()->queryArray("SELECT t.*, p.post_time, t.poster_id AS topic_poster_id, p.poster_id AS poster_id, f.cat_id
+// visible and invisible topic
+if ($is_editor and (isset($_GET['topicvisible']) or isset($_GET['topicvis']))) {
+    if (isset($_GET['topic_id'])) {
+        $topic_id = intval($_GET['topic_id']);
+        $param_vis = isset($_GET['topicvisible']) ? $_GET['topicvisible'] : $_GET['topicvis'];
+        if ($param_vis === '0' || $param_vis === '1') {
+            $new_vis = intval($param_vis);
+        } else {
+            $cur_vis = Database::get()->querySingle("SELECT visible FROM forum_topic WHERE id = ?d AND forum_id = ?d", $topic_id, $forum_id);
+            $new_vis = ($cur_vis && $cur_vis->visible) ? 0 : 1;
+        }
+        Database::get()->query("UPDATE forum_topic SET visible = ?d WHERE id = ?d AND forum_id = ?d", $new_vis, $topic_id, $forum_id);
+        Session::flash('message', $langViMod);
+        Session::flash('alert-class', 'alert-success');
+        $redirect_url = "modules/forum/viewforum.php?course=$course_code&forum=$forum_id";
+        if ($unit) {
+            $redirect_url .= "&unit=$unit";
+        }
+        if (isset($_GET['start']) and $_GET['start'] > 0) {
+            $redirect_url .= "&start=" . intval($_GET['start']);
+        }
+        redirect_to_home_page($redirect_url);
+    }
+}
+
+$visibility_check = $is_editor ? '' : 'AND COALESCE(t.visible, 1) = 1';
+$result = Database::get()->queryArray("SELECT t.*, t.visible AS topic_visible, p.post_time, t.poster_id AS topic_poster_id, p.poster_id AS poster_id, f.cat_id
         FROM forum_topic t
         LEFT JOIN forum_post p ON t.last_post_id = p.id
         INNER JOIN forum f ON t.forum_id = f.id
-        WHERE t.forum_id = ?d
+        WHERE t.forum_id = ?d $visibility_check
         ORDER BY t.pin_time DESC, topic_time DESC", $forum_id);
 
 if (count($result) > 0) { // topics found
@@ -246,6 +286,7 @@ if (count($result) > 0) { // topics found
         $last_post_datetime = $myrow->post_time;
         $topic_title = $myrow->title;
         $topic_locked = $myrow->locked;
+        $topic_visible = isset($myrow->topic_visible) ? intval($myrow->topic_visible) : intval($myrow->visible);
         $pin_time = $myrow->pin_time;
 
         $pin_action = $pin_time ? 1 : 0;
@@ -262,6 +303,12 @@ if (count($result) > 0) { // topics found
             $image_lock = icon('fa-lock');
         } else {
             $image_lock = '';
+        }
+
+        if ($topic_visible == 0) {
+            $image_invisible = icon('fa-eye-slash');
+        } else {
+            $image_invisible = '';
         }
 
         if ($replies >= HOT_THRESHOLD) {
@@ -289,7 +336,8 @@ if (count($result) > 0) { // topics found
             $image_notify = '';
         }
 
-        $tool_content .= "<td><div class='d-flex justify-content-between border-0'><a href='$topiclink'>" . q($topic_title) . "</a> <span class='d-flex align-items-center gap-2'>$image_lock $image_fire $image_notify $pin_icon</span></div></td>";
+        $vis_class = ($topic_visible == 0) ? " class='not_visible'" : "";
+        $tool_content .= "<tr$vis_class><td><div class='d-flex justify-content-between border-0'><a href='$topiclink'>" . q($topic_title) . "</a> <span class='d-flex align-items-center gap-2'>$image_lock $image_invisible $image_fire $image_notify $pin_icon</span></div></td>";
         $tool_content .= "<td>$replies</td>";
         $tool_content .= "<td>" . q(uid_to_name($myrow->topic_poster_id)) . "</td>";
         $tool_content .= "<td>$myrow->num_views</td>";
@@ -314,46 +362,61 @@ if (count($result) > 0) { // topics found
             $topic_icon = toggle_icon($topic_action_notify);
         }
         $tool_content .= "<td class='text-end option-btn-cell'>";
+        $target_vis = ($topic_visible == 1) ? 0 : 1;
         if ($unit) {
             $modify_link = "../forum/forum_admin.php?course=$course_code&amp;forumtopicedit=yes&amp;topic_id=$myrow->id";
             $del_link = "../forum/viewforum.php?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topicdel=yes";
+            $lock_link = "../forum/viewforum.php?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topiclock=yes";
+            $unlock_link = "../forum/viewforum.php?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topiclock=yes";
+            $vis_link = "../forum/viewforum.php?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topicvisible=$target_vis";
         } else {
             $modify_link = "forum_admin.php?course=$course_code&amp;forumtopicedit=yes&amp;topic_id=$myrow->id";
             $del_link = "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topicdel=yes";
+            $lock_link = "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topiclock=yes";
+            $unlock_link = "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topiclock=yes";
+            $vis_link = "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topicvisible=$target_vis";
         }
 
-        $dyntools = (!$is_editor) ? array() : array(
-            array('title' => $langModify,
+        $dyntools = array();
+        if ($is_editor) {
+            $dyntools[] = array(
+                'title' => $langModify,
                 'url' => $modify_link,
                 'icon' => 'fa-edit'
-            ),
-            array('title' => $langDelete,
+            );
+            if ($topic_visible == 1) {
+                $dyntools[] = array(
+                    'title' => $langViewHide,
+                    'url' => $vis_link,
+                    'icon' => 'fa-eye-slash'
+                );
+            } else {
+                $dyntools[] = array(
+                    'title' => $langViewShow,
+                    'url' => $vis_link,
+                    'icon' => 'fa-eye'
+                );
+            }
+            if ($topic_locked == 0) {
+                $dyntools[] = array(
+                    'title' => $langLockTopic,
+                    'url' => $lock_link,
+                    'icon' => 'fa-lock'
+                );
+            } else {
+                $dyntools[] = array(
+                    'title' => $langUnlockTopic,
+                    'url' => $unlock_link,
+                    'icon' => 'fa-unlock'
+                );
+            }
+            $dyntools[] = array(
+                'title' => $langDelete,
                 'url' => $del_link,
                 'icon' => 'fa-xmark',
                 'class' => 'delete',
-                'confirm' => $langConfirmDelete)
-        );
-
-        if ($is_editor) {
-            if ($unit) {
-                $lock_link = "../forum/viewforum.php?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topiclock=yes";
-                $unlock_link = "../forum/viewforum.php?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topiclock=yes";
-            } else {
-                $lock_link = "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topiclock=yes";
-                $unlock_link = "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;forum=$forum_id&amp;topic_id=$myrow->id&amp;topiclock=yes";
-            }
-
-            if ($topic_locked == 0) {
-                $dyntools[] = array('title' => $langLockTopic,
-                    'url' => $lock_link,
-                    'icon' => 'fa-lock'
-                    );
-            } else {
-                $dyntools[] = array('title' => $langUnlockTopic,
-                    'url' => $unlock_link,
-                    'icon' => 'fa-unlock'
-                    );
-            }
+                'confirm' => $langConfirmDelete
+            );
         }
 
         if ($unit) {

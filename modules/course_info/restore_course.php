@@ -34,7 +34,7 @@ require_once 'restore_functions.php';
 $treeObj = new Hierarchy();
 $courseObj = new Course();
 
-load_js('jstree3');
+load_js('jstree');
 
 list($js, $html) = $treeObj->buildCourseNodePicker();
 $head_content .= $js;
@@ -115,26 +115,6 @@ if (isset($_FILES['archiveZipped']) and $_FILES['archiveZipped']['size'] > 0) {
             $description = '';
         }
         $tool_content = course_details_form($data['public_code'], $data['title'], $data['prof_names'], $data['lang'], null, $data['visible'], $description, $hierarchy);
-    } elseif (($data = get_serialized_file('cours'))) {
-        // 2.x-style backup
-        $data = $data[0];
-        if (isset($data['fake_code'])) {
-            $data['public_code'] = $data['fake_code'];
-        }
-        $faculte = get_serialized_file('faculte');
-        $course_units = get_serialized_file('course_units');
-        $unit_resources = get_serialized_file('unit_resources');
-        $description = '';
-        if (($unit_data = search_table_dump($course_units, 'order', -1))) {
-            if (($resource_data = search_table_dump($unit_resources, 'order', -1))) {
-                $description = purify($resource_data['comments']);
-            }
-        }
-        $tool_content = course_details_form($data['public_code'], $data['intitule'], $data['titulaires'], $data['languageCourse'], $data['type'], $data['visible'], $description, $faculte);
-    } else {
-        // Old-style backup
-        $data = parse_backup_php($base . '/backup.php');
-        $tool_content = course_details_form($data['code'], $data['title'], $data['prof_names'], $data['lang'], $data['type'], $data['visible'], $data['description'], $data['faculty']);
     }
 } else {
 

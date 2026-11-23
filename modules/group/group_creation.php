@@ -140,11 +140,57 @@ if (isset($_GET['all'])) {
     } else {
             $tool_content_tutor = display_user($tutors);
     }
+    // accordion section header, same design as the assignment / exercise / course forms
+    $accordion_item = function ($id, $icon, $title, $info) {
+        return "<div class='accordion-item'>
+            <h2 class='accordion-header'>
+                <button class='accordion-button' type='button' data-bs-toggle='collapse' data-bs-target='#$id'
+                        aria-expanded='false' aria-controls='$id'>
+                    <span class='accordion-icon'><i class='$icon'></i></span>
+                    <span class='accordion-title'>
+                        <span class='accordion-title-text'>$title</span>
+                        <small class='accordion-subtitle'>$info</small>
+                    </span>
+                </button>
+            </h2>
+            <div id='$id' class='accordion-collapse collapse'>
+                <div class='accordion-body'>";
+    };
+    $accordion_item_end = "</div></div></div>";
+
+    $head_content .= "<style>
+        #groupAccordion .accordion-button.accordion-button-static { cursor: default; }
+        #groupAccordion .accordion-button.accordion-button-static::after { display: none !important; content: none !important; }
+    </style>
+    <script type='text/javascript'>
+        $(function () {
+            // Open the accordion section that contains a validation error
+            const \$errorPanel = $('#groupAccordion .accordion-collapse').has('.has-error').first();
+            if (\$errorPanel.length) {
+                \$errorPanel.addClass('show');
+                $('[data-bs-target=\"#' + \$errorPanel.attr('id') + '\"]').attr('aria-expanded', 'true');
+            }
+        });
+    </script>";
+
     $tool_content .= "<div class='d-lg-flex gap-4 mt-4'>
-    <div class='flex-grow-1'><div class='form-wrapper form-edit rounded'>
+    <div class='flex-grow-1'><div class='form-wrapper form-edit rounded' style='padding: 0px !important; border: 0px !important; background-color: transparent !important;'>
         <form class='form-horizontal' role='form' method='post' action='index.php?course=$course_code'>
         <fieldset>
         <legend class='mb-0' aria-label='$langForm'></legend>
+        <div class='accordion exercise-accordion' id='groupAccordion'>
+        <div class='accordion-item'>
+            <h2 class='accordion-header'>
+                <button class='accordion-button accordion-button-static' type='button' tabindex='-1'>
+                    <span class='accordion-icon'><i class='fa-solid fa-file-lines'></i></span>
+                    <span class='accordion-title'>
+                        <span class='accordion-title-text'>$langBasicItems</span>
+                        <small class='accordion-subtitle'>$langGroupBasicInfo</small>
+                    </span>
+                </button>
+            </h2>
+            <div id='groupBasic' class='accordion-collapse'>
+                <div class='accordion-body'>
         <div class='form-group".(Session::getError('group_name') ? " has-error" : "")."'>
             <label for='group_name_id' class='col-sm-12 control-label-notes'>$langGroupName <span class='asterisk Accent-200-cl'>(*)</span></label>
             <div class='col-sm-12'>
@@ -156,9 +202,33 @@ if (isset($_GET['all'])) {
           <label for='description_id' class='col-sm-12 control-label-notes'>$langDescription $langOptional</label>
           <div class='col-sm-12'><textarea id='description_id' class='form-control' name='description' rows='2' cols='60'></textarea></div>
         </div>
-       
-           
-                <div class='form-group".(Session::getError('group_max') ? " has-error" : "")." mt-4'>
+        <div class='form-group mt-4'>
+            <label for='selectcategory' class='col-sm-12 control-label-notes'>$langCategory</label>
+            <div class='col-sm-12'>
+                <select class='form-select' name='selectcategory' id='selectcategory'>
+                <option value='0'>--</option>";
+        if ($social_bookmarks_enabled) {
+            $tool_content .= "<option value='-2'";
+            if (isset($category) and -2 == $category) {
+                $tool_content .= " selected='selected'";
+            }
+            $tool_content .= ">$langSocialCategory</option>";
+        }
+        $resultcategories = Database::get()->queryArray("SELECT * FROM group_category WHERE course_id = ?d ORDER BY `name`", $course_id);
+        foreach ($resultcategories as $myrow) {
+            $tool_content .= "<option value='"  . $myrow->id . "'";
+            if (isset($category) and $myrow->id == $category) {
+                $tool_content .= " selected='selected'";
+            }
+            $tool_content .= '>' . q($myrow->name) . "</option>";
+        }
+        $tool_content .= "
+            </select>
+            </div>
+        </div>
+        $accordion_item_end
+        " . $accordion_item('groupMembers', 'fa-solid fa-users', $langGroupMembers, $langGroupMembersFormInfo) . "
+                <div class='form-group".(Session::getError('group_max') ? " has-error" : "")."'>
                     <label for='group_max_id' class='col-sm-12 control-label-notes'>$langNewGroupMembers</label>
                     <div class='col-sm-12'>
                         <input id='group_max_id' class='form-control' type=text name='group_max' value='$group_max_value' size=2>
@@ -245,31 +315,9 @@ if (isset($_GET['all'])) {
             </div>
       </div>
     </div>
-    <div class='form-group mt-4'>
-            <label for='selectcategory' class='col-sm-12 control-label-notes'>$langCategory</label>
-            <div class='col-sm-12'>
-                <select class='form-select' name='selectcategory' id='selectcategory'>
-                <option value='0'>--</option>";
-        if ($social_bookmarks_enabled) {
-            $tool_content .= "<option value='-2'";
-            if (isset($category) and -2 == $category) {
-                $tool_content .= " selected='selected'";
-            }
-            $tool_content .= ">$langSocialCategory</option>";
-        }
-        $resultcategories = Database::get()->queryArray("SELECT * FROM group_category WHERE course_id = ?d ORDER BY `name`", $course_id);
-        foreach ($resultcategories as $myrow) {
-            $tool_content .= "<option value='"  . $myrow->id . "'";
-            if (isset($category) and $myrow->id == $category) {
-                $tool_content .= " selected='selected'";
-            }
-            $tool_content .= '>' . q($myrow->name) . "</option>";
-        }
-        $tool_content .= "
-            </select>
-            </div>
-        </div>
-            <div class='form-group mt-4'>
+    $accordion_item_end
+    " . $accordion_item('groupRegistration', 'fa-solid fa-user-plus', $langGroupRegistration, $langGroupRegistrationInfo) . "
+            <div class='form-group'>
                 <div class='col-sm-12 control-label-notes mb-2'>$langGroupStudentRegistrationType</div>
                 <div class='col-sm-12'>
                     <div class='checkbox'>
@@ -291,7 +339,9 @@ if (isset($_GET['all'])) {
                     </div>
                 </div>
             </div>
-            <div class='form-group mt-4'>
+            $accordion_item_end
+            " . $accordion_item('groupTools', 'fa-solid fa-toolbox', $langGroupTools, $langGroupToolsInfo) . "
+            <div class='form-group'>
                 <div class='col-sm-12 control-label-notes mb-2'>$langPrivate_1</div>
                 <div class='col-sm-12'>
                     <div class='radio'>
@@ -366,6 +416,8 @@ if (isset($_GET['all'])) {
                     </div>";
             }
 
+        $tool_content .= "$accordion_item_end
+        </div>";
         $tool_content .= "<input type='hidden' name='group_quantity' value='1'>";
         $tool_content .= "<div class='form-group mt-5'>
             <div class='col-12 d-flex justify-content-end align-items-center gap-2'>

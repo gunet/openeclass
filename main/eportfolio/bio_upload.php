@@ -25,7 +25,6 @@ require_once '../../include/baseTheme.php';
 require_once 'main/eportfolio/eportfolio_functions.php';
 
 check_uid();
-check_guest();
 
 $toolName = $langMyePortfolio;
 $pageName = $langUploadBio;

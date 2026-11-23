@@ -220,7 +220,7 @@ if ($is_editor) {
     }    // End add resources
     if (isset($_GET['manage']) ) {
         if ( isset($_GET['newuc']) ) {
-            add_certificate('badge', $langUnitCompletion, '', $langUnitCompletionMessage,'', q(get_config('institution')), 1, -1, null, $unit_id);
+            add_certificate('badge', $langUnitCompletion, '', '', $langUnitCompletionMessage,'', q(get_config('institution')), 1, -1, null, $unit_id);
             $badge = Database::get()->querySingle("SELECT * FROM badge WHERE course_id = ?d AND unit_id=?d", $course_id, $unit_id);
             $element_id = $badge->id;
             $display = FALSE;

@@ -29,7 +29,8 @@ function new_edit_assignment($assignment_id = null) {
     global $course_id, $language, $autojudge;
 
     load_js('bootstrap-datetimepicker');
-    load_js('select2');
+    //load_js('select2');
+    load_js('slimselect');
 
     $assignee_options = '';
     $unassigned_options = '';
@@ -1339,11 +1340,14 @@ function display_assignment_submissions_graph_results($id)
  * @return string
  */
 function show_turnitin_integration($id) {
-    global $course_code, $langTurnitinIntegration, $urlAppend;
+    global $course_id, $course_code, $langTurnitinIntegration, $urlAppend;
 
     $html_content = '';
 
-    $assignment = Database::get()->querySingle("SELECT * FROM assignment WHERE id = ?d", $id);
+    $assignment = Database::get()->querySingle("SELECT * FROM assignment WHERE course_id = ?d AND id = ?d", $course_id, $id);
+    if (!$assignment) {
+        return $html_content;
+    }
     $lti = Database::get()->querySingle("SELECT * FROM lti_apps WHERE id = ?d", $assignment->lti_template);
 
     if ($assignment->launchcontainer == LTI_LAUNCHCONTAINER_EMBED) {
@@ -1601,6 +1605,9 @@ function add_assignment() {
                     $ext = get_file_extension($_FILES['userfile']['name']);
                     $filename = "$secret/$local_name" . (empty($ext) ? '' : '.' . $ext);
                     if (move_uploaded_file($_FILES['userfile']['tmp_name'], "$workPath/admin_files/$filename")) {
+                        if ($ext == 'svg') { // sanitize svg files
+                            file_put_contents("$workPath/admin_files/$filename", sanitizeSVGFile("$workPath/admin_files/$filename"));
+                        }
                         @chmod("$workPath/admin_files/$filename", 0644);
                         $file_name = $_FILES['userfile']['name'];
                         Database::get()->query("UPDATE assignment SET file_path = ?s, file_name = ?s WHERE id = ?d", $filename, $file_name, $id);
@@ -1751,27 +1758,30 @@ function edit_assignment($id) {
             $file_name = $row->file_name;
         } else {
             validateUploadedFile($_FILES['userfile']['name'], 2);
+            $ext = get_file_extension($_FILES['userfile']['name']);
             $student_name = trim(uid_to_name($uid));
             $local_name = !empty($student_name)? $student_name : uid_to_name($uid, 'username');
-            $am = Database::get()->querySingle("SELECT am FROM user WHERE id = ?d", $uid)->am;
+            $am = uid_to_am($uid);
             if (!empty($am)) {
                 $local_name .= $am;
             }
             $local_name = greek_to_latin($local_name);
             $local_name = replace_dangerous_char($local_name);
             $secret = $row->secret_directory;
-            $ext = get_file_extension($_FILES['userfile']['name']);
             $filename = "$secret/$local_name" . (empty($ext) ? '' : '.' . $ext);
             make_dir("$workPath/admin_files/$secret");
             if (move_uploaded_file($_FILES['userfile']['tmp_name'], "$workPath/admin_files/$filename")) {
+                if ($ext == 'svg') { // sanitize svg files
+                    file_put_contents("$workPath/admin_files/$filename", sanitizeSVGFile("$workPath/admin_files/$filename"));
+                }
                 @chmod("$workPath/admin_files/$filename", 0644);
                 $file_name = $_FILES['userfile']['name'];
             }
         }
         $notify_submission = isset($_POST['notify_submission']) ? 1 : 0;
         $assignment_type = intval($_POST['assignment_type']);
-        $lti_template = isset($_POST['lti_template']) ? $_POST['lti_template'] : NULL;
-        $launchcontainer = isset($_POST['lti_launchcontainer']) ? $_POST['lti_launchcontainer'] : NULL;
+        $lti_template = $_POST['lti_template'] ?? NULL;
+        $launchcontainer = $_POST['lti_launchcontainer'] ?? NULL;
         $tii_feedbackreleasedate = datetimeCreateAndFormat($_POST['tii_feedbackreleasedate'] ?? null, NULL);
         $tii_internetcheck = isset($_POST['tii_internetcheck']) ? 1 : 0;
         $tii_institutioncheck = isset($_POST['tii_institutioncheck']) ? 1 : 0;
@@ -2025,6 +2035,9 @@ function submit_work($id, $on_behalf_of = null) {
                     $destination = $workPath . '/' . $filename;
 
                     $moved = move_uploaded_file($file['tmp_name'], $destination);
+                    if ($ext == 'svg') { // sanitize svg files
+                        file_put_contents($destination, sanitizeSVGFile($destination));
+                    }
 
                     if (!$moved) {
                         $all_files_moved = false;
@@ -3381,8 +3394,12 @@ function submit_grade_comments($args): void
             validateUploadedFile($comments_filename); // check file type
             $comments_filename = add_ext_on_mime($comments_filename);
             // File name used in file system and path field
-            $safe_comments_filename = safe_filename(get_file_extension($comments_filename));
+            $ext = get_file_extension($comments_filename);
+            $safe_comments_filename = safe_filename($ext);
             if (move_uploaded_file($_FILES['comments_file']['tmp_name'], "$workPath/admin_files/$safe_comments_filename")) {
+                if ($ext == 'svg') { // sanitize svg files
+                    file_put_contents("$workPath/admin_files/$safe_comments_filename", sanitizeSVGFile("$workPath/admin_files/$safe_comments_filename"));
+                }
                 @chmod("$workPath/admin_files/$safe_comments_filename", 0644);
                 $comments_real_filename = $_FILES['comments_file']['name'];
                 $comments_filepath = $safe_comments_filename;

@@ -190,7 +190,7 @@ function render_profile_fields_form($context, $valitron = false) {
                             $def_selection = 0;
                         }
                         $options = unserialize($f->data, ['allowed_classes' => false]);
-                        if (isset($options[$_SESSION['langswitch']])) {
+                        if (isset($_SESSION['langswitch']) and isset($options[$_SESSION['langswitch']])) {
                             $options_lang = $options[$_SESSION['langswitch']];
                         } elseif (isset($options[get_config('default_language')])) {
                             $options_lang = $options[get_config('default_language')];
