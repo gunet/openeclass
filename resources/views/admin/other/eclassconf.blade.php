@@ -601,6 +601,13 @@
                                                             {!! $user_notifications_interval !!}
                                                         </div>
                                                     </div>
+                                                    <div class='checkbox mt-3'>
+                                                        <label class='label-container' aria-label="{{ trans('langSelect') }}">
+                                                            <input id='enable_header_notifications' type='checkbox' name='enable_header_notifications' value='1' {{ $cbox_enable_header_notifications }}>
+                                                            <span class='checkmark'></span>
+                                                            {{ trans('langEnableHeaderNotifications') }}
+                                                        </label>
+                                                    </div>
                                                 </div>
 
                                             </div>

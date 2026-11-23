@@ -11,6 +11,8 @@ class action {
             return;
         }
 
+        $this->clearSeenNotifications($course_id, $module_id);
+
         $action_type = new action_type();
         $action_type_id = $action_type->get_action_type_id($action_name);
         $exit = $action_type->get_action_type_id('exit');
@@ -36,6 +38,27 @@ class action {
         }
         $this->triggerAnalytics($uid, $course_id);
         $this->triggerGame($uid, $course_id);
+    }
+
+    /**
+     * @brief The user opened a tool of a course: drop the cached notification summaries that show it
+     * as new (portfolio cards and header bell, see main/notifications), so they are recomputed.
+     * The header cache is dropped only if it lists this tool, to avoid recomputing it on every page.
+     */
+    private function clearSeenNotifications($course_id, $module_id) {
+        unset($_SESSION['notifications'][$course_id]);
+
+        foreach ($_SESSION['header_notifications']['content']['courses'] ?? [] as $course) {
+            if ($course['id'] != $course_id) {
+                continue;
+            }
+            foreach ($course['items'] ?? [] as $item) {
+                if (isset($item['module_id']) and $item['module_id'] == $module_id) {
+                    unset($_SESSION['header_notifications']);
+                    return;
+                }
+            }
+        }
     }
 
     private function appendStats($uid, $module_id, $course_id, $hits, $diffduration, $induration, $update_lastdt = false) {

@@ -108,6 +108,8 @@ class Msg {
                     //after loaded, message is considered read for this user
                     $sql = "UPDATE `dropbox_index` SET `is_read` = ?d WHERE `msg_id` = ?d AND `recipient_id` = ?d";
                     Database::get()->query($sql, 1, $id, $this->uid);
+                    // drop the cached notification summaries that still count it as unread (main/notifications)
+                    unset($_SESSION['header_notifications'], $_SESSION['notifications'][$this->course_id]);
                 }
             } else {
                 $this->error = true;

@@ -115,6 +115,9 @@
                                     </div>
                                 </div>
                             @endif
+                            @if(isset($_SESSION['uid']) && $_SESSION['provider'] !== 'lti_publish')
+                                @include('layouts.partials.header_notifications')
+                            @endif
                             @if(isset($_SESSION['uid']) && get_config('enable_search'))
                                 <div class='split-content'></div>
                             @endif
@@ -425,6 +428,10 @@
 
 
                         @if(isset($_SESSION['uid']))
+                            <div class='d-flex justify-content-end align-items-center gap-3'>
+                            @if($_SESSION['provider'] !== 'lti_publish' && !isset($_SESSION['safe_exam_browser_view']))
+                                @include('layouts.partials.header_notifications')
+                            @endif
                             <div>
                                 <button class="btn btn-transparent p-0 dropdown-toogle d-flex justify-content-end align-items-center" type="button"
                                         id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
@@ -549,6 +556,7 @@
                                         </li>
                                     </ul>
                                 </div>
+                            </div>
                             </div>
                         @endif
 

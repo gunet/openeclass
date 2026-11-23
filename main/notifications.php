@@ -30,6 +30,7 @@ header('X-Content-Type-Options: nosniff');
 $json_obj = array(
     'messages' => getSidebarMessages(),
     'notifications_courses' => getCoursesNotifications(),
+    'header_notifications' => getHeaderNotifications(),
     'langNotificationsExist' => $langNotificationsExist,
 );
 
@@ -105,6 +106,100 @@ function getCoursesNotifications(): array
     }
 
     return $notifications_arr;
+}
+
+/**
+ * @brief Header bell: the user's notifications per course with a breakdown per kind, built from
+ *        get_course_notifications() (course tools and unread course messages) and get_user_notifications()
+ *        (unread personal messages, course_id = 0). The course part is cached in the session for 5 minutes;
+ *        action::record() and reading a course message drop that cache.
+ * @return array ['total' => int, 'courses' => [['id', 'title', 'url', 'count',
+ *               'items' => [['label', 'count', 'url', 'icon', 'module_id'], ...]], ...]]
+ */
+function getHeaderNotifications(): array
+{
+    global $uid, $urlAppend, $modules, $langCourseUnits, $langDropBox, $langNotificationsPersonalMessages;
+
+    if (empty($uid) or !get_config('user_notifications') or !get_config('enable_header_notifications')) {
+        return ['total' => 0, 'courses' => []];
+    }
+
+    if (isset($_SESSION['header_notifications']) and time() - $_SESSION['header_notifications']['ts'] < 300) {
+        $courses = $_SESSION['header_notifications']['content']['courses'];
+    } else {
+        $courses = [];
+        foreach (array_merge(getUserCourses($uid), getUserCourses($uid, 1)) as $course) {
+            $count = 0;
+            $items = [];
+            $unitsCount = 0;
+            foreach (get_course_notifications($course->course_id) ?? [] as $n) {
+                $notcount = (int) $n->notcount;
+                if ($notcount <= 0) {
+                    continue;
+                }
+                $count += $notcount;
+                if (isset($n->unit_id)) {
+                    // new resources in course units: one entry for all units of the course
+                    $unitsCount += $notcount;
+                } elseif (isset($modules[$n->module_id])) {
+                    $items[] = [
+                        'label' => $modules[$n->module_id]['title'],
+                        'count' => $notcount,
+                        'url' => $urlAppend . 'modules/' . $modules[$n->module_id]['link'] . '/index.php?course=' . urlencode($course->code),
+                        'icon' => $modules[$n->module_id]['image'] ?? 'fa-regular fa-bell',
+                        'module_id' => (int) $n->module_id,
+                    ];
+                }
+            }
+            if ($unitsCount > 0) {
+                $items[] = [
+                    'label' => $langCourseUnits,
+                    'count' => $unitsCount,
+                    'url' => $urlAppend . 'courses/' . $course->code . '/',
+                    'icon' => 'fa-regular fa-file',
+                    'module_id' => MODULE_ID_UNITS,
+                ];
+            }
+            if ($count > 0) {
+                $courses[] = [
+                    'id' => (int) $course->course_id,
+                    'title' => $course->title,
+                    'url' => $urlAppend . 'courses/' . $course->code . '/',
+                    'count' => $count,
+                    'items' => $items,
+                ];
+            }
+        }
+        $_SESSION['header_notifications'] = ['ts' => time(), 'content' => ['courses' => $courses]];
+    }
+
+    // unread personal messages (not cached, so they disappear as soon as they are read), first in the list
+    foreach (get_user_notifications() ?? [] as $n) {
+        if ($n->course_id != 0 or $n->module_id != MODULE_ID_MESSAGE) {
+            continue;
+        }
+        $url = $urlAppend . 'modules/message/index.php';
+        array_unshift($courses, [
+            'id' => 0,
+            'title' => $langNotificationsPersonalMessages,
+            'url' => $url,
+            'count' => (int) $n->notcount,
+            'items' => [[
+                'label' => $modules[MODULE_ID_MESSAGE]['title'] ?? $langDropBox,
+                'count' => (int) $n->notcount,
+                'url' => $url,
+                'icon' => $modules[MODULE_ID_MESSAGE]['image'] ?? 'fa-regular fa-envelope',
+                'module_id' => MODULE_ID_MESSAGE,
+            ]],
+        ]);
+    }
+
+    $total = 0;
+    foreach ($courses as $course) {
+        $total += $course['count'];
+    }
+
+    return ['total' => $total, 'courses' => $courses];
 }
 
 function getSidebarMessages() {

@@ -54,6 +54,7 @@ $(document).ready(function(){
     validator_rubric();
     nextAuthedicationMethod();
     about_animation();
+    loadHeaderNotifications();
 
     //fix modal appearance
     $('.modal').appendTo("body")
@@ -434,4 +435,51 @@ function setNewCookie(name, value, days, path) {
         expires = '';
     }
     document.cookie = name + '=' + value + expires + '; path=' + path + '; samesite=strict';
+}
+
+// Header notifications indicator (bell): shown only if the user has notifications
+function loadHeaderNotifications() {
+  var $containers = $('.header-notifications');
+  if (!$containers.length || typeof notificationsCourses === 'undefined' || !notificationsCourses.getNotifications) {
+    return;
+  }
+  $.ajax({
+    url: notificationsCourses.getNotifications,
+    type: 'GET',
+    dataType: 'json',
+    success: function (response) {
+      var data = response ? response.header_notifications : null;
+      if (!data || !data.total || !data.courses || !data.courses.length) {
+        $containers.addClass('d-none');
+        return;
+      }
+      var $list = $('<ul></ul>');
+      $.each(data.courses, function (i, course) {
+        var $li = $('<li class="py-2"></li>');
+        // Course: title and total
+        var $a = $('<a class="list-group-item d-flex justify-content-between align-items-center gap-3 py-1 TextBold"></a>')
+          .attr('href', course.url);
+        $('<span class="text-truncate"></span>').text(course.title).appendTo($a);
+        $('<span class="badge rounded-pill Accent-200-bg vsmall-text"></span>').text(course.count).appendTo($a);
+        $li.append($a);
+        // Breakdown per notification kind, e.g. "(1) Announcements", "(2) Documents"
+        if (course.items && course.items.length) {
+          var $items = $('<ul class="list-unstyled mb-0 ps-3 d-flex flex-column gap-1"></ul>');
+          $.each(course.items, function (j, item) {
+            var $itemLink = $('<a class="d-flex align-items-center gap-2 small-text text-decoration-none link-color"></a>')
+              .attr('href', item.url);
+            $('<i aria-hidden="true"></i>').addClass(item.icon).appendTo($itemLink);
+            $('<span></span>').text('(' + item.count + ') ' + item.label).appendTo($itemLink);
+            $('<li></li>').append($itemLink).appendTo($items);
+          });
+          $li.append($items);
+        }
+        $li.appendTo($list);
+      });
+      var badgeText = data.total > 99 ? '99+' : String(data.total);
+      $containers.find('.header-notifications-list').html($list.html());
+      $containers.find('.header-notifications-badge').text(badgeText);
+      $containers.removeClass('d-none');
+    }
+  });
 }

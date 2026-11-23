@@ -81,6 +81,7 @@ if (isset($_POST['submit'])) {
     set_config('individual_group_bookings', $_POST['individual_group_bookings'] ?? '');
     set_config('enable_quick_note', $_POST['enable_quick_note']);
     set_config('user_notifications', $_POST['user_notifications']);
+    set_config('enable_header_notifications', isset($_POST['enable_header_notifications']) ? 1 : 0);
     set_config('enable_idle_detection', $_POST['enable_idle_detection'] ?? '');
     if ($_POST['user_notifications'] == 2) {
         set_config('user_notifications_interval', $_POST['user_notifications_interval']);
@@ -391,6 +392,8 @@ else {     // Display config.php edit form
         $data['user_notifications1'] = '';
         $data['user_notifications2'] = 'checked';
     }
+
+    $data['cbox_enable_header_notifications'] = get_config('enable_header_notifications') ? 'checked' : '';
 
     $data['user_notifications_interval'] = selection([
                                                     '5' => $langLast5Days,
