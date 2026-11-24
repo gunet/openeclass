@@ -209,11 +209,39 @@ if ($uid) {
 $tool_content .= "</tr></thead>";
 
 // ------------------ module table list display -----------------------------------
-if (!isset($globalProg)) {
-    $globalProg = 0;
-}
-if (!isset($globalTime)) {
-    $globalTime = "00:00:00";
+// Per-module stats for the current user, across all attempts:
+// time is the sum over all attempts, progress and score from best attempt.
+$moduleStats = [];
+if ($uid) {
+    $umpRows = Database::get()->queryArray("SELECT UMP.`learnPath_module_id`, UMP.`total_time`, UMP.`raw`,
+                UMP.`scoreMax`, UMP.`lesson_status`, UMP.`progress_measure`, M.`contentType`
+           FROM `lp_user_module_progress` AS UMP
+           JOIN `lp_rel_learnPath_module` AS LPM ON LPM.`learnPath_module_id` = UMP.`learnPath_module_id`
+           JOIN `lp_module` AS M ON M.`module_id` = LPM.`module_id`
+          WHERE UMP.`user_id` = ?d
+            AND LPM.`learnPath_id` = ?d", $uid, $_SESSION['path_id']);
+    foreach ($umpRows as $row) {
+        $id = $row->learnPath_module_id;
+        if (!isset($moduleStats[$id])) {
+            $moduleStats[$id] = ['seconds' => 0, 'progress' => 0, 'score' => null];
+        }
+        $moduleStats[$id]['seconds'] += scormTimeToSeconds($row->total_time);
+
+        // a row's progress: the highest of progress_measure, score ratio, and SCORM completion
+        $progress = 0;
+        if (!is_null($row->progress_measure)) {
+            $progress = $row->progress_measure * 100;
+        }
+        if ($row->scoreMax > 0) {
+            $ratio = max(0, round($row->raw / $row->scoreMax * 100));
+            $progress = max($progress, $ratio);
+            $moduleStats[$id]['score'] = max($moduleStats[$id]['score'] ?? 0, $ratio);
+        }
+        if ($row->contentType == CTSCORM_ && $row->scoreMax <= 0 && in_array($row->lesson_status, ['COMPLETED', 'PASSED'])) {
+            $progress = 100;
+        }
+        $moduleStats[$id]['progress'] = max($moduleStats[$id]['progress'], min(100, round($progress)));
+    }
 }
 
 foreach ($flatElementList as $module) {
@@ -300,17 +328,15 @@ foreach ($flatElementList as $module) {
 //            $first_blocked = true;
 //        }
 
-        list($lpProgress, $lpTotalTime, $lpTotalStarted, $lpTotalAccessed, $lpTotalStatus, $lpAttemptsNb, $lpScore, $lpScoreMax) = get_learnPath_progress_details($_SESSION['path_id'], $uid);
-        $globalProg += $lpProgress;
-        if (!empty($lpTotalTime)) {
-            $globalTime = addScormTime($globalTime, $lpTotalTime);
+        // display this module's own time, progress and score
+        $stats = $moduleStats[$module['learnPath_module_id']] ?? null;
+        if ($stats) {
+            $tool_content .= "<td>" . seconds_to_scorm_time($stats['seconds']) . "</td>";
+            $tool_content .= "<td>" . ($stats['progress'] > 0 ? disp_progress_bar($stats['progress'], 1) : '-') . "</td>";
+            $tool_content .= "<td>" . (is_null($stats['score']) ? '-' : $stats['score'] . '%') . "</td>";
+        } else { // never visited
+            $tool_content .= "<td>-</td><td>-</td><td>-</td>";
         }
-        $lpDisplay = format_lp_progress_display($lpAttemptsNb, $lpTotalTime, $lpProgress, $lpScore, $lpScoreMax);
-
-        // display the progress value for current module
-        $tool_content .= "<td>" . $lpDisplay['time'] . "</td>";
-        $tool_content .= "<td>" . $lpDisplay['progress_html'] . "</td>";
-        $tool_content .= "<td>" . $lpDisplay['score'] . "</td>";
     }
     elseif ($uid && $module['contentType'] == CTLABEL_) {
         $tool_content .= '<td>&nbsp;</td>';
@@ -323,14 +349,13 @@ foreach ($flatElementList as $module) {
 
 
 if ($uid && $moduleNb > 0) {
-    if ($globalTime === "00:00:00") {
-        $globalTime = "";
-    }
+    // path totals, computed once (using the same source as the learning paths list and the reports)
+    list($lpProgress, $lpTotalTime) = get_learnPath_progress_details($_SESSION['path_id'], $uid);
+    $globalTime = ($lpTotalTime === "00:00:00") ? "" : $lpTotalTime;
 
-    // add a blank line between module progression and global progression
     $tool_content .= "<tr><td class='px-2' colspan='" . ($maxDeep + 2) . "'><strong>$langTotal</strong></td>
-                          <td>" . $globalTime . "</td>
-                          <td>" . disp_progress_bar(round($globalProg / ($moduleNb)), 1) . "</td>
+                          <td>" . q($globalTime) . "</td>
+                          <td>" . disp_progress_bar(round($lpProgress), 1) . "</td>
                           <td></td>
                       </tr>";
 }
