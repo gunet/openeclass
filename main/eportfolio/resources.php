@@ -960,7 +960,7 @@ if ($userdata) {
                 } else { //external badges
                     $badge_date   = !empty($data['issued_on']) ? format_locale_date(strtotime($data['issued_on']), null, false) : '';
                     $badge_issuer = !empty($data['issuer']) ? q($data['issuer']) : q($langUnknownIssuer);
-                    $badge_desc   = !empty($data['description']) ? ellipsize($data['description'], 100) : '';
+                    $badge_desc   = !empty($data['description']) ? q(ellipsize($data['description'], 100)) : '';
                 }
 
                 $title_html = $badge_link
@@ -971,7 +971,7 @@ if ($userdata) {
                 <div class='reward-list-card'>
                     <div class='d-flex flex-column flex-sm-row align-items-sm-center gap-3'>
                         <div class='reward-img-col'>
-                            <img src='{$badge_img_src}' {$badge_img_attr} alt='badge'>
+                            <img src='".q($badge_img_src)."' {$badge_img_attr} alt='badge'>
                         </div>
                         <div class='reward-title-col'>
                             <div style='margin-bottom:4px;line-height:1.3;'>{$title_html}{$ext_badge_str}{$title_vis_icon}</div>
