@@ -3535,7 +3535,7 @@ function token_generate($info, $need_timestamp = false) {
  *
  * @param  string  $info           - The info that will be verified by the token
  * @param  string  $token          - The token to verify
- * @param  int     $ts_valid_time  - Period of validity of token in seconds, if token includes a timestamp
+ * @param  int     $ts_valid_time  - Period of validity of a token in seconds, if the token includes a timestamp
  * @return boolean $ret            - True if the token is valid, false otherwise
  */
 function token_validate($info, $token, $ts_valid_time = 0) {
@@ -3548,7 +3548,11 @@ function token_validate($info, $token, $ts_valid_time = 0) {
         $token = $data[1];
         $ts = $data[0] . '-';
     } else {
-        $ts = '';
+        if ($ts_valid_time > 0) {
+            return false;
+        } else {
+            $ts = '';
+        }
     }
     $code_key = get_config('code_key');
     return $token == hash_hmac('ripemd160', $ts . $info, $code_key);
