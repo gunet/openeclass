@@ -43,7 +43,7 @@ function unpack_zip_inner($zipfile, $clone) {
 
     require_once 'include/lib/fileUploadLib.inc.php';
 
-    $destdir = $webDir . "/courses/tmpUnzipping/$uid" . session_id();
+    $destdir = $webDir . '/courses/tmpUnzipping/' . $uid;
     if (!is_dir($destdir)) {
         make_dir($destdir);
     }
@@ -68,11 +68,34 @@ function unpack_zip_inner($zipfile, $clone) {
 
     if (!empty($files_to_extract)) {
         if (!$zip->extractTo($destdir, $files_to_extract)) {
-            Session::Messages($langGeneralError, 'alert-danger');
+            Session::flash('message', $langGeneralError);
+            Session::flash('alert-class', 'alert-danger');
             redirect_to_home_page('modules/course_info/restore_course.php');
         }
     }
+    // see if any files use backslash as directory separator
+    $filesToMove = [];
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $filename = $zip->getNameIndex($i);
+        if (str_contains($filename, '\\')) {
+            $filesToMove[] = $filename;
+        }
+    }
     $zip->close();
+
+    foreach ($filesToMove as $filename) {
+        $filename = $destdir . '/' . $filename;
+        $newname = str_replace('\\', '/', $filename);
+        $parentdir = my_dirname($newname);
+        if (!is_dir($parentdir)) {
+            mkdir($parentdir, 0700, true);
+        }
+        if (!is_dir($filename)) {
+            rename($filename, $newname);
+        } else {
+            rmdir($filename);
+        }
+    }
 
     $retArr = [];
     foreach (find_backup_folders($destdir) as $folder) {
@@ -117,14 +140,15 @@ function unpack_zip_show_files($zipfile) {
     return $retString;
 }
 
-// Find folders under $basedir containing a "config_vars" file
+// Find folders under $basedir containing a "backup.php" or a "config_vars" file
 function find_backup_folders($basedir) {
     $dirlist = [];
     if (is_dir($basedir) and $handle = opendir($basedir)) {
         while (($file = readdir($handle)) !== false) {
             $entry = "$basedir/$file";
             if (is_dir($entry) and $file != '.' and $file != '..') {
-                if (file_exists("$entry/config_vars")) {
+                if (file_exists("$entry/backup.php") or
+                    file_exists("$entry/config_vars")) {
                     $dirlist[] = [
                         'path' => $basedir,
                         'dir' => $file];
@@ -470,7 +494,7 @@ function course_details_form($code, $title, $prof, $lang, $type, $vis, $desc, $f
                                         <label class='label-container' aria-label='$langSelect'>
                                             <input type='checkbox' name='create_users' value='1' id='create_users' checked='checked'>
                                             <span class='checkmark'></span>
-                                            $GLOBALS[langRestoreCreateUsers]
+                                            $langMultiRegType
                                         </label>
                                     </div>
                                 </div>") . "
@@ -614,6 +638,21 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
                     $upd_course_args[] = $course_data['is_collaborative'];
                 }
 
+                // Restore the course password and the flipped classroom flag:
+                // create_course() leaves the password empty and flipped_flag at
+                // its default, so without this both would silently be lost on
+                // restore. Both are guarded, so backups from platforms whose
+                // course table had neither column still restore.
+                $password_field = $restoreHelper->getField('course', 'password');
+                if (isset($course_data[$password_field])) {
+                    $upd_course_sql .= ' , password = ?s ';
+                    $upd_course_args[] = $course_data[$password_field];
+                }
+                if (isset($course_data['flipped_flag'])) {
+                    $upd_course_sql .= ' , flipped_flag = ?d ';
+                    $upd_course_args[] = intval($course_data['flipped_flag']);
+                }
+
                 $upd_course_sql .= " WHERE id = ?d ";
                 $upd_course_args[] = intval($new_course_id);
                 Database::get()->query($upd_course_sql, $upd_course_args);
@@ -645,7 +684,10 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
             $courseDir = "$webDir/courses/$new_course_code";
             $videoDir = "$webDir/video/$new_course_code";
             $oldCourseDir = $restoreThis . '/html';
-            move_dir($oldCourseDir, $courseDir);
+            if (is_dir($oldCourseDir)) 
+                move_dir($oldCourseDir, $courseDir);
+            elseif (!is_dir($courseDir))
+                make_dir($courseDir);
 
             if ($clone_course) {
                 recurse_copy($webDir . '/video/' . $GLOBALS['currentCourseCode'], $webDir . '/video/' . $new_course_code);
@@ -656,7 +698,8 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
             }
 
             course_index($new_course_code);
-            $tool_content .= "<div class='col-12'><div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><span>" . $GLOBALS['langCopyFiles'] . "</span></div></div>";
+            if(isset($GLOBALS['langCopyFiles']))
+                $tool_content .= "<div class='col-12'><div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><span>" . $GLOBALS['langCopyFiles'] . "</span></div></div>";
 
             require_once 'upgrade/functions.php';
 
@@ -744,7 +787,9 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
                 $course_data['code'] =>
                     $new_course_code,
             ];
-            move_dir($restoreThis . '/html', $webDir . '/courses/' . $new_course_code);
+            if (is_dir($restoreThis . '/html')) {
+                move_dir($restoreThis . '/html', $webDir . '/courses/' . $new_course_code);
+            }
             course_index($new_course_code);
             recurse_copy($webDir . '/video/' . $course_data['code'], $webDir . '/video/' . $new_course_code);
         } // end fetch course

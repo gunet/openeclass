@@ -5,8 +5,6 @@ namespace OpenEclass\Api\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use OpenEclass\Api\Models\ErrorResponse;
-use OpenEclass\Api\Services\CourseLimit;
-use OpenEclass\Api\Services\ServiceAccounts;
 use OpenEclass\Api\Version;
 use OpenApi\Attributes as OA;
 
@@ -69,43 +67,6 @@ class CourseController
 
     private const QUOTA_FIELDS = ['doc_quota', 'group_quota', 'video_quota', 'dropbox_quota'];
 
-    /**
-     * Table dumps left out of GET /courses/{id}/export: per-user records,
-     * private messages, user-authored posts and activity logs. Tune this list
-     * to what the consumer of the export is allowed to see.
-     */
-    private const EXPORT_PERSONAL_TABLES = [
-        // accounts and enrolments
-        'user', 'course_user', 'group_members',
-        // submissions, answers, grades and progress tracking
-        'assignment_submit', 'exercise_user_record', 'exercise_answer_record',
-        'poll_user_record', 'poll_answer_record', 'gradebook_book', 'gradebook_users',
-        'attendance_book', 'attendance_users', 'lp_user_module_progress',
-        'user_certificate', 'user_certificate_criterion', 'user_badge', 'user_badge_criterion',
-        // private messages and personal notes
-        'dropbox_msg', 'dropbox_attachment', 'dropbox_index', 'note',
-        // user-authored posts and reactions
-        'forum_topic', 'forum_post', 'forum_notify', 'forum_user_stats',
-        'wall_post', 'wall_post_resources', 'comments', 'rating', 'rating_cache', 'abuse_report',
-        // audience targeting (user and group ids)
-        'assignment_to_specific', 'exercise_to_specific', 'poll_to_specific',
-        // activity logs (user ids, IP addresses)
-        'actions_daily', 'log',
-    ];
-
-    /** Secret columns blanked in the export's remaining table dumps. */
-    private const EXPORT_SECRET_COLUMNS = [
-        'course' => ['password'],
-        'assignment' => ['password_lock'],
-        'exercise' => ['password_lock'],
-        'tc_session' => ['mod_pw', 'att_pw'],
-    ];
-
-    /**
-     * Course sub-directories (create_course_dirs()) left out of the export:
-     * student submissions, private message attachments, group files, scratch.
-     */
-    private const EXPORT_EXCLUDED_DIRS = ['dropbox', 'work', 'group', 'temp'];
 
     /** @var array<int,list<int>> admin.privilege values per user id, per request */
     private array $privilegeCache = [];
@@ -113,24 +74,10 @@ class CourseController
     #[OA\Get(
         path: "/courses",
         summary: "List courses",
-        description: "Retrieve a paginated list of courses with optional filtering. Inactive courses are never listed.",
+        description: "Retrieve all courses with optional filtering. Inactive courses are never listed.",
         operationId: "listCourses",
         tags: ["Courses"],
         parameters: [
-            new OA\Parameter(
-                name: "page",
-                in: "query",
-                description: "Page number for pagination",
-                required: false,
-                schema: new OA\Schema(type: "integer", minimum: 1, default: 1, example: 1)
-            ),
-            new OA\Parameter(
-                name: "limit",
-                in: "query",
-                description: "Number of results per page",
-                required: false,
-                schema: new OA\Schema(type: "integer", minimum: 1, maximum: 100, default: 25, example: 25)
-            ),
             new OA\Parameter(
                 name: "department_id",
                 in: "query",
@@ -160,9 +107,8 @@ class CourseController
                 name: "accessible",
                 in: "query",
                 description: "Only list courses the caller can open with GET /courses/{id}: enrolled courses, "
-                    . "open courses and courses the caller administers for a user; the courses a service account "
-                    . "is limited to. Administrators, power users and service accounts "
-                    . "not limited to some courses are unrestricted.",
+                    . "open courses and courses the caller administers for a user; the courses in scope for a "
+                    . "service token. Administrators, power users and all_courses service tokens are unrestricted.",
                 required: false,
                 schema: new OA\Schema(type: "boolean", default: false, example: true)
             )
@@ -178,7 +124,6 @@ class CourseController
                             type: "array",
                             items: new OA\Items(ref: "#/components/schemas/Course")
                         ),
-                        new OA\Property(property: "pagination", ref: "#/components/schemas/Pagination"),
                         new OA\Property(property: "meta", ref: "#/components/schemas/Meta")
                     ]
                 )
@@ -204,8 +149,6 @@ class CourseController
         // --- Parameter validation: invalid values are a 400, never silently ignored ---
         $errors = [];
 
-        $page = $this->intQueryParam($queryParams, 'page', 1, 1, null, $errors);
-        $limit = $this->intQueryParam($queryParams, 'limit', 25, 1, 100, $errors);
         $departmentId = $this->intQueryParam($queryParams, 'department_id', null, 1, null, $errors);
 
         $visibility = $queryParams['visibility'] ?? null;
@@ -233,8 +176,6 @@ class CourseController
             return $this->jsonError($response, 400, ErrorResponse::validationError('Invalid query parameters', $errors));
         }
 
-        $offset = ($page - 1) * $limit;
-
         try {
             // Build query conditions
             $conditions = ["c.visible != ?d"];
@@ -258,9 +199,7 @@ class CourseController
             }
 
             // Optional "accessible" filter: limit the listing to the courses the
-            // caller can open. A service account limited to some courses never
-            // sees the rest, filter or not.
-            if ($accessibleOnly || CourseLimit::isLimited($user)) {
+            if ($accessibleOnly) {
                 $accessible = $this->accessibleCourseCondition($user);
                 if ($accessible !== null) {  // null = unrestricted
                     [$accessibleSql, $accessibleParams] = $accessible;
@@ -271,21 +210,9 @@ class CourseController
 
             $whereClause = implode(' AND ', $conditions);
 
-            // Get total count
-            $countRow = \Database::get()->querySingle(
-                "SELECT COUNT(*) AS count FROM course c WHERE " . $whereClause,
-                ...$params
-            );
-            if (!$countRow) {
-                throw new \RuntimeException('course count query failed');
-            }
-            $total = (int) $countRow->count;
-
-            // Get courses (c.id breaks title ties so pages are stable)
-            $params[] = $limit;
-            $params[] = $offset;
+            // Get all matching courses (c.id breaks title ties so the order is stable)
             $courseRecords = \Database::get()->queryArray(
-                self::COURSE_SELECT . " WHERE " . $whereClause . " ORDER BY c.title, c.id LIMIT ?d OFFSET ?d",
+                self::COURSE_SELECT . " WHERE " . $whereClause . " ORDER BY c.title, c.id",
                 ...$params
             );
             if ($courseRecords === null) {
@@ -298,12 +225,6 @@ class CourseController
 
             $responseData = [
                 'data' => $courses,
-                'pagination' => [
-                    'current_page' => $page,
-                    'total_pages' => (int) ceil($total / $limit),
-                    'total_results' => $total,
-                    'per_page' => $limit
-                ],
                 'meta' => [
                     'version' => Version::API,
                     'generated_at' => date('c')
@@ -385,9 +306,8 @@ class CourseController
      *
      * A port of modules/create_course/create_course.php, the portfolio form.
      * The access check mirrors the form's own gate (teacher account status, or
-     * department manager / power user / admin); service accounts
-     * may create courses only when not limited to some courses,
-     * mirroring the v1 API.
+     * department manager / power user / admin); service tokens may create
+     * courses only with the all_courses claim, mirroring the v1 API.
      *
      * The form's follow-up writes (default modules, teacher enrollment,
      * department link, forum category) run in one transaction and every write
@@ -401,10 +321,10 @@ class CourseController
         path: "/courses",
         summary: "Create course",
         description: "Create a new course. Mirrors the course creation form: the caller must be an admin, a user "
-            . "with teacher account status, a power user / department manager, or a "
-            . "service account not limited to some courses. When restrict_teacher_owndep is enabled, non-admin callers may only use one "
+            . "with teacher account status, a power user / department manager, or a service token with the "
+            . "all_courses claim. When restrict_teacher_owndep is enabled, non-admin callers may only use one "
             . "of their own departments (allow_course nodes). Quotas may only be set by administrators, power "
-            . "users, managers of the department and service accounts. Unknown fields are rejected; null means "
+            . "users, managers of the department and service tokens. Unknown fields are rejected; null means "
             . "\"use the default\".",
         operationId: "createCourse",
         tags: ["Courses"],
@@ -434,7 +354,7 @@ class CourseController
                     new OA\Property(property: "reg_start_date", type: "string", format: "date", description: "Registration start date (Y-m-d)", example: "2024-08-15"),
                     new OA\Property(property: "reg_end_date", type: "string", format: "date", description: "Registration end date (Y-m-d, not before reg_start_date)", example: "2024-09-05"),
                     new OA\Property(property: "is_collaborative", type: "boolean", description: "Create as a collaborative course (only honoured when collaboration is enabled)", example: false),
-                    new OA\Property(property: "teacher_username", type: "string", description: "User to enroll as the course teacher. Service accounts and administrators only; defaults to the caller (service accounts enroll nobody without it).", example: "jdoe")
+                    new OA\Property(property: "teacher_username", type: "string", description: "User to enroll as the course teacher. Service tokens and administrators only; defaults to the caller (service tokens enroll nobody without it).", example: "jdoe")
                 ]
             )
         ),
@@ -511,7 +431,7 @@ class CourseController
             }
 
             // --- Department restriction (restrict_teacher_owndep, the form's !$is_admin rule) ---
-            if (!$this->isAdmin($user) && !ServiceAccounts::isServiceAccount($user) && get_config('restrict_teacher_owndep')) {
+            if (!$this->isAdmin($user) && $user['role'] !== 'service' && get_config('restrict_teacher_owndep')) {
                 $allowed = $this->allowedDepartmentIdsForCourseCreation($user['id']);
                 if (!in_array($given['department_id'], $allowed, true)) {
                     return $this->jsonError($response, 403, ErrorResponse::forbidden('You are not allowed to create courses in this department'));
@@ -527,8 +447,8 @@ class CourseController
             // --- Who becomes the course teacher ---
             $teacher = null;
             if (isset($given['teacher_username'])) {
-                if (!ServiceAccounts::isServiceAccount($user) && !$this->isPlatformCourseAdmin($user)) {
-                    return $this->jsonError($response, 403, ErrorResponse::forbidden('Only administrators and service accounts may set teacher_username'));
+                if ($user['role'] !== 'service' && !$this->isPlatformCourseAdmin($user)) {
+                    return $this->jsonError($response, 403, ErrorResponse::forbidden('Only administrators and service tokens may set teacher_username'));
                 }
                 $teacher = \Database::get()->querySingle(
                     'SELECT id, givenname, surname, lang FROM user WHERE username = ?s',
@@ -540,7 +460,7 @@ class CourseController
                         ['teacher_username' => ['User not found']]
                     ));
                 }
-            } elseif (!ServiceAccounts::isServiceAccount($user)) {
+            } elseif ($user['role'] !== 'service') {
                 $teacher = \Database::get()->querySingle(
                     'SELECT id, givenname, surname, lang FROM user WHERE id = ?d',
                     $user['id']
@@ -961,7 +881,7 @@ class CourseController
     private function recordLog(array $user, int $courseId, int $moduleId, int $action, array $details): void
     {
         $userId = 0;
-        if (!empty($user['id'])) {
+        if ($user['role'] !== 'service' && !empty($user['id'])) {
             $userId = (int) $user['id'];
         }
 
@@ -986,7 +906,7 @@ class CourseController
      * and is logged. Quotas stay an administrative setting.
      *
      * Course admins (teachers, administrators, power users, managers of the
-     * course's department) and service accounts whose scopes and courses allow it may update a course.
+     * course's department) and service tokens with course access may update a course.
      */
     #[OA\Patch(
         path: "/courses/{id}",
@@ -994,8 +914,8 @@ class CourseController
         description: "Partial update -- send only the fields that change. Omitted fields are "
             . "left untouched; an explicit null is rejected, and \"\" clears a field. Course "
             . "teachers, administrators, power users, managers of the course's department and service "
-            . "accounts whose scopes and courses allow it may update courses; quotas may only be changed by administrators, "
-            . "power users, department managers and service accounts. Moving a course to closed or inactive "
+            . "tokens with course access may update courses; quotas may only be changed by administrators, "
+            . "power users, department managers and service tokens. Moving a course to closed or inactive "
             . "clears its password.",
         operationId: "updateCourse",
         tags: ["Courses"],
@@ -1118,16 +1038,16 @@ class CourseController
      * the archive holds the members' account records.
      *
      * Course admins (teachers, administrators, power users, managers of the
-     * course's department) and service accounts whose scopes and courses allow it may delete a course.
+     * course's department) and service tokens with course access may delete a course.
      */
     #[OA\Delete(
         path: "/courses/{id}",
         summary: "Delete a course",
-        description: "Permanently delete a course after archiving it. The course is first archived "
+        description: "Permanently delete a course after optionally archiving it. The course can be archived "
             . "to a ZIP file stored in the garbage directory, then all database records and course "
             . "files are removed. Course teachers, administrators, power users, managers of the course's "
-            . "department and service accounts whose scopes and courses allow it may delete courses. archive_location is "
-            . "only included for administrators.",
+            . "department and service tokens with course access may delete courses. archive_location is "
+            . "only included for administrators when archive=true.",
         operationId: "deleteCourse",
         tags: ["Courses"],
         parameters: [
@@ -1137,6 +1057,13 @@ class CourseController
                 description: "Course ID",
                 required: true,
                 schema: new OA\Schema(type: "integer", example: 123)
+            ),
+            new OA\Parameter(
+                name: "archive",
+                in: "query",
+                description: "Whether to archive the course before deletion (default: true)",
+                required: false,
+                schema: new OA\Schema(type: "boolean", default: true, example: true)
             )
         ],
         responses: [
@@ -1149,7 +1076,7 @@ class CourseController
                         new OA\Property(property: "id", type: "integer", example: 123),
                         new OA\Property(property: "code", type: "string", example: "TMA101"),
                         new OA\Property(property: "title", type: "string", example: "Introduction to Computer Science"),
-                        new OA\Property(property: "archive_location", type: "string", description: "Administrators only", example: "courses/garbage/TMA101.0123abcd/TMA101.zip")
+                        new OA\Property(property: "archive_location", type: "string", description: "Administrators only, only present when archive=true", example: "courses/garbage/TMA101.0123abcd/TMA101.zip")
                     ], type: "object"),
                     new OA\Property(property: "meta", ref: "#/components/schemas/Meta")
                 ])
@@ -1171,6 +1098,18 @@ class CourseController
 
         $courseId = (int) $args['id'];
         $currentUser = $request->getAttribute('user');
+        $queryParams = $request->getQueryParams();
+
+        // Determine whether to archive the course (default: true)
+        $shouldArchive = true;
+        if (isset($queryParams['archive'])) {
+            $shouldArchive = is_string($queryParams['archive'])
+                ? filter_var($queryParams['archive'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+                : (bool) $queryParams['archive'];
+            if ($shouldArchive === null) {
+                $shouldArchive = true; // fallback to default if invalid
+            }
+        }
 
         try {
             $course = \Database::get()->querySingle('SELECT * FROM course WHERE id = ?d', $courseId);
@@ -1190,30 +1129,38 @@ class CourseController
             set_time_limit(0);
 
             // Archive the whole course first (restorable: nothing is redacted)
-            $archive = doArchive($course->id, $course->code);
+            $archive = null;
+            $archiveLocation = null;
+            $token = null;
+            
+            if ($shouldArchive) {
+                $archive = doArchive($course->id, $course->code);
 
-            $garbage = "$webDir/courses/garbage";
-            if (!is_dir($garbage) && !make_dir($garbage)) {
-                throw new \RuntimeException('Failed to create the garbage directory');
-            }
-            touch("$garbage/index.html");
+                $garbage = "$webDir/courses/garbage";
+                if (!is_dir($garbage) && !make_dir($garbage)) {
+                    throw new \RuntimeException('Failed to create the garbage directory');
+                }
+                touch("$garbage/index.html");
 
-            // Unguessable directory name, as the web flow's CSRF-token suffix
-            $token = bin2hex(random_bytes(16));
-            $target = "$garbage/$courseCode.$token";
-            if (!make_dir($target)) {
-                throw new \RuntimeException('Failed to create the garbage target directory');
-            }
+                // Unguessable directory name, as the web flow's CSRF-token suffix
+                $token = bin2hex(random_bytes(16));
+                $target = "$garbage/$courseCode.$token";
+                if (!make_dir($target)) {
+                    throw new \RuntimeException('Failed to create the garbage target directory');
+                }
 
-            if (!rename($archive, "$target/$courseCode.zip")) {
-                throw new \RuntimeException('Failed to move course archive to garbage');
+                if (!rename($archive, "$target/$courseCode.zip")) {
+                    throw new \RuntimeException('Failed to move course archive to garbage');
+                }
+
+                $archiveLocation = "courses/garbage/$courseCode.$token/$courseCode.zip";
             }
 
             // Set user_id for the search indexer (delete_course triggers it)
-            if (!empty($currentUser['id'])) {
+            if ($currentUser['role'] !== 'service' && !empty($currentUser['id'])) {
                 $GLOBALS['uid'] = (int) $currentUser['id'];
             } else {
-                // A service account has no user
+                // For service tokens, use a system user or skip indexer
                 $GLOBALS['uid'] = 0;
             }
 
@@ -1224,8 +1171,6 @@ class CourseController
             if (\Database::get()->querySingle('SELECT id FROM course WHERE id = ?d', $courseId)) {
                 throw new \RuntimeException('course ' . $courseId . ' still exists after delete_course()');
             }
-
-            $archiveLocation = "courses/garbage/$courseCode.$token/$courseCode.zip";
 
             $this->recordLog($currentUser, 0, 0, LOG_DELETE_COURSE, [
                 'id' => $courseId,
@@ -1239,7 +1184,7 @@ class CourseController
                 'code' => $courseCode,
                 'title' => $courseTitle,
             ];
-            if ($this->isAdmin($currentUser)) {
+            if ($shouldArchive && $this->isAdmin($currentUser)) {
                 $data['archive_location'] = $archiveLocation;
             }
 
@@ -1269,14 +1214,13 @@ class CourseController
      * account status, or $is_departmentmanage_user (true for admins, power
      * users and department managers). The account status is read from the
      * database, not the token, so a revoked teacher status takes effect at once.
-     * Service accounts may create courses only when they
-     * are not limited to some courses (mirroring the v1 API's all_courses
-     * api_tokens).
+     * Service tokens may create courses only with the all_courses claim
+     * (mirroring the v1 API's all_courses api_tokens).
      */
     private function canCreateCourse(array $user): bool
     {
-        if (CourseLimit::appliesTo($user)) {
-            return !CourseLimit::isLimited($user);
+        if (($user['role'] ?? null) === 'service') {
+            return !empty($user['all_courses']);
         }
 
         if ($this->isDepartmentManager($user)) {
@@ -1373,8 +1317,8 @@ class CourseController
             . "left out: account, enrolment, submission, grade, tracking, message, post and log tables, the "
             . "dropbox, work, group and temp directories, and course / assignment / exercise / "
             . "teleconference passwords. The archive is therefore not restorable. Course teachers, "
-            . "administrators, power users, managers of the course's department and service accounts whose "
-            . "courses include it may export. This is a synchronous operation that may take time for large courses.",
+            . "administrators, power users, managers of the course's department and service tokens with "
+            . "course access may export. This is a synchronous operation that may take time for large courses.",
         operationId: "exportCourse",
         tags: ["Courses"],
         parameters: [
@@ -1442,13 +1386,33 @@ class CourseController
             $fileSize = filesize($archive);
             $filename = basename($archive);
 
-            // Open the handle before the finally block removes the on-disk copy;
-            // the OS keeps the bytes readable through the open descriptor.
-            $handle = fopen($archive, 'rb');
-            if ($handle === false) {
+            // Copy the archive into a php://temp stream and close the on-disk
+            // file at once (php://temp uses memory up to 2 MB, a system temp
+            // file beyond that). The finally block then removes the working
+            // directory with no handle left open. This matters on Windows:
+            // PHP opens its files without FILE_SHARE_DELETE, so keeping the
+            // on-disk zip open for streaming (the old approach, which relies
+            // on POSIX keeping the bytes readable after unlink) would stop
+            // removeDir() from deleting the file and its directory, leaving
+            // garbage under courses/archive/ and triggering "Directory not
+            // empty" warnings.
+            $zipHandle = fopen($archive, 'rb');
+            if ($zipHandle === false) {
                 throw new \RuntimeException('Failed to open the course archive');
             }
-            $stream = new \Slim\Psr7\Stream($handle);
+            $tempHandle = fopen('php://temp', 'w+b');
+            if ($tempHandle === false) {
+                fclose($zipHandle);
+                throw new \RuntimeException('Failed to buffer the course archive');
+            }
+            $copied = stream_copy_to_stream($zipHandle, $tempHandle);
+            fclose($zipHandle);
+            if ($copied !== $fileSize) {
+                fclose($tempHandle);
+                throw new \RuntimeException('Failed to buffer the course archive');
+            }
+            rewind($tempHandle);
+            $stream = new \Slim\Psr7\Stream($tempHandle);
 
             return $response
                 ->withHeader('Content-Type', 'application/zip')
@@ -1463,7 +1427,11 @@ class CourseController
             return $this->jsonError($response, 500, ErrorResponse::internalError('Export failed'));
         } finally {
             // Remove the working directory (the zip) on every exit path so
-            // nothing lingers under the web root.
+            // nothing lingers under the web root. The on-disk archive file is
+            // closed by now (the response is streamed from php://temp), so
+            // this succeeds on Windows as well; any leftovers from a hard
+            // crash are swept by the cleanup() call inside the next
+            // doArchive(), which removes archives older than 10 minutes.
             if (isset($workDir) && is_dir($workDir)) {
                 removeDir($workDir);
             }
@@ -1478,13 +1446,13 @@ class CourseController
 
     /**
      * Platform privileges of a user account (admin table rows; a department
-     * manager has one row per managed department). Empty for service accounts.
+     * manager has one row per managed department). Empty for service tokens.
      *
      * @return list<int>
      */
     private function privilegesOf(array $user): array
     {
-        if (empty($user['id'])) {
+        if (($user['role'] ?? null) === 'service' || empty($user['id'])) {
             return [];
         }
 
@@ -1555,14 +1523,12 @@ class CourseController
 
     /**
      * Course admin rights (update, delete, export): init.php's
-     * $is_course_admin, or a service account whose course
-     * limit includes the course (a service account got here only by holding
-     * the route's scope).
+     * $is_course_admin, or a service token scoped to the course.
      */
     private function canManageCourse(array $user, int $courseId): bool
     {
-        if (CourseLimit::appliesTo($user)) {
-            return CourseLimit::allowsCourse($user, $courseId);
+        if (($user['role'] ?? null) === 'service') {
+            return $this->serviceCanAccessCourse($user, $courseId);
         }
 
         if ($this->isPlatformCourseAdmin($user)) {
@@ -1584,7 +1550,7 @@ class CourseController
     /**
      * Quotas are an administrative setting: teachers cannot change them in the
      * web UI (admin/quotacours.php requires a department manager) and the
-     * creation form always uses the platform defaults. Service accounts may set
+     * creation form always uses the platform defaults. Service tokens may set
      * them, as in the v1 API.
      *
      * @param int|null $courseId     existing course (PATCH), or null (POST)
@@ -1592,8 +1558,8 @@ class CourseController
      */
     private function canSetQuotas(array $user, ?int $courseId, ?int $departmentId = null): bool
     {
-        if (CourseLimit::appliesTo($user)) {
-            return $courseId === null || CourseLimit::allowsCourse($user, $courseId);
+        if (($user['role'] ?? null) === 'service') {
+            return $courseId === null || $this->serviceCanAccessCourse($user, $courseId);
         }
 
         if ($this->isPlatformCourseAdmin($user)) {
@@ -1616,8 +1582,16 @@ class CourseController
      */
     private function accessibleCourseCondition(array $user): ?array
     {
-        if (CourseLimit::appliesTo($user)) {
-            return CourseLimit::courseCondition($user, 'c.id');
+        if (($user['role'] ?? null) === 'service') {
+            if (!empty($user['all_courses'])) {
+                return null;
+            }
+            $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($user['courses'] ?? [])))));
+            if (!$ids) {
+                return ['1 = 0', []];
+            }
+
+            return ['c.id IN (' . implode(', ', array_fill(0, count($ids), '?d')) . ')', $ids];
         }
 
         if ($this->isPlatformCourseAdmin($user)) {
@@ -1640,6 +1614,19 @@ class CourseController
         return ['(' . implode(' OR ', $parts) . ')', $params];
     }
 
+    /**
+     * Whether a service token may access a given course, based on the
+     * 'courses' / 'all_courses' claims baked into the token.
+     */
+    private function serviceCanAccessCourse($user, $courseId): bool
+    {
+        if (!empty($user['all_courses'])) {
+            return true;
+        }
+        $courses = array_map('intval', (array)($user['courses'] ?? []));
+        return in_array((int)$courseId, $courses, true);
+    }
+
     // ------------------------------------------------------------------
     // Response formatting
     // ------------------------------------------------------------------
@@ -1658,7 +1645,7 @@ class CourseController
             ],
             'visibility' => $this->getVisibilityString($course->visible),
             'language' => $course->lang,
-            'created_at' => $course->created ? date('c', strtotime($course->created)) : null,
+            'created_at' => isset($course->created_at) ? date('c', strtotime($course->created_at)) : null,
             'view_type' => $this->apiViewType($course),
             'has_password' => !empty($course->password)
         ];
@@ -1711,6 +1698,9 @@ class CourseController
      */
     private function apiViewType($course): string
     {
+        if(!isset($course->view_type))
+            $course->view_type = 'units';
+        
         if ($course->view_type === 'units' && (int) ($course->flipped_flag ?? 0) === 2) {
             return 'flippedclassroom';
         }
@@ -2168,9 +2158,7 @@ class CourseController
                 $username
             );
 
-            // Outside a limited service account's courses, the user is not found,
-            // as on the other user endpoints
-            if (!$targetUser || !CourseLimit::allowsUser($user, (int) $targetUser->id)) {
+            if (!$targetUser) {
                 return $this->jsonError($response, 404, ErrorResponse::notFound('User', $username));
             }
 
@@ -2185,7 +2173,8 @@ class CourseController
             );
 
             // The token's user id is an int, the database's a string: compare as ints.
-            $isSelf = !empty($user['id']) && (int) $user['id'] === (int) $targetUser->id;
+            $isSelf = ($user['role'] ?? null) !== 'service'
+                && (int) ($user['id'] ?? 0) === (int) $targetUser->id;
 
             if (!$isSelf && !$this->isPlatformCourseAdmin($user)) {
                 // Filter to only courses the current user has access to
@@ -2276,15 +2265,14 @@ class CourseController
      * Read access to a course: course admins always; otherwise open courses for
      * any authenticated user (init.php only blocks non-open courses) and
      * members for registration / closed courses. Inactive courses are for
-     * course admins only. Service accounts reach exactly
-     * the courses of their course limit.
+     * course admins only. Service tokens stay limited to their scope.
      */
     private function hasAccessToCourse(array $user, object $course): bool
     {
         $courseId = (int) $course->id;
 
-        if (CourseLimit::appliesTo($user)) {
-            return CourseLimit::allowsCourse($user, $courseId);
+        if (($user['role'] ?? null) === 'service') {
+            return $this->serviceCanAccessCourse($user, $courseId);
         }
 
         if ($this->isPlatformCourseAdmin($user)) {
@@ -2309,5 +2297,709 @@ class CourseController
 
         // querySingle() returns false when there is no row
         return (bool) $enrollment || $visible === COURSE_OPEN;
+    }
+
+
+    /**
+     * Restore a course from a ZIP archive.
+     *
+     * This endpoint accepts a ZIP archive (created by the export endpoint) and restores
+     * it as a new course. The ZIP should contain serialized table data and course files.
+     */
+    #[OA\Post(
+        path: "/courses/restore",
+        summary: "Restore a course from archive",
+        description: "Restore a course from a ZIP archive created by the export endpoint. "
+            . "The archive must contain valid serialized course data. Course teachers, "
+            . "administrators, power users, managers of departments and service tokens with "
+            . "course create access may restore courses.",
+        operationId: "restoreCourse",
+        tags: ["Courses"],
+        requestBody: new OA\RequestBody(
+            description: "ZIP archive file to restore",
+            required: true,
+            content: new OA\MediaType(
+                mediaType: "multipart/form-data",
+                schema: new OA\Schema(
+                    type: "object",
+                    properties: [
+                        new OA\Property(
+                            property: "archive",
+                            type: "string",
+                            format: "binary",
+                            description: "The ZIP archive file"
+                        ),
+                        new OA\Property(
+                            property: "course_code",
+                            type: "string",
+                            description: "Optional course code override",
+                            example: "CS101-2024"
+                        ),
+                        new OA\Property(
+                            property: "title",
+                            type: "string",
+                            description: "Optional title override",
+                            example: "Introduction to Computer Science"
+                        ),
+                        new OA\Property(
+                            property: "department_id",
+                            type: "integer",
+                            description: "Department ID for the new course (required)",
+                            example: 5
+                        ),
+                        new OA\Property(
+                            property: "add_users",
+                            type: "string",
+                            enum: ["all", "prof", "none"],
+                            default: "all",
+                            description: "Which users from the backup to add to the restored course: all "
+                                . "enrolled users (all), only the teachers (prof), or none (the backup's "
+                                . "first teacher is registered as the caller). Passed to restore_users() "
+                                . "as the add_users value. Defaults to all.",
+                            example: "all"
+                        )
+                    ],
+                    required: ["archive", "department_id"]
+                )
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: "Course restored successfully",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "data", ref: "#/components/schemas/Course"),
+                        new OA\Property(property: "message", type: "string", example: "Course restored successfully"),
+                        new OA\Property(property: "meta", ref: "#/components/schemas/Meta")
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 400,
+                description: "Bad request - invalid parameters or file",
+                content: new OA\JsonContent(ref: "#/components/schemas/Error")
+            ),
+            new OA\Response(
+                response: 403,
+                description: "Forbidden - insufficient permissions",
+                content: new OA\JsonContent(ref: "#/components/schemas/Error")
+            ),
+            new OA\Response(
+                response: 422,
+                description: "Validation error - invalid ZIP format or missing course data",
+                content: new OA\JsonContent(ref: "#/components/schemas/Error")
+            ),
+            new OA\Response(
+                response: 500,
+                description: "Internal server error - restore failed",
+                content: new OA\JsonContent(ref: "#/components/schemas/Error")
+            )
+        ],
+        security: [["bearerAuth" => ["courses:create"]]]
+    )]
+    public function restore(Request $request, Response $response): Response
+    {
+        global $webDir;
+
+        $this->prepareModulesGlobal();
+
+
+        require_once 'modules/admin/extconfig/externals.php';
+        require_once 'modules/course_info/restorehelper.class.php';
+        require_once 'modules/create_course/functions.php';
+        require_once 'modules/course_info/restore_functions.php';
+
+        $user = $request->getAttribute('user');
+
+        // Check if user has permission to create courses
+        if (!$this->canCreateCourse($user)) {
+            return $this->jsonError($response, 403, ErrorResponse::forbidden('You do not have permission to create courses'));
+        }
+
+        $uploadedFiles = $request->getUploadedFiles();
+        $parsedBody = $request->getParsedBody();
+
+        // Validate archive file was uploaded
+        if (!isset($uploadedFiles['archive']) || $uploadedFiles['archive']->getError() !== UPLOAD_ERR_OK) {
+            return $this->jsonError($response, 400, ErrorResponse::validationError(
+                'Archive file is required',
+                ['archive' => ['No file uploaded or upload error']]
+            ));
+        }
+
+        $archiveFile = $uploadedFiles['archive'];
+        $tmpFile = $archiveFile->getStream()->getMetadata('uri');
+
+        // Validate it's a ZIP file
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->file($tmpFile);
+        if ($mimeType !== 'application/zip') {
+            return $this->jsonError($response, 422, ErrorResponse::validationError(
+                'Invalid file type',
+                ['archive' => ['File must be a ZIP archive']]
+            ));
+        }
+
+        // Validate department_id
+        $departmentId = $parsedBody['department_id'] ?? null;
+        if ($departmentId === null || !is_numeric($departmentId)) {
+            return $this->jsonError($response, 400, ErrorResponse::validationError(
+                'department_id is required and must be a number',
+                ['department_id' => ['Required field']]
+            ));
+        }
+        $departmentId = (int) $departmentId;
+
+        // Check department exists and allows courses
+        $department = \Database::get()->querySingle(
+            'SELECT id, code, allow_course, name FROM hierarchy WHERE id = ?d',
+            $departmentId
+        );
+        if (!$department || empty($department->code)) {
+            return $this->jsonError($response, 422, ErrorResponse::validationError(
+                'Validation failed',
+                ['department_id' => ['Department not found']]
+            ));
+        }
+        if ((int) $department->allow_course !== 1) {
+            return $this->jsonError($response, 422, ErrorResponse::validationError(
+                'Validation failed',
+                ['department_id' => ['Courses cannot be created in this department']]
+            ));
+        }
+
+        // Check department restriction for non-admin users
+        if (!$this->isAdmin($user) && $user['role'] !== 'service' && get_config('restrict_teacher_owndep')) {
+            $allowed = $this->allowedDepartmentIdsForCourseCreation($user['id']);
+            if (!in_array($departmentId, $allowed, true)) {
+                return $this->jsonError($response, 403, ErrorResponse::forbidden('You are not allowed to create courses in this department'));
+            }
+        }
+
+        // Which backup users to add (restore_users() reads $_POST['add_users']):
+        // 'all' enrolled users, only the teachers ('prof'), or 'none' -- the
+        // values of the restore form's add_users radio buttons.
+        $addUsers = $parsedBody['add_users'] ?? 'all';
+        if (!is_string($addUsers) || !in_array($addUsers, ['all', 'prof', 'none'], true)) {
+            return $this->jsonError($response, 422, ErrorResponse::validationError(
+                'Validation failed',
+                ['add_users' => ['add_users must be one of: all, prof, none']]
+            ));
+        }
+
+        try {
+            set_time_limit(0);
+
+            // Setup temp directory for extraction
+            $uid = $user['role'] !== 'service' ? (int) ($user['id'] ?? 0) : 0;
+            $tempDir = "$webDir/courses/tmpUnzipping/$uid";
+            
+            // Clean up old temp directories
+            $this->cleanupTempDir($tempDir);
+
+            // Extract the ZIP archive using our API-specific function
+            $backupFolders = $this->unpackZipForApi($tmpFile, $tempDir);
+
+            if (empty($backupFolders)) {
+                throw new \RuntimeException('No valid course backup found in the ZIP archive');
+            }
+
+            // Use the first backup folder found
+            $restoreThis = $backupFolders[0]['path'] . '/' . $backupFolders[0]['dir'];
+
+            // Verify config_vars exists
+            if (!file_exists($restoreThis . '/config_vars')) {
+                throw new \RuntimeException('Invalid course backup: missing config_vars');
+            }
+
+            // Parse course metadata from the backup
+            $courseData = $this->parseCourseBackupData($restoreThis);
+
+            // Apply overrides from request
+            if (isset($parsedBody['course_code']) && $parsedBody['course_code'] !== '') {
+                $courseData['public_code'] = $parsedBody['course_code'];
+            }
+            if (isset($parsedBody['title']) && $parsedBody['title'] !== '') {
+                $courseData['title'] = $parsedBody['title'];
+            }
+
+            // Create the course using the create_course mechanism
+            $courseCode = $courseData['public_code'] ?? '';
+            $courseTitle = $courseData['title'] ?? 'Restored Course';
+            $courseLang = $courseData['lang'] ?? 'en';
+            $courseDesc = $courseData['description'] ?? '';
+            $courseVis = $courseData['visible'] ?? COURSE_REGISTRATION;
+            $courseProf = $courseData['prof_names'] ?? '';
+
+            // Create the course
+            $newCourseCode = '';
+            $newCourseId = 0;
+            
+            // Set up global $urlServer and $urlAppend which create_restored_course might need
+            $GLOBALS['urlServer'] = get_config('urlServer');
+            $GLOBALS['urlAppend'] = get_config('urlAppend');
+            $GLOBALS['siteName'] = get_config('siteName');
+            $GLOBALS['currentCourseCode'] = null;
+
+            // restore_users() (and clone_users()) read $_POST['add_users'];
+            // the API has no restore form, so provide the value from the
+            // add_users request parameter.
+            $_POST['add_users'] = $addUsers;
+
+            // create_restored_course() reads $_POST['department'] for the new
+            // course's departments (create_course() then generates the internal
+            // code from that department's code prefix and Course::refresh()
+            // links the course to it). Without it the legacy function falls
+            // back to SELECT MIN(id) FROM hierarchy -- the root node, whose
+            // empty prefix makes new_code() produce bare numeric codes such as
+            // "101" -- so provide the requested department_id here.
+            $_POST['department'] = [$departmentId];
+
+            // create_restored_course() returns nothing, so record the highest
+            // existing course id to identify the course it creates afterwards.
+            $maxCourseIdBefore = (int) (\Database::get()->querySingle(
+                'SELECT COALESCE(MAX(id), 0) AS max_id FROM course'
+            )->max_id ?? 0);
+
+            // restore_users() registers the backup's first teacher as $uid
+            // when add_users is 'none'; the API bootstrap sets no $uid.
+            $oldUid = $GLOBALS['uid'] ?? null;
+            $GLOBALS['uid'] = $uid;
+
+            // Get teacher info for the course
+            $teacher = null;
+            if ($user['role'] !== 'service') {
+                $teacher = \Database::get()->querySingle(
+                    'SELECT id, givenname, surname, lang FROM user WHERE id = ?d',
+                    $user['id']
+                );
+            }
+
+            // Create a tool_content variable for create_restored_course
+            $toolContent = '';
+
+            // Create the restored course using the existing function
+            // This will restore all the data from the backup
+            create_restored_course(
+                $toolContent,
+                $restoreThis,
+                $courseCode,
+                $courseLang,
+                $courseTitle,
+                $courseDesc,
+                $courseVis,
+                $courseProf,
+                false, // clone_course
+                false  // fetch_course
+            );
+
+            // create_restored_course() creates the course through
+            // create_course(), which always generates a fresh internal code
+            // with new_code() and stores the requested code in public_code, so
+            // match the new row on public_code among the courses created
+            // during this request. Matching on `code` would silently hit a
+            // pre-existing course that still holds the backup's original code.
+            $newCourse = \Database::get()->querySingle(
+                'SELECT * FROM course WHERE public_code = ?s AND id > ?d ORDER BY id DESC LIMIT 1',
+                $courseCode, $maxCourseIdBefore
+            );
+            if (!$newCourse) {
+                // Fallback for backups without any public code: the newest
+                // course created during this request.
+                $newCourse = \Database::get()->querySingle(
+                    'SELECT * FROM course WHERE id > ?d ORDER BY id DESC LIMIT 1',
+                    $maxCourseIdBefore
+                );
+            }
+            if (!$newCourse) {
+                throw new \RuntimeException('Failed to find the restored course in the database');
+            }
+
+            // The course settings create_restored_course() does not write back
+            // (its UPDATE handles keywords, quotas, home_layout, view_type,
+            // start/end dates and is_collaborative only): re-apply the ones
+            // the backup provides, so the password and the flipped classroom
+            // view type also survive the restore.
+            $this->applyBackupCourseSettings((int) $newCourse->id, $courseData);
+
+            // Link to department if not already done
+            $existingDept = \Database::get()->querySingle(
+                'SELECT 1 FROM course_department WHERE course = ?d AND department = ?d',
+                $newCourse->id, $departmentId
+            );
+            if (!$existingDept) {
+                \Database::get()->query(
+                    'INSERT INTO course_department (course, department) VALUES (?d, ?d)',
+                    $newCourse->id, $departmentId
+                );
+            }
+
+            // Record log
+            $this->recordLog($user, 0, 0, LOG_CREATE_COURSE, [
+                'id' => $newCourse->id,
+                'code' => $newCourse->code,
+                'title' => $newCourse->title,
+                'language' => $courseLang,
+                'visible' => $courseVis
+            ]);
+
+            // Clean up the restored files from the temp directory
+            // The course files have been moved, but we should clean up the extracted archive
+            removeDir($backupFolders[0]['path'] . '/' . $backupFolders[0]['dir']);
+
+            // Format the stored row (COURSE_SELECT joins the department), so the
+            // response reflects what the restore actually persisted: public
+            // code, password presence and the API view type included.
+            $restoredCourseRecord = \Database::get()->querySingle(
+                self::COURSE_SELECT . ' WHERE c.id = ?d', $newCourse->id
+            );
+            if (!$restoredCourseRecord) {
+                throw new \RuntimeException('restored course ' . $newCourse->id . ' could not be read back');
+            }
+
+            $responseData = [
+                'message' => 'Course restored successfully',
+                'data' => $this->formatCourseData($restoredCourseRecord),
+                'meta' => [
+                    'version' => Version::API,
+                    'generated_at' => date('c'),
+                ],
+            ];
+
+            // Restore the original $uid
+            if ($oldUid !== null) {
+                $GLOBALS['uid'] = $oldUid;
+            } elseif (isset($GLOBALS['uid'])) {
+                unset($GLOBALS['uid']);
+            }
+
+            $response->getBody()->write(json_encode($responseData));
+
+            return $response
+                ->withStatus(201)
+                ->withHeader('Content-Type', 'application/json');
+
+        } catch (\Throwable $e) {
+            error_log('API v2 course restore failed: ' . get_class($e) . ': ' . $e->getMessage());
+            
+            // Restore the original $uid
+            if (isset($oldUid)) {
+                $GLOBALS['uid'] = $oldUid;
+            } elseif (isset($GLOBALS['uid'])) {
+                unset($GLOBALS['uid']);
+            }
+
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Failed to restore course: ' . $e->getMessage()));
+        }
+    }
+
+    /**
+     * Parse course metadata from backup directory.
+     *
+     * @return array{public_code: string, title: string, description: string, lang: string, visible: int,
+     *               prof_names: string, course_license: int, password: string, view_type: string, flipped_flag: int}
+     */
+    private function parseCourseBackupData(string $restoreThis): array
+    {
+        $defaults = [
+            'public_code' => '',
+            'title' => 'Restored Course',
+            'description' => '',
+            'lang' => 'en',
+            'visible' => COURSE_REGISTRATION,
+            'prof_names' => '',
+            'course_license' => 0,
+            'password' => '',
+            'view_type' => 'units',
+            'flipped_flag' => 0,
+        ];
+
+        try {
+            // Try to read config_vars first
+            if (file_exists($restoreThis . '/config_vars')) {
+                $config = unserialize(file_get_contents($restoreThis . '/config_vars'), [
+                    'allowed_classes' => ['stdClass'],
+                    'max_depth' => 0,
+                ]);
+                // config_vars doesn't have course data, but we can check the version
+                // $config['version'] if it exists
+            }
+
+            // Try to read course data from serialized course file
+            $courseFile = $restoreThis . '/course';
+            if (file_exists($courseFile)) {
+                $courseData = unserialize(file_get_contents($courseFile), [
+                    'allowed_classes' => ['stdClass'],
+                    'max_depth' => 0,
+                ]);
+                if (!empty($courseData)) {
+                    $course = $courseData[0] ?? [];
+                    
+                    // public_code is the course's published code; the internal
+                    // one (code) is only a fallback, and the restored course
+                    // usually gets a freshly generated internal code anyway --
+                    // keeping the backup's internal code here would overwrite
+                    // its real public code.
+                    if (isset($course['public_code']) && $course['public_code'] !== '') {
+                        $defaults['public_code'] = $course['public_code'];
+                    } elseif (isset($course['code'])) {
+                        $defaults['public_code'] = $course['code'];
+                    }
+                    if (isset($course['title'])) {
+                        $defaults['title'] = $course['title'];
+                    }
+                    if (isset($course['description'])) {
+                        $defaults['description'] = $course['description'];
+                    }
+                    if (isset($course['lang'])) {
+                        $defaults['lang'] = $course['lang'];
+                    }
+                    if (isset($course['visible'])) {
+                        $defaults['visible'] = (int) $course['visible'];
+                    }
+                    if (isset($course['prof_names'])) {
+                        $defaults['prof_names'] = $course['prof_names'];
+                    }
+                    if (isset($course['course_license'])) {
+                        $defaults['course_license'] = (int) $course['course_license'];
+                    }
+                    if (isset($course['password'])) {
+                        $defaults['password'] = (string) $course['password'];
+                    }
+                    if (isset($course['view_type'])) {
+                        // weekly courses are restored as units (see restore_functions.php)
+                        $defaults['view_type'] = $course['view_type'] === 'weekly' ? 'units' : $course['view_type'];
+                    }
+                    if (isset($course['flipped_flag'])) {
+                        $defaults['flipped_flag'] = (int) $course['flipped_flag'];
+                    }
+                }
+            }
+
+            // Also try old-style cours file
+            $oldCourseFile = $restoreThis . '/cours';
+            if (file_exists($oldCourseFile)) {
+                $courseData = unserialize(file_get_contents($oldCourseFile), [
+                    'allowed_classes' => ['stdClass'],
+                    'max_depth' => 0,
+                ]);
+                if (!empty($courseData)) {
+                    $course = $courseData[0] ?? [];
+                    
+                    if (isset($course['fake_code'])) {
+                        $defaults['public_code'] = $course['fake_code'];
+                    } elseif (isset($course['code'])) {
+                        $defaults['public_code'] = $course['code'];
+                    }
+                    if (isset($course['intitule'])) {
+                        $defaults['title'] = $course['intitule'];
+                    } elseif (isset($course['title'])) {
+                        $defaults['title'] = $course['title'];
+                    }
+                    if (isset($course['password'])) {
+                        $defaults['password'] = (string) $course['password'];
+                    }
+                }
+            }
+
+        } catch (\Throwable $e) {
+            // If parsing fails, use defaults
+            error_log('Failed to parse course backup data: ' . $e->getMessage());
+        }
+
+        return $defaults;
+    }
+
+    /**
+     * Apply the backup's course settings that the legacy restorer's course
+     * UPDATE does not persist on its own (course_info/restore_functions.php):
+     * the enrolment password and the flipped classroom flag. Idempotent: it
+     * writes the parsed backup values, so it can safely follow the restore in
+     * every code path, and per-field guards keep older backups -- whose
+     * course table had neither column -- untouched.
+     */
+    private function applyBackupCourseSettings(int $courseId, array $courseData): void
+    {
+        $sets = [];
+        $args = [];
+
+        if (isset($courseData['password']) && $courseData['password'] !== '') {
+            $sets[] = 'password = ?s';
+            $args[] = (string) $courseData['password'];
+        }
+
+        if (!empty($courseData['view_type']) && is_string($courseData['view_type'])) {
+            // weekly view no longer exists; such courses are restored as units
+            $sets[] = 'view_type = ?s';
+            $args[] = $courseData['view_type'] === 'weekly' ? 'units' : $courseData['view_type'];
+        }
+
+        if (isset($courseData['flipped_flag'])) {
+            $sets[] = 'flipped_flag = ?d';
+            $args[] = (int) $courseData['flipped_flag'];
+        }
+
+        if (!$sets) {
+            return;
+        }
+
+        $args[] = $courseId;
+        \Database::get()->query(
+            'UPDATE course SET ' . implode(', ', $sets) . ' WHERE id = ?d',
+            ...$args
+        );
+    }
+
+    /**
+     * Clean up old temporary directories.
+     */
+    private function cleanupTempDir(string $tempDir, int $maxAgeSeconds = 3600): void
+    {
+        if (!is_dir($tempDir)) {
+            return;
+        }
+
+        $now = time();
+        $handle = opendir($tempDir);
+        if ($handle === false) {
+            return;
+        }
+
+        while (($entry = readdir($handle)) !== false) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+
+            $fullPath = $tempDir . '/' . $entry;
+            if (is_dir($fullPath)) {
+                // Check if directory is older than maxAgeSeconds
+                $mtime = filemtime($fullPath);
+                if ($mtime !== false && ($now - $mtime) > $maxAgeSeconds) {
+                    removeDir($fullPath);
+                }
+            } elseif (is_file($fullPath)) {
+                $mtime = filemtime($fullPath);
+                if ($mtime !== false && ($now - $mtime) > $maxAgeSeconds) {
+                    unlink($fullPath);
+                }
+            }
+        }
+        closedir($handle);
+    }
+
+    /**
+     * Extract a ZIP archive to a temporary directory for API use.
+     * This is a modified version of unpack_zip_inner that doesn't use web-specific functions.
+     *
+     * @param string $zipfile Path to the ZIP file
+     * @param string $tempDir Directory to extract to
+     * @return array Array of backup folders found
+     * @throws \RuntimeException If extraction fails
+     */
+    private function unpackZipForApi(string $zipfile, string $tempDir): array
+    {
+        global $webDir;
+
+        require_once 'include/lib/fileUploadLib.inc.php';
+
+        if (!is_dir($tempDir)) {
+            if (!make_dir($tempDir)) {
+                throw new \RuntimeException('Failed to create temp directory');
+            }
+        }
+
+        $zip = new \ZipArchive;
+        $filesToExtract = [];
+        
+        if ($zip->open($zipfile) !== true) {
+            throw new \RuntimeException('Failed to open ZIP file');
+        }
+
+        // Check for file type in zip contents
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $filename = $zip->getNameIndex($i);
+            if (str_ends_with($filename, '/')) {
+                // Skip directory entries
+                continue;
+            }
+            $base = basename($filename);
+            if (strcasecmp($base, 'index.php') === 0) {
+                // Exclude index.php
+                continue;
+            }
+            // Validate the filename
+            try {
+                validateUploadedFile(my_basename($filename), 3, 'html', ['']);
+                $filesToExtract[] = $filename;
+            } catch (\Throwable $e) {
+                // Skip files that fail validation
+                continue;
+            }
+        }
+
+        if (!empty($filesToExtract)) {
+            if (!$zip->extractTo($tempDir, $filesToExtract)) {
+                $zip->close();
+                throw new \RuntimeException('Failed to extract ZIP file');
+            }
+        }
+
+        // Handle files with backslash as directory separator
+        $filesToMove = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $filename = $zip->getNameIndex($i);
+            if (str_contains($filename, '\\')) {
+                $filesToMove[] = $filename;
+            }
+        }
+        $zip->close();
+
+        // // Move files with backslashes
+        // foreach ($filesToMove as $filename) {
+        //     $filename = $tempDir . '/' . $filename;
+        //     $newname = str_replace('\\', '/', $filename);
+        //     $parentdir = my_dirname($newname);
+        //     if (!is_dir($parentdir)) {
+        //         mkdir($parentdir, 0700, true);
+        //     }
+        //     if (!is_dir($filename)) {
+        //         rename($filename, $newname);
+        //     } else {
+        //         rmdir($filename);
+        //     }
+        // }
+
+        // Find backup folders (same logic as find_backup_folders)
+        return $this->findBackupFolders($tempDir);
+    }
+
+    /**
+     * Find backup folders containing config_vars or backup.php files.
+     * This is a copy of find_backup_folders from restore_functions.php.
+     *
+     * @param string $basedir Base directory to search
+     * @return array Array of backup folder info
+     */
+    private function findBackupFolders(string $basedir): array
+    {
+        $dirlist = [];
+        if (is_dir($basedir) && $handle = opendir($basedir)) {
+            while (($file = readdir($handle)) !== false) {
+                $entry = "$basedir/$file";
+                if (is_dir($entry) && $file != '.' && $file != '..') {
+                    if (file_exists("$entry/backup.php") || file_exists("$entry/config_vars")) {
+                        $dirlist[] = [
+                            'path' => $basedir,
+                            'dir' => $file
+                        ];
+                    } else {
+                        $dirlist = array_merge($dirlist, $this->findBackupFolders($entry));
+                    }
+                }
+            }
+            closedir($handle);
+        }
+        return $dirlist;
     }
 }
