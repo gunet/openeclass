@@ -246,6 +246,17 @@ if (isset($_POST['import'])) {
                     redirect_to_home_page('modules/admin/theme_options.php');
                 }
                 $archive->extractTo('courses/theme_data/temp');
+                $iterator = new RecursiveIteratorIterator( // sanitize svg files
+                    new RecursiveDirectoryIterator("courses/theme_data/temp/", FilesystemIterator::SKIP_DOTS)
+                );
+                foreach ($iterator as $fileInfo) {
+                    if ($fileInfo->isFile()) {
+                        $path = $fileInfo->getPathname();
+                        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') {
+                            file_put_contents("$path", sanitizeSVGFile("$path"));
+                        }
+                    }
+                }
                 unlink("courses/theme_data/$file_name");
                 $theme_options_file = "$webDir/courses/theme_data/temp/theme_options.txt";
                 if (!file_exists($theme_options_file)) {
@@ -1891,7 +1902,7 @@ function build_body() {
     global $langForm, $langForm, $langBgColor, $theme_options_styles, $langBgImg, $bg_field, $langConfig,
             $langRepeatedImg, $langFixedImg, $langStretchedImg, $langSettingSelect, $langAddOpacityImage,
             $urlServer, $head_content;
-            
+
     $html = '';
     $html .= "
             <div role='tabpanel' class='tab-pane fade' id='navsettingsBody' role='tab'>
@@ -2093,7 +2104,7 @@ function build_main() {
 // footer
 function build_footer() {
     global $langConfig, $langBgColor, $theme_options_styles, $langLinkColor,
-           $langHoverLinkColorFooter, $langCopyright, $langFooterUploadImage, 
+           $langHoverLinkColorFooter, $langCopyright, $langFooterUploadImage,
            $image_footer_field, $langLinkColorCopyrights, $langHoverLinkColorCopyrights;
 
     $html = '';
@@ -2171,7 +2182,7 @@ function build_buttons() {
            $langclHoveredDeleteButtonColor, $langButtonsColorSuccess, $langbgSuccessButtonColor, $langclSuccessButtonColor,
            $langbgHoveredSuccessButtonColor, $langclHoveredSuccessButtonColor, $langButtonsColorHelp, $langbgHelpButtonColor,
            $langclHelpButtonColor, $langbgHoveredHelpButtonColor, $langclHoveredHelpButtonColor;
-    $html = ''; 
+    $html = '';
     $html .= "
     <div role='tabpanel' class='tab-pane fade' id='navButtons'>
                 <div class='form-wrapper form-edit rounded'>
@@ -2846,7 +2857,7 @@ function build_tables() {
 
 // tabs
 function build_tabs() {
-    global $langTabs, $langTextColor, $theme_options_styles, 
+    global $langTabs, $langTextColor, $theme_options_styles,
            $langHoverTextColor, $langActiveTextColor;
 
     $html = '';
@@ -2958,12 +2969,12 @@ function build_list_group() {
     ";
 
     return $html;
-    
+
 }
 
 // contextual menu
 function build_contextual_menu() {
-    global $langContextualMenuInfo, $langBgColorMenuCont, $theme_options_styles, 
+    global $langContextualMenuInfo, $langBgColorMenuCont, $theme_options_styles,
            $langbgBorderContextualMenu, $langBgColorListMenu, $langbgHoveredListMenu,
            $langclBorderBottomListMenu, $langclListMenu, $langclHoveredclHoveredListMenu,
            $langclListMenuUsername, $langclListMenuLogout, $langclListMenuDeletion;
@@ -3034,7 +3045,7 @@ function build_contextual_menu() {
 function build_menu_popover() {
     global $langMenuPopover, $langBgMenuPopover, $theme_options_styles,
            $langBgBorderMenuPopover, $langBgMenuPopoverOption, $langclMenuPopoverOption,
-           $langclBorderBottomMenuPopoverOption, $langBgHoveredMenuPopoverOption, 
+           $langclBorderBottomMenuPopoverOption, $langBgHoveredMenuPopoverOption,
            $langclHoveredMenuPopoverOption, $langclDeleteMenuPopoverOption;
     $html = '';
     $html .= "
@@ -3250,7 +3261,7 @@ function build_badges() {
 
 // progress bar
 function build_progress_bar() {
-    global $langSettingsProgressBar, $langInfoProgressBar, $langBackProgressBar, 
+    global $langSettingsProgressBar, $langInfoProgressBar, $langBackProgressBar,
            $theme_options_styles, $langBgProgressBar, $langBgColorProgressBarAndText;
 
     $html = '';
@@ -3310,12 +3321,12 @@ function build_tooltips() {
 
 // alerts
 function build_alerts() {
-    global $langSettingsAlertInfo, $langBgColorAlertInfo, $theme_options_styles, $langBorderTextColorAlertInfo, 
+    global $langSettingsAlertInfo, $langBgColorAlertInfo, $theme_options_styles, $langBorderTextColorAlertInfo,
            $langTextColorAlertInfo, $langLinkColorAlertInfo, $langLinkHoverColorAlertInfo, $langSettingsAlertWarning,
            $langBgColorAlertWarning, $langBorderTextColorAlertWarning, $langTextColorAlertWarning, $langLinkColorAlertWarning,
            $langLinkHoverColorAlertWarning, $langSettingsAlertSuccess, $langBgColorAlertSuccess, $langBorderTextColorAlertSuccess,
            $langTextColorAlertSuccess, $langLinkColorAlertSuccess, $langLinkHoverColorAlertSuccess, $langSettingsAlertDanger,
-           $langBgColorAlertDanger, $langBorderTextColorAlertDanger, $langTextColorAlertDange, $langLinkColorAlertDanger, 
+           $langBgColorAlertDanger, $langBorderTextColorAlertDanger, $langTextColorAlertDange, $langLinkColorAlertDanger,
            $langLinkHoverColorAlertDanger, $langTextColorAlertDanger;
 
     $html = '';
@@ -3439,7 +3450,7 @@ function build_homepage() {
            $langHelpJumbotronInfoText, $langMaxHeightHalfMaxScreenJumbotron, $langHelpJumbotronInfoText, $langTextColor,
            $langMaxWidthTextJumbotron, $langBgColor, $langText, $langBgColor, $langLogoSmall, $langPositionJumbotronText,
            $langTopPositionJumbotronText, $langCenterPositionJumbotronText, $langBottomPositionJumbotronText, $langIntroTextCenterPos,
-           $login_image_fieldL_2, $login_image_fieldL, $langFormLoginPlacementCenter, $langFormLoginPlacementLeft, $langBgColorCardLogin, 
+           $login_image_fieldL_2, $login_image_fieldL, $langFormLoginPlacementCenter, $langFormLoginPlacementLeft, $langBgColorCardLogin,
            $langBgBorderColorCardLogin, $langTextColorCardLogin, $langLinkColorCardLogin, $langLinkHoverColorCardLogin, $langLoginBanner,
            $langDeactivate, $langBgColorLinkBanner, $langAnnouncements, $langbgCardAnnouncementDate, $langTextColorCardAnnouncementDate,
            $langBgColorListItem, $langBgBorderColorListItem, $langclLists, $langclHoveredLists, $langAddPaddingListGroup, $langActivate,
@@ -3827,7 +3838,7 @@ function build_portfolio() {
 function build_coursehome() {
     global $langBgColorConfigRightColumn, $langBgColor, $theme_options_styles, $langBgImg, $RightColumnCourseBgImage,
            $langBgBorderLeftColor, $langBgColorConfig, $langHelpCourseUI, $langLogoSmall, $langMainMenuConfiguration,
-           $langMainMenuLinkColor, $langMainMenuLinkHoverColor, $langSubMenuConfig, $langSubMenuLinkColor, 
+           $langMainMenuLinkColor, $langMainMenuLinkHoverColor, $langSubMenuConfig, $langSubMenuLinkColor,
            $langSubMenuLinkHoverColor, $langSubMenuLinkBgHoverColor, $langSubMenuLinkBgActive, $langSubMenuLinkColorActive;
 
     $html = '';
