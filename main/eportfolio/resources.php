@@ -134,27 +134,6 @@ if ($userdata) {
             $tool_content .= "<div class='col-12'><div class='alert alert-warning alert-dismissible'><i class='fa-solid fa-triangle-exclamation fa-lg'></i><span>$langePortfolioDisableWarning</span><button type='button' class='btn-close' data-bs-dismiss='alert' aria-label='Close'></button></div></div>";
         }
 
-        if ($userdata->eportfolio_enable == 1) {
-            $tool_content .= "<script type='text/javascript'>
-                                $(document).ready(function(){
-                                    $('#copy-btn').tooltip({container: 'body'});
-                                })
-                                $(function() {
-                                  var clipboard = new Clipboard('#copy-btn');
-
-                                  clipboard.on('success', function(e) {
-                                    e.clearSelection();
-                                    $(e.trigger).attr('title', '$langCopiedSucc').tooltip('fixTitle').tooltip('show');
-                                  });
-
-                                  clipboard.on('error', function(e) {
-                                    $(e.trigger).attr('title', '$langCopiedErr').tooltip('fixTitle').tooltip('show');
-                                  });
-
-                                });
-                              </script>";
-        }
-
         if (isset($_GET['view']) && $_GET['view'] == 'public') {
             $view_str = "?view=public";
             $preview_info_div = "<div class='col-12'><div class='alert alert-info alert-dismissible'><i class='fa-solid fa-circle-info fa-lg'></i><span>

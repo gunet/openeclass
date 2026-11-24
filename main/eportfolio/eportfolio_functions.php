@@ -159,7 +159,7 @@ function render_eportfolio_fields_content($uid) {
                             break;
                         case EPF_MENU:
                             $options = unserialize($f->data, ['allowed_classes' => false]);
-                            if (isset($options[$_SESSION['langswitch']])) {
+                            if (isset($_SESSION['langswitch']) && isset($options[$_SESSION['langswitch']])) {
                                 $options_lang = $options[$_SESSION['langswitch']];
                             } elseif (isset($options[get_config('default_language')])) {
                                 $options_lang = $options[get_config('default_language')];
@@ -280,7 +280,7 @@ function render_eportfolio_profile_card($uid, $resources_url = null, $resources_
                 break;
             case 'gender':
                 $options = unserialize($f->data, ['allowed_classes' => false]);
-                if (isset($options[$_SESSION['langswitch']])) {
+                if (isset($_SESSION['langswitch']) && isset($options[$_SESSION['langswitch']])) {
                     $options_lang = $options[$_SESSION['langswitch']];
                 } elseif (isset($options[get_config('default_language')])) {
                     $options_lang = $options[get_config('default_language')];
@@ -330,6 +330,7 @@ function render_eportfolio_profile_card($uid, $resources_url = null, $resources_
                 var pageLinkCard = document.getElementById('page-link-card');
                 
                 if (copyBtnCard && pageLinkCard && navigator.clipboard) {
+                    var tooltipCard = bootstrap.Tooltip.getInstance(copyBtnCard) || new bootstrap.Tooltip(copyBtnCard);
                     copyBtnCard.addEventListener('click', async function () {                        
                         var textToCopy = pageLinkCard.value !== undefined ? pageLinkCard.value : pageLinkCard.innerText;                
                         try {
@@ -338,12 +339,14 @@ function render_eportfolio_profile_card($uid, $resources_url = null, $resources_
                             copyBtnCard.setAttribute('title', '" . js_escape($langCopiedSucc) . "');
                             tooltipCard = new bootstrap.Tooltip(copyBtnCard, { trigger: 'manual' });
                             tooltipCard.show();
-                
+
                             setTimeout(function () {
+                                copyBtnCard.addEventListener('hidden.bs.tooltip', function () {
+                                    tooltipCard.dispose();
+                                    copyBtnCard.setAttribute('title', '" . js_escape($langCopy) . "');
+                                    tooltipCard = new bootstrap.Tooltip(copyBtnCard);
+                                }, { once: true });
                                 tooltipCard.hide();
-                                tooltipCard.dispose();
-                                copyBtnCard.setAttribute('title', '" . js_escape($langCopy) . "');
-                                tooltipCard = new bootstrap.Tooltip(copyBtnCard);
                             }, 1500);
                 
                         } catch (err) {                            
