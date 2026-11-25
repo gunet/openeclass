@@ -70,12 +70,12 @@ if (isset($_GET['do_transition'])) {
 // end of sso transition
 
 if (isset($_GET['auth'])) {
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     $auth = $_GET['auth'];
     if (isset($_GET['q'])) { // activate / deactivate authentication method
         $q = $_GET['q'];
         $s = get_auth_settings($auth);
         $settings = $s['auth_settings'];
-
         if (empty($settings) and $auth != 1) {
             Session::flash('message',"$langErrActiv $langActFailure");
             Session::flash('alert-class', 'alert-danger');
@@ -117,6 +117,7 @@ foreach ($authMethods as $authMethod) {
 
 unset($auth_disabled_ids[14]); // Remove LTI users auth
 
+$data['lti_auth_count'] = count_auth_users(14);
 $data['add_options'] = array_map(function ($auth_id) {
     return [
         'title' => get_auth_info($auth_id),
