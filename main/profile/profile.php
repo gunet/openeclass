@@ -152,13 +152,11 @@ if (isset($_POST['submit'])) {
         $image_base = $image_path . '_' . profile_image_hash($uid) . '_';
 
         if (!copy_resized_image($image_file, $type, IMAGESIZE_LARGE, IMAGESIZE_LARGE, $image_base . IMAGESIZE_LARGE . '.jpg')) {
-            Session::flash('message',$langInvalidPicture);
-            Session::flash('alert-class', 'alert-warning');
+            Session::Messages($langInvalidPicture, 'alert-warning');
             redirect_to_home_page($edit_profile);
         }
         if (!copy_resized_image($image_file, $type, IMAGESIZE_SMALL, IMAGESIZE_SMALL, $image_base . IMAGESIZE_SMALL . '.jpg')) {
-            Session::flash('message',$langInvalidPicture);
-            Session::flash('alert-class', 'alert-warning');
+            Session::Messages($langInvalidPicture, 'alert-warning');
             redirect_to_home_page($edit_profile);
         }
         Database::get()->query("UPDATE user SET has_icon = 1 WHERE id = ?d", $_SESSION['uid']);
@@ -171,15 +169,13 @@ if (isset($_POST['submit'])) {
 
     // check if email is valid
     if (!empty($email_form) and !valid_email($email_form)) {
-        Session::flash('message',$langEmailWrong);
-        Session::flash('alert-class', 'alert-warning');
+        Session::Messages($langEmailWrong, 'alert-warning');
         redirect_to_home_page($edit_profile);
     }
 
     // check if there are empty fields
     if (!$all_ok) {
-        Session::flash('message',$langFieldsMissing);
-        Session::flash('alert-class', 'alert-warning');
+        Session::Messages($langFieldsMissing, 'alert-warning');
         redirect_to_home_page($edit_profile);
     }
 
@@ -205,8 +201,7 @@ if (isset($_POST['submit'])) {
     if ($username_form != $_SESSION['uname']) {
         $username_check = Database::get()->querySingle("SELECT username FROM user WHERE username = ?s", $username_form);
         if ($username_check) {
-            Session::flash('message',$langUserFree);
-            Session::flash('alert-class', 'alert-warning');
+            Session::Messages($langUserFree, 'alert-warning');
             redirect_to_home_page($edit_profile);
         }
     }
@@ -219,8 +214,7 @@ if (isset($_POST['submit'])) {
         foreach ($cpf_check as $cpf_error) {
             $cpf_error_str .= $cpf_error;
         }
-        Session::flash('message',$cpf_error_str);
-        Session::flash('alert-class', 'alert-warning');
+        Session::Messages($cpf_error_str, 'alert-warning');
         redirect_to_home_page($edit_profile);
     }
 
@@ -278,13 +272,11 @@ if (isset($_POST['submit'])) {
         if ($need_email_verification) { // email has been changed and needs verification
             $redirect_to = "modules/auth/mail_verify_change.php?from_profile=true";
         } else {
-            Session::flash('message',$langProfileReg);
-            Session::flash('alert-class', 'alert-success');
+            Session::Messages($langProfileReg, 'alert-success');
             redirect_to_home_page("main/profile/display_profile.php");
         }
     }
-    Session::flash('message',$langProfileReg);
-    Session::flash('alert-class', 'alert-success');
+    Session::Messages($langProfileReg, 'alert-success');
     redirect_to_home_page($redirect_to ?? "main/profile/display_profile.php");
 }
 
@@ -300,8 +292,7 @@ if (isset($_GET['provider'])) {
             if ($auth_id and
                 Database::get()->query('DELETE FROM user_ext_uid
                     WHERE user_id = ?d AND auth_id = ?d', $uid, $auth_id)) {
-                Session::flash('message',$langProfileReg);
-                Session::flash('alert-class', 'alert-success');
+                Session::Messages($langProfileReg, 'alert-success');
                 redirect_to_home_page('main/profile/profile.php');
             }
         } elseif ($_GET['action'] == 'connect') {
@@ -371,18 +362,15 @@ if (isset($_GET['provider'])) {
                                 // HybridAuth provider uid is already in the db!
                                 // (which means the user tried to authenticate a second
                                 // eClass account with the same facebook etc. account)
-                                Session::flash('message',$langProviderIdAlreadyExists);
-                                Session::flash('alert-class', 'alert-warning');
+                                Session::Messages($langProviderIdAlreadyExists, 'alert-warning');
                             } else {
                                 Database::get()->querySingle('INSERT INTO user_ext_uid
                                     SET user_id = ?d, auth_id = ?d, uid = ?s',
                                     $uid, $providerAuthId, $user_data->identifier);
-                                    Session::flash('message',$langProfileReg);
-                                    Session::flash('alert-class', 'alert-success');
+                                    Session::Messages($langProfileReg, 'alert-success');
                             }
                     } else {
-                        Session::flash('message',$langProviderError);
-                        Session::flash('alert-class', 'alert-danger');
+                        Session::Messages($langProviderError, 'alert-danger');
                     }
                     redirect_to_home_page('main/profile/profile.php');
                 } catch (Exception $e) {
@@ -393,37 +381,29 @@ if (isset($_GET['provider'])) {
                     // to know more please refer to Exceptions handling section on the userguide
                     switch($e->getCode()) {
                         case 0:
-                            Session::flash('message',$langProviderError1);
-                            Session::flash('alert-class', 'alert-danger');
+                            Session::Messages($langProviderError1, 'alert-danger');
                             break;
                         case 1:
-                            Session::flash('message',$langProviderError2);
-                            Session::flash('alert-class', 'alert-danger');
+                            Session::Messages($langProviderError2, 'alert-danger');
                             break;
                         case 2:
-                            Session::flash('message',$langProviderError3);
-                            Session::flash('alert-class', 'alert-danger');
+                            Session::Messages($langProviderError3, 'alert-danger');
                             break;
                         case 3:
-                            Session::flash('message',$langProviderError4);
-                            Session::flash('alert-class', 'alert-danger');
+                            Session::Messages($langProviderError4, 'alert-danger');
                             break;
                         case 4:
-                            Session::flash('message',$langProviderError5);
-                            Session::flash('alert-class', 'alert-danger');
+                            Session::Messages($langProviderError5, 'alert-danger');
                             break;
                         case 5:
-                            Session::flash('message',$langProviderError6);
-                            Session::flash('alert-class', 'alert-danger');
+                            Session::Messages($langProviderError6, 'alert-danger');
                             break;
                         case 6:
-                            Session::flash('message',$langProviderError7);
-                            Session::flash('alert-class', 'alert-danger');
+                            Session::Messages($langProviderError7, 'alert-danger');
                             $adapter->disconnect();
                             break;
                         case 7:
-                            Session::flash('message',$langProviderError8);
-                            Session::flash('alert-class', 'alert-danger');
+                            Session::Messages($langProviderError8, 'alert-danger');
                             $adapter->disconnect();
                             break;
                     }
@@ -469,8 +449,7 @@ if (isset($_GET['msg'])) {
         default:
             exit;
     }
-    Session::flash('message', $message);
-    Session::flash('alert-class', 'alert-warning');
+    Session::Messages($message, 'alert-warning');
     redirect_to_home_page('main/profile/profile.php');
 }
 
