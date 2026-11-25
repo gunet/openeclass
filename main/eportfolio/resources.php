@@ -1165,7 +1165,7 @@ if ($userdata) {
                                     $submission_content .= "<div class='mt-3'>
                                                                 <p class='title-default'>".$langDescription."</p>
                                                             </div>
-                                                            <div>".$data['descr']."</div>";
+                                                            <div>".purify($data['descr'])."</div>";
                                 }
                                     $submission_content .= "<div class='mt-3'>
                                                                 <a class='link-color TextBold' href='resources.php?action=get&token=".$userdata->eportfolio_token."&amp;type=assignment&amp;er_id=$submission->id'>$langWorkFile</a>
