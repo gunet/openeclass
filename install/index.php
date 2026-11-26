@@ -459,13 +459,21 @@ $mysqlMainDb = ' . quote($mysqlMainDb) . ';
         chdir(dirname(__FILE__));
         // install h5p content
         $hubUpdater = new H5PHubUpdater();
-        $hubUpdater->fetchLatestContentTypes();
-        set_config('h5p_update_content_ts', date('Y-m-d H:i', time()));
+        $h5pResult = $hubUpdater->fetchLatestContentTypes();
+        $h5pWarning = '';
+        if (isset($h5pResult->error)) {
+            // installation is complete, but H5P content types must be fetched later by the administrator
+            $h5pWarning = H5PHubUpdater::errorMessage($h5pResult) . ' ' . $langH5pInstallLater;
+        } else {
+            set_config('h5p_update_content_ts', date('Y-m-d H:i', time()));
+        }
+        $data['h5p_warning'] = $h5pWarning;
         chdir('..');
 
         // message
         if ($autoinstall) {
-            die("Success: Open eClass installation complete\n" .
+            die(($h5pWarning ? "Warning: $h5pWarning\n" : '') .
+                "Success: Open eClass installation complete\n" .
                 "Base URL: $urlForm\n" .
                 "Admin username: $loginForm\n" .
                 "Admin password: $passForm\n");

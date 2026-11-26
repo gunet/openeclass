@@ -32,7 +32,7 @@ if (isset($_GET['update']) and $_GET['update']) {
     $hubUpdater = new H5PHubUpdater();
     $result = $hubUpdater->fetchLatestContentTypes();
     if (isset($result->error)) {
-        Session::Messages('<div>' . purify($result->response) . '</div>', 'alert-danger');
+        Session::Messages(H5PHubUpdater::errorMessage($result), 'alert-danger');
         redirect_to_home_page('modules/admin/h5pconf.php');
     }
     set_config('h5p_update_content_ts', date('Y-m-d H:i', time()));
