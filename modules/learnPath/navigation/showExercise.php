@@ -151,7 +151,8 @@ $eid_temp = $objExercise->selectId();
 $recordStartDate = date("Y-m-d H:i:s", time());
 $questionList = $objExercise->selectQuestionList();
 $temp_CurrentDate = new DateTime();
-$temp_StartDate = new DateTime($objExercise->selectStartDate());
+$temp_StartDate = $objExercise->selectStartDate();
+$temp_StartDate = isset($temp_StartDate) ? new DateTime($objExercise->selectStartDate()) : $temp_StartDate;
 $temp_EndDate = $objExercise->selectEndDate();
 $temp_EndDate = isset($temp_EndDate) ? new DateTime($objExercise->selectEndDate()) : $temp_EndDate;
 
@@ -372,9 +373,9 @@ function showQuestion($questionId, $onlyAnswers = false) {
         $select = array();
         echo "<table class='table-default'>
               <tr class='even'>
-                    <th width='200' style='padding: 10px 10px 10px 10px;'>$langColumnA</th>
-                    <th width='130' style='padding: 10px 10px 10px 10px;'>$langMakeCorrespond</th>
-                    <th width='200' style='padding: 10px 10px 10px 10px;'>$langColumnB</th>
+                    <th style='padding: 10px 10px 10px 10px;'>$langColumnA</th>
+                    <th style='padding: 10px 10px 10px 10px;'>$langMakeCorrespond</th>
+                    <th style='padding: 10px 10px 10px 10px;'>$langColumnB</th>
                   </tr>
                   ";
     }
@@ -440,7 +441,8 @@ function showQuestion($questionId, $onlyAnswers = false) {
         } elseif ($answerType == MATCHING) { // matching
             if (!$answerCorrect) {
                 // options (A, B, C, ...) that will be put into the list-box
-                $select[$answerId]['Lettre'] = $cpt1++;
+                $select[$answerId]['Lettre'] = $cpt1;
+                $cpt1 = str_increment($cpt1);
                 // answers that will be shown on the right side
                 $select[$answerId]['Reponse'] = $answer;
             } else {
