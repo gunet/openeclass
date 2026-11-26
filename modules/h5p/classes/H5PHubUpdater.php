@@ -40,6 +40,9 @@ class H5PHubUpdater {
     protected $h5pPath;
     protected $uploadDir;
 
+    /** @var int|null HTTP code of the last site registration attempt, null if the hub could not be reached */
+    protected $registrationCode = null;
+
     /**
      * H5PHubUpdater constructor.
      */
@@ -59,13 +62,14 @@ class H5PHubUpdater {
     /**
      * Fetch and install the latest H5P content types libraries from the official H5P repository.
      * If the latest version of a content type library is present in the system, nothing is done for that content type.
+     *
+     * @return stdClass|null Null on success, or an error object (see getLatestContentTypes()) if the H5P Hub
+     *                       could not provide the content types. Use errorMessage() to present it.
      */
-    public function fetchLatestContentTypes() {
+    public function fetchLatestContentTypes(): ?stdClass {
 
         $contentTypes = $this->getLatestContentTypes();
-        if (empty($contentTypes)) {
-            return null;
-        } elseif (isset($contentTypes->error)) {
+        if (isset($contentTypes->error)) {
             return $contentTypes;
         }
 
@@ -105,6 +109,8 @@ class H5PHubUpdater {
                 $this->fetchContentType($library);
             }
         }
+
+        return null;
     }
 
     /**
@@ -153,27 +159,69 @@ class H5PHubUpdater {
     /**
      * Get the latest version of the H5P content types available in the official repository.
      *
-     * @return stdClass The H5P content types object
+     * @return stdClass The H5P content types object. On failure, an error object with properties:
+     *                  error (HTTP code, 0 if none), reason ('registration', 'connection' or 'http') and response.
      */
-    public function getLatestContentTypes(): ?stdClass {
-        global $webDir;
-
-        $siteUuid = $this->getSiteUuid() ?? md5($webDir);
+    public function getLatestContentTypes(): stdClass {
+        // The hub only serves content types to registered sites, never ask without a UUID.
+        $siteUuid = $this->getSiteUuid();
+        if (empty($siteUuid)) {
+            if (empty($this->registrationCode)) {
+                return $this->hubError('connection', 0, '');
+            }
+            return $this->hubError('registration', $this->registrationCode, '');
+        }
         $postdata = ['uuid' => $siteUuid];
 
         // Get the latest content-types json.
         $endpoint = $this->getApiEndpoint();
         list($response, $code, $responseHeaders) = CurlUtil::httpPostRequest($endpoint, $postdata);
-        if (!empty($code)) {
-            $code = intval($code);
-            if ($code == 200) {
-                return json_decode($response);
-            } else {
-                return (object)['error' => $code, 'response' => $response];
+        if (empty($code)) {
+            return $this->hubError('connection', 0, '');
+        }
+
+        $code = intval($code);
+        if ($code == 200) {
+            $contentTypes = json_decode($response);
+            if (isset($contentTypes->contentTypes)) {
+                return $contentTypes;
             }
         }
 
-        return null;
+        return $this->hubError('http', $code, $response);
+    }
+
+    /**
+     * Build the error object returned when the H5P Hub cannot be used, also log the details.
+     *
+     * @param string $reason 'registration', 'connection' or 'http'.
+     * @param int $code The HTTP code returned by the hub, 0 if there was none.
+     * @param string|bool|null $response The raw hub response, if any.
+     * @return stdClass
+     */
+    protected function hubError(string $reason, int $code, $response): stdClass {
+        $response = is_string($response) ? $response : '';
+        error_log("H5P Hub error ($reason), HTTP code: $code, response: " . substr($response, 0, 500));
+        return (object)['error' => $code, 'reason' => $reason, 'response' => $response];
+    }
+
+    /**
+     * Get a message suitable for the user.
+     *
+     * @param stdClass $result The error object.
+     * @return string
+     */
+    public static function errorMessage(stdClass $result): string {
+        global $langH5pHubRegistrationFailed, $langH5pHubConnectionFailed, $langH5pHubError;
+
+        $reason = $result->reason ?? 'http';
+        if ($reason == 'registration') {
+            return $langH5pHubRegistrationFailed;
+        } elseif ($reason == 'connection') {
+            return $langH5pHubConnectionFailed;
+        }
+
+        return sprintf($langH5pHubError, intval($result->error ?? 0));
     }
 
     /**
@@ -197,10 +245,25 @@ class H5PHubUpdater {
      * @return string Returns H5P generated site UUID, null if can't get it.
      */
     public function registerSite(): ?string {
-        $endpoint = $this->getApiEndpoint(null, 'site');
-        list($siteUuid, $code) = CurlUtil::httpGetRequest($endpoint);
+        global $webDir;
 
-        if ($code == 200) {
+        $endpoint = $this->getApiEndpoint(null, 'site');
+        $platform = $this->framework->getPlatformInfo();
+        // The hub only accepts POST for site registration (same payload as H5PCore::fetchLibrariesMetadata).
+        $postdata = [
+            'uuid' => '', // empty: the site has not been registered with the H5P Hub yet
+            'platform_name' => $platform['name'],
+            'platform_version' => $platform['version'],
+            'h5p_version' => $platform['h5pVersion'],
+            'disabled' => 0,
+            'local_id' => hash('crc32', $webDir),
+            'type' => 'local',
+            'core_api_version' => H5PCore::$coreApi['majorVersion'] . '.' . H5PCore::$coreApi['minorVersion'],
+        ];
+        list($siteUuid, $code) = CurlUtil::httpPostRequest($endpoint, $postdata);
+        $this->registrationCode = empty($code) ? null : intval($code);
+
+        if ($code == 200 || $code == 201) {
             $json = json_decode($siteUuid);
             if (isset($json->uuid)) {
                 set_config('core_h5p_site_uuid', $json->uuid);

@@ -35,12 +35,20 @@ class H5PFramework implements H5PFrameworkInterface {
         );
     }
 
+    /**
+     * Returns info for the current platform.
+     *
+     * @return array An associative array containing:
+     *               - name: The name of the platform
+     *               - version: The version of the platform
+     *               - h5pVersion: The version of the H5P component, which is shipped with the platform
+     */
     public function getPlatformInfo() {
-        $info = array();
-        $info['name'] = "GUNET Openeclass";
-        $info['version'] = "4.0";
-        $info['h5pVersion'] = "1.0";
-        return $info;
+        return array(
+            'name' => 'GUNET Openeclass',
+            'version' => ECLASS_VERSION,
+            'h5pVersion' => ECLASS_VERSION,
+        );
     }
 
     public function fetchExternalData($url, $data = NULL, $blocking = TRUE, $stream = NULL, $fullData = FALSE, $headers = array(), $files = array(), $method = 'POST') {

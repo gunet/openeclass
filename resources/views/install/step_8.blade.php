@@ -10,6 +10,14 @@
             {{ trans('langInstallSuccess') }}
         </span>
     </div>
+    @if (!empty($h5p_warning))
+        <div class='alert alert-warning'>
+            <i class='fa-solid fa-triangle-exclamation fa-lg'></i>
+            <span>
+                {{ $h5p_warning }}
+            </span>
+        </div>
+    @endif
     <br>
 
     <form action='../'>
