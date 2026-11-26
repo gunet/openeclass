@@ -126,6 +126,7 @@ $langDisplayPlatformAsCardLayout = "Εμφάνιση της πλατφόρμας
 $langDisplayPlatformAsCardLayoutNoBorderRadius = "Εμφάνιση της πλατφόρμας σε μορφή καρτών (cards) χωρίς εφαρμογή border-radius";
 $langBgColorCardView = "Χρώμα φόντου στην μορφή των καρτών (cards)";
 $langBgBorderColorCardView = "Χρώμα περιγράμματος (border) των καρτών (cards)";
+$langCardBoxShadow = "Χρώμα σκίασης (box-shadow) των καρτών (cards)";
 $langActivateBorder = "Ενεργοποίηση περιγράμματος (border)";
 $langPlatformView = "Βασική εμφάνιση";
 $langComponents = "Συστατικά";

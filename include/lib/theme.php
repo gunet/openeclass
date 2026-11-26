@@ -8284,6 +8284,16 @@ function theme_initialization() {
             ";
         }
 
+        if(!empty($theme_options_styles['enable_card_box_shadow'])){
+            $styles_str .= "
+                .course-wrapper,
+                .portfolio-profile-container .padding-default,
+                .portfolio-courses-container .padding-default {
+                    box-shadow: 0 10px 34px $theme_options_styles[enable_card_box_shadow], 0 2px 8px $theme_options_styles[enable_card_box_shadow] !important;
+                }
+            ";
+        }
+
         /////////////////////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////
         ////////////////////// BACKGROUND COLOR TO THE FORM LOGIN ///////////////////////////

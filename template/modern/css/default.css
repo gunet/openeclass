@@ -52,8 +52,8 @@ iframe{
     padding-top: 80px;
   }
 
-  .fixed-announcement .main-section{
-    padding-top: 140px !important;
+  .fixed-announcement .navbar-eclass{
+    position: relative !important;
   }
 }
 
@@ -971,7 +971,7 @@ b a {
 
   #bgr-cheat-header.fixed img.eclass-nav-icon {
     max-width: 150px;
-    height: 50px;
+    height: auto;
   }
 
   #bgr-cheat-header.fixed .dropdown-menu {
@@ -1001,7 +1001,7 @@ b a {
 
 .eclass-nav-icon{
   max-width:200px;
-  height:60px;
+  height:auto;
   border-radius: 4px;
 }
 
@@ -7353,34 +7353,31 @@ th.grade-col a{
 /*********************************************** SIDEBAR AND MAIN-CONTENT AS CARDS *******************************************************/
 /* ************************************************************************************************************************************* */
 /* ************************************************************************************************************************************* */
-.mobile .main-maincontent {
+.mobile .course-wrapper {
   margin-top: 0px !important;
 }
 
 @media(max-width: 991px) {
   /* without cards */
-  body:not(:has(.sidebar-card)) .main-maincontent {
+  body:not(:has(.sidebar-card)) .course-wrapper {
     margin-top: 56px;
   }
-  body:has(.sidebar-card) .main-maincontent {
+  body:has(.sidebar-card) .course-wrapper {
     margin-top: 56px;
   }
 }
 @media(min-width: 992px) {
   /* without cards */
-  body:not(:has(.sidebar-card)) .aside-sidebar,
-  body:not(:has(.sidebar-card)) .main-maincontent {
+  body:not(:has(.sidebar-card)) .course-wrapper {
     margin-top: 80px;
   }
-
 
   /* with cards */
-  body:has(.sidebar-card) .aside-sidebar {
-    margin-top: 80px;
+  body:has(.sidebar-card) .course-wrapper {
+    margin-top: 108px;
+    margin-bottom: 28px;
   }
-  .sidebar-card {
-    padding: 25px 0px 25px 25px;
-  }
+
   .sidebar-card .ContentLeftNav {
     border-top-left-radius: 10px;
     border-top-right-radius: 0px;
@@ -7395,9 +7392,6 @@ th.grade-col a{
     opacity: 0;
   }
   body:has(.sidebar-card) .main-maincontent {
-    margin-top: 105px;
-    margin-bottom: 25px;
-    margin-right: 15px;
     border-top-left-radius: 0px;
     border-top-right-radius: 10px;
     border-bottom-left-radius: 0px;
@@ -7406,15 +7400,6 @@ th.grade-col a{
   body:has(.active-cont) .main-maincontent {
     border-top-left-radius: 0px;
     border-bottom-left-radius: 0px;
-  }
-
-
- /* announcement top fixed */
-  body:has(.notification-top-bar) .aside-sidebar{
-    margin-top: 140px;
-  }
-  body:has(.notification-top-bar) .main-maincontent{
-    margin-top: 165px;
   }
 
 }

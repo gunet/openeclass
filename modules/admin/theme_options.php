@@ -49,7 +49,7 @@ $defaults = array(
                                                     'clBorderBottomMenuPopoverOption', 'BgHoveredMenuPopoverOption', 'AboutBorderChatContainer', 'AboutChatContainer', 'AboutBorderCourseInfoContainer', 'AboutBorderUnitsContainer'),
                 "rgba(35,82,124,1)" => array('linkHoverColor','clLinkHoveredAlertInfo','clLinkHoveredAlertWarning','clLinkHoveredAlertSuccess','clLinkHoveredAlertDanger'),
                 "rgba(0,0,0,0.2)" => array('leftMenuBgColor'),
-                "rgba(0,0,0,0)" => array('loginTextBgColor','loginTextBgColorSmallScreen','BgColorLinkBanner', 'bgBorderColorSectionContainers'),
+                "rgba(0,0,0,0)" => array('loginTextBgColor','loginTextBgColorSmallScreen','BgColorLinkBanner', 'bgBorderColorSectionContainers', 'enable_card_box_shadow'),
                 "rgba(180, 190, 209, 1)" => array('BgColorScrollBar', 'BgHoveredColorScrollBar'),
                 "rgba(79, 104, 147, 1)" => array('clContainerImportantAnnouncement'),
                 "rgba(104, 125, 163, 1)" => array('ClInactiveRadios', 'ClInactiveCheckboxes', 'clBorderInput', 'clBorderSelect', 'clColorHoveredBodyAgenda', 'BgBorderTextEditor'),
@@ -1754,7 +1754,7 @@ function build_general_settings() {
            $langBoxed, $langFluid, $langFluidContainerWidth, $langLogoConfig, $langLogo, $langLogoNormal, $logo_field,
            $langLogoSmall, $small_logo_field, $langFavicon, $faviconUpload, $urlServer,
            $langDisplayPlatformAsCardLayout, $langDisplayPlatformAsCardLayoutNoBorderRadius, $head_content,
-           $langBgColorCardView, $langBgBorderColorCardView;
+           $langBgColorCardView, $langBgBorderColorCardView, $langCardBoxShadow;
 
     $head_content .= "
     <script>
@@ -1831,6 +1831,10 @@ function build_general_settings() {
                                 <div class='form-group mt-4 d-none bgBorderColorSectionContainersPalette'>
                                     <label for='bgBorderColorSectionContainers' class='mb-2 me-2'>$langBgBorderColorCardView:</label>
                                     <input name='bgBorderColorSectionContainers' type='text' class='form-control colorpicker' id='bgBorderColorSectionContainers' value='$theme_options_styles[bgBorderColorSectionContainers]'>
+                                </div>
+                                <div class='form-group mt-4'>
+                                    <label for='enable_card_box_shadow' class='mb-2 me-2'>$langCardBoxShadow:</label>
+                                    <input name='enable_card_box_shadow' type='text' class='form-control colorpicker' id='enable_card_box_shadow' value='$theme_options_styles[enable_card_box_shadow]'>
                                 </div>
                                 <hr>
                                 <h2 class='theme_options_legend text-decoration-underline text-heading-h3'>$langLayoutConfig</h2>

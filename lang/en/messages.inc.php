@@ -7693,6 +7693,7 @@ $langExistsInMyProfile = "Added to my profile";
 $langHasNotStarted = "The points game has not started yet";
 $langBgColorCardView = "Background color for cards view";
 $langBgBorderColorCardView = "Cards border color";
+$langCardBoxShadow = "Cards box shadow color";
 $langAccessibility = 'Accessibility';
 $langChooseTemplate = 'Choose Template';
 $langSelectedTemplate = 'Selected template';
