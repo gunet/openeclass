@@ -647,7 +647,8 @@ if ($is_exam) { // disallow links outside exercise frame. disallow button quick 
 }
 
 $temp_CurrentDate = $recordStartDate = time();
-$exercise_StartDate = new DateTime($objExercise->selectStartDate());
+$exercise_StartDate = $objExercise->selectStartDate();
+$exercise_StartDate = isset($exercise_StartDate) ? new DateTime($objExercise->selectStartDate()) : $exercise_StartDate;
 $exercise_EndDate = $objExercise->selectEndDate();
 $exercise_EndDate = isset($exercise_EndDate) ? new DateTime($objExercise->selectEndDate()) : $exercise_EndDate;
 $choice = $_POST['choice'] ?? '';
@@ -666,7 +667,7 @@ if (isset($_SESSION['exerciseResult'][$exerciseId][$attempt_value])) {
 
 // exercise has ended or hasn't been enabled yet due to declared dates or was submitted automatically due to expiring time
 $autoSubmit = isset($_POST['autoSubmit']) && $_POST['autoSubmit'] == 'true';
-if ($temp_CurrentDate < $exercise_StartDate->getTimestamp()
+if (isset($exercise_StartDate) && $temp_CurrentDate < $exercise_StartDate->getTimestamp()
     or (isset($exercise_EndDate) && ($temp_CurrentDate >= $exercise_EndDate->getTimestamp()))
     or $autoSubmit) {
     if ($is_editor) {

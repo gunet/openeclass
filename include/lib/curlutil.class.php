@@ -60,7 +60,6 @@ class CurlUtil {
         if(!curl_errno($ch)) {
             $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         }
-        curl_close($ch);
         if ($downloadFile) {
             fclose($fp);
         }
@@ -119,7 +118,6 @@ class CurlUtil {
         if(!curl_errno($ch)) {
             $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         }
-        curl_close($ch);
         if ($downloadFile) {
             fclose($fp);
         }
@@ -154,7 +152,6 @@ class CurlUtil {
         if(!curl_errno($ch)) {
             $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         }
-        curl_close($ch);
 
         return array($response, $http_code, $headers);
     }
@@ -213,7 +210,6 @@ class CurlUtil {
             return false;
         }
 
-        curl_close($ch);
         return $response->results;
     }
 

@@ -94,7 +94,6 @@ function downloadContentFromURL(string $url): array {
     $downloadSize = curl_getinfo($ch, CURLINFO_SIZE_DOWNLOAD);
     $error = curl_error($ch);
     $errno = curl_errno($ch);
-    curl_close($ch);
 
     // Check for cURL errors
     if ($result === false || $errno !== CURLE_OK) {

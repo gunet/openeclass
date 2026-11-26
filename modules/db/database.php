@@ -115,7 +115,11 @@ final class Database {
                     break;
                 case "MYSQL":
                     $dsn = 'mysql:host=' . $server . ';charset=utf8mb4' . $databasename;
-                    $params = array(PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4,time_zone='" . date('P') . "'");
+                    if (version_compare(PHP_VERSION, '8.4.0') >= 0) {
+                        $params = array(Pdo\Mysql::ATTR_INIT_COMMAND  => "SET NAMES utf8mb4,time_zone='" . date('P') . "'");
+                    } else { // backward compatibility
+                        $params = array(PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4,time_zone='" . date('P') . "'");
+                    }
                     break;
                 default :
                     Debug::message("Unknown database backend: " . DB_TYPE, Debug::ALWAYS);

@@ -100,7 +100,6 @@ class OpenBadgesApiClient
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
 
         if ($error) {
             return OpenBadgesApiResponse::error("cURL error: {$error}");
@@ -155,7 +154,6 @@ class OpenBadgesApiClient
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
 
         if ($error) {
             return OpenBadgesApiResponse::error("cURL error: {$error}");
@@ -194,7 +192,6 @@ class OpenBadgesApiClient
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
 
         if ($error) {
             return OpenBadgesApiResponse::error("cURL error: {$error}");
@@ -228,7 +225,6 @@ class OpenBadgesApiClient
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
 
         if ($error) {
             return OpenBadgesApiResponse::error("cURL error: {$error}");

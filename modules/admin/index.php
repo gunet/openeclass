@@ -241,7 +241,6 @@ function get_eclass_release()
         curl_setopt($ch, CURLOPT_TIMEOUT, 1);
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 1);
         $result = curl_exec($ch);
-        curl_close($ch);
         if ($result) {
             set_config('eclass_release_info', $result);
             return json_decode($result);

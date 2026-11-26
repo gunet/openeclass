@@ -162,7 +162,6 @@ function imageToBase64($imagePath): string
     // Παίρνουμε το mime type σωστά
     $finfo = finfo_open(FILEINFO_MIME_TYPE);
     $mimeType = finfo_file($finfo, $imagePath);
-    finfo_close($finfo);
 
     $data = file_get_contents($imagePath);
     $base64 = 'data:' . $mimeType . ';base64,' . base64_encode($data);

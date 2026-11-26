@@ -71,7 +71,7 @@ class Sync {
      * @return array summary counters / warnings / errors
      * @throws Exception on fatal errors (config, no offerings, missing top node)
      */
-    public function run(string $sessionId, array $offeringIds, bool $syncStudents, array $codePrefixes = [], array $approvedOrgs = null): array {
+    public function run(string $sessionId, array $offeringIds, bool $syncStudents, array $codePrefixes = [], ?array $approvedOrgs = null): array {
         $summary = self::emptySummary();
 
         if (!$this->topNode) {

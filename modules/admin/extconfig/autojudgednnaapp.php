@@ -54,11 +54,8 @@ class AutojudgeDnnaApp extends AutojudgeApp implements AutoJudgeConnector {
             $output = new AutoJudgeConnectorResult();
             $output->compileStatus = 'ERROR';
             $output->output = curl_error($ch).' '.$origResult;
-            curl_close($ch);
             return $output;
         }
-        // Close curl connection
-        curl_close($ch);
 
         $output = new AutoJudgeConnectorResult();
         $output->compileStatus = $result['compile_status'];
@@ -87,8 +84,6 @@ class AutojudgeDnnaApp extends AutojudgeApp implements AutoJudgeConnector {
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT,3);
         // Execute post
         $result = json_decode(curl_exec($ch), true);
-        // Close curl connection
-        curl_close($ch);
 
         if (!$result) {
             return ['error' => $langAutoJudgeConnectionError];

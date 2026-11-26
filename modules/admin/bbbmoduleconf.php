@@ -365,7 +365,6 @@ if (isset($_GET['add_course_to_tc'])) {
                 $error_msg = curl_error($ch);
                 // Log or display error
             }
-            curl_close($ch);
 
             Session::flash('message', $langLinkDeleted . '&nbsp; record ID: &nbsp;' . $recording_id);
             Session::flash('alert-class', 'alert-success');

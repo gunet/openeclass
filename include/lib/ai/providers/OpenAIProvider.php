@@ -119,7 +119,6 @@ class OpenAIProvider extends AbstractAIProvider {
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
 
         if ($error) {
             throw new Exception("cURL error: " . $error);
@@ -615,7 +614,6 @@ class OpenAIProvider extends AbstractAIProvider {
             $imageData = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $curlError = curl_error($ch);
-            curl_close($ch);
 
             if ($imageData === false || $httpCode !== 200) {
                 throw new Exception("Failed to download image from generated URL: " . ($curlError ?: "HTTP $httpCode"));

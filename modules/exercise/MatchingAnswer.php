@@ -62,7 +62,8 @@ class MatchingAnswer extends QuestionType
 
             if (!$answerCorrect) {
                 // options (A, B, C, ...) that will be put into the list-box
-                $Select[$answerId]['Lettre'] = $cpt1++;
+                $Select[$answerId]['Lettre'] = $cpt1;
+                $cpt1 = str_increment($cpt1);
                 // answers that will be shown on the right side
                 $Select[$answerId]['Reponse'] = $answerTitle;
             } else {

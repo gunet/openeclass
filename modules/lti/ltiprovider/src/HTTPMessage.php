@@ -166,7 +166,6 @@ class HTTPMessage
                 }
             }
             $this->requestHeaders = str_replace("\r\n", "\n", curl_getinfo($ch, CURLINFO_HEADER_OUT));
-            curl_close($ch);
             $this->response = $resp;
         } else {
 // Try using fopen if curl was not available

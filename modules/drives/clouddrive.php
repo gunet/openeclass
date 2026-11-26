@@ -466,7 +466,6 @@ abstract class CloudDrive {
             curl_setopt($ch, CURLOPT_MAXREDIRS, 20);
             curl_setopt($ch, CURLOPT_FILE, $fout);
             $result = curl_exec($ch);
-            curl_close($ch);
             fclose($fout);
         } catch (Exception $ex) {
             return CloudDriveResponse::FILE_NOT_SAVED;
@@ -485,7 +484,6 @@ abstract class CloudDrive {
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
         curl_setopt($ch, CURLOPT_MAXREDIRS, 20);
         $result = curl_exec($ch);
-        curl_close($ch);
         return $result;
     }
 

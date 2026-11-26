@@ -242,7 +242,7 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
             $server_id = Database::get()->querySingle("SELECT id FROM tc_servers WHERE `type` = 'bbb'
                                                 AND enabled = 'true' ORDER BY FIELD(enable_recordings, 'true', 'false'), weight ASC LIMIT 1")->id;
             break;
-        default;
+        default:
             return;
     }
 
@@ -2046,7 +2046,6 @@ function publish_video_recordings($course_id, $id, $course_code)
                 curl_setopt ($ch, CURLOPT_RETURNTRANSFER, 1);
                 curl_setopt ($ch, CURLOPT_CONNECTTIMEOUT, $timeout);
                 $recs = curl_exec($ch);
-                curl_close($ch);
 
                 $xml = simplexml_load_string($recs);
                 // If not set, it means that there is no video recording.

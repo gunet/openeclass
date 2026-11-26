@@ -55,12 +55,9 @@ class AutojudgeHackerearthApp extends AutojudgeApp implements AutoJudgeConnector
             $output = new AutoJudgeConnectorResult();
             $output->compileStatus = 'ERROR';
             $output->output = curl_error($ch).' '.$origResult;
-            curl_close($ch);
             return $output;
         }
 
-        // Close curl connection
-        curl_close($ch);
 
         $output = new AutoJudgeConnectorResult();
         $output->compileStatus = $result['compile_status'];
