@@ -19,12 +19,15 @@
  */
 
 /* get the config values */
-//require_once "config.php";
 
 class BigBlueButton {
 
     private $_securitySalt;
     private $_bbbServerBaseUrl;
+    private $_meetingId;
+    private $_fullName;
+    private $_password;
+    private $_meetingName;
 
     /* ___________ General Methods for the BigBlueButton Class __________ */
 

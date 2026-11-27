@@ -19,7 +19,7 @@
  */
 
 // For creating bbb urls & params
-$guest_allow = true;
+$guest_allowed = true;
 
 require_once '../../include/baseTheme.php';
 require_once 'bbb-api.php';
@@ -76,7 +76,7 @@ if ($active <> '1') {
     exit;
 }
 // wrong external email
-if (!in_array(urldecode($_GET['username']), $r_group)) {
+if (!in_array(urldecode($_GET['username']), $r_group) || !isset($_GET['token']) || !token_validate($_GET['username'] . $meeting_id, $_GET['token'])) {
     display_message($langNoAccessPrivilages);
     exit;
 }

@@ -1306,8 +1306,7 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
         }
         foreach ($recipients as $recipient) {
             if (valid_email($recipient)) {
-                $bbblink = $urlServer . "modules/tc/ext.php?course=$course_code&amp;meeting_id=$new_meeting_id&amp;username=" . urlencode($recipient);
-
+                $bbblink = $urlServer . "modules/tc/ext.php?course=$course_code&amp;meeting_id=$new_meeting_id&amp;username=" . urlencode($recipient) . "&amp;token=" . token_generate($recipient . $new_meeting_id);
                 $emailmain = "
                     <div id='mail-body'>
                         <div><b>$langDescription:</b></div>
