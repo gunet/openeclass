@@ -87,8 +87,9 @@ function add_index($index, $table, $column) {
  * @brief Check MySQL for InnoDB storage engine support
  * @return bool
  */
-function check_engine() {
-    foreach (Database::get()->queryArray('SHOW ENGINES') as $item) {
+function check_engine(): bool
+{
+    foreach (Database::core()->queryArray('SHOW ENGINES') as $item) {
         if ($item->Engine == 'InnoDB') {
             return $item->Support == 'YES' or $item->Support == 'DEFAULT';
         }

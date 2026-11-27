@@ -239,8 +239,15 @@ class H5PFramework implements H5PFrameworkInterface {
         return true;
     }
 
-    public function mayUpdateLibraries() {
-        return true;
+    public function mayUpdateLibraries(): bool
+    {
+       global $is_admin, $autoinstall;
+
+       if ((isset($autoinstall) && $autoinstall) || isset($_SESSION['step'])) { // fresh installation
+           return true;
+       } else {
+           return (bool) $is_admin;
+       }
     }
 
     /**
