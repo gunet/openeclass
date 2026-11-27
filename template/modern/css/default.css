@@ -1001,7 +1001,7 @@ b a {
 
 .eclass-nav-icon{
   max-width:200px;
-  height:auto;
+  max-height:60px;
   border-radius: 4px;
 }
 
