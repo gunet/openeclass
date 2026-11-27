@@ -18,7 +18,7 @@
         "hiqdev/hoa-iterator": "~1.0",
         "hiqdev/hoa-protocol": "~1.0",
         "egulias/email-validator": "^2.1",
-        "bacon/bacon-qr-code": "^2.0",
+        "bacon/bacon-qr-code": "^3.1.1",
         "phpoffice/phpspreadsheet": "*",
         "dapphp/securimage": "dev-mantis",
         "h5p/h5p-core": "^1.28",
