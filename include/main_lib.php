@@ -3588,7 +3588,7 @@ function token_validate($info, $token, $ts_valid_time = 0) {
         }
     }
     $code_key = get_config('code_key');
-    return $token == hash_hmac('ripemd160', $ts . $info, $code_key);
+    return hash_equals(hash_hmac('ripemd160', $ts . $info, $code_key), $token);
 }
 
 /**
