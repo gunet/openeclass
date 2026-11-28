@@ -457,6 +457,10 @@ if (isset($_GET['add_cat'])) { //add a new category form
         redirect_to_home_page("modules/admin/eportfolio_fields.php");
     }
 } elseif (isset($_POST['cats'])) { //save sort order
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+        csrf_token_error();
+    }
+    
     $cats_counter = count($_POST['cats']);
     $fields_counter = count($_POST['fields']);
 
