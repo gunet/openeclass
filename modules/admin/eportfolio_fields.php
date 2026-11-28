@@ -113,7 +113,7 @@ if (isset($_GET['add_cat'])) { //add a new category form
                             $tool_content .= "<span class='asterisk Accent-200-cl'>(*)</span>";
                         }
                         $tool_content .="</label>
-                              <div class='col-sm-12'><input id='catname_".$code."' class='form-control' type='text' name='cat_name[".$code."]' value='".getSerializedMessage($cat_name,$code)."'></div>
+                              <div class='col-sm-12'><input id='catname_".$code."' class='form-control' type='text' name='cat_name[".$code."]' value='".q(getSerializedMessage($cat_name,$code))."'></div>
                         </div>";
                     }
     $tool_content .= "<div class='col-12 mt-5 d-flex justify-content-end align-items-center'>".showSecondFactorChallenge()."<input class='btn submitAdminBtn' type='submit' name='submit_cat' value='$langAdd'></div>
@@ -402,7 +402,7 @@ if (isset($_GET['add_cat'])) { //add a new category form
                 $tool_content .= "<label for='options_$code' class='col-sm-12 control-label-notes'>$langCPFMenuOptions ($lang)<small>($langCPFMenuOptionsExplan - $langCPFMenuOptionsChangeExplan)</small></label>
                                 <div class='col-sm-12'><textarea name='options_$code' rows='8' class='w-100' id='options_$code'>";
                 if (!empty($textarea_val[$code])) {
-                    $tool_content .= $textarea_val[$code];
+                    $tool_content .= q($textarea_val[$code]);
                 }
                 $tool_content .= "</textarea></div>";
                 $tool_content .= "</div>";
@@ -460,7 +460,7 @@ if (isset($_GET['add_cat'])) { //add a new category form
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
         csrf_token_error();
     }
-    
+
     $cats_counter = count($_POST['cats']);
     $fields_counter = count($_POST['fields']);
 
