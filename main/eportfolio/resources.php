@@ -494,6 +494,11 @@ if ($userdata) {
 
         //visibility settings form submitted
         if(!isset($_GET['view']) && isset($_POST['resource_type']) && isset($_POST['resource_id']) && isset($_POST['visibility'])) {
+
+            if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+                csrf_token_error();
+            }
+
             $q = Database::get()->querySingle("SELECT id FROM eportfolio_resource WHERE user_id = ?d AND resource_type = ?s AND resource_id = ?d",
                 $uid, $_POST['resource_type'], intval($_POST['resource_id'])); 
             if ($q) {
@@ -760,14 +765,13 @@ if ($userdata) {
 
                 if(!isset($_GET['view']) && ($mycertificate->user_id == $uid)) {
                     $title_vis_icon = "<span>&nbsp;
-                                            <i class=\"fa ".$visibility_vars[$mycertificate->visibility]['fa_icon']."
+                                            <i class=\"fa ".$visibility_vars[$mycertificate->visibility]['fa_icon']."\"
                                                 role=\"button\"
                                                 style=\"cursor:pointer;\"
                                                 data-bs-toggle=\"modal\"
                                                 data-bs-target=\"#modal_my_certificates_".$mycertificate->resource_id."\"
-                                                data-bs-toggle=\"tooltip\"
                                                 data-bs-placement=\"top\"
-                                                title=\"".$visibility_vars[$mycertificate->visibility]['fa_icon_title']."\"\">
+                                                title=\"".$visibility_vars[$mycertificate->visibility]['fa_icon_title']."\">
                                             </i>
                                         </span>";
 
@@ -779,7 +783,8 @@ if ($userdata) {
                           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="'.$langClose.'"></button>
                         </div>
                         <div class="modal-body">
-                          <form name="vis_form_my_certificates_'.$mycertificate->resource_id.'" action="" method="post">
+                          <form name="vis_form_my_certificates_'.$mycertificate->resource_id.'" action="" method="post">'
+                            .generate_csrf_token_form_field().'
                             <input type="hidden" name="resource_type" value="my_certificates">
                             <input type="hidden" name="resource_id" value="'.$mycertificate->resource_id.'">
                             <div class="mb-3">
@@ -873,27 +878,27 @@ if ($userdata) {
 
                 if(!isset($_GET['view']) && ($mybadge->user_id == $uid)) {
                     $title_vis_icon = "<span>&nbsp;
-                                            <i class=\"fa ".$visibility_vars[$mybadge->visibility]['fa_icon']."
+                                            <i class=\"fa ".$visibility_vars[$mybadge->visibility]['fa_icon']."\"
                                                 role=\"button\"
                                                 style=\"cursor:pointer;\"
                                                 data-bs-toggle=\"modal\"
-                                                data-bs-target=\"#modal_my_badges_".$mybadge->resource_id."\"
-                                                data-bs-toggle=\"tooltip\"
+                                                data-bs-target=\"#modal_".$mybadge->resource_type."_".$mybadge->resource_id."\"
                                                 data-bs-placement=\"top\"
-                                                title=\"".$visibility_vars[$mybadge->visibility]['fa_icon_title']."\"\">
+                                                title=\"".$visibility_vars[$mybadge->visibility]['fa_icon_title']."\">
                                             </i>
                                         </span>";
 
-                    $vis_modal_form = '<div class="modal fade" id="modal_my_badges_'.$mybadge->resource_id.'" tabindex="-1" aria-labelledby="my_badgesModalLabel_'.$mybadge->resource_id.'" aria-hidden="true">
+                    $vis_modal_form = '<div class="modal fade" id="modal_'.$mybadge->resource_type.'_'.$mybadge->resource_id.'" tabindex="-1" aria-labelledby="'.$mybadge->resource_type.'ModalLabel_'.$mybadge->resource_id.'" aria-hidden="true">
                     <div class="modal-dialog">
                       <div class="modal-content">
                         <div class="modal-header">
-                          <h5 class="modal-title" id="my_badgesModalLabel_'.$mybadge->resource_id.'">'.$langePortfolioFieldsVisibilitySettings.' - '.q($data['title']).'</h5>
+                          <h5 class="modal-title" id="'.$mybadge->resource_type.'ModalLabel_'.$mybadge->resource_id.'">'.$langePortfolioFieldsVisibilitySettings.' - '.q($data['title']).'</h5>
                           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="'.$langClose.'"></button>
                         </div>
                         <div class="modal-body">
-                          <form name="vis_form_my_badges_'.$mybadge->resource_id.'" action="" method="post">
-                            <input type="hidden" name="resource_type" value="my_badges">
+                          <form name="vis_form_'.$mybadge->resource_type.'_'.$mybadge->resource_id.'" action="" method="post">'
+                            .generate_csrf_token_form_field().'
+                            <input type="hidden" name="resource_type" value="'.$mybadge->resource_type.'">
                             <input type="hidden" name="resource_id" value="'.$mybadge->resource_id.'">
                             <div class="mb-3">
                                 <select class="form-select" name="visibility">
@@ -1022,14 +1027,13 @@ if ($userdata) {
 
                 if(!isset($_GET['view']) && ($ext_achieve->user_id == $uid)) {
                     $title_vis_icon = "<span>&nbsp;
-                                            <i class=\"fa ".$visibility_vars[$ext_achieve->visibility]['fa_icon']." 
+                                            <i class=\"fa ".$visibility_vars[$ext_achieve->visibility]['fa_icon']."\"
                                                 role=\"button\" 
                                                 style=\"cursor:pointer;\" 
                                                 data-bs-toggle=\"modal\" 
                                                 data-bs-target=\"#modal_myexternalachievements_".$ext_achieve->resource_id."\"
-                                                data-bs-toggle=\"tooltip\"
                                                 data-bs-placement=\"top\"
-                                                title=\"".$visibility_vars[$ext_achieve->visibility]['fa_icon_title']."\"\">
+                                                title=\"".$visibility_vars[$ext_achieve->visibility]['fa_icon_title']."\">
                                             </i>
                                         </span>";
                     
@@ -1043,7 +1047,8 @@ if ($userdata) {
                         </div>
                   
                         <div class="modal-body">
-                          <form name="vis_form_myexternalachievements_'.$ext_achieve->resource_id.'" action="" method="post">
+                          <form name="vis_form_myexternalachievements_'.$ext_achieve->resource_id.'" action="" method="post">'
+                            .generate_csrf_token_form_field().'
                             <input type="hidden" name="resource_type" value="external_achievements">
                             <input type="hidden" name="resource_id" value="'.$ext_achieve->resource_id.'">
                             <div class="mb-3">
@@ -1112,14 +1117,13 @@ if ($userdata) {
 
                 if(!isset($_GET['view']) && ($submission->user_id == $uid)) {
                     $title_vis_icon = "<span>&nbsp;
-                                            <i class=\"fa ".$visibility_vars[$submission->visibility]['fa_icon']." 
+                                            <i class=\"fa ".$visibility_vars[$submission->visibility]['fa_icon']."\"
                                                 role=\"button\" 
                                                 style=\"cursor:pointer;\" 
                                                 data-bs-toggle=\"modal\" 
                                                 data-bs-target=\"#modal_work_submission_".$submission->resource_id."\"
-                                                data-bs-toggle=\"tooltip\"
                                                 data-bs-placement=\"top\"
-                                                title=\"".$visibility_vars[$submission->visibility]['fa_icon_title']."\"\">
+                                                title=\"".$visibility_vars[$submission->visibility]['fa_icon_title']."\">
                                             </i>
                                         </span>";
                     
@@ -1133,7 +1137,8 @@ if ($userdata) {
                         </div>
                   
                         <div class="modal-body">
-                          <form name="vis_form_work_submission_'.$submission->resource_id.'" action="" method="post">
+                          <form name="vis_form_work_submission_'.$submission->resource_id.'" action="" method="post">'
+                            .generate_csrf_token_form_field().'
                             <input type="hidden" name="resource_type" value="work_submission">
                             <input type="hidden" name="resource_id" value="'.$submission->resource_id.'">
                             <div class="mb-3">
@@ -1273,14 +1278,13 @@ if ($userdata) {
 
                 if(!isset($_GET['view']) && ($doc->user_id == $uid)) {
                     $title_vis_icon = "<span>&nbsp;
-                                            <i class=\"fa ".$visibility_vars[$doc->visibility]['fa_icon']." 
+                                            <i class=\"fa ".$visibility_vars[$doc->visibility]['fa_icon']."\"
                                                 role=\"button\" 
                                                 style=\"cursor:pointer;\" 
                                                 data-bs-toggle=\"modal\" 
                                                 data-bs-target=\"#modal_mydocs_".$doc->resource_id."\"
-                                                data-bs-toggle=\"tooltip\"
                                                 data-bs-placement=\"top\"
-                                                title=\"".$visibility_vars[$doc->visibility]['fa_icon_title']."\"\">
+                                                title=\"".$visibility_vars[$doc->visibility]['fa_icon_title']."\">
                                             </i>
                                         </span>";
                     
@@ -1294,7 +1298,8 @@ if ($userdata) {
                         </div>
                   
                         <div class="modal-body">
-                          <form name="vis_form_mydocs_'.$doc->resource_id.'" action="" method="post">
+                          <form name="vis_form_mydocs_'.$doc->resource_id.'" action="" method="post">'
+                            .generate_csrf_token_form_field().'
                             <input type="hidden" name="resource_type" value="mydocs">
                             <input type="hidden" name="resource_id" value="'.$doc->resource_id.'">
                             <div class="mb-3">
@@ -1361,14 +1366,13 @@ if ($userdata) {
 
                 if(!isset($_GET['view']) && ($post->user_id == $uid)) {
                     $title_vis_icon = "<span>&nbsp;
-                                            <i class=\"fa ".$visibility_vars[$post->visibility]['fa_icon']." 
+                                            <i class=\"fa ".$visibility_vars[$post->visibility]['fa_icon']."\"
                                                 role=\"button\" 
                                                 style=\"cursor:pointer;\" 
                                                 data-bs-toggle=\"modal\" 
                                                 data-bs-target=\"#modal_blog_".$post->resource_id."\"
-                                                data-bs-toggle=\"tooltip\"
                                                 data-bs-placement=\"top\"
-                                                title=\"".$visibility_vars[$post->visibility]['fa_icon_title']."\"\">
+                                                title=\"".$visibility_vars[$post->visibility]['fa_icon_title']."\">
                                             </i>
                                         </span>";
                     
@@ -1382,7 +1386,8 @@ if ($userdata) {
                         </div>
                   
                         <div class="modal-body">
-                          <form name="vis_form_blog_'.$post->resource_id.'" action="" method="post">
+                          <form name="vis_form_blog_'.$post->resource_id.'" action="" method="post">'
+                            .generate_csrf_token_form_field().'
                             <input type="hidden" name="resource_type" value="blog">
                             <input type="hidden" name="resource_id" value="'.$post->resource_id.'">
                             <div class="mb-3">
@@ -1456,14 +1461,13 @@ if ($userdata) {
 
                 if(!isset($_GET['view']) && ($note->user_id == $uid)) {
                     $title_vis_icon = "<span>&nbsp;
-                                            <i class=\"fa ".$visibility_vars[$note->visibility]['fa_icon']." 
+                                            <i class=\"fa ".$visibility_vars[$note->visibility]['fa_icon']."\"
                                                 role=\"button\" 
                                                 style=\"cursor:pointer;\" 
                                                 data-bs-toggle=\"modal\" 
                                                 data-bs-target=\"#modal_note_".$note->resource_id."\"
-                                                data-bs-toggle=\"tooltip\"
                                                 data-bs-placement=\"top\"
-                                                title=\"".$visibility_vars[$note->visibility]['fa_icon_title']."\"\">
+                                                title=\"".$visibility_vars[$note->visibility]['fa_icon_title']."\">
                                             </i>
                                         </span>";
                     
@@ -1477,7 +1481,8 @@ if ($userdata) {
                         </div>
                   
                         <div class="modal-body">
-                          <form name="vis_form_note_'.$note->resource_id.'" action="" method="post">
+                          <form name="vis_form_note_'.$note->resource_id.'" action="" method="post">'
+                            .generate_csrf_token_form_field().'
                             <input type="hidden" name="resource_type" value="note">
                             <input type="hidden" name="resource_id" value="'.$note->resource_id.'">
                             <div class="mb-3">
