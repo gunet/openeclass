@@ -1006,7 +1006,13 @@ if ($userdata) {
                 }
                 if (isset($data['extra_path'])) {
                     $row_class = 'not_visible';
-                    $file_link = '<a href="'.$data['extra_path'].'">'.$filename.'</a> '.icon('fa-external-link', $langExternalFile);
+                    //prevent non-allowed protocols and strip additional html attributes
+                    $url = $data['extra_path'];
+                    if (is_string($url) && is_url_accepted($url) && in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)) {
+                        $file_link = '<a href="'.q($url).'">'.$filename.'</a> '.icon('fa-external-link', $langExternalFile);
+                    } else {
+                        $file_link = $filename;
+                    }
                     $filesize = '0 B';
                 } else {
                     $row_class = 'visible';
@@ -1251,7 +1257,13 @@ if ($userdata) {
                 }
                 if (isset($data['extra_path'])) {
                     $row_class = 'not_visible';
-                    $file_link = '<a href="'.$data['extra_path'].'">'.$filename.'</a> '.icon('fa-external-link', $langExternalFile);
+                    //prevent non-allowed protocols and strip additional html attributes
+                    $url = $data['extra_path'];
+                    if (is_string($url) && is_url_accepted($url) && in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)) {
+                        $file_link = '<a href="'.q($url).'">'.$filename.'</a> '.icon('fa-external-link', $langExternalFile);
+                    } else {
+                        $file_link = $filename;
+                    }
                     $filesize = '0 B';
                 } else {
                     $row_class = 'visible';
