@@ -28,7 +28,7 @@
                     selectable: true,
                     allDaySlot: false,
                     displayEventTime: true,
-                    events: "{{ $urlAppend }}modules/session/disabled_session_slots.php?course={{ $course_id }}&show_sessions=true&edit=true&session={{ $sessionID }}&from_coordinator={{ $tmp_coordinator }}&selectedConsultant="+consultant_choosen,
+                    events: "{{ $urlAppend }}modules/session/disabled_session_slots.php?course={{ $course_code }}&show_sessions=true&edit=true&session={{ $sessionID }}&from_coordinator={{ $tmp_coordinator }}&selectedConsultant="+consultant_choosen,
 
                     eventRender: function( event, element, view ) {
                         var title = element.find( '.fc-title' );

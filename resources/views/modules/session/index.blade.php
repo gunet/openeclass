@@ -428,6 +428,7 @@
                 <div class='modal-body text-center'>
                     {{ trans('langContinueToDelSession') }}
                     <input id="deleteSession" type='hidden' name='session_id'>
+                    {!! generate_csrf_token_form_field() !!}
                 </div>
                 <div class='modal-footer d-flex justify-content-center align-items-center'>
                     <a class="btn cancelAdminBtn" href="" data-bs-dismiss="modal">{{ trans('langCancel') }}</a>

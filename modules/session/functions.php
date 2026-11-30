@@ -343,6 +343,15 @@ function delete_session($sid = 0){
 
     global $course_code, $webDir, $course_id, $is_coordinator, $langForbidden;
 
+    $sid = intval($sid);
+
+    // The session must belong to the current course.
+    if ($sid && !Database::get()->querySingle("SELECT id FROM mod_session WHERE id = ?d AND course_id = ?d", $sid, $course_id)) {
+        Session::flash('message', $langForbidden);
+        Session::flash('alert-class', 'alert-warning');
+        redirect_to_home_page("modules/session/index.php?course=$course_code");
+    }
+
     // Check if uid is the coordinator or the consultant of the current session.
     if (!$is_coordinator && !is_session_consultant($sid,$course_id)) {
         Session::flash('message', $langForbidden);
@@ -375,7 +384,7 @@ function delete_session($sid = 0){
             Database::get()->query("DELETE FROM tc_session WHERE id = ?d AND id_session = ?d",$tc_res->res_id,$sid);
         }
         Database::get()->query("DELETE FROM session_resources WHERE session_id = ?d",$sid);
-        Database::get()->query("DELETE FROM mod_session WHERE id = ?d",$sid);
+        Database::get()->query("DELETE FROM mod_session WHERE id = ?d AND course_id = ?d",$sid,$course_id);
     }else{
         redirect_to_home_page("modules/$course_code/");
     }
@@ -1142,7 +1151,7 @@ function session_actions($res_type, $resource_id, $status, $res_id = false) {
                                           'url' => "$download_url",
                                           'icon' => 'fa-download'),
                                     array('title' => $langDelete,
-                                          'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;id=$_GET[session]&amp;del=$resource_id",
+                                          'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;id=$_GET[session]&amp;del=$resource_id&amp;" . generate_csrf_token_link_parameter(),
                                           'icon' => 'fa-xmark',
                                           'confirm' => $langConfirmDelete,
                                           'class' => 'delete',
@@ -1164,7 +1173,7 @@ function session_actions($res_type, $resource_id, $status, $res_id = false) {
                                   'url' => "$download_url",
                                   'icon' => 'fa-download'),
                             array('title' => $langDelete,
-                                  'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;id=$_GET[session]&amp;del=$resource_id",
+                                  'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;id=$_GET[session]&amp;del=$resource_id&amp;" . generate_csrf_token_link_parameter(),
                                   'icon' => 'fa-xmark',
                                   'confirm' => $langConfirmDelete,
                                   'class' => 'delete',
@@ -1257,7 +1266,7 @@ function session_actions($res_type, $resource_id, $status, $res_id = false) {
                                         'confirm' => $langConfirmDelete,
                                         'show' => ($status != 'del' && $res_type != 'doc_reference' && $poll_id > 0 && $exist_answers)),
                                     array('title' => $langDelete,
-                                        'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;id=$_GET[session]&amp;del=$resource_id",
+                                        'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;id=$_GET[session]&amp;del=$resource_id&amp;" . generate_csrf_token_link_parameter(),
                                         'icon' => 'fa-xmark',
                                         'confirm' => $langConfirmDelete,
                                         'class' => 'delete')
@@ -1450,6 +1459,12 @@ function upload_session_doc($sid){
             $langNotExistUsers, $langResourceNoExists, $langDoNotOverrideDeliverable, $langForbidden;
 
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+
+    // fromUser is used in queries and file system paths: it must be an integer.
+    // Non-consultants may only upload (and replace) their own deliverables.
+    if (isset($_POST['fromUser'])) {
+        $_POST['fromUser'] = $is_consultant ? intval($_POST['fromUser']) : $uid;
+    }
 
     if(!$is_consultant && isset($_POST['for_deliverable'])){
         if(!session_resource_exists($_POST['for_deliverable'],$sid)){
@@ -3684,6 +3699,7 @@ function passage_insertion($sid){
 function insert_session_passage($sid) {
     global $course_code, $course_id, $langText;
 
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
 
     if($sid){
         $order = Database::get()->querySingle("SELECT MAX(`order`) AS maxorder FROM session_resources WHERE session_id = ?d", $sid)->maxorder;
@@ -3694,7 +3710,7 @@ function insert_session_passage($sid) {
                                         title = '$langText',
                                         visible = 1,
                                         `order` = ?d,
-                                        `date` = " . DBHelper::timeAfter() . ", passage = ?s", $sid, $order, $_POST['add_passage']);
+                                        `date` = " . DBHelper::timeAfter() . ", passage = ?s", $sid, $order, purify($_POST['add_passage'] ?? ''));
 
 
     }

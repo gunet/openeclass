@@ -26,7 +26,9 @@
 
 $require_login = true;
 $require_current_course = true;
-if(isset($_GET['type']) and !$_GET['type']=='doc_upload'){
+// Only the deliverable upload (form and submission) is available to non-consultants.
+$is_upload_request = (isset($_GET['type']) and $_GET['type'] == 'doc_upload') || isset($_POST['submit_upload']);
+if (!$is_upload_request) {
     $require_consultant = true;
 }
 $require_help = TRUE;
@@ -71,6 +73,12 @@ if(isset($_GET['type']) and $_GET['type'] == 'doc_upload'){
 }
 $navigation[] = array('url' => 'index.php?course=' . $course_code, 'name' => $langSession);
 $navigation[] = array('url' => 'session_space.php?course=' . $course_code . "&session=" . $sessionID , 'name' => $sessionTitle);
+
+// Resource insertion actions are restricted to consultants (the upload request may be combined with them).
+$consultant_actions = ['submit_doc', 'submit_tc', 'submit_work', 'submit_passage', 'submit_link', 'submit_poll', 'submit_attend', 'submit_reference'];
+if (!$is_consultant && array_intersect($consultant_actions, array_keys($_POST))) {
+    forbidden();
+}
 
 if(isset($_POST['submit_doc'])){
     insert_session_docs($sessionID);

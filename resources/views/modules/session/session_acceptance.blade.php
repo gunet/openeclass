@@ -52,7 +52,7 @@
                                                             <div class='title-default'>{{ trans('langConsultant') }}</div>
                                                         </div>
                                                         <div class='col-12 title-default-line-height'>
-                                                            {!! participant_name($s->creator) !!}
+                                                            {{ participant_name($s->creator) }}
                                                         </div>
                                                     </div>
                                                 </li>

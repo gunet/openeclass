@@ -68,6 +68,12 @@ if ($is_consultant) {
 
         $message_q = '';
         $badge_id = intval($_POST['badgeId'] ?? 0);
+        // The badge must belong to the current session of the current course.
+        $badge_of_session = Database::get()->querySingle("SELECT id FROM badge WHERE id = ?d AND course_id = ?d AND session_id = ?d",
+                                                            $badge_id, $course_id, intval($_GET['session']));
+        if (!$badge_of_session) {
+            forbidden();
+        }
         $oldCriteriaArr = [];
         $newCriteriaArr = [];
         $oldCriteria = Database::get()->queryArray("SELECT * FROM badge_criterion WHERE badge = ?d", $badge_id);
@@ -85,8 +91,11 @@ if ($is_consultant) {
         if (isset($_POST['add_resources']) && count($_POST['add_resources']) > 0) {
             foreach ($_POST['add_resources'] as $r) {
                 $arr = explode(' ',$r);
-                $res_id = $arr[0];
-                $res_type = $arr[1];
+                $res_id = intval($arr[0]);
+                $res_type = $arr[1] ?? '';
+                if (!in_array($res_type, ['poll', 'doc', 'tc', 'autocomplete', 'meeting-completed', 'consultant-completion'])) {
+                    continue;
+                }
                 if ($res_type == 'poll') {
                     $res_cr_type = 'questionnaire';
                 } elseif ($res_type == 'doc') {
@@ -106,14 +115,16 @@ if ($is_consultant) {
             if (count($result) > 0) {
                 foreach ($result as $val) {
                     $arr = explode(' ',$val);
-                    $res_id = $arr[0];
+                    $res_id = intval($arr[0]);
                     $res_type = $arr[1];
                     $sqlResource = '';
+                    $sqlResourceArgs = [];
                     if ($res_id != 0) {
-                        $sqlResource = "AND resource = $res_id";
+                        $sqlResource = "AND resource = ?d";
+                        $sqlResourceArgs = [$res_id];
                     }
-                    $crid = Database::get()->querySingle("SELECT id FROM badge_criterion WHERE badge = ?d 
-                                                            AND activity_type = ?s $sqlResource", $badge_id, $res_type);
+                    $crid = Database::get()->querySingle("SELECT id FROM badge_criterion WHERE badge = ?d
+                                                            AND activity_type = ?s $sqlResource", $badge_id, $res_type, $sqlResourceArgs);
                     if ($crid) {
                         if ($res_type == 'tc-completed' or $res_type == 'autocomplete' or $res_type == 'meeting-completed') {
                             Database::get()->query("DELETE FROM user_badge_criterion WHERE badge_criterion = ?d", $crid->id);
@@ -147,11 +158,13 @@ if ($is_consultant) {
                             $module_id = '';
                         }
                         $sqlResourceIn = '';
+                        $sqlResourceInArgs = [];
                         if ($res_id != 0) {
-                            $sqlResourceIn = ",resource = $res_id";
+                            $sqlResourceIn = ",resource = ?d";
+                            $sqlResourceInArgs = [$res_id];
                         }
-                        Database::get()->query("INSERT INTO badge_criterion SET badge = ?d , 
-                                                activity_type = ?s , module = ?d $sqlResourceIn", $badge_id, $res_type, $module_id);
+                        Database::get()->query("INSERT INTO badge_criterion SET badge = ?d ,
+                                                activity_type = ?s , module = ?d $sqlResourceIn", $badge_id, $res_type, $module_id, $sqlResourceInArgs);
                     }
                 }
             }

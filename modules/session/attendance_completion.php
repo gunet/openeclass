@@ -76,7 +76,7 @@ function list_session_attendance($sid,$cid) {
                                                     <input name='submit_attendance[]' value='{$p->participants}' type='checkbox' $selected>
                                                     <span class='checkmark'></span>
                                                 </label>
-                                                " .  user_participant_name($p->participants) . "
+                                                " . q(user_participant_name($p->participants)) . "
                                             </div>
                                         </td>
                                     </tr>";
@@ -84,6 +84,7 @@ function list_session_attendance($sid,$cid) {
             $tool_content .= "  <tr colspan='3'>
                                     <td>
                                         <input type='hidden' name='badgeCrId' value='{$cr_exists->id}'>
+                                        " . generate_csrf_token_form_field() . "
                                         <button type='submit' class='btn submitAdminBtn' name='submit_attend'>$langSubmit</submit>
                                     </td>
                                 </tr>";
@@ -114,7 +115,23 @@ function list_session_attendance($sid,$cid) {
  * @param integer $sid
  */
 function insert_session_attendance($sid) {
-    global $course_id, $course_code, $langCompleteAttendUser, $langForbidden;
+    global $course_id, $course_code, $langCompleteAttendUser, $langForbidden, $is_consultant;
+
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+    if (!$is_consultant) {
+        forbidden();
+    }
+    // The attendance criterion is derived from the current session, not trusted from the request.
+    $cr_exists = Database::get()->querySingle("SELECT id FROM badge_criterion
+                                                WHERE badge IN (SELECT id FROM badge WHERE course_id = ?d AND session_id = ?d)
+                                                AND activity_type = ?s", $course_id, $sid, 'consultant-completion');
+    if (!$cr_exists) {
+        forbidden();
+    }
+    if ($cr_exists->id != $_POST['badgeCrId']) {
+        forbidden();
+    }
+
     if(isset($_POST['submit_attendance'])){
 
         // Check if users are participated in the current session

@@ -74,7 +74,7 @@ if(isset($_POST['user_registration'])){
 
     if(participation_in_session($_POST['about_session'])){
 
-        $message = "$langUserHasAcceptedSession" . "&nbsp;" . participant_name($uid);
+        $message = "$langUserHasAcceptedSession" . "&nbsp;" . q(participant_name($uid));
         $session_title = title_session($course_id,$_POST['about_session']);
         $course_title = course_id_to_title($course_id);
         $consultant_id = get_session_consultant($_POST['about_session'],$course_id);
@@ -156,6 +156,7 @@ $data['all_consultants'] = [];
 
 // Delete session from consultant or course tutor
 if(isset($_POST['delete_session'])){
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
     delete_session($_POST['session_id']);
     Session::flash('message',$langDelSessionSuccess);
     Session::flash('alert-class', 'alert-success');
@@ -163,6 +164,7 @@ if(isset($_POST['delete_session'])){
 }
 // Delete all sessions from course tutor
 if(isset($_GET['delete_all_sessions'])){
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     if (!$is_coordinator) {
         Session::flash('message', $langForbidden);
         Session::flash('alert-class', 'alert-warning');

@@ -67,7 +67,7 @@
                                                     @endif
                                                 @else
                                                     <select class='form-select' id='participants_u' name='participants_u'>
-                                                        <option value='{{ $user_u }}' selected>{!! $user_n !!}</option>
+                                                        <option value='{{ $user_u }}' selected>{{ $user_n }}</option>
                                                     </select>
                                                     <input type='hidden' name='modify_comment' value='{{ $comment_id }}'>
                                                 @endif
@@ -185,6 +185,7 @@
                 </div>
                 <div class='modal-body text-center'>
                     <input type='hidden' name='delete_comment' id='deleteComment'>
+                    {!! generate_csrf_token_form_field() !!}
                     {{ trans('langContinueToDelComment') }}
                 </div>
                 <div class='modal-footer d-flex justify-content-center align-items-center'>

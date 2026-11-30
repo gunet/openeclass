@@ -51,6 +51,20 @@ $navigation[] = array('url' => 'index.php?course=' . $course_code, 'name' => $la
 $navigation[] = array('url' => 'session_space.php?course=' . $course_code . "&session=" . $sessionID , 'name' => $sessionTitle);
 $pageName = $langUserReferences;
 
+// Consultant notes about participants: consultants only, about participants of this session.
+if (isset($_POST['delete_material']) || isset($_POST['add_material']) || isset($_GET['material_pdf'])) {
+    if (!$is_consultant) {
+        forbidden();
+    }
+    $material_user = intval(isset($_GET['material_pdf']) ? ($_GET['uMaterial'] ?? 0) : ($_POST['aboutU'] ?? 0));
+    if (!in_array($material_user, array_map('intval', session_participants_ids($sessionID)))) {
+        forbidden();
+    }
+    if (!isset($_GET['material_pdf'])) {
+        if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+    }
+}
+
 if(isset($_POST['delete_material'])){
 
     Database::get()->query("DELETE FROM session_user_material 
@@ -84,19 +98,19 @@ if(isset($_POST['add_material'])){
     $existsMaterial = Database::get()->querySingle("SELECT * FROM session_user_material
                                                     WHERE course_id = ?d
                                                     AND session_id = ?d
-                                                    AND user_id = ?d", $course_id, $_POST['aboutSession'], $_POST['aboutU']);
+                                                    AND user_id = ?d", $course_id, $sessionID, $_POST['aboutU']);
 
     if(!$existsMaterial){
         Database::get()->query("INSERT INTO session_user_material 
                                 SET content = ?s,
                                 course_id = ?d,
                                 session_id = ?d,
-                                user_id = ?d",$_POST['addContent'], $course_id, $_POST['aboutSession'], $_POST['aboutU']);
+                                user_id = ?d",purify($_POST['addContent'] ?? ''), $course_id, $sessionID, $_POST['aboutU']);
     }else{
         Database::get()->query("UPDATE session_user_material SET content = ?s
                                 WHERE course_id = ?d
                                 AND session_id = ?d
-                                AND user_id = ?d",$_POST['addContent'], $course_id, $_POST['aboutSession'], $_POST['aboutU']);
+                                AND user_id = ?d",purify($_POST['addContent'] ?? ''), $course_id, $sessionID, $_POST['aboutU']);
     }
 
     Session::flash('message',$langRegDone);
@@ -138,7 +152,7 @@ if (isset($_GET['u'])) { //  stats per user
                                                     <strong class='title-default'>$langName</strong>
                                                 </div>
                                                 <div class='col-md-9 col-12 title-default-line-height'>
-                                                    " . $user_information['username'] . "
+                                                    " . q($user_information['username']) . "
                                                 </div>
                                             </div>
                                         </li>
@@ -267,8 +281,8 @@ if (isset($_GET['u'])) { //  stats per user
             $tool_content .= "<tr>";
                 $tool_content .= "<td>
                                     <p>
-                                        <img class='user-icon-filename' src='".user_icon($row->id, IMAGESIZE_SMALL)."' alt='$langUser:".participant_name($row->id)."'>
-                                        <span>" . participant_name($row->id) . "</span>
+                                        <img class='user-icon-filename' src='".user_icon($row->id, IMAGESIZE_SMALL)."' alt='$langUser:".q(participant_name($row->id))."'>
+                                        <span>" . q(participant_name($row->id)) . "</span>
                                     </p>
                                  </td>";
                 $tool_content .= "<td>$row->percentage</td>";
@@ -340,6 +354,7 @@ if (isset($_GET['u'])) { //  stats per user
                             <div class='modal-body text-center'>
                                 <input type='hidden' name='aboutU' value='{$row->id}' />
                                 <input type='hidden' name='aboutSession' value='{$sessionID}' />
+                                " . generate_csrf_token_form_field() . "
                                 <input type='hidden' name='aboutTutor' value='{$tutorSession}' />
                                 " . rich_text_editor('addContent', 4, 20, $contentToModify, options: array('id' => 'addContent')) . "
                             </div>
@@ -368,6 +383,7 @@ if (isset($_GET['u'])) { //  stats per user
                             <div class='modal-body text-center'>
                                 <input type='hidden' name='aboutU' value='{$row->id}' />
                                 <input type='hidden' name='aboutTutor' value='{$tutorSession}' />
+                                " . generate_csrf_token_form_field() . "
                             </div>
                             <div class='modal-footer d-flex justify-content-center align-items-center'>
                                 <a class='btn cancelAdminBtn' href='' data-bs-dismiss='modal'>$langCancel</a>
@@ -550,7 +566,7 @@ if (isset($_GET['u'])) { //  stats per user
     $userInfo = [
         'username' => $user_name,
         'title' => $titleSession,
-        'tutor' => $infoTutor->givenname . '&nbsp;' . $infoTutor->surname,
+        'tutor' => q($infoTutor->givenname) . '&nbsp;' . q($infoTutor->surname),
         'type' => $typeSession,
         'date' => format_locale_date(strtotime($session_info->start), 'short', false),
         'start_date' => date("H:i", strtotime($session_info->start)),
@@ -693,7 +709,7 @@ function pdf_user_material_output($sid,$content_m,$user_n) {
 
     $pdf_title = "$course_code user_material";
     $course_title = q("$currentCourseName");
-    $module_type_title = q($sessionTitle) . '____' . $startSession .'-' . $finishSession . '____' . $langConsultant . ': ' . $infoConsultant->givenname . ' ' . $infoConsultant->surname . '____' . $langMaterialForUser . ': ' . q($nameUser);
+    $module_type_title = q($sessionTitle) . '____' . $startSession .'-' . $finishSession . '____' . $langConsultant . ': ' . q($infoConsultant->givenname . ' ' . $infoConsultant->surname) . '____' . $langMaterialForUser . ': ' . q($nameUser);
     html_to_pdf($pdf_title, $course_title, $module_type_title, $content_m);
 
     

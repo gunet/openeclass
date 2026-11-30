@@ -31,7 +31,7 @@
     ],
     [
         'title' => $langDelAllSessions,
-        'url' => $_SERVER['SCRIPT_NAME'] . '?course=' . $course_code . '&delete_all_sessions=true',
+        'url' => $_SERVER['SCRIPT_NAME'] . '?course=' . $course_code . '&delete_all_sessions=true&' . generate_csrf_token_link_parameter(),
         'class' => "delete",
         'confirm' => $langContinueToDelAllSessions,
         'icon' => 'fa-xmark'

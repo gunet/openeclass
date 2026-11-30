@@ -56,7 +56,12 @@ $data['current_time'] = $current_time = date('Y-m-d H:i:s', strtotime('now'));
 
 // Delete comment
 if (isset($_POST['delete_comment'])) {
-    Database::get()->query("DELETE FROM session_poll_comments WHERE id = ?d", $_POST['delete_comment']);
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+    if (!$is_consultant) {
+        forbidden();
+    }
+    Database::get()->query("DELETE FROM session_poll_comments WHERE id = ?d AND course_id = ?d AND session_id = ?d",
+                            $_POST['delete_comment'], $course_id, $sessionID);
     Session::flash('message',$langDelConsultantComments);
     Session::flash('alert-class', 'alert-success');
     redirect_to_home_page("modules/session/poll_comments.php?course=$course_code&session=$sessionID&pid=$pid");
@@ -200,7 +205,7 @@ if (isset($_GET['add']) or isset($_GET['modify'])) {
                 $data['title'] = $comment->title;
                 $data['user_u'] = $comment->user_id;
                 $info_u = Database::get()->querySingle("SELECT givenname,surname FROM user WHERE id = ?d", $comment->user_id);
-                $data['user_n'] = $info_u->givenname . '&nbsp;' . $info_u->surname;
+                $data['user_n'] = $info_u->givenname . ' ' . $info_u->surname;
                 $data['notify_com'] = $comment->notify_comments;
             }
         }
@@ -218,7 +223,7 @@ if (isset($_GET['view_comment'])) {
     $pollName = Database::get()->querySingle("SELECT `name` FROM poll WHERE pid = ?d AND course_id = ?d", $info_comment->poll_id, $info_comment->course_id)->name;
     if ($info_comment) {
         $info_u = Database::get()->querySingle("SELECT givenname,surname FROM user WHERE id = ?d", $info_comment->user_id);
-        $user_comments = $info_u->givenname . '&nbsp;' . $info_u->surname;
+        $user_comments = q($info_u->givenname) . '&nbsp;' . q($info_u->surname);
         $data['html_comment'] = $html_comment = "
             <div class='col-12'>
                 <div class='card panelCard card-default px-lg-4 py-lg-3'>

@@ -94,7 +94,7 @@
                                                             {{ $s->title }}
                                                         <a>
                                                     </td>
-                                                    <td>{!! participant_name($s->creator) !!}</td>
+                                                    <td>{{ participant_name($s->creator) }}</td>
                                                     <td>{!! format_locale_date(strtotime($s->start), 'short', false) !!}</td>
                                                     <td>{!! date("H:i", strtotime($s->start)) !!}</td>
                                                     <td>{!! date("H:i", strtotime($s->finish)) !!}</td>

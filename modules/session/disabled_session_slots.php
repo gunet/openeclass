@@ -25,14 +25,14 @@
  */
 
 $require_login = true;
+$require_current_course = true;
+$require_consultant = true;
 $require_help = TRUE;
 $helpTopic = 'course_sessions';
 
 require_once '../../include/baseTheme.php';
 
-if(isset($_GET['course']) and isset($_GET['show_sessions'])){
-
-    $course_id = $_GET['course'];
+if(isset($_GET['show_sessions'])){
 
     $start = date('Y-m-d H:i:s',strtotime($_GET['start']));
     $end = date('Y-m-d H:i:s',strtotime($_GET['end']));
@@ -46,7 +46,8 @@ if(isset($_GET['course']) and isset($_GET['show_sessions'])){
 
     $sql = "";
     $result_sessions = [];
-    if(isset($_GET['from_coordinator']) && $_GET['from_coordinator']){
+    // Only coordinators may view the sessions of another consultant.
+    if($is_coordinator && isset($_GET['from_coordinator']) && $_GET['from_coordinator']){
         if(isset($_GET['add']) or isset($_GET['edit'])){
             $result_sessions = Database::get()->queryArray("SELECT * FROM mod_session WHERE course_id = ?d AND creator = ?d",$course_id, $for_user);
         }
@@ -98,7 +99,7 @@ function getTitleSession($sid,$cid){
                                              AND mod_session.course_id=?d",$sid,$cid);
     if($creator_info){
         $title_session = $creator_info->title;
-        $creator = $creator_info->givenname . " " . $creator_info->surname;
+        $creator = q($creator_info->givenname . " " . $creator_info->surname);
     }
 
     $participants_info = Database::get()->queryArray("SELECT mod_session_users.session_id,mod_session_users.participants,user.id,user.givenname,user.surname FROM mod_session_users
@@ -109,7 +110,7 @@ function getTitleSession($sid,$cid){
     if(count($participants_info)>0){
         $html_participant .= "<ul class='list-group list-group-flush'>";
         foreach($participants_info as $p){
-            $html_participant .= "<li class='list-group-item element'>". $p->givenname . "&nbsp;" . $p->surname . "</li>";
+            $html_participant .= "<li class='list-group-item element'>". q($p->givenname) . "&nbsp;" . q($p->surname) . "</li>";
         }
         $html_participant .= "</ul>";
     }

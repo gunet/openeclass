@@ -80,7 +80,7 @@ $resources = html_entity_decode(
 // Replace symbols
 $resources = str_replace('✘', '(OXI)', $resources);
 $resources = str_replace('✔', '(NAI)', $resources);
-$consultantName = str_replace('&nbsp;', ' ', $user_information['tutor']);
+$consultantName = html_entity_decode(str_replace('&nbsp;', ' ', $user_information['tutor']), ENT_QUOTES, 'UTF-8');
 // =========================================
 // Data row
 // =========================================

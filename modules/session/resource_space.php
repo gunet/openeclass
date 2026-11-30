@@ -81,6 +81,8 @@ if(!$is_consultant){
 // ---------------------------
 if (isset($_GET['download'])) {
     $downloadDir = getDirectReference($_GET['download']);
+    // userID is part of the file system path: it must be an integer (the owner of the file).
+    $download_user = intval($_GET['userID'] ?? 0);
 
     if ($downloadDir == '/') {
         $format = '.dir';
@@ -127,7 +129,7 @@ if (isset($_GET['download'])) {
             redirect($extra_path);
         }
     } else {
-        $basedir = $webDir . '/courses/' . $course_code . '/session/session_' . $sessionID . '/' . $_GET['userID'];
+        $basedir = $webDir . '/courses/' . $course_code . '/session/session_' . $sessionID . '/' . $download_user;
         $dload_filename = $basedir . $downloadDir;
         $delete = false;
     }
@@ -141,8 +143,14 @@ if (isset($_GET['download'])) {
 // ---------------------------
 
 if(isset($_POST['delete_resource'])){
-    $r = Database::get()->querySingle("SELECT doc_id,from_user,is_completed FROM session_resources 
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+
+    $r = Database::get()->querySingle("SELECT doc_id,from_user,is_completed FROM session_resources
                                                     WHERE res_id = ?d AND session_id = ?d",$_POST['delete_resource'],$sessionID);
+    // The deliverable must belong to the current session and, for non-consultants, to the current user.
+    if (!$r || (!$is_consultant && $r->from_user != $uid)) {
+        forbidden();
+    }
     if($r){
         $resource_id = $r->doc_id;
         if(!$is_consultant && $r->is_completed){
@@ -166,7 +174,8 @@ if(isset($_POST['delete_resource'])){
 
     }
 
-    $file = Database::get()->queryArray("SELECT filename,path,lock_user_id FROM document WHERE id = ?d",$_POST['delete_resource']);
+    $file = Database::get()->queryArray("SELECT filename,path,lock_user_id FROM document WHERE id = ?d AND course_id = ?d AND subsystem = ?d AND subsystem_id = ?d",
+                                        $_POST['delete_resource'], $course_id, MYSESSIONS, $sessionID);
     if(count($file) > 0){
         foreach($file as $f){
             $user_doc = $f->lock_user_id;
@@ -174,7 +183,8 @@ if(isset($_POST['delete_resource'])){
             unlink($target_dir.$f->path);
         }
     }
-    Database::get()->query("DELETE FROM document WHERE id = ?d AND subsystem = ?d",$_POST['delete_resource'],MYSESSIONS);
+    Database::get()->query("DELETE FROM document WHERE id = ?d AND course_id = ?d AND subsystem = ?d AND subsystem_id = ?d",
+                            $_POST['delete_resource'], $course_id, MYSESSIONS, $sessionID);
     Database::get()->query("DELETE FROM session_resources WHERE session_id = ?d AND res_id = ?d",$sessionID,$_POST['delete_resource']);
     Session::flash('message',$langDocDeleted);
     Session::flash('alert-class', 'alert-success');
@@ -197,6 +207,19 @@ $data['upload_doc_for_user'] = $upload_for_user;
 // ---------------------------
 if(isset($_POST['userBadgeCriterionId'])){
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+
+    // Only consultants may mark deliverables as completed, for criteria of this session
+    // and for users participating in this session.
+    if (!$is_consultant) {
+        forbidden();
+    }
+    $session_criterion = Database::get()->querySingle("SELECT bc.id FROM badge_criterion bc
+                                                        JOIN badge b ON b.id = bc.badge
+                                                        WHERE bc.id = ?d AND b.session_id = ?d AND b.course_id = ?d",
+                                                        $_POST['userBadgeCriterionId'], $sessionID, $course_id);
+    if (!$session_criterion || !in_array(intval($_POST['userSender'] ?? 0), array_map('intval', session_participants_ids($sessionID)))) {
+        forbidden();
+    }
 
     $exists_criterio = Database::get()->querySingle("SELECT id FROM user_badge_criterion WHERE user = ?d AND badge_criterion = ?d",$_POST['userSender'],$_POST['userBadgeCriterionId']);
     if(!$exists_criterio){
@@ -230,6 +253,18 @@ if(isset($_POST['userBadgeCriterionId'])){
 // ---------------------------
 if(isset($_POST['add_comment'])){
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+
+    // Check if uid is the coordinator or the consultant of the current session.
+    if (!$is_coordinator && !is_session_consultant($sessionID,$course_id)) {
+        forbidden();
+    }
+
+    $deliverable = Database::get()->querySingle("SELECT id FROM session_resources
+                                             WHERE session_id = ?d AND doc_id = ?d AND from_user = ?d",
+                                             $sessionID, $_POST['for_resource_id'], $_POST['for_user_id']);
+    if (!$deliverable) {
+        forbidden();
+    }
 
     Database::get()->query("UPDATE session_resources SET
                                     deliverable_comments = ?s

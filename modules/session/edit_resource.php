@@ -26,6 +26,7 @@
 
 $require_login = true;
 $require_current_course = true;
+$require_consultant = true;
 
 require_once '../../include/baseTheme.php';
 require_once 'functions.php';
@@ -58,9 +59,9 @@ if(isset($_POST['modify_resource'])){
                                     title = ?s,
                                     comments = ?s,
                                     passage = ?s
-                                    WHERE id = ?d",$new_title,$new_comments,$new_passage,$_POST['resourceId']);
+                                    WHERE id = ?d AND session_id = ?d",$new_title,$new_comments,$new_passage,$_POST['resourceId'],$sessionID);
 
-        $typeRes = Database::get()->querySingle("SELECT res_id,type FROM session_resources WHERE id = ?d",$_POST['resourceId']);
+        $typeRes = Database::get()->querySingle("SELECT res_id,type FROM session_resources WHERE id = ?d AND session_id = ?d",$_POST['resourceId'],$sessionID);
         if($typeRes && $typeRes->type == 'tc'){
             Database::get()->query("UPDATE tc_session SET
                                     title = ?s,
@@ -83,7 +84,10 @@ if(isset($_POST['modify_resource'])){
     }
 }
 
-$resource_info = Database::get()->querySingle("SELECT title,comments,passage FROM session_resources WHERE id = ?d",$_GET['resource_id']);
+$resource_info = Database::get()->querySingle("SELECT title,comments,passage FROM session_resources WHERE id = ?d AND session_id = ?d",$_GET['resource_id'],$sessionID);
+if (!$resource_info) {
+    forbidden();
+}
 $data['resource_id'] = $_GET['resource_id'];
 $data['title'] = $resource_info->title;
 if(isset($_GET['passage_resource'])){

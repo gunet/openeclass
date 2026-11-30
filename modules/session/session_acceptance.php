@@ -55,9 +55,9 @@ if(isset($_POST['submit'])){
                             WHERE session_id = ?d 
                             AND participants = ?d", 1, $sessionID, $_POST['userId']);
 
-    $message = "$langUserHasAcceptedSession" . "&nbsp;" . participant_name($_POST['userId']);
+    $message = "$langUserHasAcceptedSession" . "&nbsp;" . q(participant_name($_POST['userId']));
   }else{
-    $message = "$langUserHasNotAcceptedSession" . "&nbsp;" . participant_name($_POST['userId']);
+    $message = "$langUserHasNotAcceptedSession" . "&nbsp;" . q(participant_name($_POST['userId']));
   }
 
   $session_title = title_session($course_id,$sessionID);

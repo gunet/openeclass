@@ -89,12 +89,12 @@ if($is_consultant && !$is_coordinator && isset($_POST['form_user_report']) && $_
 }
 
 if(isset($_GET['user_docs'])) {
-    $userid = $_GET['user_docs'];
+    $userid = intval($_GET['user_docs']);
     if($userid > 0){
-        $user_pdf = "&amp;user_rep=$_GET[user_docs]";
+        $user_pdf = "&amp;user_rep=$userid";
         $forUser = "AND user_id = ?d";
-        $forUserArgs = [$_GET['user_docs']];
-        $user_selected = $_GET['user_docs'];
+        $forUserArgs = [$userid];
+        $user_selected = $userid;
         $sessions_user = Database::get()->queryArray("
             SELECT DISTINCT s.id, s.title
             FROM mod_session s
@@ -309,7 +309,7 @@ $tool_content .= "
                                                                     <option value='0'>$langAllUsers</option>";
                                                 foreach($course_users as $u){
                                                     $is_selected = ($user_selected == $u->user_id) ? 'selected' : '';
-                                                    $tool_content .= "<option value='{$u->user_id}' $is_selected>" . participant_name($u->user_id) . "</option>";
+                                                    $tool_content .= "<option value='{$u->user_id}' $is_selected>" . q(participant_name($u->user_id)) . "</option>";
                                                 }
                                                 $tool_content .= "</select>
                                                             </div>";
@@ -326,8 +326,8 @@ $tool_content .= "
                             foreach($users_actions as $key => $val){
                 $tool_content .= "<div class='card cardReports' style='margin-bottom:25px;'>
                                         <div class='d-flex justify-content-start align-items-center gap-3'>
-                                            <img class='card-img-top' style='width:40px; height:40xp; object-fit:cover;' src='".user_icon($key, IMAGESIZE_LARGE)."' alt='$langUser:".participant_name($key)."'>
-                                            <h3 class='mb-0'>" . participant_name($key) . "</h3>
+                                            <img class='card-img-top' style='width:40px; height:40xp; object-fit:cover;' src='".user_icon($key, IMAGESIZE_LARGE)."' alt='$langUser:".q(participant_name($key))."'>
+                                            <h3 class='mb-0'>" . q(participant_name($key)) . "</h3>
                                         </div>
                                         <div class='card-body'>";
                 $tool_content .= "  
@@ -368,7 +368,7 @@ $tool_content .= "
                                                                 " . format_locale_date(strtotime($v->start), 'short', false) . "<br><small>$langStartSession&nbsp;" . date('H:i', strtotime($v->start)) . "<br>$langFinishSession&nbsp;" . date('H:i', strtotime($v->finish)) . "</small>
                                                             </strong>
                                                         </td>
-                                                        <td style='vertical-align:top; border:0px !important; background-color: transparent;'>" . participant_name($v->creator) . "</td>
+                                                        <td style='vertical-align:top; border:0px !important; background-color: transparent;'>" . q(participant_name($v->creator)) . "</td>
                                                         <td style='vertical-align:top; border:0px !important; background-color: transparent;'>
                                                             <div> " . session_completed_resources_by_user($v->id, $course_id, $key) . " </div>
                                                             <div>$icon_badge</div>

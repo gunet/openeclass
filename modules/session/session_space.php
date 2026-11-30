@@ -172,6 +172,13 @@ if(isset($_GET['show_passage'])){
 }
 
 if(isset($_GET['del'])){
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
+
+    // The resource must belong to the current session.
+    $del_resource = Database::get()->querySingle("SELECT res_id,type FROM session_resources WHERE id = ?d AND session_id = ?d", $_GET['del'], $sessionID);
+    if (!$del_resource) {
+        forbidden();
+    }
 
     $activity_result = 2;
     if (prereq_session_has_completion_enabled($sessionID)) {
@@ -179,8 +186,8 @@ if(isset($_GET['del'])){
     }
 
     if($activity_result == 2){
-        $q = Database::get()->querySingle("SELECT res_id,type FROM session_resources WHERE id = ?d",$_GET['del']);
-        $file = Database::get()->queryArray("SELECT filename,path FROM document WHERE id = ?d",$q->res_id);
+        $q = $del_resource;
+        $file = Database::get()->queryArray("SELECT filename,path FROM document WHERE id = ?d AND course_id = ?d", $q->res_id, $course_id);
         if(count($file) > 0){
             $target_dir = "$webDir/courses/$course_code/session/session_$sessionID/";
             foreach($file as $f){
@@ -219,23 +226,23 @@ if(isset($_GET['del'])){
             ///////////////////////////////////////////////////////////////////////////////////////////
         }
         if($q->type == 'doc'){
-            Database::get()->query("DELETE FROM document WHERE id = ?d AND subsystem = ?d",$q->res_id,MYSESSIONS);
+            Database::get()->query("DELETE FROM document WHERE id = ?d AND course_id = ?d AND subsystem = ?d",$q->res_id,$course_id,MYSESSIONS);
         }
         if($q->type == 'doc_reference'){
-            Database::get()->query("DELETE FROM document WHERE id = ?d AND subsystem = ?d",$q->res_id,SESSION_REFERENCE);
+            Database::get()->query("DELETE FROM document WHERE id = ?d AND course_id = ?d AND subsystem = ?d",$q->res_id,$course_id,SESSION_REFERENCE);
         }
         if($q->type == 'tc'){
             Database::get()->query("DELETE FROM tc_session WHERE id = ?d AND course_id = ?d AND id_session = ?d",$q->res_id,$course_id,$sessionID);
         }
         if($q->type == 'poll'){
-            $poll = Database::get()->querySingle("SELECT session_id,res_id FROM session_resources WHERE id = ?d AND `type` = ?s",$_GET['del'],'poll');
+            $poll = Database::get()->querySingle("SELECT session_id,res_id FROM session_resources WHERE id = ?d AND session_id = ?d AND `type` = ?s",$_GET['del'],$sessionID,'poll');
             if($poll){
                 Database::get()->query("DELETE FROM poll_to_specific WHERE poll_id = ?d
                                         AND user_id IN (SELECT participants FROM mod_session_users
                                                         WHERE session_id = ?d AND is_accepted = ?d)", $poll->res_id, $poll->session_id, 1);
             }
         }
-        Database::get()->query("DELETE FROM session_resources WHERE id = ?d",$_GET['del']);
+        Database::get()->query("DELETE FROM session_resources WHERE id = ?d AND session_id = ?d",$_GET['del'],$sessionID);
         Session::flash('message',$langSessionResourseDeleted);
         Session::flash('alert-class', 'alert-success');
         redirect_to_home_page("modules/session/session_space.php?course=".$course_code."&session=".$sessionID);

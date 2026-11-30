@@ -111,6 +111,18 @@ if(isset($_POST['modify'])){
       Session::flash('alert-class', 'alert-warning');
       redirect_to_home_page("modules/session/index.php?course=$course_code");
     }
+    // Participants must be users of the course. Checked before any update of the session.
+    if(isset($_POST['session_type']) and $_POST['session_type']=='one'){
+      if (!in_array($_POST['one_participant'], get_course_users($course_id))) {
+        forbidden();
+      }
+    }elseif(isset($_POST['session_type']) and $_POST['session_type']=='group'){
+      foreach($_POST['many_participants'] as $m){
+        if (!in_array($m, get_course_users($course_id))) {
+          forbidden();
+        }
+      }
+    }
     $title = isset($_POST['title']) ? q($_POST['title']) : '';
     $comments = isset($_POST['comments']) ? purify($_POST['comments']) : null;
     $type_session = $_POST['session_type'];
@@ -312,7 +324,7 @@ if(isset($_POST['modify'])){
                       </li>
                       <li>
                         <span><b>$langConsultant: </b></span> 
-                        <span>$creatorName $creatorSurname</span>
+                        <span>" . q("$creatorName $creatorSurname") . "</span>
                       </li>
                       <li>
                         <span><b>$langStartDate: </b></span>

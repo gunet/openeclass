@@ -96,7 +96,7 @@
                                                 <div class='col-md-9 col-12 title-default-line-height'>
                                                     <div class='d-flex justify-content-start align-items-center gap-4 flex-wrap'>
                                                         @foreach($users_participants as $p)
-                                                            <span>{!! participant_name($p) !!}</span>
+                                                            <span>{{ participant_name($p) }}</span>
                                                         @endforeach
                                                     </div>
                                                 </div>
@@ -331,7 +331,7 @@
                                                     <label for='onBehalfOfUser' class='col-12 control-label-notes mt-4'>{{ trans('langOnBehalfOfUser') }}</label>
                                                     <select class='form-select' name='fromUser' id='onBehalfOfUser'>
                                                         @foreach($users_participants as $u)
-                                                            <option value='{{ $u }}'>{!! participant_name($u) !!}</option>
+                                                            <option value='{{ $u }}'>{{ participant_name($u) }}</option>
                                                         @endforeach
                                                     </select>
                                                 @endif
@@ -473,6 +473,7 @@
                 </div>
                 <div class='modal-body text-center'>
                     <input type='hidden' name='delete_resource' id='deleteResource'>
+                    {!! generate_csrf_token_form_field() !!}
                     {{ trans('langContinueToDelSession') }}
                 </div>
                 <div class='modal-footer d-flex justify-content-center align-items-center'>
