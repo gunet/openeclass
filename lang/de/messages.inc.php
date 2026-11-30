@@ -5367,6 +5367,7 @@ $langApiScopeUnitsDelete = "Delete course units";
 $langApiScopeEnrollmentsRead = "View course enrollments";
 $langApiScopeEnrollmentsWrite = "Enroll users in and remove them from courses";
 $langApiScopeDepartmentsRead = "View departments";
+$langApiScopeDepartmentsCreate = "Create departments (nodes of the course hierarchy tree)";
 $langApiScopeSystemRead = "View platform statistics";
 $langApiScopeNotAvailableYet = "not available yet";
 $langApiAppSignInAs = "Bei %s als %s anmelden?";

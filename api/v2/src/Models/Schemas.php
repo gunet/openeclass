@@ -55,7 +55,34 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: "allow_course", type: "boolean", description: "Whether the node may host courses", example: true),
         new OA\Property(property: "allow_user", type: "boolean", description: "Whether users may register under the node", example: true),
         new OA\Property(property: "visible", type: "integer", description: "Node visibility: 2 = open (NODE_OPEN), 1 = subscribed users only (NODE_SUBSCRIBED), 0 = closed (NODE_CLOSED)", example: 2),
+        new OA\Property(property: "order_priority", type: "integer", nullable: true, description: "Special ordering among siblings; higher values are listed first", example: null),
         new OA\Property(property: "course_count", type: "integer", description: "Number of courses attached to the node", example: 12)
+    ]
+)]
+#[OA\Schema(
+    schema: "DepartmentSummary",
+    title: "Department summary",
+    description: "A hierarchy node reduced to its identity, as listed in a department's ancestors and children",
+    type: "object",
+    properties: [
+        new OA\Property(property: "id", type: "integer", example: 2),
+        new OA\Property(property: "code", type: "string", nullable: true, example: "SCI"),
+        new OA\Property(property: "name", type: "string", example: "School of Sciences")
+    ]
+)]
+#[OA\Schema(
+    schema: "DepartmentDetail",
+    title: "Department detail",
+    description: "A department with its ancestor path and direct children",
+    allOf: [
+        new OA\Schema(ref: "#/components/schemas/Department"),
+        new OA\Schema(
+            type: "object",
+            properties: [
+                new OA\Property(property: "ancestors", type: "array", description: "Path from the root down to, and excluding, the node", items: new OA\Items(ref: "#/components/schemas/DepartmentSummary")),
+                new OA\Property(property: "children", type: "array", description: "Direct children in tree order", items: new OA\Items(ref: "#/components/schemas/DepartmentSummary"))
+            ]
+        )
     ]
 )]
 #[OA\Schema(

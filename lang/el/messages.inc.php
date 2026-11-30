@@ -7003,6 +7003,7 @@ $langApiScopeUnitsDelete = "Διαγραφή ενοτήτων μαθημάτων
 $langApiScopeEnrollmentsRead = "Προβολή εγγραφών σε μαθήματα";
 $langApiScopeEnrollmentsWrite = "Εγγραφή χρηστών σε μαθήματα και διαγραφή τους";
 $langApiScopeDepartmentsRead = "Προβολή τμημάτων (δέντρο ιεραρχίας)";
+$langApiScopeDepartmentsCreate = "Δημιουργία τμημάτων (κόμβων του δέντρου ιεραρχίας)";
 $langApiScopeSystemRead = "Προβολή στατιστικών της πλατφόρμας";
 $langApiScopeNotAvailableYet = "δεν είναι ακόμη διαθέσιμο";
 $langApiAppSignInAs = "Σύνδεση στο %s ως %s;";
