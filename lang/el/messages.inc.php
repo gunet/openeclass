@@ -1509,6 +1509,7 @@ $langGradebookAlertToChange = "Προσοχή το βαθμολόγιο είνα
 $langGradebookAlertNoInput = "Δεν υπάρχει καταχώριση";
 $langGradeTotal = "Οι βαθμοί μου ";
 $langMeanValue = "Μέσος όρος";
+$langMeanValueShort = "Μ.Ο.";
 $langMinValue = "Ελάχιστη";
 $langMaxValue = "Μέγιστη";
 $langRefreshList = "Ανανέωση λίστας";

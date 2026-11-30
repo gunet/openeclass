@@ -875,7 +875,7 @@ function display_gradebook($gradebook) {
                                 <thead>
                                     <tr class='list-header'>
                                         <th style='width:30%;'>$langTitle</th>
-                                        <th style='width:30%;'>$langType</th><th>$langGradebookWeight</th>
+                                        <th style='width:25%;'>$langType</th><th>$langGradebookWeight</th>
                                         <th>$langViewShow</th>
                                         <th>$langScore</th>";
                             if ($is_editor) {
@@ -1053,16 +1053,17 @@ function display_gradebooks() {
 
 
 /**
- * @brief display available exercises for adding them to gradebook
+ * @brief display available exercises for adding them to grade book
  * @param int $gradebook_id
  */
-function display_available_exercises($gradebook_id) {
+function display_available_exercises($gradebook_id): void
+{
 
     global $course_id, $course_code, $tool_content, $urlServer,
            $langDescription, $langAdd, $langAttendanceNoActMessageExe4, $langTitle;
 
     $checkForExer = Database::get()->queryArray("SELECT * FROM exercise WHERE exercise.course_id = ?d
-                        AND exercise.active = 1 AND exercise.id
+                        AND exercise.id
                         NOT IN (SELECT module_auto_id FROM gradebook_activities WHERE module_auto_type = " . GRADEBOOK_ACTIVITY_EXERCISE . " AND gradebook_id = ?d)",
                 $course_id, $gradebook_id);
     $checkForExerNumber = count($checkForExer);
@@ -1075,7 +1076,11 @@ function display_available_exercises($gradebook_id) {
 
         foreach ($checkForExer as $newExerToGradebook) {
             $content = ellipsize_html($newExerToGradebook->description, 50);
-            $tool_content .= "<tr>";
+            if ($newExerToGradebook->active == 0) {
+                $tool_content .= "<tr class='not_visible'>";
+            } else {
+                $tool_content .= "<tr>";
+            }
             $tool_content .= "<td class='text-start'><a href='{$urlServer}modules/exercise/admin.php?course=$course_code&amp;exerciseId=$newExerToGradebook->id&amp;preview=1'>" . q($newExerToGradebook->title) . "</a></td>";
             $tool_content .= "<td>" . $content . "</td>";
             $tool_content .= "<td class='text-end'>" . icon('fa-plus', $langAdd, "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;gradebook_id=" . getIndirectReference($gradebook_id) . "&amp;addCourseActivity=" . getIndirectReference($newExerToGradebook->id) . "&amp;type=2");
@@ -1091,23 +1096,22 @@ function display_available_exercises($gradebook_id) {
  * @brief display available assignments for adding them to gradebook
  * @param int $gradebook_id
  */
-function display_available_assignments($gradebook_id) {
+function display_available_assignments($gradebook_id): void
+{
 
     global $course_id, $course_code, $tool_content, $urlServer,
            $m, $langDescription, $langAttendanceNoActMessageAss4,
            $langAdd, $langTitle, $langWorkAssignTo;
 
-    $checkForAss = Database::get()->queryArray("SELECT * FROM assignment WHERE assignment.course_id = ?d
-                    AND assignment.active = 1
+    $checkForAss = Database::get()->queryArray("SELECT * FROM assignment WHERE assignment.course_id = ?d                    
                     AND assignment.id NOT IN
                         (SELECT module_auto_id FROM gradebook_activities WHERE module_auto_type = " . GRADEBOOK_ACTIVITY_ASSIGNMENT . " AND gradebook_id = ?d)", $course_id, $gradebook_id);
 
     $checkForAssNumber = count($checkForAss);
 
     if ($checkForAssNumber > 0) {
-        $tool_content .= "
-            <div class='row'><div class='col-sm-12'><div class='table-responsive'>
-                          <table class='table-default'>";
+        $tool_content .= "<div class='col-sm-12'><div class='table-responsive'>";
+        $tool_content .= "<table class='table-default'>";
         $tool_content .= "<thead><tr class='list-header'><th>$langTitle</th><th>$langDescription</th>";
         $tool_content .= "<th class='text-end'><i class='fa fa-cogs'></i></th>";
         $tool_content .= "</tr></thead>";
@@ -1127,13 +1131,17 @@ function display_available_assignments($gradebook_id) {
                     $content .= q($checkForAssSpecR->name) . "<br>";
                 }
             }
-            $tool_content .= "<tr>";
-            $tool_content .= "<td><a href='{$urlServer}modules/work/index.php?course=$course_code&amp;id=$newAssToGradebook->id'>" . q($newAssToGradebook->title) . "</a></td>";
+            if ($newAssToGradebook->active == 0) {
+                $tool_content .= "<tr class='not_visible'>";
+            } else {
+                $tool_content .= "<tr>";
+            }
+            $tool_content .= "<td class='text-start'><a href='{$urlServer}modules/work/index.php?course=$course_code&amp;id=$newAssToGradebook->id'>" . q($newAssToGradebook->title) . "</a></td>";
             $tool_content .= "<td>" . $content . "</td>";
             $tool_content .= "<td class='text-end'>".icon('fa-plus', $langAdd, "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;gradebook_id=" . getIndirectReference($gradebook_id) . "&amp;addCourseActivity=" . getIndirectReference($newAssToGradebook->id) . "&amp;type=1");
             $tool_content .= "</td></tr>";
         } // end of while
-        $tool_content .= "</table></div></div></div>";
+        $tool_content .= "</table></div></div>";
     } else {
         $tool_content .= "<div class='alert alert-warning'><i class='fa-solid fa-triangle-exclamation fa-lg'></i><span>$langAttendanceNoActMessageAss4</span></div>";
     }
@@ -1147,7 +1155,7 @@ function display_available_lps($gradebook_id) {
 
     global $course_id, $course_code, $tool_content, $urlServer,
            $langAdd, $langAttendanceNoActMessageLp4, $langTitle,
-           $langDescription, $langActions, $langSettingSelect;
+           $langDescription, $langSettingSelect;
 
 
     $checkForLp = Database::get()->queryArray("SELECT * FROM lp_learnPath WHERE course_id = ?d ORDER BY name
@@ -1282,7 +1290,7 @@ function add_gradebook_activity($gradebook_id, $id, $type) {
     if ($type == GRADEBOOK_ACTIVITY_ASSIGNMENT) { //  add  assignments
         //checking if it's new or not
         $checkForAss = Database::get()->querySingle("SELECT * FROM assignment WHERE assignment.course_id = ?d
-                                                        AND assignment.active = 1 AND assignment.id
+                                                        AND assignment.id
                                             NOT IN (SELECT module_auto_id FROM gradebook_activities
                                                     WHERE module_auto_type = 1
                                                     AND gradebook_id = ?d)
@@ -1342,7 +1350,7 @@ function add_gradebook_activity($gradebook_id, $id, $type) {
     if ($type == GRADEBOOK_ACTIVITY_EXERCISE) { // add exercises
         //checking if it is new or not
         $checkForExe = Database::get()->querySingle("SELECT * FROM exercise WHERE exercise.course_id = ?d
-                                                            AND exercise.active = 1 AND exercise.id
+                                                            AND exercise.id
                                                     NOT IN (SELECT module_auto_id FROM gradebook_activities
                                                                 WHERE module_auto_type = 2 AND gradebook_id = ?d)
                                                     AND exercise.id = ?d", $course_id, $gradebook_id, $id);
@@ -1722,7 +1730,7 @@ function import_grades($gradebook_id, $activity_id, $import = false) {
     global $tool_content, $course_code, $langGradebookUsers,
            $langImportGradesGradebookHelp, $langWorkFile, $langUpload,
            $langImportInvalidUsers, $langImportGradesError, $langImportErrorLines,
-           $langImportExtraGradebookUsers, $langGradesImported, $urlAppend, $langImgFormsDes, $langForm;
+           $langImportExtraGradebookUsers, $langGradesImported, $langImgFormsDes, $langForm;
 
     if ($import and isset($_FILES['userfile'])) { // import user grades
         if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
@@ -1730,7 +1738,7 @@ function import_grades($gradebook_id, $activity_id, $import = false) {
 
         $file = IOFactory::load($_FILES['userfile']['tmp_name']);
         $sheet = $file->getActiveSheet();
-        $userGrades = $errorLines = $invalidUsers = $extraUsers = [];
+        $userGrades = $errorLines = $invalidUsers = $extraUsers = $noGradeUsers = [];
 
         $highestRow = $sheet->getHighestRow();
         $highestColumn = $sheet->getHighestColumn();
@@ -1742,29 +1750,34 @@ function import_grades($gradebook_id, $activity_id, $import = false) {
             } else {
                 for ($col = 4; $col <= $highestColumnIndex; $col = $col + 2) {
                     $cells = [$col, $row];
-                    $value = trim($sheet->getCell($cells)->getValue());
+                    $value = $sheet->getCell($cells)->getValue() !== null ? trim($sheet->getCell($cells)->getValue()) : '';
                     $data[] = $value;
                 }
-                if (!is_numeric($data[1]) or $data[1] < 0 or $data[1] > $gradebook_range) {
+                if ($data[1] !== '' && (!is_numeric($data[1]) || $data[1] < 0 || $data[1] > $gradebook_range)) {
                     $errorLines[] = $data;
                 }
-                if (preg_match('/\(([^)]+)\)/', $data[0], $matches)) {
-                    $username = $matches[1];
-                } else {
-                    $username = $data[0];
+                if ($data[1] === '' || is_null($data[1])) { // ignore users with no grade
+                    $noGradeUsers[] = $data[0];
                 }
-                $uname_where = (get_config('case_insensitive_usernames')) ? "COLLATE utf8mb4_general_ci = " : "COLLATE utf8mb4_bin = ";
-                $user = Database::get()->querySingle("SELECT * FROM user WHERE username $uname_where ?s", $username);
-
-                if (!$user) {
-                    $invalidUsers[] = $username;
-                } else {
-                    $submission = Database::get()->querySingle("SELECT id FROM gradebook_users WHERE uid = ?d AND gradebook_id = ?d",
-                        $user->id, $gradebook_id);
-                    if (!$submission) {
-                        $extraUsers[] = $username;
+                if (!in_array($data[0], $noGradeUsers)) {
+                    if (preg_match('/\(([^)]+)\)/', $data[0], $matches)) {
+                        $username = $matches[1];
                     } else {
-                        $userGrades[$user->id] = $data[1];
+                        $username = $data[0];
+                    }
+                    $uname_where = (get_config('case_insensitive_usernames')) ? "COLLATE utf8mb4_general_ci = " : "COLLATE utf8mb4_bin = ";
+                    $user = Database::get()->querySingle("SELECT * FROM user WHERE username $uname_where ?s", $username);
+
+                    if (!$user) {
+                        $invalidUsers[] = $username;
+                    } else {
+                        $submission = Database::get()->querySingle("SELECT id FROM gradebook_users WHERE uid = ?d AND gradebook_id = ?d",
+                            $user->id, $gradebook_id);
+                        if (!$submission) {
+                            $extraUsers[] = $username;
+                        } else {
+                            $userGrades[$user->id] = $data[1];
+                        }
                     }
                 }
                 $data = [];
@@ -2054,17 +2067,13 @@ function userGradeTotal($gradebook_id, $userID, $csv_output = false) {
 
 /**
  * @brief function to get the total gradebook number
- * @global type $langUsers
- * @global type $langMeanValue
- * @global type $langMinValue
- * @global type $langMaxValue
  * @param type $activityID
  * @param type $gradebook_id
  * @return string
  */
 function userGradebookTotalActivityStats ($activity, $gradebook) {
 
-    global $langUsers, $langMeanValue, $langMinValue, $langMaxValue;
+    global $langUsers, $langMeanValueShort, $langMinValue, $langMaxValue;
 
     $users = Database::get()->querySingle("SELECT SUM(grade) as count, COUNT(DISTINCT gradebook_users.uid) AS users
                                         FROM gradebook_book, gradebook_users
@@ -2073,13 +2082,23 @@ function userGradebookTotalActivityStats ($activity, $gradebook) {
                                     AND gradebook_users.gradebook_id = ?d ", $activity->id, $gradebook->id);
 
     $sumGrade = $users->count;
-    //this is different than global participants number (it is limited to those that have taken degree)
-    $participantsNumber = $users->users;
-    $q = Database::get()->querySingle("SELECT grade FROM gradebook_book, gradebook_users WHERE  gradebook_users.uid=gradebook_book.uid AND gradebook_activity_id = ?d AND gradebook_users.gradebook_id = ?d ORDER BY grade ASC limit 1 ", $activity->id, $gradebook->id);
+    $participantsNumber = $users->users; // get only grade book users who have graded
+    $gradebook_users = get_gradebook_users($gradebook->id); // get all grade book users
+    $q = Database::get()->querySingle("SELECT grade FROM gradebook_book, gradebook_users WHERE 
+                                                    gradebook_users.uid = gradebook_book.uid 
+                                                    AND gradebook_activity_id = ?d 
+                                                    AND gradebook_users.gradebook_id = ?d 
+                                                  ORDER BY grade 
+                                                ASC LIMIT 1 ", $activity->id, $gradebook->id);
     if ($q) {
         $userGradebookTotalActivityMin = $q->grade * $gradebook->range;
     }
-    $q = Database::get()->querySingle("SELECT grade FROM gradebook_book, gradebook_users WHERE  gradebook_users.uid=gradebook_book.uid AND gradebook_activity_id = ?d AND gradebook_users.gradebook_id = ?d ORDER BY grade DESC limit 1 ", $activity->id, $gradebook->id);
+    $q = Database::get()->querySingle("SELECT grade FROM gradebook_book, gradebook_users 
+                                            WHERE gradebook_users.uid = gradebook_book.uid 
+                                              AND gradebook_activity_id = ?d 
+                                              AND gradebook_users.gradebook_id = ?d 
+                                            ORDER BY grade 
+                                            DESC LIMIT 1 ", $activity->id, $gradebook->id);
     if ($q) {
         $userGradebookTotalActivityMax = $q->grade * $gradebook->range;
     }
@@ -2088,10 +2107,10 @@ function userGradebookTotalActivityStats ($activity, $gradebook) {
     //check if participantsNumber is zero
     if ($participantsNumber) {
         $mean = round($sumGrade * $gradebook->range / $participantsNumber, 2);
-        return "<i>$langUsers:</i> $participantsNumber<br>"
-             . "$langMinValue: " . round($userGradebookTotalActivityMin, 2) . "/$total_score<br> "
-             . "$langMaxValue: " . round($userGradebookTotalActivityMax, 2) . "/$total_score<br> "
-             . "<i>$langMeanValue:</i> $mean/$total_score";
+        return "<em>$langUsers </em>: $participantsNumber / $gradebook_users<br>"
+             . "<em>$langMinValue </em>: " . round($userGradebookTotalActivityMin, 2) . " / $total_score<br> "
+             . "<em>$langMaxValue </em>: " . round($userGradebookTotalActivityMax, 2) . " / $total_score<br> "
+             . "<em>$langMeanValueShort </em>: $mean / $total_score";
     } else {
         return "-";
     }
@@ -2135,6 +2154,18 @@ function get_gradebook_activity_title($gradebook_id, $activity_id) {
                                                 AND gradebook_id = ?d", $activity_id, $gradebook_id)->title;
 
     return $act_title;
+}
+
+/**
+ * @brief get all grade book users
+ * @param $gradebook_id
+ * @return mixed
+ */
+function get_gradebook_users($gradebook_id) {
+
+    $q = Database::get()->querySingle("SELECT COUNT(uid) AS cnt FROM gradebook_users WHERE gradebook_id = ?d", $gradebook_id);
+
+    return $q->cnt;
 }
 
 /**
