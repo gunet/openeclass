@@ -113,7 +113,7 @@ $data['individuals_group_sessions'] = Database::get()->queryArray("SELECT s.* FR
                                                                     $_SESSION[sql_consultant]
                                                                     $_SESSION[sql_session_type]
                                                                     $_SESSION[sql_type_remote]
-                                                                    ORDER BY s.`start` DESC",
+                                                                    ORDER BY s.`start` ASC",
                                                                     $_SESSION['sql_users_args'],
                                                                     $course_id, 
                                                                     $_SESSION['sql_consultant_args'],

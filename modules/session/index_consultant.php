@@ -85,7 +85,7 @@ $data['individuals_group_sessions'] = Database::get()->queryArray("SELECT s.* FR
                                                                     AND s.creator = ?d
                                                                     $_SESSION[sql_session_type]
                                                                     $_SESSION[sql_type_remote]
-                                                                    ORDER BY `start` DESC", 
+                                                                    ORDER BY `start` ASC", 
                                                                     $_SESSION['sql_users_args'],
                                                                     $course_id,
                                                                     $uid,
