@@ -156,6 +156,9 @@ Class BlogPost {
      * @return boolean true on success, false on failure
      */
     public function edit($title, $content, $commenting = NULL) {
+        if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+            csrf_token_error();
+        }
         if (!is_null($commenting)) {
             $sql = 'SELECT COUNT(`id`) as c FROM `blog_post` WHERE `title` = ?s AND `content` = ?s AND `commenting`= ?d AND `id`= ?d';
             $result = Database::get()->querySingle($sql, $title, $content, $commenting, $this->id);
