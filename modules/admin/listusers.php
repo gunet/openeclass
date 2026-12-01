@@ -30,8 +30,6 @@ require_once 'include/lib/hierarchy.class.php';
 require_once 'hierarchy_validations.php';
 require_once 'modules/admin/tenant_functions.php';
 
-global $is_power_user;
-
 if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
     $tree = new Hierarchy();
     $user = new User();
@@ -173,10 +171,10 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
 
     $depqryadd = '';
     $dep = isset($_GET['department']) ? intval($_GET['department']) : 0;
-    
+
     // Filtering applies only to non-power users.
     // Power users skip this entire block.
-    if (!$is_power_user) {
+    if (!$is_power_user && !$is_usermanage_user) {
         $tenant = getCurrentTenant();
         // Case 1: Department Admin Users
         // These users must be restricted only to their managed departments.

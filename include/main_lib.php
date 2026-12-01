@@ -3335,7 +3335,7 @@ function change_user_rights($user_id): bool
     if (isset($_SESSION['is_power_user']) && $_SESSION['is_power_user'] && $admin_rights == ADMIN_USER) {
         return false;
     }
-    if (isset($_SESSION['is_usermanage_user']) && $_SESSION['is_manage_user'] && ($admin_rights == ADMIN_USER || $admin_rights == POWER_USER)) {
+    if (isset($_SESSION['is_usermanage_user']) && $_SESSION['is_usermanage_user'] && ($admin_rights == ADMIN_USER || $admin_rights == POWER_USER)) {
         return false;
     }
     if (isset($_SESSION['is_departmentmanage_user']) && $_SESSION['is_departmentmanage_user'] && ($admin_rights == ADMIN_USER || $admin_rights == POWER_USER || $admin_rights == USERMANAGE_USER)) {
