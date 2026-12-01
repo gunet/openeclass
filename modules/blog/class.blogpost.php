@@ -292,7 +292,13 @@ Class BlogPost {
         } else {
             if ($studConfigVal) {//students allowed to edit
                 if ($this->authorId == $uid) {//current user is post author
-                    return true;
+                    $sql = "SELECT COUNT(`user_id`) as c FROM `course_user` WHERE `course_id` = ?d AND `user_id` = ?d";
+                    $result = Database::get()->querySingle($sql, $this->courseId, $uid);
+                    if ($result->c > 0) {//user is course member
+                        return true;
+                    } else {//user is not course member
+                        return false;
+                    }
                 } else {
                     return false;
                 }
