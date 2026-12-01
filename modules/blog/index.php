@@ -171,6 +171,10 @@ if ($blog_type == 'course_blog' && $is_editor) {
     if ($action == "settings") {
 
         if (isset($_POST['submitSettings'])) {
+            if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+                csrf_token_error();
+            }
+
             setting_set(SETTING_BLOG_STUDENT_POST, $_POST['1_radio'], $course_id);
             setting_set(SETTING_BLOG_COMMENT_ENABLE, $_POST['2_radio'], $course_id);
             setting_set(SETTING_BLOG_RATING_ENABLE, $_POST['3_radio'], $course_id);
@@ -252,6 +256,7 @@ if ($blog_type == 'course_blog' && $is_editor) {
                 <div class='$flex_grow'>
                     <div class='form-wrapper form-edit rounded border-0 px-0'>
                         <form class='form-horizontal' action='' role='form' method='post'>
+                            " . generate_csrf_token_form_field() . "
                             <fieldset>
                                 <legend class='mb-0' aria-label='$langForm'></legend>
                                 <div class='form-group mt-4'>
