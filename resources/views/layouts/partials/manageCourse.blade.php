@@ -48,6 +48,15 @@
                 </li>
             @endif
 
+            @if ($is_course_admin or $course_backup)
+                <li>
+                    <a class="list-group-item d-flex justify-content-start align-items-center gap-2 py-0" href="{{ $urlAppend }}modules/course_extraction/index.php?course={{ $coursePrivateCode }}">
+                        <i class="fa-solid fa-file-export settings-icons"></i>
+                        {{ trans('langCourseExtraction') }}
+                    </a>
+                </li>
+            @endif
+
             <li>
                 <a class="list-group-item d-flex justify-content-start align-items-center gap-2 py-0" href="{{ $urlAppend }}modules/usage/index.php?course={{$coursePrivateCode}}">
                     <i class="fa-solid fa-chart-simple settings-icons"></i>

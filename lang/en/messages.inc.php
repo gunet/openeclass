@@ -7943,6 +7943,12 @@ $langCloudDriveAuthCancelled = "Authorization was cancelled or did not complete.
 $langCloudDriveAuthFailed = "Authorization failed";
 $langRetry = "Retry";
 $langCloudDriveUnableLogin = "Unable to login with given credentials";
+$langCourseExtraction = "Course Content Extraction for AI Bot";
+$langCourseExtractionInfo = "Select the course items you want from the tabs below.";
+$langCourseExtractionSubmit = "Extract Selected";
+$langCourseExtractionPending = "Database import has not been implemented yet.";
+$langCourseExtractionSaved = "Saved";
+$langCourseExtractionError = "Error while saving";
 
 $langAIScormGenerator = "SCORM package creation";
 $langAIScormGenerate = "AI Create SCORM";

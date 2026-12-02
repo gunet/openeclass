@@ -8652,6 +8652,12 @@ $langAIThemeDescriptionOrColorRequired = "Γράψτε μια περιγραφή
 $langAIThemeNoPalette = "Η Τ.Ν. δεν επέστρεψε αξιοποιήσιμη χρωματική παλέτα.";
 $langAIThemeCreated = "Το θέμα «%s» δημιουργήθηκε και εμφανίζεται σε προεπισκόπηση. Ελέγξτε το, προσαρμόστε το αν χρειάζεται και ενεργοποιήστε το.";
 $langAIThemeCreating = "Δημιουργία θέματος...";
+$langCourseExtraction = "Εξαγωγή περιεχομένου μαθήματος για AI Bot";
+$langCourseExtractionInfo = "Επιλέξτε τα στοιχεία του μαθήματος που θέλετε από τις παρακάτω καρτέλες.";
+$langCourseExtractionSubmit = "Εξαγωγή επιλεγμένων";
+$langCourseExtractionPending = "Η εισαγωγή στη βάση δεδομένων δεν έχει υλοποιηθεί ακόμα.";
+$langCourseExtractionSaved = "Αποθηκεύτηκε";
+$langCourseExtractionError = "Σφάλμα κατά την αποθήκευση";
 
 // AI Service - Generate scorm packages
 $langAIScormGenerator = "Δημιουργία πακέτων SCORM";
