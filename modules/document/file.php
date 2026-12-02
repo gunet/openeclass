@@ -60,7 +60,7 @@ if (defined('EXTERNAL_FILE')) { // accessed via ext.php
 } else {
     // lpmode is used for learning path
     $is_in_lpmode = false;
-    if (isset($_SESSION['FILE_PHP__LP_MODE']) && $_SESSION['FILE_PHP__LP_MODE'] == true) {
+    if (isset($_SESSION['FILE_PHP__LP_MODE']) && $_SESSION['FILE_PHP__LP_MODE']) {
         $is_in_lpmode = true;
     }
 
@@ -196,8 +196,6 @@ if ($file_info->extra_path) {
 if (file_exists($disk_path)) {
     if (!$is_in_playmode) {
         $valid = $uid ||
-            defined('COMMON_DOCUMENTS') ||
-            defined('MY_DOCUMENTS') ||
             course_status($course_id) == COURSE_OPEN ||
             (isset($_GET['token']) && token_validate($file_info->path, $_GET['token'], 30));
         if (!$valid) {
@@ -215,7 +213,6 @@ if (file_exists($disk_path)) {
 
         if ($is_in_lpmode && $is_android) {
             require_once 'include/lib/fileDisplayLib.inc.php';
-            //$dl_url = $urlServer . 'modules/document/index.php?course=' . $course_code . '&amp;download=' . $file_info->path;
             $dl_url = file_url($file_info->path, courseCode: $course_code);
             echo $langMailVerificationClick . " " . "<a href='" . $dl_url . "'>". $langDownload . "</a>";
             unset($_SESSION['FILE_PHP__LP_MODE']);
