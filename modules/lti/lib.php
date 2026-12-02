@@ -255,12 +255,12 @@ function ltiBuildContentItemSelectionRequest(stdClass $ltiApp, stdClass $course,
  * @param  stdClass       $ltiApp        Basic LTI app object;
  * @param  stdClass       $course        Course object.
  * @param  stdClass       $stat          The course_user object for access check.
- * @param  string|null    $resourceType  The resource type.
- * @param  stdClass|null  $resource      The resource object.
+ * @param string|null $resourceType  The resource type.
+ * @param stdClass|null $resource      The resource object.
  *
  * @return array               Request details
  */
-function ltiBuildRequest(stdClass $ltiApp, stdClass $course, stdClass $stat, string $resourceType = null, stdClass $resource = null): array {
+function ltiBuildRequest(stdClass $ltiApp, stdClass $course, stdClass $stat, ?string $resourceType = null, ?stdClass $resource = null): array {
     global $uid, $urlServer;
 
     $is_assignment = !is_null($resourceType) && $resourceType == RESOURCE_LINK_TYPE_ASSIGNMENT && !is_null($resource);
@@ -962,7 +962,7 @@ function ltiBuildLoginRequest(stdClass $course, stdClass $lti, string $messagety
  * @param int|null $launchid
  * @return stdClass
  */
-function ltiBuildSourcedid(int $resourceid, int $userid, string $servicesalt, int $ltiAppId, int $launchid = null): stdClass {
+function ltiBuildSourcedid(int $resourceid, int $userid, string $servicesalt, int $ltiAppId, ?int $launchid = null): stdClass {
     $data = new stdClass();
 
     $data->instanceid = "$resourceid";
@@ -994,7 +994,7 @@ function ltiBuildSourcedid(int $resourceid, int $userid, string $servicesalt, in
  * @param  string    $resourceType  Resource type.
  * @return string
  */
-function ltiInitiateLogin(stdClass $course, stdClass $ltiApp, string $messagetype = 'basic-lti-launch-request', string $resourceType): string {
+function ltiInitiateLogin(stdClass $course, stdClass $ltiApp, string $resourceType, string $messagetype = 'basic-lti-launch-request'): string {
 
     $params = ltiBuildLoginRequest($course, $ltiApp, $messagetype, $resourceType, null);
 

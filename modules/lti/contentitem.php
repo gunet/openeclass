@@ -46,7 +46,7 @@ $_SESSION['dbname'] = $course->code;
 
 if ($ltiApp->lti_version === LTI_VERSION_1_3) {
     if (!isset($_SESSION['lti_initiatelogin_status'])) {
-        echo ltiInitiateLogin($course, $ltiApp, 'ContentItemSelectionRequest', $resourcetype);
+        echo ltiInitiateLogin($course, $ltiApp, $resourcetype, 'ContentItemSelectionRequest');
         exit;
     } else {
         unset($_SESSION['lti_initiatelogin_status']);
