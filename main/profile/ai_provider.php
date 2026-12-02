@@ -49,7 +49,7 @@ if ($current) {
 
 // Only providers with a working implementation. Custom endpoints are admin-only:
 // a user-supplied URL would make the server call arbitrary hosts
-$providerTypes = array_intersect_key(AIProviderFactory::getProviderDisplayNames(), ['openai' => true]);
+$providerTypes = array_intersect_key(AIProviderFactory::getProviderDisplayNames(), ['openai' => true, 'anthropic' => true]);
 
 if (isset($_POST['delete'])) {
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {

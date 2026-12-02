@@ -58,6 +58,7 @@ $action = new action();
 $action->record(MODULE_ID_LP);
 /* * *********************************** */
 require_once 'include/log.class.php';
+require_once 'include/lib/ai/services/AIService.php';
 
 if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
     if (isset($_POST['toReorder'])) {
@@ -369,6 +370,12 @@ if ($is_editor) {
                         'icon' => 'fa-plus-circle',
                         'level' => 'secondary',
                         'button-class' => 'btn-success'),
+                    array('title' => $langAIScormGenerate,
+                        'url' => "{$urlAppend}modules/ai/ai_scorm_generate.php?course=$course_code",
+                        'icon' => 'fa-magic',
+                        'level' => 'primary-label',
+                        'button-class' => 'btn-info',
+                        'show' => (new AIService($course_id, $uid))->isEnabledForCourse(AI_MODULE_SCORM_GENERATOR)),
                     array('title' => $langTrackAllPathExplanation,
                         'url' => "detailsAll.php?course=$course_code",
                         'icon' => 'fa-line-chart',

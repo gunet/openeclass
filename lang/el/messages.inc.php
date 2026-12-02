@@ -8628,8 +8628,7 @@ $langAITooManyRequests = "Έχετε κάνει πολλά αιτήματα στ
 $langAIOffTopic = "Η Τ.Ν. μπορεί να δημιουργήσει μόνο εκπαιδευτικό κείμενο για το μάθημα. Αλλάξτε τον τίτλο ή τις σημειώσεις σας.";
 $langAiDescribeCourse = "Η Τ.Ν θα αξιοποιήσει τον τίτλο του μαθήματος για να δημιουργήσει την περιγραφή του. Στο πεδίο των σημειώσεων μπορείτε να προσθέσετε επιπλέον πληροφορίες ή οδηγίες σχετικά με το περιεχόμενο που θέλετε να περιλαμβάνει η περιγραφή.";
 
-
-
+// AI Service - Theme creation
 $langAiThemeCreator = "Δημιουργός θεμάτων";
 $langAiImageGenerator = "Δημιουργία εικόνας";
 $langAiCreateTheme = "Δημιουργία θεμάτων με Τ.Ν";
@@ -8653,3 +8652,43 @@ $langAIThemeDescriptionOrColorRequired = "Γράψτε μια περιγραφή
 $langAIThemeNoPalette = "Η Τ.Ν. δεν επέστρεψε αξιοποιήσιμη χρωματική παλέτα.";
 $langAIThemeCreated = "Το θέμα «%s» δημιουργήθηκε και εμφανίζεται σε προεπισκόπηση. Ελέγξτε το, προσαρμόστε το αν χρειάζεται και ενεργοποιήστε το.";
 $langAIThemeCreating = "Δημιουργία θέματος...";
+
+// AI Service - Generate scorm packages
+$langAIScormGenerator = "Δημιουργία πακέτων SCORM";
+$langAIScormGenerate = "Δημιουργία SCORM με χρήση Τ.Ν.";
+$langAIScormInfo = "Χρησιμοποιήστε Τ.Ν. για να μετατρέψετε ένα PDF ή μια παρουσίαση PowerPoint σε πακέτο SCORM 1.2 ή 2004 με μαθησιακές ενότητες και ερωτήσεις αυτοαξιολόγησης. Πρώτα η Τ.Ν. προτείνει τη δομή των ενοτήτων, την οποία μπορείτε να διορθώσετε, και στη συνέχεια γράφει κάθε ενότητα. Το πακέτο είναι αυτόνομο: μπορεί να εισαχθεί στο μάθημα ως Γραμμή Μάθησης ή να ληφθεί για χρήση σε άλλη πλατφόρμα.";
+$langAIScormFileHelp = "Αρχείο PDF ή PowerPoint (.pptx), έως %s.";
+$langAIScormUnitCount = "Αριθμός ενοτήτων";
+$langAIScormUnitCountAuto = "Αυτόματα";
+$langAIScormQuestionsPerUnit = "Ερωτήσεις αυτοαξιολόγησης ανά ενότητα";
+$langAIScormCreateOutline = "Δημιουργία δομής";
+$langAIScormOutline = "Δομή ενοτήτων";
+$langAIScormOutlineInfo = "Ελέγξτε τη δομή που πρότεινε η Τ.Ν. Μπορείτε να αλλάξετε τους τίτλους και τους στόχους ή να παραλείψετε ενότητες. Κάθε ενότητα θα γραφτεί από τις σελίδες του εγγράφου που της αντιστοιχούν.";
+$langAIScormObjectives = "Μαθησιακοί στόχοι (ένας ανά γραμμή)";
+$langAIScormGenerateUnits = "Δημιουργία ενοτήτων";
+$langAIScormGenerating = "Δημιουργία ενότητας %d από %d...";
+$langAIScormUnitFailed = "Απέτυχε";
+$langAIScormRetry = "Νέα προσπάθεια";
+$langAIScormQuestionsCount = "%d ερωτήσεις";
+$langAIScormUnitsReady = "Δημιουργήθηκαν όλες οι ενότητες. Επιλέξτε την έκδοση SCORM και εισαγάγετε το πακέτο ως Γραμμή Μάθησης ή κατεβάστε το.";
+$langAIScormNotAllUnits = "Δεν έχουν δημιουργηθεί όλες οι ενότητες.";
+$langAIScormStartOver = "Από την αρχή";
+$langAIScormStartOverConfirm = "Η εργασία σε εξέλιξη θα χαθεί. Συνέχεια;";
+$langAIScormCreated = "Η Γραμμή Μάθησης δημιουργήθηκε κρυφή από τους φοιτητές. Ελέγξτε την και στη συνέχεια κάντε την ορατή από τη λίστα Γραμμών Μάθησης.";
+$langAIScormCreateFailed = "Δεν ήταν δυνατή η δημιουργία του πακέτου SCORM.";
+$langAIScormExpired = "Η εργασία δεν βρέθηκε ή έληξε. Ξεκινήστε από την αρχή.";
+$langAINoScormUnits = "Η Τ.Ν. δεν επέστρεψε αξιοποιήσιμες ενότητες.";
+$langAINoScormUnitContent = "Η Τ.Ν. δεν επέστρεψε περιεχόμενο για την ενότητα.";
+$langAIScormPkgObjectives = "Μαθησιακοί στόχοι";
+$langAIScormPkgSummary = "Σύνοψη";
+$langAIScormPkgQuiz = "Αυτοαξιολόγηση";
+$langAIScormUnsupportedType = "Μη υποστηριζόμενος τύπος αρχείου. Χρησιμοποιήστε αρχείο PDF ή PowerPoint (.pptx).";
+$langAIScormNoCourseDocuments = "Δεν υπάρχουν αρχεία PDF ή PowerPoint (.pptx) στα έγγραφα του μαθήματος.";
+$langAIScormSourceSummary = "%s: %d σελίδες ή διαφάνειες με κείμενο.";
+$langAIScormTruncated = "Το έγγραφο είναι μεγάλο, οπότε χρησιμοποιήθηκαν μόνο οι σελίδες έως τη σελίδα ή διαφάνεια %d.";
+$langAIScormPending = "Δεν έχει δημιουργηθεί";
+$langAIScormNoUnitsLeft = "Η δομή πρέπει να έχει τουλάχιστον μία ενότητα.";
+$langAIScormVersion = "Έκδοση SCORM";
+$langAIScormImport = "Εισαγωγή ως Γραμμή Μάθησης";
+$langAIScormDownload = "Λήψη πακέτου (ZIP)";
+$langAIScormPkgUnit = "Ενότητα %d από %d";

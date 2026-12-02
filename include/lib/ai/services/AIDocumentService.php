@@ -160,6 +160,43 @@ class AIDocumentService {
     }
 
     /**
+     * @brief Extract the text of each page of a PDF or each slide of a presentation
+     * @param string $path file on disk
+     * @param string $extension 'pdf' or 'pptx'
+     * @return array page or slide number => cleaned text; pages without text are left out
+     * @throws AIDocumentNoTextException if the document has no extractable text
+     * @throws Exception if the document can't be read or isn't a PDF or presentation
+     */
+    public static function extractPages(string $path, string $extension): array {
+        global $langAIPDFNoText, $langAIDocumentNoText, $langAIDocumentUnsupportedType, $langFileSizeExceeded;
+
+        if (filesize($path) > self::MAX_FILE_SIZE) {
+            throw new Exception($langFileSizeExceeded);
+        }
+        switch ($extension) {
+            case 'pdf':
+                $texts = self::getPDFPageTexts($path, '');
+                break;
+            case 'pptx':
+                $texts = self::getPPTXSlideTexts($path, '');
+                break;
+            default:
+                throw new Exception($langAIDocumentUnsupportedType);
+        }
+        $pages = [];
+        foreach ($texts as $number => $text) {
+            $text = self::cleanText($text);
+            if ($text !== '') {
+                $pages[$number] = $text;
+            }
+        }
+        if (!$pages) {
+            throw new AIDocumentNoTextException($extension === 'pdf' ? $langAIPDFNoText : $langAIDocumentNoText);
+        }
+        return $pages;
+    }
+
+    /**
      * @brief Cut text to the length sent to the AI
      * @param string $text
      * @return string
@@ -207,6 +244,16 @@ class AIDocumentService {
     }
 
     private static function extractPDFText(string $path, string $pages): string {
+        return implode("\n", self::getPDFPageTexts($path, $pages)) . "\n";
+    }
+
+    /**
+     * @brief Get the text of the pages of a PDF
+     * @param string $path
+     * @param string $pages page range; empty for all pages
+     * @return array page number => raw text
+     */
+    private static function getPDFPageTexts(string $path, string $pages): array {
         global $langAIPDFParsingFailed;
 
         try {
@@ -218,15 +265,15 @@ class AIDocumentService {
             throw new Exception($langAIPDFParsingFailed);
         }
         $selected = trim($pages) === '' ? range(1, count($pdfPages)) : self::parsePageRange($pages, count($pdfPages));
-        $text = '';
+        $texts = [];
         foreach ($selected as $page) {
             try {
-                $text .= $pdfPages[$page - 1]->getText() . "\n";
+                $texts[$page] = $pdfPages[$page - 1]->getText();
             } catch (\Exception $e) {
                 error_log("PDF page $page text error: " . $e->getMessage());
             }
         }
-        return $text;
+        return $texts;
     }
 
     /**
@@ -274,6 +321,16 @@ class AIDocumentService {
     }
 
     private static function extractPPTXText(string $path, string $pages): string {
+        return implode("\n\n", self::getPPTXSlideTexts($path, $pages)) . "\n\n";
+    }
+
+    /**
+     * @brief Get the text of the slides of a presentation, in slide order
+     * @param string $path
+     * @param string $pages slide range; empty for all slides
+     * @return array slide number => raw text
+     */
+    private static function getPPTXSlideTexts(string $path, string $pages): array {
         global $langAIDocumentReadFailed;
 
         $zip = new ZipArchive();
@@ -304,7 +361,7 @@ class AIDocumentService {
             }
         }
         $selected = trim($pages) === '' ? range(1, max(1, count($slideFiles))) : self::parsePageRange($pages, count($slideFiles));
-        $text = '';
+        $texts = [];
         foreach ($selected as $slide) {
             if (!isset($slideFiles[$slide - 1])) {
                 continue;
@@ -315,10 +372,10 @@ class AIDocumentService {
             }
             // Keep paragraph and line breaks, then drop the markup
             $xml = preg_replace(['#</a:p>#', '#<a:br\b[^>]*>#'], ["\n", "\n"], $xml);
-            $text .= html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8') . "\n\n";
+            $texts[$slide] = html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8');
         }
         $zip->close();
-        return $text;
+        return $texts;
     }
 
     /**
