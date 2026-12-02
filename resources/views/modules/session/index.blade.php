@@ -5,6 +5,15 @@
         td.opacity-25 {
             opacity: 0.45 !important;
         }
+        /* Title column: keep words whole (title & creator name) */
+        #session-indexes-tb tbody td:first-child {
+            min-width: 220px;
+        }
+        #session-indexes-tb tbody td:first-child p,
+        #session-indexes-tb tbody td:first-child a {
+            word-break: normal;
+            overflow-wrap: break-word;
+        }
     </style>
 @endpush
 
@@ -101,6 +110,14 @@
                 $('#session-indexes-tb [data-bs-toggle="popover"]').each(function() {
                     $(this).popover('hide');
                 });
+            });
+
+            // Let the action dropdown overflow the responsive wrapper while it is open
+            $(document).on('show.bs.dropdown', '#session-indexes-tb .action-button-dropdown', function () {
+                $(this).closest('.table-responsive').addClass('no-overflow');
+            });
+            $(document).on('hidden.bs.dropdown', '#session-indexes-tb .action-button-dropdown', function () {
+                $(this).closest('.table-responsive').removeClass('no-overflow');
             });
 
         });
@@ -230,7 +247,7 @@
                         @endif
                         @if(count($individuals_group_sessions) > 0)
                             <div class='row row-cols-1 m-auto'>
-                                <div class="col-12 m-0 p-0">
+                                <div class="col-12 m-0 p-0 table-responsive">
                                     <table id="session-indexes-tb" class="table-default" style="border-collapse: separate;">
                                         <thead>
                                             <tr>

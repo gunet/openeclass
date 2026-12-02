@@ -388,7 +388,7 @@ function initialize_lesson_display (pages) {
       "bSort": false,
       "fnDrawCallback": function (oSettings) {
         $('#portfolio_collaborations_wrapper .dt-search input').attr({
-          class: 'form-control input-sm searchCoursePortfolio Neutral-700-cl ms-0 mb-3',
+          class: 'form-control input-sm searchCoursePortfolio Neutral-700-cl ms-0 mb-3 float-start',
           placeholder: msg.langSearch + '...'
         });
         $('#portfolio_collaborations_wrapper .dt-search label').attr('aria-label', msg.langSearch);

@@ -63,6 +63,7 @@
     border-left: solid 1px #E8EDF8;
     border-radius: 0px;
     flex: 1;
+    min-width: 0; /* allow shrinking so wide content (e.g. DataTables) does not overflow .course-wrapper */
     /* overflow-x: auto; */
   }
 

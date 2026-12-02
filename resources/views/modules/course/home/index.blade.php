@@ -623,8 +623,8 @@
                                                                                 href="{{ $urlAppend }}modules/session/session_space.php?course={{ $course_code }}&amp;session={{ $s->id }}">
                                                                                 {{ $s->title }}
                                                                             </a>
-                                                                            &nbsp;<span>({!! format_locale_date(strtotime($s->start), 'short', false) !!})</span>
-                                                                            <p>{!! participant_name($s->creator) !!}</p>
+                                                                            &nbsp;<span>({{ format_locale_date(strtotime($s->start), 'short', false) }} <small>{{ date('H:i', strtotime($s->start)) }}</small>)</span>
+                                                                            <p>{{ participant_name($s->creator) }}</p>
                                                                             <div class="spinner-grow text-success" role="status" style='width:15px; height:15px;'>
                                                                                 <span class="visually-hidden"></span>
                                                                             </div>
@@ -658,8 +658,8 @@
                                                                                 href="{{ $urlAppend }}modules/session/session_space.php?course={{ $course_code }}&amp;session={{ $n->id }}">
                                                                                 {{ $n->title }}
                                                                             </a>
-                                                                            &nbsp;<span>({!! format_locale_date(strtotime($n->start), 'short', false) !!})</span>
-                                                                            <p>{!! participant_name($n->creator) !!}</p>
+                                                                            &nbsp;<span>({{ format_locale_date(strtotime($n->start), 'short', false) }} <small>{{ date('H:i', strtotime($n->start)) }}</small>)</span>
+                                                                            <p>{{ participant_name($n->creator) }}</p>
                                                                         </li>
                                                                     @endforeach
                                                                 @else
@@ -680,8 +680,8 @@
                                                                                 href="{{ $urlAppend }}modules/session/session_space.php?course={{ $course_code }}&amp;session={{ $s->id }}">
                                                                                 {{ $s->title }}
                                                                             </a>
-                                                                            &nbsp;<span>({!! format_locale_date(strtotime($s->start), 'short', false) !!})</span>
-                                                                            <p>{!! participant_name($s->creator) !!}</p>
+                                                                            &nbsp;<span>({{ format_locale_date(strtotime($s->start), 'short', false) }} <small>{{ date('H:i', strtotime($s->start)) }}</small>)</span>
+                                                                            <p>{{ participant_name($s->creator) }}</p>
                                                                         </li>
                                                                         @php $c3++; @endphp
                                                                     @endif
@@ -697,15 +697,15 @@
                                                             <summary><strong>{{ trans('langSessionsHasExpired') }}</strong></summary>
                                                             <ul>
                                                                 @php $c4 = 0; @endphp
-                                                                @foreach($course_sessions as $s)
+                                                                @foreach(array_reverse($course_sessions) as $s)
                                                                     @if($s->finish < $current_time)
                                                                         <li>
                                                                             <a class="link-color TextBold"
                                                                                 href="{{ $urlAppend }}modules/session/session_space.php?course={{ $course_code }}&amp;session={{ $s->id }}">
                                                                                 {{ $s->title }}
                                                                             </a>
-                                                                            &nbsp;<span>({!! format_locale_date(strtotime($s->start), 'short', false) !!})</span>
-                                                                            <p>{!! participant_name($s->creator) !!}</p>
+                                                                            &nbsp;<span>({{ format_locale_date(strtotime($s->start), 'short', false) }} <small>{{ date('H:i', strtotime($s->start)) }}</small>)</span>
+                                                                            <p>{{ participant_name($s->creator) }}</p>
                                                                         </li>
                                                                         @php $c4++; @endphp
                                                                     @endif

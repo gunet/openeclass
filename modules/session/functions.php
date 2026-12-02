@@ -3162,7 +3162,7 @@ function check_session_completion_by_tc_completed($session_id = 0, $forUid = 0){
                 if(!$res){
                     // When tc has expired then update db
                     $check_tc = Database::get()->querySingle("SELECT end_date,start_date FROM tc_session WHERE id = ?d AND course_id = ?d AND id_session = ?d",$tc_id,$course_id,$session_id);
-                    if($check_tc->end_date < date("Y-m-d H:i:s") && $check_tc->start_date < date("Y-m-d H:i:s")){
+                    if($check_tc && !empty($check_tc->end_date) && $check_tc->end_date < date("Y-m-d H:i:s") && $check_tc->start_date < date("Y-m-d H:i:s")){
                         Database::get()->query("INSERT INTO user_badge_criterion
                                                 SET user = ?d,
                                                 created = " . DBHelper::timeAfter() . ",
@@ -3176,7 +3176,7 @@ function check_session_completion_by_tc_completed($session_id = 0, $forUid = 0){
                 }elseif($res){
                     $check_tc = Database::get()->querySingle("SELECT end_date FROM tc_session WHERE id = ?d AND course_id = ?d AND id_session = ?d",$tc_id,$course_id,$session_id);
                     // tc not completed
-                    if($check_tc->end_date > date("Y-m-d H:i:s")){
+                    if($check_tc && !empty($check_tc->end_date) && $check_tc->end_date > date("Y-m-d H:i:s")){
                         Database::get()->query("DELETE FROM user_badge_criterion
                                                 WHERE user = ?d
                                                 AND badge_criterion = ?d",$forUid,$badge_criterion_id);
