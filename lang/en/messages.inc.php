@@ -3100,6 +3100,7 @@ $langUpdateBBBServer = "BigBlueButton server info";
 $langAvailableBBBServers = "There are no available BigBlueButton servers";
 $langBBBConfig = 'BigBlueButton settings';
 $langBBBEnabled = 'Available';
+$langBBBConfirmToggleServer = 'Confirm change of teleconference server availability';
 $langBBBRemoveServer = 'Remove';
 $langBBBEnableRecordings = 'Enable video recordings';
 $langNoBBBSesssions = "No teleconferences scheduled";

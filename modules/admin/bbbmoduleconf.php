@@ -45,24 +45,20 @@ if (isset($_GET['delete_tc_course']) and $_GET['list']) {
     Database::get()->querySingle("DELETE FROM course_external_server
                                           WHERE course_id = ?d
                                           AND external_server = ?d", $_GET['delete_tc_course'], $_GET['list']);
-    Session::flash('message', $langBBBDeleteCourseSuccess);
-    Session::flash('alert-class', 'alert-success');
+    Session::Messages($langBBBDeleteCourseSuccess, 'alert-success');
 }else if (isset($_POST['code_to_assign'])) {
     $course_id_to_assign = course_code_to_id($_POST['code_to_assign']);
     if (empty($course_id_to_assign)) {
-        Session::flash('message', $langBBBAddCourseFail);
-        Session::flash('alert-class', 'alert-warning');
+        Session::Messages($langBBBAddCourseFail, 'alert-warning');
     } else {
         $q = Database::get()->querySingle("SELECT course_id from course_external_server
                                            WHERE course_id = ?d", $course_id_to_assign);
         if (empty($q->course_id)) {
             Database::get()->query("INSERT INTO course_external_server SET course_id = ?d, external_server = ?d",
                 $course_id_to_assign, $_POST['tc_server']);
-            Session::flash('message', $langBBBAddCourseSuccess);
-            Session::flash('alert-class', 'alert-success');
+            Session::Messages($langBBBAddCourseSuccess, 'alert-success');
         } else {
-            Session::flash('message', $langBBBAddCourseFailExits);
-            Session::flash('alert-class', 'alert-success');
+            Session::Messages($langBBBAddCourseFailExits, 'alert-success');
         }
     }
 }
@@ -121,8 +117,17 @@ if (isset($_GET['add_course_to_tc'])) {
     $id = $_GET['delete_server'];
     Database::get()->querySingle("DELETE FROM tc_servers WHERE id=?d", $id);
     // Display result message
-    Session::flash('message',$langFileUpdatedSuccess);
-    Session::flash('alert-class', 'alert-success');
+    Session::Messages($langFileUpdatedSuccess, 'alert-success');
+    redirect_to_home_page('modules/admin/bbbmoduleconf.php');
+} else if (isset($_POST['toggle_server'])) {
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+    $id = getDirectReference($_POST['toggle_server']);
+    $server = Database::get()->querySingle("SELECT enabled FROM tc_servers WHERE id = ?d AND `type` = 'bbb'", $id);
+    if ($server) {
+        $new_state = ($server->enabled == 'true') ? 'false' : 'true';
+        Database::get()->query("UPDATE tc_servers SET enabled = ?s WHERE id = ?d", $new_state, $id);
+        Session::Messages($langFileUpdatedSuccess, 'alert-success');
+    }
     redirect_to_home_page('modules/admin/bbbmoduleconf.php');
 } else if (isset($_POST['submit'])) {
     // Save new config
@@ -180,8 +185,7 @@ if (isset($_GET['add_course_to_tc'])) {
         }
     }
     // Display result message
-    Session::flash('message',$langFileUpdatedSuccess);
-    Session::flash('alert-class', 'alert-success');
+    Session::Messages($langFileUpdatedSuccess, 'alert-success');
     redirect_to_home_page("modules/admin/bbbmoduleconf.php");
 
 } else if (isset($_POST['submit_config'])) { // submit bbb config
@@ -221,8 +225,7 @@ if (isset($_GET['add_course_to_tc'])) {
     set_config('bbb_hideParticipants', $bbb_hideParticipants);
 
     // Display result message
-    Session::flash('message',$langFileUpdatedSuccess);
-    Session::flash('alert-class', 'alert-success');
+    Session::Messages($langFileUpdatedSuccess, 'alert-success');
     redirect_to_home_page("modules/admin/bbbmoduleconf.php");
 
 } else if (isset($_GET['edit_config'])) { // bbb config form
@@ -366,8 +369,7 @@ if (isset($_GET['add_course_to_tc'])) {
                 // Log or display error
             }
 
-            Session::flash('message', $langLinkDeleted . '&nbsp; record ID: &nbsp;' . $recording_id);
-            Session::flash('alert-class', 'alert-success');
+            Session::Messages($langLinkDeleted . '&nbsp; record ID: &nbsp;' . $recording_id, 'alert-success');
             redirect_to_home_page("modules/admin/bbbmoduleconf.php?server_id=$server_id&fetch_recordings=1");
 
         } else {
@@ -563,6 +565,15 @@ if (isset($_GET['add_course_to_tc'])) {
                     array('title' => $langViewDeletedListRecordings,
                         'url' => "$_SERVER[SCRIPT_NAME]?server_id=$srv->id&fetch_recordings=1&state=deleted",
                         'icon' => 'fa-solid fa-film'),
+                    array('title' => ($srv->enabled == 'true') ? $langDeactivate : $langActivate,
+                        'url' => "$_SERVER[SCRIPT_NAME]",
+                        'icon' => ($srv->enabled == 'true') ? 'fa-toggle-on' : 'fa-toggle-off',
+                        'confirm' => $langBBBConfirmToggleServer,
+                        'confirm_title' => ($srv->enabled == 'true') ? $langDeactivate : $langActivate,
+                        'confirm_button' => ($srv->enabled == 'true') ? $langDeactivate : $langActivate,
+                        'data_action_class' => 'submitAdminBtn',
+                        'form-fields' => generate_csrf_token_form_field() .
+                            "<input type='hidden' name='toggle_server' value='" . getIndirectReference($srv->id) . "'>"),
                     array('title' => $langDelete,
                         'url' => "$_SERVER[SCRIPT_NAME]?delete_server=$srv->id",
                         'icon' => 'fa-times',

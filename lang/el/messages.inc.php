@@ -5941,6 +5941,7 @@ $langNoAvailableBBBServers = "Δεν υπάρχουν διαθέσιμοι εξ�
 $langExtAppConfig = 'Εξωτερικά εργαλεία';
 $langBBBConfig = 'Ρυθμίσεις BigBlueButton';
 $langBBBEnabled = 'Διαθέσιμος';
+$langBBBConfirmToggleServer = 'Επιβεβαίωση αλλαγής κατάστασης εξυπηρετητή τηλεδιάσκεψης';
 $langBBBRemoveServer = 'Κατάργηση';
 $langBBBServerOrderP = "Σειρά";
 $langBBBServerLoad = "Φόρτος";

@@ -4338,17 +4338,19 @@ function action_button($options, $secondary_menu_options = array(), $fc=false) {
         if (isset($option['confirm'])) {
             $title = q($option['confirm_title'] ?? $langConfirmDelete);
             $accept = $option['confirm_button'] ?? $langDelete;
-            $form_begin = "<form class='form-action-button-mydropdowns mb-0' method=post action='$option[url]'>";
+            $action_class = $option['data_action_class'] ?? 'deleteAdminBtn';
+            $form_fields = $option['form-fields'] ?? '';
+            $form_begin = "<form class='form-action-button-mydropdowns mb-0' method=post action='$option[url]'>$form_fields";
             $form_end = '</form>';
             if ($level == 'primary-label' or $level == 'primary') {
                 $primary_form_begin = $form_begin;
                 $primary_form_end = $form_end;
                 $form_begin = $form_end = '';
                 $primary_icon_class = " confirmAction' data-title='$title' data-message='" .
-                    q($option['confirm']) . "' data-cancel-txt='$langCancel' data-action-txt='$accept' data-action-class='deleteAdminBtn'";
+                    q($option['confirm']) . "' data-cancel-txt='$langCancel' data-action-txt='$accept' data-action-class='$action_class'";
             } else {
                 $icon_class .= " confirmAction' data-title='$title' data-message='" .
-                    q($option['confirm']) . "' data-cancel-txt='$langCancel' data-action-txt='$accept' data-action-class='deleteAdminBtn'";
+                    q($option['confirm']) . "' data-cancel-txt='$langCancel' data-action-txt='$accept' data-action-class='$action_class'";
                 $primary_icon_class = '';
             }
             $url = '#';
