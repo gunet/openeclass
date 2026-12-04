@@ -382,9 +382,11 @@ if ($is_editor) {
             unset($_SESSION['loop_init_answers']);
             unset($_SESSION['loop_init_answers_session']);
             unset($_SESSION['onBehalfOfUserId']);
+            // Purge only the answers given in the questionnaire module (session_id = 0).
+            // Answers submitted from sessions (session_id > 0) are kept.
             $folder = "$webDir/courses/$course_code/poll_$pid";
-            deleteFolderContents($folder);
-            Database::get()->query("DELETE FROM poll_user_record WHERE pid = ?d", $pid);
+            deleteModuleAnswerFiles($folder);
+            Database::get()->query("DELETE FROM poll_user_record WHERE pid = ?d AND session_id = ?d", $pid, 0);
             $poll_title = Database::get()->querySingle("SELECT name FROM poll WHERE course_id = ?d", $course_id)->name;
             Log::record($course_id, MODULE_ID_QUESTIONNAIRE, LOG_DELETE, array('title' => $poll_title, 'legend' => 'purge_results'));
             Session::flash('message',$langPollResultsDeleted);
@@ -637,7 +639,7 @@ function printPolls() {
                 $temp_StartDate = new DateTime($thepoll->start_date);
                 $temp_EndDate = new DateTime($thepoll->end_date);
                 $pid = $thepoll->pid;
-                $total_participants = Database::get()->querySingle("SELECT COUNT(*) AS total FROM poll_user_record WHERE pid = ?d AND (email_verification = 1 OR email_verification IS NULL)", $pid)->total;
+                $total_participants = Database::get()->querySingle("SELECT COUNT(*) AS total FROM poll_user_record WHERE pid = ?d AND session_id = ?d AND (email_verification = 1 OR email_verification IS NULL)", $pid, 0)->total;
                 // check if user has participated
                 $has_participated = Database::get()->querySingle("SELECT COUNT(*) as counter FROM poll_user_record
                         WHERE uid = ?d AND pid = ?d", $uid, $pid)->counter;
@@ -751,7 +753,7 @@ function printPolls() {
                         ]) . "
                     </td></tr>";
                 } else if ($is_course_reviewer) {
-                        $total_participants = Database::get()->querySingle("SELECT COUNT(*) AS total FROM poll_user_record WHERE pid = ?d AND (email_verification = 1 OR email_verification IS NULL)", $pid)->total;
+                        $total_participants = Database::get()->querySingle("SELECT COUNT(*) AS total FROM poll_user_record WHERE pid = ?d AND session_id = ?d AND (email_verification = 1 OR email_verification IS NULL)", $pid, 0)->total;
                         $tool_content .= "<td style='text-align: center;'>$total_participants";
                         $tool_content .= "</td>";
                     $tool_content .= "<td class='text-end option-btn-cell'>";
@@ -901,6 +903,51 @@ function deleteFolderContents($folder) {
         } else {
             // Delete file
             unlink($itemPath);
+        }
+    }
+    return true;
+}
+
+/**
+ * Only if session_id = 0
+ *
+ * @param string $folder
+ * @return bool
+ */
+function deleteModuleAnswerFiles($folder) {
+    if (!is_dir($folder)) {
+        return false;
+    }
+
+    foreach (scandir($folder) as $userDir) {
+        if ($userDir === '.' || $userDir === '..') {
+            continue;
+        }
+        $userPath = $folder . DIRECTORY_SEPARATOR . $userDir;
+        if (!is_dir($userPath)) {
+            continue;
+        }
+        foreach (scandir($userPath) as $questionDir) {
+            if ($questionDir === '.' || $questionDir === '..') {
+                continue;
+            }
+            $questionPath = $userPath . DIRECTORY_SEPARATOR . $questionDir;
+            if (!is_dir($questionPath)) {
+                continue;
+            }
+            $modulePath = $questionPath . DIRECTORY_SEPARATOR . '0';
+            if (is_dir($modulePath)) {
+                deleteFolderContents($modulePath);
+                rmdir($modulePath);
+            }
+            // remove the question folder if nothing (e.g. session answers) is left
+            if (count(scandir($questionPath)) == 2) {
+                rmdir($questionPath);
+            }
+        }
+        // remove the user folder if nothing is left
+        if (count(scandir($userPath)) == 2) {
+            rmdir($userPath);
         }
     }
     return true;
