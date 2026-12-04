@@ -43,7 +43,7 @@
                                         </div>
                                     </div>
 
-                                    {{ showSecondFactorChallenge() }}
+                                    {!! showSecondFactorChallenge() !!}
 
                                     <div class='form-group mt-4'>
                                         <div class='col-12 d-flex justify-content-end align-items-center gap-2'>

@@ -155,13 +155,11 @@ class secondfaApp extends ExtApp {
     public static function checkChallenge($userid){
         global $langSFAfail;
         $sfa_secret = self::retrieveSecret($userid);
-        if ($sfa_secret and $sfa_secret!=""){
-            if(self::verify($userid, $sfa_secret)->status==="OK"){
+        if ($sfa_secret and $sfa_secret != '') {
+            if (self::verify($userid, $sfa_secret)->status === 'OK'){
                 return "OK";
-            }else{
-                 require_once 'include/tools.php';
-                Session::flash('message', $langSFAfail);
-                Session::flash('alert-class', 'alert-danger');
+            } else {
+                Session::Messages($langSFAfail, 'alert-danger');
                 header("Location: {$_SERVER['SCRIPT_NAME']}");
                 exit();
             }
@@ -194,12 +192,12 @@ class secondfaApp extends ExtApp {
             $sfa_svg = $keypack[0];
             $sfa_secret = $keypack[1];
             $_SESSION['sfatempkey'] = $sfa_secret;
-            return "<div name ='2fabutton' class='mt-3'> 
+            return "<div name ='2fabutton' class='mt-3'>
                         <input type='button' class='btn submitAdminBtn' value='$langSFAadd' onclick='document.getElementsByName(\"2fa\")[0].style.display=\"block\";document.getElementsByName(\"2fa\")[0].style.visibility=\"visible\";document.getElementsByName(\"2fabutton\")[0].style.display=\"none\";document.getElementsByName(\"2fabutton\")[0].style.visibility=\"hidden\"'>
                     </div>
                     <div name='2fa' style='visibility:hidden;display:none'>
-                        <input type='button' class='btn deleteAdminBtn mt-3' value='$langSFAremove' onclick='document.getElementsByName(\"2fa\")[0].style.display=\"none\";document.getElementsByName(\"2fa\")[0].style.visibility=\"hidden\";document.getElementsByName(\"2fabutton\")[0].style.display=\"block\";document.getElementsByName(\"2fabutton\")[0].style.visibility=\"visible\"''>                        
-                            <div class='row justify-content-center'>                                
+                        <input type='button' class='btn deleteAdminBtn mt-3' value='$langSFAremove' onclick='document.getElementsByName(\"2fa\")[0].style.display=\"none\";document.getElementsByName(\"2fa\")[0].style.visibility=\"hidden\";document.getElementsByName(\"2fabutton\")[0].style.display=\"block\";document.getElementsByName(\"2fabutton\")[0].style.visibility=\"visible\"''>
+                            <div class='row justify-content-center'>
                                 <div class='m-3 text-center'>
                                     <strong>$langSFAScan</strong>
                                     <div class='d-flex justify-content-center'>
@@ -209,11 +207,11 @@ class secondfaApp extends ExtApp {
                                 <div class='mb-3'>
                                     <p class='form-label'>$langSFAInsert</p>
                                     <input class='form-control' type='text' autocomplete='off' name='sfasecret' disabled=disabled value='" .  q($sfa_secret). "'>
-                                </div>                                                    
+                                </div>
                                 <div class='mb-3'>
                                     <p class='form-label font-weight-bold'>$langSFATypeWYS</p>
-                                    <input class='form-control' type='password' autocomplete='off' name='sfaanswer' value=''>
-                                </div>                                    
+                                    <input class='form-control' type='password' autocomplete='off' name='sfaanswer' value='' placeholder='0 0 0 0 0 0'>
+                                </div>
                             </div>
                     </div>";
         } else {

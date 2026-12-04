@@ -63,10 +63,10 @@ if (isset($_POST['delete'])) {
 	<div id='mail-body-inner'>
 		<br>
 		<div>$langCourseDeletedBy <strong>" . uid_to_name($uid) . "</strong>.</div>
-		<br>		
+		<br>
 	</div>";
 
-    $mailFooter = "    
+    $mailFooter = "
 	<div id='mail-footer'>
 		<br>
 		<div><small class='notice'>$langNoticeCourseDeleted</small></div>
@@ -92,8 +92,7 @@ if (isset($_POST['delete'])) {
                                                'code' => $course_code,
                                                'title' => $currentCourseName));
 
-    Session::flash('message',"$langTheCourse <b>" . q($currentCourseName) . " ($course_code)</b> $langHasDel");
-    Session::flash('alert-class', 'alert-info');
+    Session::Messages("$langTheCourse <b>" . q($currentCourseName) . " ($course_code)</b> $langHasDel", 'alert-info');
     unset($_SESSION['dbname']);
     redirect_to_home_page('main/portfolio.php');
 }
