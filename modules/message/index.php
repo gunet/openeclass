@@ -35,7 +35,6 @@ require_once 'include/lib/fileDisplayLib.inc.php';
 
 load_js('tools.js');
 load_js('slimselect');
-//load_js('select2');
 
 if ($is_admin and $require_current_course) {
     $require_course_admin = true; // hide role switcher
@@ -62,7 +61,7 @@ if ($course_id != 0) {
     $diskUsed = dir_total_space($message_dir);
 }
 
-// javascript functions
+// JavaScript functions
 $head_content .= '<script type="text/javascript">
                     function checkForm (frm) {
                         if (frm.elements["recipients[]"].selectedIndex < 0) {
@@ -246,26 +245,26 @@ $tool_content .= "<div class='col-12'>
 
                                     $head_content .= "<script type='text/javascript'>
                                                         $(document).on('change','#courseselect',function(){
-                                                        $.ajax({
-                                                            type: 'POST',
-                                                            dataType: 'json',
-                                                            url: 'load_recipients.php',
-                                                            data: {'course' : $('#courseselect').val() }
-                                                        }).done(function(data) {
-                                                            $('#select-recipients').empty();
-                                                            if(!($.isEmptyObject(data))) {
-                                                            $('#select-recipients').empty();
-                                                            $.each(data, function(key,value){
-                                                                if (key.charAt(0) == '_') {
-                                                                $('#select-recipients').prepend('<option value=\'' + key + '\'>' + value + '</option>');
-                                                                } else {
-                                                                $('#select-recipients').append('<option value=\'' + key + '\'>' + value + '</option>');
+                                                            $.ajax({
+                                                                type: 'POST',
+                                                                dataType: 'json',
+                                                                url: 'load_recipients.php',
+                                                                data: {
+                                                                    'course' : $('#courseselect').val() 
+                                                                }
+                                                            }).done(function(data) {
+                                                                $('#select-recipients').empty();
+                                                                if(!($.isEmptyObject(data))) {
+                                                                    $('#select-recipients').empty();
+                                                                    $.each(data, function(key,value){
+                                                                        if (key.charAt(0) == '_') {
+                                                                            $('#select-recipients').prepend('<option value=\'' + key + '\'>' + value + '</option>');
+                                                                        } else {
+                                                                            $('#select-recipients').append('<option value=\'' + key + '\'>' + value + '</option>');
+                                                                        }
+                                                                    });
                                                                 }
                                                             });
-                                                            }
-                                                            // $('#select-recipients').select2('destroy');
-                                                            // $('#select-recipients').select2();
-                                                        });
                                                         });
                                                     </script>";
 
@@ -364,7 +363,7 @@ $tool_content .= "<div class='col-12'>
                                         }
 
                                         foreach ($res as $r) {
-                                            if (isset($tutors) && !empty($tutors)) {
+                                            if (!empty($tutors)) {
                                                 if (isset($tutors[$r->user_id])) {
                                                     unset($tutors[$r->user_id]);
                                                 }
@@ -388,26 +387,7 @@ $tool_content .= "<div class='col-12'>
                                     </div>";
                                 } elseif ($type == 'pm' && $course_id == 0) {//personal messages
                                     $head_content .= "<script type='text/javascript'>
-                                                        $(document).ready(function () {
-
-                                                        // $('#recipients').select2({
-                                                            //     placeholder:'$langSearch',
-                                                            //     multiple: true,
-                                                            //     minimumInputLength: 3,
-                                                            //     ajax: {
-                                                            //         url: 'load_recipients.php?autocomplete=1',
-                                                            //         dataType: 'json',
-                                                            //         quietMillis: 250,
-                                                            //         processResults: function (data) { // parse the results into the format expected by Select2.
-                                                            //             // since we are using custom formatting functions we do not need to alter the remote JSON data
-                                                            //             return {
-                                                            //                 results: data.items
-                                                            //             };
-                                                            //         },
-                                                            //         cache: true
-                                                            //     },
-                                                            // });
-        
+                                                        $(document).ready(function () {                                                               
                                                             slimSelectFun(
                                                                 '#recipients',
                                                                 '" . js_escape(trans('langSearch')) . "', 
@@ -419,7 +399,7 @@ $tool_content .= "<div class='col-12'>
                                                                     dataType: 'json',
                                                                     dataResponse: 'items',
                                                                     minimumInputLength: 3,
-                                                                    params: function(searchValue) {
+                                                                    params: function(searchValue) { 
                                                                         return {
                                                                             term: searchValue,
                                                                             _type: 'query',
@@ -441,7 +421,7 @@ $tool_content .= "<div class='col-12'>
                                                         <div class='form-group mt-4'>
                                                             <div class='col-sm-12 control-label-notes'>$langSendTo</div>
                                                             <div class='col-sm-12'>
-                                                                <div>$u_name</div>
+                                                                <div>" .q($u_name) . "</div>
                                                             </div>
                                                         </div>";
                                     } else {
@@ -514,9 +494,6 @@ $tool_content .= "<div class='col-12'>
                                                         )
                                                 ))
                                                 ."
-
-
-
                                         </div>
                                     </div>
                         </fieldset>
