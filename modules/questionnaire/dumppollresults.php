@@ -23,7 +23,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 $require_current_course = true;
-if (!isset($_GET['from_session_view'])) {
+if (!isset($_GET['from_session_view']) && !isset($_GET['dumppoll_session'])) {
     $require_course_reviewer = true;
 }
 require_once '../../include/baseTheme.php';
@@ -37,23 +37,19 @@ if (!isset($_GET['pid'])) {
     $pid = intval($_GET['pid']);
 }
 
-if (isset($_GET['from_session_view']) && $is_consultant) {
+// Session view: only the coordinator / consultant of the session (the session is required),
+// and the export is restricted to the answers of this session.
+$sessionViewId = 0;
+if (isset($_GET['from_session_view']) or isset($_GET['dumppoll_session'])) {
+    $sessionViewId = intval($_GET['session'] ?? 0);
+    if (!coordinator_or_consultant_actions($sessionViewId)) {
+        forbidden();
+    }
     $is_course_reviewer = true;
 }
 
 if (!$is_course_reviewer) {
     forbidden();
-}
-
-// Check if uid is the coordinator or the consultant of the current session.
-if (isset($_GET['from_session_view']) && isset($_GET['session'])) {
-    $check = Database::get()->querySingle("SELECT user_id FROM course_user 
-        WHERE user_id = ?d AND course_id = ?d AND status = ?d AND tutor = ?d", $uid, $course_id, USER_STUDENT, 1);
-    if ($check && !is_session_consultant($_GET['session'],$course_id)) {
-        Session::flash('message', $langForbidden);
-        Session::flash('alert-class', 'alert-warning');
-        redirect_to_home_page("modules/session/index.php?course=$course_code");
-    }
 }
 
 $full = isset($_GET['full']) && $_GET['full'];
@@ -64,6 +60,7 @@ if (!$p) {
 }
 
 $spreadsheet = new Spreadsheet();
+$spreadsheet->setValueBinder(poll_export_value_binder()); // no formula injection from answers
 $sheet = $spreadsheet->getActiveSheet();
 $sheet->setTitle($langResults);
 $sheet->getDefaultColumnDimension()->setWidth(30);
@@ -83,16 +80,20 @@ $data[] = [];
 
 $sqlSession = '';
 $args_s = [];
-if (isset($_GET['dumppoll_session'])) {
-    $sqlSession = "AND b.session_id =?d";
-    $args_s = [$_GET['session']];
+if ($sessionViewId > 0) {
+    $sqlSession = "AND b.session_id = ?d";
+    $args_s = [$sessionViewId];
+} elseif (isset($_GET['dumppoll_session'])) {
+    $sqlSession = "AND b.session_id = ?d";
+    $args_s = [intval($_GET['session'] ?? 0)];
 }
 
 $res_per_user = '';
 $sql_per_user = '';
 $sql_per_user_2 = '';
 $args_u = [];
-if (isset($_GET['res_per_u'])) {
+// Results of a single user are never allowed for anonymized polls (de-anonymization).
+if (isset($_GET['res_per_u']) && !$p->anonymized) {
     $u = intval($_GET['res_per_u']);
     $res_per_user = "AND uid = ?d";
     $sql_per_user = "AND b.uid = ?d";
@@ -413,9 +414,9 @@ function create_pdf($data) {
         if (is_array($value)) {
             if (count($value) == 1) {
                 if ($key == 0) {
-                    $content .= "<h4>" . $value[0] . "</h4>";
+                    $content .= "<h4>" . q($value[0]) . "</h4>";
                 } else {
-                    $content .= "<div style='margin-top: 20px;'>" . $value[0] . "</div>";
+                    $content .= "<div style='margin-top: 20px;'>" . q($value[0]) . "</div>";
                 }
             } else {
                 foreach ($value as $k => $v) {
@@ -423,9 +424,9 @@ function create_pdf($data) {
                         break;
                     } else {
                         switch ($k) {
-                            case '0': $cnt = $v; break;
-                            case '1': $cnt = ": " . $v . " "; break;
-                            case '2': $cnt = " (" . $v . "%) "; break;
+                            case '0': $cnt = q($v); break;
+                            case '1': $cnt = ": " . q($v) . " "; break;
+                            case '2': $cnt = " (" . q($v) . "%) "; break;
                         }
                         $content .= $cnt;
                     }

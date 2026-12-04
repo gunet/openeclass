@@ -291,20 +291,26 @@ if (!$is_course_reviewer) {
 }
 $p = Database::get()->querySingle($query, $query_params);
 
-if($is_consultant){
+// Consultants act with editor rights only inside the session view (session membership is checked above).
+if ($is_consultant && isset($_GET['from_session_view'])) {
     $is_editor = true;
 }
-if (!$p && !$is_consultant) { // check poll access
-    redirect_to_home_page("modules/questionnaire/index.php?course=$course_code");
+if (!$p) { // check poll access
+    // Consultants may open polls of the course that are not assigned to them, only from the
+    // session view (session membership is checked above), and never polls of another course.
+    if (!$is_consultant || !isset($_GET['from_session_view'])
+        || !Database::get()->querySingle("SELECT pid FROM poll WHERE course_id = ?d AND pid = ?d", $course_id, $pid)) {
+        redirect_to_home_page("modules/questionnaire/index.php?course=$course_code");
+    }
 }
 // check poll type (for limesurvey)
-$pollObj = Database::get()->querySingle("SELECT * FROM poll WHERE pid = ?d", $pid);
+$pollObj = Database::get()->querySingle("SELECT * FROM poll WHERE pid = ?d AND course_id = ?d", $pid, $course_id);
 $pollIsLime = false;
 if ($pollObj && $pollObj->type == POLL_LIMESURVEY) {
     $pollIsLime = true;
 }
 // check poll validity
-if(!hasPollQuestions($_REQUEST['pid']) && !$pollIsLime) {
+if(!hasPollQuestions($pid) && !$pollIsLime) {
     Session::flash('message',$langPollNoQuestions);
     Session::flash('alert-class', 'alert-warning');
     redirect_to_home_page("modules/questionnaire/index.php?course=$course_code");
@@ -549,11 +555,24 @@ function printPollForm() {
 
     // If a consultant is on behalf of user mode for submitting poll.
     if (isset($_POST['userSelected'])) {
+        if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+        if (!coordinator_or_consultant_actions(intval($_GET['session']))) {
+            forbidden();
+        }
         check_user_belongs_in_session(intval($_GET['session']));
         $_SESSION['onBehalfOfUserId'] = intval($_POST['userSelected']);
         unset($_SESSION['loop_init_answers_session']);
     }
     if (isset($_GET['emptyQ']) && isset($_GET['su']) && isset($_GET['from_session_view'])) {
+        $su  = intval($_GET['su']);
+        $sesid = intval($_GET['session'] ?? 0);
+        if ($su != $uid) {
+            // only the coordinator / consultant of this session, and only for one of its participants
+            if (!coordinator_or_consultant_actions($sesid)
+                || ($su != 0 && !in_array($su, array_map('intval', session_participants_ids($sesid)), true))) {
+                forbidden();
+            }
+        }
         $_SESSION['onBehalfOfUserId'] = intval($_GET['su']);
     }
     $userDefault = $_SESSION['onBehalfOfUserId'] ?? $uid;
@@ -659,7 +678,7 @@ function printPollForm() {
 
         $pageName = $thePoll->name;
         if (!is_null($unit_id)) {
-            $back_link = "../units/index.php?course=$course_code&amp;id=$_REQUEST[unit_id]";
+            $back_link = "../units/index.php?course=$course_code&amp;id=" . intval($_REQUEST['unit_id']) . "";
         } else if (isset($_REQUEST['res_type'])) {
             $back_link = "../wall/index.php?course=$course_code";
         } else {
@@ -698,6 +717,7 @@ function printPollForm() {
                         </div>
                         <div class='card-body'>
                             <form id='onBehalfOfSelectionForm' method='post' action='$actionPoll'>
+                                " . generate_csrf_token_form_field() . "
                                 <select id='onBehalfOfSelection' class='form-select' name='userSelected'>";
                                     $tool_content .= "<option value='0' selected>$langSelect</option>";
                                     foreach ($session_participants as $p) {
@@ -743,11 +763,11 @@ function printPollForm() {
                              </div>";
         }
         if (!is_null($unit_id)) {
-            $form_link = "../units/view.php?course=$course_code&amp;res_type=questionnaire&amp;id=$_REQUEST[unit_id]&amp;from_poll=true";
+            $form_link = "../units/view.php?course=$course_code&amp;res_type=questionnaire&amp;id=" . intval($_REQUEST['unit_id']) . "&amp;from_poll=true";
         } else if (isset($_REQUEST['res_type'])) {
             $session_view = '';
             if (isset($_GET['from_session_view'])) {
-                $session_view = "&amp;session=$_GET[session]&amp;from_session_view=true";
+                $session_view = "&amp;session=" . intval($_GET['session'] ?? 0) . "&amp;from_session_view=true";
             }
             $onBehalfOfUserView = '';
             if (isset($_GET['onBehalfOfUser'])) {
@@ -765,6 +785,7 @@ function printPollForm() {
                 $onBehalfOfUser
                 $forSession
                 <input type='hidden' value='2' name='UseCase'>
+                " . generate_csrf_token_form_field() . "
                 <input type='hidden' value='$pid' name='pid'>";
                 if (!is_null($unit_id)) {
                     $tool_content .= "<input type='hidden' value='$unit_id' name='unit_id'>";
@@ -829,10 +850,9 @@ function printPollForm() {
 
         // Session process
         $s_id = intval($_GET['session'] ?? 0);
-        $sql_an = "AND b.session_id = " . intval($s_id);
 
         // Initialize the user answers from db
-        user_answers_from_db($questions, $sql_an, $userDefault, $pageBreakExists); 
+        user_answers_from_db($questions, $s_id, $userDefault, $pageBreakExists);
         // If the user has left an empty required question
         if (isset($_GET['emptyQ']) && isset($_SESSION['temp_data_answers'])) {
             foreach ($_SESSION['temp_data_answers'] as $Qid => $val) {
@@ -1235,7 +1255,7 @@ function printPollForm() {
             $onBehalfOfUserMode = '';
             $emptyQMode = '';
             if (isset($_GET['from_session_view']) && isset($_GET['session']) && isset($_GET['res_type'])) {
-                $session_mode = "&res_type=$_GET[res_type]&session=". intval($_GET['session']) . "&from_session_view=true";
+                $session_mode = "&res_type=" . urlencode($_GET['res_type']) . "&session=". intval($_GET['session']) . "&from_session_view=true";
             }
             if (isset($_GET['onBehalfOfUser'])) {
                 $onBehalfOfUserMode = "&onBehalfOfUser=true";
@@ -1308,7 +1328,7 @@ function printPollForm() {
             if (!$temp_IsLime) {
                 $tool_content .= "<input class='btn submitAdminBtn' name='submit' type='submit' value='" . q($langSubmit) . "'>";
                 if (!is_null($unit_id)) {
-                    $tool_content .= "<a class='btn cancelAdminBtn ms-3' href='../units/index.php?course=$course_code&amp;id=$_REQUEST[unit_id]'>" . q($langCancel) . "</a>";
+                    $tool_content .= "<a class='btn cancelAdminBtn ms-3' href='../units/index.php?course=$course_code&amp;id=" . intval($_REQUEST['unit_id']) . "'>" . q($langCancel) . "</a>";
                 } else {
                     if (isset($_GET['from_session_view'])) {
                         $tool_content .= "<a class='btn cancelAdminBtn ms-3' href='../session/session_space.php?course=$course_code&amp;cancelPoll=true&amp;session=" . intval($_GET['session']) . "'>" . q($langCancel). "</a>";
@@ -1382,10 +1402,38 @@ function submitPoll() {
     global $tool_content, $course_code, $uid, $langPollSubmitted, $langBack, $langQFillInAllQs,
            $langUsage, $langTheField, $langFormErrors, $urlServer, $langPollParticipateConfirm,
            $langPollEmailUsed, $langPollParticipateConfirmation, $course_id, $pid, $langChooseAUser,
-           $langQuestionsRequireAnswers;
+           $langQuestionsRequireAnswers, $is_editor, $langPollInactive, $langPollAlreadyParticipated;
+
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
 
     $unit_id = isset($_REQUEST['unit_id'])? intval($_REQUEST['unit_id']): null;
-    $poll = Database::get()->querySingle("SELECT * FROM poll WHERE pid = ?d", $pid);
+    $poll = Database::get()->querySingle("SELECT * FROM poll WHERE pid = ?d AND course_id = ?d", $pid, $course_id);
+    if (!$poll) {
+        redirect_to_home_page("modules/questionnaire/index.php?course=$course_code");
+    }
+
+    // Server-side enforcement of the poll period (same rule as printPollForm()).
+    $now = date('Y-m-d H:i:s');
+    if (!$is_editor && (($poll->start_date && $now < $poll->start_date) || ($poll->end_date && $now >= $poll->end_date))) {
+        Session::flash('message', $langPollInactive);
+        Session::flash('alert-class', 'alert-warning');
+        redirect_to_home_page("modules/questionnaire/index.php?course=$course_code");
+    }
+
+    // Server-side enforcement of the single-submission limit (same rule as printPollForm()).
+    $multipleSubmissionsAllowed = ($poll->multiple_submissions || $poll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY);
+    $submitterId = isset($_POST['onBehalfOfUserId']) ? intval($_POST['onBehalfOfUserId']) : $uid;
+    if (!$multipleSubmissionsAllowed && $submitterId && (!$is_editor || isset($_POST['onBehalfOfUserId']))) {
+        $alreadySubmitted = Database::get()->querySingle("SELECT COUNT(*) AS count FROM poll_user_record WHERE uid = ?d AND pid = ?d", $submitterId, $pid)->count;
+        if ($alreadySubmitted > 0) {
+            Session::flash('message', $langPollAlreadyParticipated);
+            Session::flash('alert-class', 'alert-warning');
+            if (isset($_GET['from_session_view'])) {
+                redirect_to_home_page('modules/session/session_space.php?course=' . $course_code . '&session=' . intval($_GET['session'] ?? 0));
+            }
+            redirect_to_home_page("modules/questionnaire/index.php?course=$course_code");
+        }
+    }
     $savePreviousUserAnswers = ($poll && $poll->type == POLL_MULTIPLE_SUBMISSIONS_HISTORY);
     $default_answer = $poll->default_answer;
     $is_complete = true;
@@ -1400,9 +1448,14 @@ function submitPoll() {
     }
 
     if (isset($_POST['onBehalfOfUserId'])) {
+        // The authorized session must be the same session the answers are stored in ($s_id).
+        $for_Session = intval($_POST['forSession'] ?? 0);
+        if ($for_Session <= 0 || $for_Session !== $s_id || !coordinator_or_consultant_actions($for_Session)) {
+            forbidden();
+        }
         $isAllowed = true;
         $users_arr = [];
-        $users_p = Database::get()->queryArray("SELECT participants FROM mod_session_users WHERE session_id = ?d AND is_accepted = ?d", $_POST['forSession'], 1);
+        $users_p = Database::get()->queryArray("SELECT participants FROM mod_session_users WHERE session_id = ?d AND is_accepted = ?d", $for_Session, 1);
         foreach ($users_p as $p) {
             $users_arr[] = $p->participants;
          }
@@ -1412,7 +1465,7 @@ function submitPoll() {
         if (!$isAllowed) {
             Session::flash('message', $langChooseAUser);
             Session::flash('alert-class', 'alert-warning');
-            redirect_to_home_page("modules/questionnaire/pollparticipate.php?course=$course_code&UseCase=1&pid=$pid&session=" . intval($_POST['forSession']) . "&from_session_view=true&onBehalfOfUser=true");
+            redirect_to_home_page("modules/questionnaire/pollparticipate.php?course=$course_code&UseCase=1&pid=$pid&session=" . $for_Session . "&from_session_view=true&onBehalfOfUser=true");
         }
     }
 
@@ -1525,12 +1578,32 @@ function submitPoll() {
             $question = isset($_POST['question'])? $_POST['question']: array();
         }
 
+        // Questions and answer choices that really belong to this poll.
+        // Client-supplied question ids, types and answer ids are validated against them.
+        $pollQuestions = [];
+        foreach (Database::get()->queryArray("SELECT pqid, qtype, q_row, q_column FROM poll_question WHERE pid = ?d", $pid) as $pq) {
+            $pollQuestions[(int) $pq->pqid] = $pq;
+        }
+        $validAnswerIds = [];
+        foreach (Database::get()->queryArray("SELECT pqa.pqaid, pqa.pqid FROM poll_question_answer pqa
+                                                JOIN poll_question pq ON pq.pqid = pqa.pqid
+                                                WHERE pq.pid = ?d", $pid) as $pqa) {
+            $validAnswerIds[(int) $pqa->pqid][] = (int) $pqa->pqaid;
+        }
+
         foreach ($question as $pqid => $qtype) {
             $pqid = intval($pqid);
+            if (!isset($pollQuestions[$pqid])) {
+                continue; // question does not belong to this poll
+            }
+            $qtype = $pollQuestions[$pqid]->qtype; // never trust the client-supplied type
             if ($qtype == QTYPE_MULTIPLE) {
-                if (is_array($answer[$pqid])){
+                if (isset($answer[$pqid]) && is_array($answer[$pqid])){
                     foreach ($answer[$pqid] as $aid) {
                         $aid = intval($aid);
+                        if (!in_array($aid, $validAnswerIds[$pqid] ?? [], true)) {
+                            continue; // answer choice does not belong to this question
+                        }
                         Database::get()->query("INSERT INTO poll_answer_record (poll_user_record_id, qid, aid, answer_text, submit_date)
                             VALUES (?d, ?d, ?d, '', NOW())", $user_record_id, $pqid, $aid);
                     }
@@ -1545,9 +1618,9 @@ function submitPoll() {
                 continue;
             } elseif ($qtype == QTYPE_SCALE) {
                 $aid = 0;
-                $answer_text = $answer[$pqid];
+                $answer_text = isset($answer[$pqid]) && is_scalar($answer[$pqid]) ? (string) $answer[$pqid] : '';
             } elseif ($qtype == QTYPE_SINGLE) {
-                if (isset($answer[$pqid])) {
+                if (isset($answer[$pqid]) && in_array(intval($answer[$pqid]), $validAnswerIds[$pqid] ?? [], true)) {
                     $aid = intval($answer[$pqid]);
                 } else {
                     if (!$default_answer && !$atleast_one_answer) {
@@ -1561,7 +1634,7 @@ function submitPoll() {
                 $answer_text = '';
             } elseif ($qtype == QTYPE_FILL || $qtype == QTYPE_DATETIME || $qtype == QTYPE_SHORT || $qtype == QTYPE_FILE || $qtype == QTYPE_DATE) {
                 $_SESSION['q_answer'] = $answer;
-                $answer_text = trim($answer[$pqid]);
+                $answer_text = isset($answer[$pqid]) && is_scalar($answer[$pqid]) ? trim((string) $answer[$pqid]) : '';
                 if ($answer_text === '' and !$default_answer and !$atleast_one_answer) {
                     continue;
                 }
@@ -1573,8 +1646,9 @@ function submitPoll() {
                 $aid = 0;
                 $arr_answers = $answer;
                 $empty_answers = 0;
-                $arrRowCols = (isset($pageBreakExists) && isset($_SESSION['q_row_columns'][$pqid])) ? $_SESSION['q_row_columns'][$pqid] : $_POST['q_row_col'];
-                if (!isset($arrRowCols)) {
+                $arrRowCols = (isset($pageBreakExists) && isset($_SESSION['q_row_columns'][$pqid])) ? $_SESSION['q_row_columns'][$pqid] : ($_POST['q_row_col'] ?? null);
+                if (!is_array($arrRowCols)) {
+                    $arrRowCols = [];
                     $row_cols = Database::get()->querySingle("SELECT q_row,q_column FROM poll_question WHERE pqid = ?d", $pqid);
                     $total_row = $row_cols->q_row;
                     $total_cols = $row_cols->q_column;
@@ -1587,12 +1661,19 @@ function submitPoll() {
                     }
                 }
                 foreach ($arrRowCols as $q_an) {
-                    $arr_tmp = explode(',',$q_an);
-                    $pqid_tmp = $arr_tmp[0];
-                    $q_row = $arr_tmp[1];
-                    $q_col = $arr_tmp[2];
-                    $answerCounter = $arr_tmp[3];
-                    if (!empty($arr_answers[$pqid][$answerCounter]) && $pqid == $pqid_tmp) {
+                    $arr_tmp = explode(',', (string) $q_an);
+                    if (count($arr_tmp) < 4) {
+                        continue;
+                    }
+                    $pqid_tmp = intval($arr_tmp[0]);
+                    $q_row = intval($arr_tmp[1]);
+                    $q_col = intval($arr_tmp[2]);
+                    $answerCounter = intval($arr_tmp[3]);
+                    // the cell must exist in this table question
+                    if ($q_row < 1 || $q_row > $pollQuestions[$pqid]->q_row || $q_col < 1 || $q_col > $pollQuestions[$pqid]->q_column) {
+                        continue;
+                    }
+                    if (!empty($arr_answers[$pqid][$answerCounter]) && is_scalar($arr_answers[$pqid][$answerCounter]) && $pqid == $pqid_tmp) {
                         $empty_answers++;
                         $answer_text = $arr_answers[$pqid][$answerCounter];
                         Database::get()->query("INSERT INTO poll_answer_record (poll_user_record_id, qid, aid, answer_text, submit_date, sub_qid, sub_qid_row)
@@ -1657,7 +1738,7 @@ function submitPoll() {
         }
         $tool_content .= "<br><div class='d-flex text-center'>";
         if (!is_null($unit_id)) {
-            $tool_content .= "<a class='btn cancelAdminBtn' href='../units/index.php?course=$course_code&amp;id=$_REQUEST[unit_id]'>$langBack</a>";
+            $tool_content .= "<a class='btn cancelAdminBtn' href='../units/index.php?course=$course_code&amp;id=" . intval($_REQUEST['unit_id']) . "'>$langBack</a>";
         } else if (isset($_REQUEST['res_type'])) {
             if (isset($_GET['from_session_view'])) {
                 $tool_content .= "<a class='btn btn-primary' href='../session/session_space.php?course=$course_code&amp;session=" . intval($_GET['session']) . "'>$langBack</a>";
@@ -1669,7 +1750,7 @@ function submitPoll() {
         }
         if ($poll->show_results) {
             if (!is_null($unit_id)) {
-                $tool_content .= "<a class='btn submitAdminBtn ms-3' href='../units/view.php?course=$course_code&amp;res_type=questionnaire_results&amp;unit_id=$_REQUEST[unit_id]&amp;pid=$pid'>$langUsage</a>";
+                $tool_content .= "<a class='btn submitAdminBtn ms-3' href='../units/view.php?course=$course_code&amp;res_type=questionnaire_results&amp;unit_id=" . intval($_REQUEST['unit_id']) . "&amp;pid=$pid'>$langUsage</a>";
             } else if (isset($_REQUEST['res_type'])) {
                 if (isset($_GET['from_session_view'])) { 
                     $tool_content .= "<a class='btn btn-primary ms-3' href='../questionnaire/pollresults.php?course=$course_code&session=" . intval($_GET['session']) . "&pid=$pid&from_session_view=true'>$langUsage<a>";
@@ -1696,7 +1777,13 @@ function checkPageBreakOn($PID) {
     return $check;
 }
 
-function user_answers_from_db($questions, $sql_an, $userDefault, $pageBreakExists) {
+function user_answers_from_db($questions, $s_id, $userDefault, $pageBreakExists) {
+    // Answers given in the questionnaire module (session_id = 0) and in each
+    // session (session_id = X) are independent, so every lookup (including the
+    // "latest submission" subqueries) must be restricted to the current context.
+    $s_id = intval($s_id);
+    $sql_an = "AND b.session_id = $s_id";
+    $sql_an_sub = "AND b2.session_id = $s_id";
     if (!isset($_SESSION['loop_init_answers'])) {
         $_SESSION['loop_init_answers'] = 1;
     }
@@ -1723,6 +1810,7 @@ function user_answers_from_db($questions, $sql_an, $userDefault, $pageBreakExist
                             ON a2.poll_user_record_id = b2.id
                         WHERE a2.qid = $pqid
                             AND b2.uid = $userDefault
+                            $sql_an_sub
                     );
                     ";
                 }   
@@ -1789,6 +1877,7 @@ function user_answers_from_db($questions, $sql_an, $userDefault, $pageBreakExist
                                                                                        JOIN poll_user_record b2 ON b2.id = a2.poll_user_record_id
                                                                                        WHERE b2.pid = ?d
                                                                                        AND b2.uid = ?d
+                                                                                       $sql_an_sub
                                                                                        AND a2.qid = ?d)", $theQuestion->pid, $userDefault, $pqid, $theQuestion->pid, $userDefault, $pqid);
 
                 $s_data = [];
@@ -1823,7 +1912,11 @@ function update_submission($pid) {
             if (isset($final_answers[$question_key])) {
                 unset($final_answers[$question_key]);
             }
-            $questionType = Database::get()->querySingle("SELECT qtype FROM poll_question WHERE pqid = ?d", $question_key)->qtype;
+            $questionRow = Database::get()->querySingle("SELECT qtype FROM poll_question WHERE pqid = ?d AND pid = ?d", $question_key, $pid);
+            if (!$questionRow) {
+                continue; // question does not belong to this poll
+            }
+            $questionType = $questionRow->qtype;
             if ($questionType == QTYPE_MULTIPLE) {
                 $multiple_values_arr = explode(',', $value);
                 $final_answers[$question_key] = $multiple_values_arr;
@@ -1831,7 +1924,7 @@ function update_submission($pid) {
                         || $questionType == QTYPE_DATETIME || $questionType == QTYPE_SHORT || $questionType == QTYPE_FILE || $questionType == QTYPE_DATE) {
                 $final_answers[$question_key] = $value;
             } elseif ($questionType == QTYPE_TABLE) {
-                $resDimension = Database::get()->querySingle("SELECT q_row,q_column FROM poll_question WHERE pqid = ?d", $question_key);
+                $resDimension = Database::get()->querySingle("SELECT q_row,q_column FROM poll_question WHERE pqid = ?d AND pid = ?d", $question_key, $pid);
                 $length = $resDimension->q_row*$resDimension->q_column;
                 $q_table_arr = [];
                 for ($i = 1; $i <= $length; $i++) {

@@ -143,37 +143,55 @@ if (!$is_course_reviewer && !$thePoll->show_results) {
     redirect_to_home_page('modules/questionnaire/index.php?course='.$course_code);
 }
 
+// Results of a single user: only for course reviewers / editors and never for anonymized polls.
+if (isset($_GET['res_per_u'])) {
+    if (!$is_course_reviewer || $thePoll->anonymized) {
+        redirect_to_home_page('modules/questionnaire/index.php?course='.$course_code);
+    }
+    $_GET['res_per_u'] = intval($_GET['res_per_u']);
+}
+
 if (isset($_GET['from_session_view']) && isset($_GET['del_user_answers'])) {
+    $del_sid = intval($_GET['session'] ?? 0);
+    // Only the coordinator / consultant of the session may delete the answers, with a valid csrf token.
+    if (!coordinator_or_consultant_actions($del_sid)) {
+        forbidden();
+    }
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) {
+        csrf_token_error();
+    }
     // Delete files from courses folder only if the question is file upload type
     $u_answers = Database::get()->queryArray("SELECT par.answer_text,par.qid,pur.uid FROM poll_answer_record par
                                               JOIN poll_user_record pur ON pur.id=par.poll_user_record_id
                                               JOIN poll_question pq ON pq.pqid=par.qid
                                               WHERE pq.qtype = ?d
                                               AND pur.pid = ?d
-                                              AND pur.session_id = ?d", QTYPE_FILE, $pid, intval($_GET['session']));
+                                              AND pur.session_id = ?d", QTYPE_FILE, $pid, $del_sid);
 
     if (count($u_answers) > 0) {
         foreach ($u_answers as $an) {
             $arr_file = unserialize($an->answer_text, ['allowed_classes' => false]);
             if (isset($arr_file['filepath']) && is_string($arr_file['filepath'])) {
-                $c_code = q($_GET['course'] ?? '');
-                $s_id = intval($_GET['session'] ?? 0);
-                $u_id = $an->uid ?? 0;
-                $q_id = $an->qid ?? 0;
-                $fpath = q($arr_file['filepath'] ?? '');
-                $file = "$webDir/courses/$c_code/poll_$pid/$u_id/$q_id/$s_id$fpath";
-                if (file_exists($file)) { 
+                $u_id = intval($an->uid ?? 0);
+                $q_id = intval($an->qid ?? 0);
+                // basename() keeps the file inside the user's answer folder (no path traversal).
+                $fname = basename($arr_file['filepath']);
+                if ($fname === '' || $fname === '.' || $fname === '..') {
+                    continue;
+                }
+                $file = "$webDir/courses/$course_code/poll_$pid/$u_id/$q_id/$del_sid/$fname";
+                if (is_file($file)) {
                     unlink($file);
                 }
             }
         }
     }
     // Delete user's answer from a poll in a specific session
-    $del = Database::get()->query("DELETE FROM poll_user_record WHERE pid = ?d AND session_id = ?d", $pid, intval($_GET['session']));
+    $del = Database::get()->query("DELETE FROM poll_user_record WHERE pid = ?d AND session_id = ?d", $pid, $del_sid);
     if ($del) {
         Session::flash('message', $langDocCompletionSuccess);
         Session::flash('alert-class', 'alert-success');
-        redirect_to_home_page("modules/session/session_space.php?course=".$course_code."&session=".intval($_GET['session'])); 
+        redirect_to_home_page("modules/session/session_space.php?course=".$course_code."&session=".$del_sid);
     }
 }
 
@@ -754,7 +772,7 @@ if ($PollType == POLL_NORMAL || $PollType == POLL_QUICK || $PollType == POLL_COU
                                                     $answers_table .= "<td><span class='level-badge'><i class='fa fa-star' style='color:#f59e0b;'></i>$answer->wgt</span></td>";
                                                 }
                                                 if (!$thePoll->anonymized) {
-                                                    $answers_table .= "<td>" . ((isset($_GET['format']) && $_GET['format'] == 'poll_pdf') ? $names_str : $ellipsized_names_str);
+                                                    $answers_table .= "<td>" . ((isset($_GET['format']) && $_GET['format'] == 'poll_pdf') ? q($names_str) : $ellipsized_names_str);
                                                     if ($ellipsized_names_str != $names_str) {
                                                         $answers_table .= ' <a href="#" class="trigger_names" data-type="multiple" id="show">' . $langViewShow . '</a>';
                                                     }
@@ -880,11 +898,11 @@ if ($PollType == POLL_NORMAL || $PollType == POLL_QUICK || $PollType == POLL_COU
                                             <tr>
                                                 <td>";
                                 if (isset($arrAnsScale)) {
-                                    $answers_table .= $arrAnsScale[$answer->answer_text-1];
-                                    $this_chart_data['answer_text'][] = $arrAnsScale[$answer->answer_text-1];
+                                    $answers_table .= $arrAnsScale[intval($answer->answer_text) - 1] ?? '';
+                                    $this_chart_data['answer_text'][] = $arrAnsScale[intval($answer->answer_text) - 1] ?? '';
                                 } else {
-                                    $answers_table .= get_default_scale_answer_text($answer->answer_text);
-                                    $this_chart_data['answer_text'][] = get_default_scale_answer_text($answer->answer_text);
+                                    $answers_table .= q(get_default_scale_answer_text($answer->answer_text));
+                                    $this_chart_data['answer_text'][] = q(get_default_scale_answer_text($answer->answer_text));
                                 }
                                 $answers_table .= "</td>";
                                 if (($totalUserAnswer > 1 && isset($_GET['from_session_view'])) or (!isset($_GET['from_session_view']))) {
@@ -898,7 +916,7 @@ if ($PollType == POLL_NORMAL || $PollType == POLL_QUICK || $PollType == POLL_COU
                                                 </td>"
                                             . (($thePoll->anonymized == 1) ?
                                                 '' :
-                                                '<td>'.((isset($_GET['format']) && $_GET['format'] == 'poll_pdf') ? $names_str : $ellipsized_names_str).
+                                                '<td>'.((isset($_GET['format']) && $_GET['format'] == 'poll_pdf') ? q($names_str) : $ellipsized_names_str).
                                                 (($ellipsized_names_str != $names_str)? ' <a href="#" class="trigger_names" data-type="multiple" id="show">'.$langViewShow.'</a>' : '').
                                                 '</td>
                                                 <td class="hidden_names" style="display:none;"><em>'
@@ -999,7 +1017,7 @@ if ($PollType == POLL_NORMAL || $PollType == POLL_QUICK || $PollType == POLL_COU
                                 $row_class = ($k>3) ? 'class="hidden_row" style="display:none;"' : '';
                                 $extra_column = (!$thePoll->anonymized)?
                                     "<td>"
-                                    . ((isset($_GET['format']) && $_GET['format'] == 'poll_pdf') ? $names_str : $ellipsized_names_str)
+                                    . ((isset($_GET['format']) && $_GET['format'] == 'poll_pdf') ? q($names_str) : $ellipsized_names_str)
                                     . (($ellipsized_names_str != $names_str) ? ' <a href="#" class="trigger_names" data-type="multiple" id="show">'.$langViewShow.'</a>' : '').
                                     "</td>
                                         <td class='hidden_names' style='display:none;'><em>"
@@ -1011,29 +1029,29 @@ if ($PollType == POLL_NORMAL || $PollType == POLL_QUICK || $PollType == POLL_COU
                                     $arrFile = unserialize($answer->answer_text, ['allowed_classes' => false]);
                                     if (is_array($arrFile) && isset($arrFile['filename'], $arrFile['filepath']) 
                                         && is_string($arrFile['filename']) && is_string($arrFile['filepath'])) {
-                                        $filename = basename(trim($arrFile['filename']));
-                                        $filepath = trim($arrFile['filepath']);
+                                        $filename = q(basename(trim($arrFile['filename'])));
+                                        $filepath = '/' . basename(trim($arrFile['filepath']));
                                     } else {
                                         $filename = '';
                                         $filepath = '';
                                     }
                                     
                                     $userID = $uid;
-                                    if ($is_editor or $is_consultant) {
+                                    if ($is_editor or $is_course_reviewer) {
                                         $userID = $answer->uid;
                                     }
                                     $Qid = $theQuestion->pqid;
-                                    if ($is_editor or $is_consultant) {
+                                    if ($is_editor or $is_course_reviewer) {
                                         if (!file_exists("$webDir/courses/$course_code/poll_$pid/$userID/$Qid/$sID$filepath")) {
                                             $uAnswerText = "<p class='text-decoration-line-through text-danger'>$filename</p>";
                                         } else {
-                                            $uAnswerText = "<a target='_blank' href='{$urlServer}courses/$course_code/poll_$pid/$userID/$Qid/$sID$filepath'>$filename</a>";
+                                            $uAnswerText = "<a target='_blank' href='{$urlServer}courses/$course_code/poll_$pid/$userID/$Qid/$sID" . q($filepath) . "'>$filename</a>";
                                         }
                                     } else {
                                         if (!file_exists("$webDir/courses/$course_code/poll_$pid/$userID/$Qid/$sID$filepath")) {
                                             $uAnswerText = "<p>$filename</p>";
                                         } else {
-                                            $uAnswerText = "<a target='_blank' href='{$urlServer}courses/$course_code/poll_$pid/$userID/$Qid/$sID$filepath'>$filename</a>";
+                                            $uAnswerText = "<a target='_blank' href='{$urlServer}courses/$course_code/poll_$pid/$userID/$Qid/$sID" . q($filepath) . "'>$filename</a>";
                                         }
                                     }
                                 }
@@ -1113,7 +1131,7 @@ if ($PollType == POLL_NORMAL || $PollType == POLL_QUICK || $PollType == POLL_COU
                                         $answers_table ="<div class='card panelCard card-default card-user-answers mb-4'>";
                                         if (!$thePoll->anonymized) {
                                             $answers_table .= "<div class='card-header'>
-                                                                <h2 class='text-heading-h3' style='margin-bottom:0px;'>$p->givenname&nbsp;$p->surname</h2>
+                                                                <h2 class='text-heading-h3' style='margin-bottom:0px;'>" . q($p->givenname) . "&nbsp;" . q($p->surname) . "</h2>
                                                             </div>";
                                         }       
                                         $answers_table .= " <div class='card-body'>";   
@@ -1132,11 +1150,11 @@ if ($PollType == POLL_NORMAL || $PollType == POLL_QUICK || $PollType == POLL_COU
                                                                             }
                                                                             if ($displayItem) {
                                                             $answers_table .= "<td><ul class='list-group list-group-flush w-100'>
-                                                                                    <h5 style='margin-bottom:0px; word-break: normal; overflow-wrap: break-word;'>$s->answer_text</h5>";
+                                                                                    <h5 style='margin-bottom:0px; word-break: normal; overflow-wrap: break-word;'>" . q($s->answer_text) . "</h5>";
                                                                                 foreach ($answers as $a) {
                                                                                     if ($p->participants == $a->uid && $theQuestion->pqid == $a->qid && 
                                                                                             $s->sub_question == $a->sub_question) {
-                                                                                                $answers_table .= "<li class='list-group-item element px-0'>$a->answer_text</li>";
+                                                                                                $answers_table .= "<li class='list-group-item element px-0'>" . q($a->answer_text) . "</li>";
                                                                                     }
                                                                                 }
                                                             $answers_table .= "</ul></td>";

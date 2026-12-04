@@ -18,6 +18,27 @@
  *
  */
 
+function coordinator_or_consultant_actions($sid):bool {
+    global $is_coordinator, $is_consultant, $course_id;
+
+    // Only if the current session belongs to the current course.
+    if (!session_belongs_to_course($sid)) {
+        return false;
+    }
+
+    // Only the coordinator of the current course has access to do actions to the current session.
+    if (!$is_coordinator && !$is_consultant) {
+        return false;
+    }
+
+    // Only if the consultant(creator) of the current session has access to do actions to the current session
+    if ($is_consultant && !$is_coordinator && !is_session_consultant(intval($sid), $course_id)) {
+        return false;
+    }
+
+    return true;
+}
+
 function check_user_belongs_in_session($sid){
     global $course_id, $course_code, $is_consultant, $is_coordinator, $is_simple_user, $uid, $langForbidden;
 
@@ -33,6 +54,18 @@ function check_user_belongs_in_session($sid){
             redirect_to_home_page("modules/session/index.php?course=$course_code");
         }
     }
+}
+
+function session_belongs_to_course($sid):bool {
+    global $course_id;
+    
+    $check = true;
+    $res = Database::get()->querySingle("SELECT 1 FROM mod_session WHERE id = ?d AND course_id = ?d", $sid, $course_id);
+    if (!$res) {
+        $check = false;
+    }
+
+    return $check;
 }
 
 function is_session_type_course(){
@@ -1260,7 +1293,7 @@ function session_actions($res_type, $resource_id, $status, $res_id = false) {
                                         'icon' => 'fa-comments',
                                         'show' => ($status != 'del' && $res_type != 'doc_reference' && $poll_id > 0)),
                                     array('title' => $langPurgeExercises,
-                                        'url' => $urlServer . "modules/questionnaire/pollresults.php?course=$course_code&amp;session=" . intval($_GET['session']) . "&amp;pid=$poll_id&amp;from_session_view=true&amp;del_user_answers=true",
+                                        'url' => $urlServer . "modules/questionnaire/pollresults.php?course=$course_code&amp;session=" . intval($_GET['session']) . "&amp;pid=$poll_id&amp;from_session_view=true&amp;del_user_answers=true&amp;" . generate_csrf_token_link_parameter(),
                                         'icon' => 'fa-trash',
                                         'class' => 'delete',
                                         'confirm' => $langConfirmDelete,

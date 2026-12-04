@@ -229,10 +229,10 @@ if (!$thePoll->anonymized) {
 
     foreach ($result as $theresult) {
 
-        $uid = $theresult->st;
+        $st_uid = (int) $theresult->st; // do not overwrite the logged-in user's $uid
         $p_user_id = $theresult->poll_user_record_id;
 
-        $tool_content .= "<tr><td>" . q(uid_to_name($uid, 'fullname')) . "</td><td>";
+        $tool_content .= "<tr><td>" . q(uid_to_name($st_uid, 'fullname')) . "</td><td>";
         $tool_content .= "<a href='#' class='trigger_names' data-type='multiple' id='show'>$langViewShow</a>";
         $tool_content .= "</td><td class='hidden_names' style='display:none;'><table width='100%'>";
         $answers = Database::get()->queryArray("SELECT t1.question_text AS qt, t2.answer_text AS ant
@@ -254,7 +254,7 @@ if (!$thePoll->anonymized) {
             } elseif ($a == 5) {
                 $ans = $lang_rate5;
             }
-            $tool_content .= "<tr><td width='80%'>".$q."</td><td width='20%' align='center'>".$ans."</td></tr>";
+            $tool_content .= "<tr><td width='80%'>".q($q)."</td><td width='20%' align='center'>".$ans."</td></tr>";
         }
         $tool_content .= "</table><a href='#' class='trigger_names' data-type='multiple' id='hide'>$langViewHide</a></td>  ";
         $tool_content .= "</td></tr>";

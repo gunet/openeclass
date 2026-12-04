@@ -331,8 +331,15 @@ function pollHasGrade($pid) {
     $isEnabledGrade = false;
     $opt_poll = Database::get()->querySingle("SELECT `options` FROM poll WHERE pid = ?d", $pid)->options;
     if (!is_null($opt_poll)) {
-        $opt_res = unserialize($opt_poll);
+        // Never instantiate objects from stored data (PHP object injection).
+        $opt_res = unserialize($opt_poll, ['allowed_classes' => false]);
+        if (!is_array($opt_res)) {
+            return false;
+        }
         foreach ($opt_res as $op) {
+            if (!is_array($op)) {
+                continue;
+            }
             foreach ($op as $key => $val) {
                 if ($key === 'grade' && $val !== '') {
                     $isEnabledGrade = true;
@@ -364,3 +371,21 @@ function get_default_scale_answer_text($answer): string
 
 
 
+
+/**
+ * @brief Value binder for the poll result exports (xlsx).
+ * Cell text is never turned into a formula: a participant answer such as
+ * "=HYPERLINK(...)" is stored as plain text instead of a live formula.
+ * Numbers, booleans and dates keep their normal types.
+ * @return \PhpOffice\PhpSpreadsheet\Cell\IValueBinder
+ */
+function poll_export_value_binder(): \PhpOffice\PhpSpreadsheet\Cell\IValueBinder {
+    return new class extends \PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder {
+        public static function dataTypeForValue(mixed $value): string {
+            $type = parent::dataTypeForValue($value);
+            return ($type === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_FORMULA)
+                ? \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
+                : $type;
+        }
+    };
+}

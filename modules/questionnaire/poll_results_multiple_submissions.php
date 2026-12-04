@@ -155,6 +155,11 @@ if ($qform_submission > 0) {
         $qform_submission = 0;
     }
 }
+// Results per user / submission: only for editors / consultants (as in the UI) and never for anonymized polls.
+if (($qform_user > 0 || $qform_submission > 0) && (!($is_editor || $is_course_reviewer) || $thePoll->anonymized)) {
+    $qform_user = $qform_submission = 0;
+    $qform_user_param = $qform_user_dump_param = '';
+}
 if ($qform_submission > 0) {
     $qform_submission_param = "&amp;forQuestionSubmission=$qform_submission";
     $qform_submission_dump_param = "&amp;forQuestionSubmission=$qform_submission";
@@ -369,7 +374,7 @@ if ($PollType == POLL_NORMAL || $PollType == POLL_MULTIPLE_SUBMISSIONS_HISTORY |
                     }
     $tool_content .= "</select>
            </div>";
-        if (($is_editor or $is_consultant) && !$thePoll->anonymized) {
+        if (($is_editor or $is_course_reviewer) && !$thePoll->anonymized) {
     $tool_content .= "  <div class='w-50'>
                 <label class='form-label' for='question_id'>$langPollPerUser</label>
                 <select class='form-select' name='qformSubmission' onchange='this.form.submit();'>";
@@ -397,9 +402,9 @@ if (isset($_GET['format']) and $_GET['format'] == 'poll_pdf') {
 // Results per question
 function poll_results_per_question_or_user($pid, $questions, $form_question = 0, $form_user = 0, $session_id = 0, $pollAnonymized = 0, $form_submission = 0) {
     global $course_code, $course_id, $uid, $is_editor, $tool_content, $langStudent, $langAnswers,
-           $webDir, $urlServer, $langPollUnknown, $is_consultant, $langPollUsersResponded;
+           $webDir, $urlServer, $langPollUnknown, $is_consultant, $is_course_reviewer, $langPollUsersResponded;
 
-    if (!$is_editor && !$is_consultant && isset($_GET['from_session_view'])) { // session
+    if (!$is_editor && !$is_course_reviewer && isset($_GET['from_session_view'])) { // session
         $sqlForUser = "AND pur.uid = ?d";
         $sqlForUserArgs = [$uid];
     } else {
@@ -449,7 +454,7 @@ function poll_results_per_question_or_user($pid, $questions, $form_question = 0,
                 if ($aid == -1) {
                     $answerText = "$langPollUnknown";
                 } else {
-                    $answerText = Database::get()->querySingle("SELECT answer_text FROM poll_question_answer WHERE pqaid = ?d", $aid)->answer_text; 
+                    $answerText = q(Database::get()->querySingle("SELECT answer_text FROM poll_question_answer WHERE pqaid = ?d", $aid)->answer_text ?? ''); 
                 }
 
                 $showGrade = '';
@@ -466,14 +471,14 @@ function poll_results_per_question_or_user($pid, $questions, $form_question = 0,
                                     </a><ul class='dropdown-menu' id='dropdown_menu_{$aid}'>";
                     foreach ($arr as $val) {
                         $submitDate = date('d/m/Y H:i:s', strtotime($val['submit_date']));
-                        $tool_content .= "<li class='dropdown-item'>" . ((!$is_editor && !$is_consultant && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id'])) . "$showGrade&nbsp;($submitDate)</li>";
+                        $tool_content .= "<li class='dropdown-item'>" . ((!$is_editor && !$is_course_reviewer && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id'])) . "$showGrade&nbsp;($submitDate)</li>";
                     }
                     $tool_content .= "</ul></div></td>";
                 } else { // export to pdf
                     $tool_content .= "<td><ul class='m-0 p-0 list-unstyled'>";
                     foreach ($arr as $val) {
                         $submitDate = date('d/m/Y H:i:s', strtotime($val['submit_date']));
-                        $namesStr = (!$is_editor && !$is_consultant && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id']) . "&nbsp;$showGrade&nbsp;($submitDate)";
+                        $namesStr = (!$is_editor && !$is_course_reviewer && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id']) . "&nbsp;$showGrade&nbsp;($submitDate)";
                         $tool_content .= "<li class='text-nowrap'>$namesStr</li>";
                     }
                     $tool_content .= "</ul></td>";
@@ -503,7 +508,7 @@ function poll_results_per_question_or_user($pid, $questions, $form_question = 0,
                     $tool_content .= "<table class='table-default'>";
                     $tool_content .= "<thead><tr><th>$langPollUsersResponded</th><th></th></tr></thead>";
                     foreach ($result as $aid => $arr) {
-                        $answerText = Database::get()->querySingle("SELECT answer_text FROM poll_question_answer WHERE pqaid = ?d", $aid)->answer_text; 
+                        $answerText = q(Database::get()->querySingle("SELECT answer_text FROM poll_question_answer WHERE pqaid = ?d", $aid)->answer_text ?? ''); 
                         $tool_content .= "<tr>";
                         $tool_content .= "<td>$answerText</td>";
                         if (!isset($_GET['format'])) { // without exporting to pdf
@@ -512,14 +517,14 @@ function poll_results_per_question_or_user($pid, $questions, $form_question = 0,
                                             </a><ul class='dropdown-menu' id='dropdown_menu_{$aid}'>";
                             foreach ($arr as $val) {
                                 $submitDate = date('d/m/Y H:i:s', strtotime($val['submit_date']));
-                                $tool_content .= "<li class='dropdown-item'>" . ((!$is_editor && !$is_consultant && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id'])) . "&nbsp;($submitDate)</li>";
+                                $tool_content .= "<li class='dropdown-item'>" . ((!$is_editor && !$is_course_reviewer && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id'])) . "&nbsp;($submitDate)</li>";
                             }
                             $tool_content .= "</ul></div></td>";
                         } else { // export to pdf
                             $tool_content .= "<td><ul class='m-0 p-0 list-unstyled'>";
                             foreach ($arr as $val) {
                                 $submitDate = date('d/m/Y H:i:s', strtotime($val['submit_date']));
-                                $namesStr = (!$is_editor && !$is_consultant && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id']) . "&nbsp;($submitDate)";
+                                $namesStr = (!$is_editor && !$is_course_reviewer && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id']) . "&nbsp;($submitDate)";
                                 $tool_content .= "<li class='text-nowrap'>$namesStr</li>";
                             }
                             $tool_content .= "</ul></td>";
@@ -540,10 +545,10 @@ function poll_results_per_question_or_user($pid, $questions, $form_question = 0,
                     $tool_content .= "<thead><tr><th>$langPollUsersResponded</th><th></th></tr></thead>";
                     foreach ($answers as $answer) {
                         $tool_content .= "<tr>";
-                        $tool_content .= "<td>$answer->answer_text</td>";
+                        $tool_content .= "<td>" . q($answer->answer_text) . "</td>";
                         $tool_content .= "<td class='text-end'>";
                         $submitDate = date('d/m/Y H:i:s', strtotime($answer->submit_date));
-                            $tool_content .= "<p>" . ((!$is_editor && !$is_consultant && $pollAnonymized) ? "$langStudent" : uid_to_name($answer->uid)) . "&nbsp;($submitDate)</p>";
+                            $tool_content .= "<p>" . ((!$is_editor && !$is_course_reviewer && $pollAnonymized) ? "$langStudent" : uid_to_name($answer->uid)) . "&nbsp;($submitDate)</p>";
                         $tool_content .= "</td>";
                         $tool_content .= "</tr>";
                     }
@@ -569,23 +574,23 @@ function poll_results_per_question_or_user($pid, $questions, $form_question = 0,
                     $arrFile = unserialize($answer->answer_text, ['allowed_classes' => false]);
                     if (is_array($arrFile) && isset($arrFile['filename'], $arrFile['filepath']) 
                         && is_string($arrFile['filename']) && is_string($arrFile['filepath'])) {
-                        $filename = basename(trim($arrFile['filename']));
-                        $filepath = trim($arrFile['filepath']);
-                        $userID = ($is_editor or $is_consultant) ? $answer->uid : $uid;
+                        $filename = q(basename(trim($arrFile['filename'])));
+                        $filepath = '/' . basename(trim($arrFile['filepath']));
+                        $userID = ($is_editor  or $is_course_reviewer) ? $answer->uid : $uid;
                         if (!file_exists("$webDir/courses/$course_code/poll_$pid/$userID/$q->pqid/$session_id$filepath")) {
                             $answerText = "<p class='text-decoration-line-through text-danger'>$filename</p>";
                         } else {
-                            $answerText = "<a target='_blank' href='{$urlServer}courses/$course_code/poll_$pid/$userID/$q->pqid/$session_id$filepath'>$filename</a>";
+                            $answerText = "<a target='_blank' href='{$urlServer}courses/$course_code/poll_$pid/$userID/$q->pqid/$session_id" . q($filepath) . "'>$filename</a>";
                         }
                     }
                 } else {
-                    $answerText = $answer->answer_text;
+                    $answerText = q($answer->answer_text);
                 }
                 $tool_content .= "<tr>";
                 $tool_content .= "<td>$answerText</td>";
                 $tool_content .= "<td class='text-end'>";
                 $submitDate = date('d/m/Y H:i:s', strtotime($answer->submit_date));
-                $tool_content .= "<p>" . ((!$is_editor && !$is_consultant && $pollAnonymized) ? "$langStudent" : uid_to_name($answer->uid)) . "&nbsp;($submitDate)</p>";
+                $tool_content .= "<p>" . ((!$is_editor && !$is_course_reviewer && $pollAnonymized) ? "$langStudent" : uid_to_name($answer->uid)) . "&nbsp;($submitDate)</p>";
                 $tool_content .= "</td>";
                 $tool_content .= "</tr>";
             }
@@ -604,9 +609,9 @@ function poll_results_per_question_or_user($pid, $questions, $form_question = 0,
             $userAnswersHtml = '';
             foreach ($answers as $an) {
                 if (isset($userAnswers[$an->uid][$an->submit_date][$an->sub_qid_row][$an->sub_qid])) {
-                    $userAnswers[$an->uid][$an->submit_date][$an->sub_qid_row][$an->sub_qid] .= '<br>' . $an->answer_text;
+                    $userAnswers[$an->uid][$an->submit_date][$an->sub_qid_row][$an->sub_qid] .= '<br>' . q($an->answer_text);
                 } else {
-                    $userAnswers[$an->uid][$an->submit_date][$an->sub_qid_row][$an->sub_qid] = $an->answer_text;
+                    $userAnswers[$an->uid][$an->submit_date][$an->sub_qid_row][$an->sub_qid] = q($an->answer_text);
                 }
             }
 
@@ -616,10 +621,10 @@ function poll_results_per_question_or_user($pid, $questions, $form_question = 0,
             
             foreach ($userAnswers as $userId => $answer) {
                 $tool_content .= "<div class='w-100 mb-5'>";
-                $tool_content .= "<h2 class='text-heading-h3 mb-0'><i class='fa-solid fa-user me-2'></i>" . ((!$is_editor && !$is_consultant && $pollAnonymized) ? "$langStudent" : uid_to_name($userId)) . "</h2>";
+                $tool_content .= "<h2 class='text-heading-h3 mb-0'><i class='fa-solid fa-user me-2'></i>" . ((!$is_editor && !$is_course_reviewer && $pollAnonymized) ? "$langStudent" : uid_to_name($userId)) . "</h2>";
                 $tool_content .= "<div class='table-responsive mt-0'><table class='table-default mt-1'><thead><tr>";
                 foreach ($table_questions as $tq) {
-                    $tool_content .= "<th>$tq->answer_text</th>";
+                    $tool_content .= "<th>" . q($tq->answer_text) . "</th>";
                 }
                 $tool_content .= "</thead></tr><tbody>";
                 foreach ($answer as $key_date => $submission) {
@@ -670,22 +675,23 @@ function poll_results_per_question_or_user($pid, $questions, $form_question = 0,
                 $tool_content .= "<table class='table-default'>";
                 $tool_content .= "<thead><tr><th>$langPollUsersResponded</th><th></th></tr></thead>";
                 foreach ($result as $scaleId => $arr) {
+                    $scaleId = intval($scaleId); // stored answer_text comes from the participant
                     $tool_content .= "<tr>";
-                    $tool_content .= "<td>$arrAnsScale[$scaleId]</td>";
+                    $tool_content .= "<td>" . ($arrAnsScale[$scaleId] ?? '') . "</td>";
                     if (!isset($_GET['format'])) {
                         $tool_content .= "<td class='text-end'><div class='dropdown'><a class='linkColor TextBold text-nowrap' href='#dropdown_menu_{$scaleId}' role='button' data-bs-toggle='dropdown' aria-expanded='false'>
                                             " . count($arr) . "&nbsp; $langAnswers
                                         </a><ul class='dropdown-menu' id='dropdown_menu_{$scaleId}'>";
                         foreach ($arr as $val) {
                             $submitDate = date('d/m/Y H:i:s', strtotime($val['submit_date']));
-                            $tool_content .= "<li class='dropdown-item'>" . ((!$is_editor && !$is_consultant && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id'])) . "&nbsp;($submitDate)</li>";
+                            $tool_content .= "<li class='dropdown-item'>" . ((!$is_editor && !$is_course_reviewer && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id'])) . "&nbsp;($submitDate)</li>";
                         }
                         $tool_content .= "</ul></div></td>";
                     } else { // export to pdf
                         $tool_content .= "<td><ul class='m-0 p-0 list-unstyled'>";
                         foreach ($arr as $val) {
                             $submitDate = date('d/m/Y H:i:s', strtotime($val['submit_date']));
-                            $namesStr = (!$is_editor && !$is_consultant && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id']) . "&nbsp;($submitDate)";
+                            $namesStr = (!$is_editor && !$is_course_reviewer && $pollAnonymized) ? "$langStudent" : uid_to_name($val['user_id']) . "&nbsp;($submitDate)";
                             $tool_content .= "<li class='text-nowrap'>$namesStr</li>";
                         }
                         $tool_content .= "</ul></td>";

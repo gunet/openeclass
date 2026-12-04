@@ -34,19 +34,31 @@ load_js('tools.js');
 $toolName = $langQuestionnaire;
 $navigation[] = array('url' => "index.php?course=$course_code", 'name' => $langQuestionnaire);
 
+if (isset($_REQUEST['pid'])) {
+    $pid = intval($_REQUEST['pid']);
+    // The poll must belong to the current course (prevents modifying polls of other courses).
+    if (!Database::get()->querySingle("SELECT pid FROM poll WHERE pid = ?d AND course_id = ?d", $pid, $course_id)) {
+        redirect_to_home_page("modules/questionnaire/index.php?course=$course_code");
+    }
+}
+
+// CSRF protection: every POST request (forms and AJAX) must carry a valid token
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+}
+
 //Identifying ajax request that cancels an active attempt
 if(!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
     // Delete sub_question for the specific question when its type is table type
     if (isset($_POST['remove_sub_id']) && isset($_POST['q_id'])) {
         $sub_q = intval($_POST['remove_sub_id']);
         $q_id = intval($_POST['q_id']);
-        Database::get()->query("DELETE FROM poll_question_answer WHERE pqid = ?d AND sub_question = ?d", $q_id, $sub_q);
+        // The question must belong to the current poll.
+        if (isset($pid) && Database::get()->querySingle("SELECT pqid FROM poll_question WHERE pqid = ?d AND pid = ?d", $q_id, $pid)) {
+            Database::get()->query("DELETE FROM poll_question_answer WHERE pqid = ?d AND sub_question = ?d", $q_id, $sub_q);
+        }
         exit();
     }
-}
-
-if (isset($_REQUEST['pid'])) {
-    $pid = intval($_REQUEST['pid']);
 }
 
 if(!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
@@ -65,11 +77,13 @@ if(!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
         }
         echo json_encode($data);
     }
-    if (isset($_POST['toReorder'])) {
-        reorder_table('poll_question', 'pid', $pid, $_POST['toReorder'],
-            $_POST['prevReorder'] ?? null, 'pqid', 'q_position');
+    if (isset($pid)) {
+        if (isset($_POST['toReorder'])) {
+            reorder_table('poll_question', 'pid', $pid, $_POST['toReorder'],
+                $_POST['prevReorder'] ?? null, 'pqid', 'q_position');
+        }
+        updatePageBreak($pid);
     }
-    updatePageBreak($pid);
     exit;
 }
 
@@ -224,8 +238,18 @@ if (isset($_POST['submitQuestion'])) {
     }
 
     if($v->validate()) {
-        $question_text = $_POST['questionName'];
+        // The parent answer of a sub-question must belong to a question of the current poll.
+        if (isset($_POST['submit_sub_question'])) {
+            $subPrAns = intval($_POST['sub_pr_ans'] ?? 0);
+            if (!isset($pid) || !Database::get()->querySingle("SELECT pqa.pqaid FROM poll_question_answer pqa
+                                                                JOIN poll_question pq ON pq.pqid = pqa.pqid
+                                                                WHERE pqa.pqaid = ?d AND pq.pid = ?d", $subPrAns, $pid)) {
+                redirect_to_home_page("modules/questionnaire/index.php?course=$course_code");
+            }
+        }
         $qtype = $_POST['answerType'];
+        // Labels are rich text (HTML editor): sanitize them. Other question texts are plain text and are escaped on output.
+        $question_text = ($qtype == QTYPE_LABEL) ? purify($_POST['questionName']) : $_POST['questionName'];
         $question_description = (isset($_POST['description_question']) && $_POST['description_question'] != '' ? purify($_POST['description_question']) : '');
         $answerScale = (isset($_POST['answersScale']) && $_POST['answersScale'] != '' ? purify($_POST['answersScale']) : '');
         $requireResponse = 0;
@@ -301,9 +325,9 @@ if (isset($_POST['submitQuestion'])) {
         if (isset($_POST['submit_sub_question'])) {
             $subQOn = "&subQOn=true";
             Database::get()->query("UPDATE poll_question SET has_sub_question = ?d WHERE pqid = ?d", -1, $pqid); // -1 means that the question is sub-question
-            Database::get()->query("UPDATE poll_question_answer SET sub_qid = ?d WHERE pqaid = ?d", $pqid, $_POST['sub_pr_ans']);
-            $tmpPqid = Database::get()->querySingle("SELECT pqid FROM poll_question_answer WHERE pqaid = ?d", $_POST['sub_pr_ans'])->pqid;
-            Database::get()->query("UPDATE poll_question_answer SET sub_qid = ?d WHERE pqaid != ?d AND pqid = ?d", 0, $_POST['sub_pr_ans'], $tmpPqid);
+            Database::get()->query("UPDATE poll_question_answer SET sub_qid = ?d WHERE pqaid = ?d", $pqid, $subPrAns);
+            $tmpPqid = Database::get()->querySingle("SELECT pqid FROM poll_question_answer WHERE pqaid = ?d", $subPrAns)->pqid;
+            Database::get()->query("UPDATE poll_question_answer SET sub_qid = ?d WHERE pqaid != ?d AND pqid = ?d", 0, $subPrAns, $tmpPqid);
         }
 
         if ($qtype == QTYPE_FILL || $qtype == QTYPE_LABEL || $qtype == QTYPE_SCALE || $qtype == QTYPE_DATETIME || $qtype == QTYPE_SHORT || $qtype == QTYPE_FILE || $qtype == QTYPE_DATE) {
@@ -378,7 +402,7 @@ if (isset($_POST['submitAnswers'])) {
 
     redirect_to_home_page("modules/questionnaire/admin.php?course=$course_code&pid=$pid$redirectToSubQuestion");
 }
-if (isset($_GET['deleteQuestion'])) {
+if (isset($_GET['deleteQuestion']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $pqid = intval($_GET['deleteQuestion']);
     $subQuestionId = Database::get()->querySingle("SELECT sub_qid FROM poll_question_answer WHERE pqid = ?d AND sub_qid > ?d", $pqid, 0)->sub_qid;
     $poll = Database::get()->querySingle("SELECT * FROM poll_question WHERE pid = ?d and pqid = ?d", $pid,$pqid);
@@ -462,7 +486,8 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
             var type = $(this).val();
             $.post('',
             {
-              assign_type: type
+              assign_type: type,
+              token: '{$_SESSION['csrf_token']}'
             },
             function(data,status){
                 var index;
@@ -588,7 +613,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
     <div class='d-lg-flex gap-4 mt-4'>
     <div class='flex-grow-1'>
     <div class='form-wrapper form-edit rounded' style='padding: 0px !important; border: 0px !important; background-color: transparent !important;'>
-        <form class='form-horizontal' role='form' action='$_SERVER[SCRIPT_NAME]?course=$course_code".(isset($_GET['modifyPoll']) ? "&amp;pid=$pid&amp;modifyPoll=yes" : "&amp;newPoll=yes")."' method='post'>
+        <form class='form-horizontal' role='form' action='$_SERVER[SCRIPT_NAME]?course=$course_code".(isset($_GET['modifyPoll']) ? "&amp;pid=$pid&amp;modifyPoll=yes" : "&amp;newPoll=yes")."' method='post'>" . generate_csrf_token_form_field() . "
             <fieldset>
             <legend class='mb-0' aria-label='$langForm'></legend>
             <div class='accordion exercise-accordion' id='pollAccordion'>
@@ -836,20 +861,20 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
     $tool_content .= "
 
             " . $accordion_item('pollDates', 'fa-regular fa-calendar', $langWorkDates, $langPollDatesInfo) . "
-            <div class='input-append date form-group".(Session::getError('PollStart') ? " has-error" : "")."' id='startdatepicker' data-date='$PollStart' data-date-format='dd-mm-yyyy'>
+            <div class='input-append date form-group".(Session::getError('PollStart') ? " has-error" : "")."' id='startdatepicker' data-date='" . q($PollStart) . "' data-date-format='dd-mm-yyyy'>
                 <label for='PollStart' class='col-sm-12 control-label-notes mb-1'>$langStart <span class='asterisk Accent-200-cl'>(*)</span></label>
                 <div class='input-group'>
                     <span class='add-on'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
-                    <input class='form-control mt-0' name='PollStart' id='PollStart' type='text' value='$PollStart'>
+                    <input class='form-control mt-0' name='PollStart' id='PollStart' type='text' value='" . q($PollStart) . "'>
                 </div>
                 <span class='help-block Accent-200-cl'>".Session::getError('PollStart')."</span>
             </div>
 
-            <div class='input-append date form-group".(Session::getError('PollEnd') ? " has-error" : "")." mt-4' id='enddatepicker' data-date='$PollEnd' data-date-format='dd-mm-yyyy'>
+            <div class='input-append date form-group".(Session::getError('PollEnd') ? " has-error" : "")." mt-4' id='enddatepicker' data-date='" . q($PollEnd) . "' data-date-format='dd-mm-yyyy'>
                 <label for='PollEnd' class='col-sm-12 control-label-notes mb-1'>$langPollEnd <span class='asterisk Accent-200-cl'>(*)</span></label>
                 <div class='input-group'>
                     <span class='add-on'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
-                    <input class='form-control mt-0' name='PollEnd' id='PollEnd' type='text' value='$PollEnd'>
+                    <input class='form-control mt-0' name='PollEnd' id='PollEnd' type='text' value='" . q($PollEnd) . "'>
                     <span class='help-block Accent-200-cl'>".Session::getError('PollEnd')."</span>
 
                 </div>
@@ -1043,7 +1068,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
     <div class='d-lg-flex gap-4 mt-4'>
         <div class='flex-grow-1'>
         <div class='form-wrapper form-edit rounded'>
-        <form class='form-horizontal' role='form' action='$action_url' method='post'>
+        <form class='form-horizontal' role='form' action='$action_url' method='post'>" . generate_csrf_token_form_field() . "
             <div class='form-group $questionNameErrorClass'>
                 <label for='questionName' class='col-sm-12 control-label-notes'>".(isset($_GET['questionType']) ? $langLabel : $langQuestion)." <span class='asterisk Accent-200-cl'>(*)</span></label>
                 <div class='col-sm-12'>
@@ -1128,7 +1153,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                                         $langInfoAddSliderLabels
                                     </span>
                                 </div>
-                                <input type='text' class='form-control' name='answersScale' id='answerScale' value='".(!empty($question->answer_scale) ? $question->answer_scale : '')."'>
+                                <input type='text' class='form-control' name='answersScale' id='answerScale' value='".(!empty($question->answer_scale) ? q($question->answer_scale) : '')."'>
                             </div>
                             <div class='form-group mt-4 require_answer_cl $requireAnswerOn'>
                                 <div class='checkbox'>
@@ -1234,7 +1259,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
             //                 $langInfoAddSliderLabels
             //             </span>
             //         </div>
-            //         <input type='text' class='form-control' name='answersScale' id='answerScale' value='".(!empty($question->answer_scale) ? $question->answer_scale : '')."'>
+            //         <input type='text' class='form-control' name='answersScale' id='answerScale' value='".(!empty($question->answer_scale) ? q($question->answer_scale) : '')."'>
             //     </div>
             //     <div class='form-group mt-4 require_answer_cl $requireAnswerOn'>
             //         <div class='checkbox'>
@@ -1270,7 +1295,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                         ),
                         array(
                             'class' => 'cancelAdminBtn',
-                            'href' => "admin.php?course=$course_code&pid=$pid".(isset($_GET['modifyQuestion']) ? "&modifyAnswers=".$_GET['modifyQuestion'] : "")
+                            'href' => "admin.php?course=$course_code&pid=$pid".(isset($_GET['modifyQuestion']) ? "&modifyAnswers=" . intval($_GET['modifyQuestion']) : "")
                         )
                     ))
                 ."</div>
@@ -1343,7 +1368,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                 <h2 class='text-heading-h3'>$langQuestionAnswers</h2>
             </div>
             <div class='card-body'>
-                    <form class='form-horizontal' role='form' action='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;pid=$pid&amp;modifyAnswers=$question_id$subQOn_' method='post'>
+                    <form class='form-horizontal' role='form' action='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;pid=$pid&amp;modifyAnswers=$question_id$subQOn_' method='post'>" . generate_csrf_token_form_field() . "
                     <div class='form-group'>
                         <div class='col-12 control-label-notes'>$langPollAddAnswer:</div>
                         <div class='col-12 mt-2'>
@@ -1355,7 +1380,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
             foreach ($answers as $answer) {
             $tool_content .="
                 <div class='form-group input-group mt-3'>
-                              <input type='text' class='form-control mt-0 w-75' name='answers[$answer->pqaid]' value='$answer->answer_text' placeholder='$langAnswer'>";
+                              <input type='text' class='form-control mt-0 w-75' name='answers[$answer->pqaid]' value='" . q($answer->answer_text) . "' placeholder='$langAnswer'>";
                     if ($isEnabledGrade && !$isSubQuestion) {
             $tool_content .= "<input class='form-control mt-0' type='text' name='grades[$answer->pqaid]' value='$answer->weight' placeholder='$langScore'>";
                     }
@@ -1428,7 +1453,8 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                         method: 'POST',
                         data: {
                             remove_sub_id: sub_q,
-                            q_id: qid
+                            q_id: qid,
+                            token: '{$_SESSION['csrf_token']}'
                         },
                         success: function(data){
                             $('#element_sub_q_'+sub_q).remove();
@@ -1444,8 +1470,12 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
         });
     </script>";
 
-    $question_id = $_GET['modifyTableAnswers'];
+    $question_id = intval($_GET['modifyTableAnswers']);
     $question = Database::get()->querySingle('SELECT * FROM poll_question WHERE pid = ?d AND pqid = ?d', $pid, $question_id);
+    // The question must belong to the current poll.
+    if (!$question) {
+        redirect_to_home_page("modules/questionnaire/admin.php?course=$course_code&pid=$pid");
+    }
     $answers = Database::get()->queryArray("SELECT * FROM poll_question_answer WHERE pqid = ?d ORDER BY pqaid", $question->pqid);
 
     $navigation[] = array(
@@ -1534,7 +1564,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                 <i class='fa-solid fa-circle-info fa-lg'></i>
                 <span>
                     $langTableDimension
-                    <form method='post' action='".$_SERVER['SCRIPT_NAME']."?course=$course_code&pid=$pid&modifyTableAnswers=$question_id'>
+                    <form method='post' action='".$_SERVER['SCRIPT_NAME']."?course=$course_code&pid=$pid&modifyTableAnswers=$question_id'>" . generate_csrf_token_form_field() . "
                         <div class='d-flex justify-content-start align-items-center gap-3 flex-wrap mt-4'>
                             <div>
                                 <label class='control-label-notes' for='col_Table'>$langNumberOfColumns</label>
@@ -1559,7 +1589,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
         $colCounter = 0;
         $tool_content .= "
             <div class='col-12 mt-4'>
-                <form method='post' action='".$_SERVER['SCRIPT_NAME']."?course=$course_code&pid=$pid&modifyTableAnswers=$question_id'>
+                <form method='post' action='".$_SERVER['SCRIPT_NAME']."?course=$course_code&pid=$pid&modifyTableAnswers=$question_id'>" . generate_csrf_token_form_field() . "
                     <div class='table-responsive'>
                         <table class='table-default'>
                             <thead><tr>";
@@ -1570,7 +1600,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                                         $tool_content .= "
                                             <th id='element_sub_q_{$sub_q}'>
                                                 <div style='flex-wrap: nowrap;' class='input-group'>
-                                                    <input style='width:200px; margin-top:0px;' type='text' name='table_questions[$sub_q]' class='form-control' placeholder='$langWriteQuestion' value='$an_text' aria-describedby='button-addon-$sub_q'>
+                                                    <input style='width:200px; margin-top:0px;' type='text' name='table_questions[$sub_q]' class='form-control' placeholder='$langWriteQuestion' value='" . q($an_text) . "' aria-describedby='button-addon-$sub_q'>
                                                     <button style='height:40px;' data-sub-question='$sub_q' data-poll-question='$question_id' class='btn btn-danger del-answer' type='button' id='button-addon-$sub_q'>$langDelete</button>
                                                 </div>
                                             </th>";
@@ -1603,7 +1633,11 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
         ";
     }
 } elseif (isset($_GET['sub_question'])) {
-    $qid = intval($_GET['qid']);
+    $qid = intval($_GET['qid'] ?? 0);
+    // The question must belong to the current poll.
+    if (!Database::get()->querySingle("SELECT pqid FROM poll_question WHERE pqid = ?d AND pid = ?d", $qid, $pid)) {
+        redirect_to_home_page("modules/questionnaire/admin.php?course=$course_code&pid=$pid");
+    }
     $q_answers = Database::get()->queryArray("SELECT * FROM poll_question_answer WHERE pqid = ?d", $qid);
     $newOrEditQ = "&newQuestion=yes";
     $qText = '';
@@ -1622,7 +1656,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
             <h2 class='text-heading-h3'>$langAddSubQuestion</h2>
         </div>
         <div class='card-body'>
-            <form method='post' action='" . $_SERVER['SCRIPT_NAME'] . "?course=$course_code&pid=$pid$newOrEditQ'>
+            <form method='post' action='" . $_SERVER['SCRIPT_NAME'] . "?course=$course_code&pid=$pid$newOrEditQ'>" . generate_csrf_token_form_field() . "
 
                 <input type='hidden' name='submit_sub_question' value='1'>
 
@@ -1631,13 +1665,13 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                     <select class='form-select' id='ans_id' name='sub_pr_ans'>
                         <option>$langSelect</option>";
                     foreach ($q_answers as $q) {
-                        $tool_content .= "<option value='$q->pqaid' " . ($q->sub_qid > 0 ? 'selected' : '') . ">$q->answer_text</option>";
+                        $tool_content .= "<option value='$q->pqaid' " . ($q->sub_qid > 0 ? 'selected' : '') . ">" . q($q->answer_text) . "</option>";
                     }
         $tool_content .= "</select></div>
 
                 <div class='form-group mt-4'>
                     <label for='questionName' class='form-label'>$langQuestion <span class='asterisk Accent-200-cl'>(*)</span></label>
-                    <input type='text' class='form-control' id='questionName' name='questionName' value='$qText'>
+                    <input type='text' class='form-control' id='questionName' name='questionName' value='" . q($qText) . "'>
                 </div>
 
                 <div class='form-group mt-4'>
@@ -1852,7 +1886,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                   'button-class' => 'btn-success'),
             array('title' => $langAddPageBreak,
                   'level' => 'primary-label',
-                  'url' => $_SERVER['SCRIPT_NAME'] . "?course=$course_code&pid=$pid&pageBreakOn=yes",
+                  'url' => $_SERVER['SCRIPT_NAME'] . "?course=$course_code&pid=$pid&pageBreakOn=yes&" . generate_csrf_token_link_parameter(),
                   'icon' => 'fa-regular fa-file',
                   'button-class' => 'btn-success',
                   'show' => (count($questions) > 1))
@@ -1876,6 +1910,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                               data: {
                                     toReorder: idReorder,
                                     prevReorder: prevIdReorder,
+                                    token: '{$_SESSION['csrf_token']}'
                                 }
                             });
                         }
@@ -1920,7 +1955,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                                                     $tool_content .= q($question->question_text) . "<br>" . $typeText;
                                                 }
                                             } else {
-                                                $tool_content .= $question->question_text . "<br>" . $typeText;
+                                                $tool_content .= purify($question->question_text) . "<br>" . $typeText;
                                             }
                                             if ($question->has_sub_question == 1) {
                                                 $tool_content .= "<br><span class='help-block text-info'>$langSubQuestionExists</span>";
@@ -1954,6 +1989,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                                                             'title' => $langDelete,
                                                             'icon' => 'fa-times',
                                                             'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;pid=$pid&amp;deleteQuestion=$question->pqid",
+                                                            'form-fields' => generate_csrf_token_form_field(),
                                                             'class' => 'delete',
                                                             'confirm' => $langConfirmYourChoice
                                                         )
@@ -1966,6 +2002,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
             }
 
             if (isset($_GET['pageBreakOn'])) {
+                if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
                 $maxPosition = Database::get()->querySingle("SELECT MAX(q_position) AS position FROM poll_question WHERE pid = ?d", $pid)->position;
                 $maxPosition++;
                 $insert = Database::get()->query("INSERT INTO poll_question SET
@@ -1989,6 +2026,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                                             'title' => $langDelete,
                                             'icon' => 'fa-times',
                                             'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;pid=$pid&amp;deleteQuestion=$insert->lastInsertID",
+                                            'form-fields' => generate_csrf_token_form_field(),
                                             'class' => 'delete',
                                             'confirm' => $langConfirmYourChoice
                                         )
@@ -2037,6 +2075,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                               data: {
                                     toReorder: idReorder,
                                     prevReorder: prevIdReorder,
+                                    token: '{$_SESSION['csrf_token']}'
                                 }
                             });
                         }
@@ -2055,7 +2094,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
             foreach ($questions as $question) {
                 $tool_content .= "<tr class='even' data-id='$question->pqid'>
                                 <td class='text-nowrap' align='text-right' width='1'>$i.</td>
-                                <td>".(($question->qtype != QTYPE_LABEL) ? q($question->question_text).'<br>' : $question->question_text).
+                                <td>".(($question->qtype != QTYPE_LABEL) ? q($question->question_text).'<br>' : purify($question->question_text)).
                     $aType[$question->qtype - 1]."</td>
                                 <td style='padding: 10px 0; width: 85px;'>
                                     <div class='reorder-btn pull-left' style='padding:5px 10px 0; font-size: 16px; cursor: pointer; vertical-align: bottom;'>
@@ -2073,6 +2112,7 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
                             'title' => $langDelete,
                             'icon' => 'fa-times',
                             'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;pid=$pid&amp;deleteQuestion=$question->pqid",
+                            'form-fields' => generate_csrf_token_form_field(),
                             'class' => 'delete',
                             'confirm' => $langConfirmYourChoice
                         )

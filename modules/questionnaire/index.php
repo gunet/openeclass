@@ -279,12 +279,19 @@ if ($is_editor) {
 
     // info about polls assigned to users and groups
     if (isset($_GET['poll_info_assigned_to'])) {
+        $info_pid = intval($_GET['pid'] ?? 0);
+        // the poll must belong to the current course
+        if (!Database::get()->querySingle("SELECT pid FROM poll WHERE pid = ?d AND course_id = ?d", $info_pid, $course_id)) {
+            forbidden();
+        }
         echo "<ul>";
-        $q = Database::get()->queryArray("SELECT user_id, group_id FROM poll_to_specific WHERE poll_id = ?d", $_GET['pid']);
+        $q = Database::get()->queryArray("SELECT user_id, group_id FROM poll_to_specific WHERE poll_id = ?d", $info_pid);
         foreach ($q as $user_data) {
             if (is_null($user_data->user_id)) { // assigned to group
-                $group_name = Database::get()->querySingle("SELECT name FROM `group` WHERE id = ?d", $user_data->group_id)->name;
-                echo "<li>$group_name</li>";
+                $group = Database::get()->querySingle("SELECT name FROM `group` WHERE id = ?d AND course_id = ?d", $user_data->group_id, $course_id);
+                if ($group) {
+                    echo "<li>" . q($group->name) . "</li>";
+                }
             } else { // assigned to user
                 echo "<li>" . q(uid_to_name($user_data->user_id)) . "</li>";
             }
@@ -298,6 +305,15 @@ if ($is_editor) {
         $p = Database::get()->querySingle("SELECT pid FROM poll WHERE course_id = ?d AND pid = ?d ORDER BY pid", $course_id, $pid);
         if(!$p){
             redirect_to_home_page("modules/questionnaire/index.php?course=$course_code");
+        }
+        // CSRF protection for state-changing actions
+        if (isset($_GET['visibility']) || isset($_GET['access'])) {
+            if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
+        }
+        if ((isset($_GET['delete']) && $_GET['delete'] == 'yes') ||
+            (isset($_GET['delete_results']) && $_GET['delete_results'] == 'yes') ||
+            isset($_POST['clone_to_course_id'])) {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
         }
         // activate / deactivate polls
         if (isset($_GET['visibility'])) {
@@ -693,7 +709,7 @@ function printPolls() {
                                 'url' => "admin.php?course=$course_code&amp;pid=$pid"],
                             ['title' => $visibility ? $langDeactivate : $langActivate,
                                 'icon' => $visibility ? 'fa-toggle-off' : 'fa-toggle-on',
-                                'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;visibility=$visibility_func&amp;pid={$pid}"],
+                                'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;visibility=$visibility_func&amp;pid={$pid}&amp;" . generate_csrf_token_link_parameter()],
                             ['title' => $langResults,
                                 'level' => 'primary',
                                 'icon' => 'fa-line-chart',
@@ -708,7 +724,7 @@ function printPolls() {
                                 'disabled' => $total_participants == 0,
                                 'show' => !$thepoll->anonymized],
                             ['title' => $thepoll->public ? $langResourceAccessLock : $langResourceAccessUnlock,
-                                'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;" . ($thepoll->public ? "access=limited" : "access=public") . "&amp;pid=$pid",
+                                'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;" . ($thepoll->public ? "access=limited" : "access=public") . "&amp;pid=$pid&amp;" . generate_csrf_token_link_parameter(),
                                 'icon' => $thepoll->public ? 'fa-lock' : 'fa-unlock',
                                 'show' => course_status($course_id) == COURSE_OPEN],
                             ['title' => $langCreateDuplicate,
@@ -723,12 +739,14 @@ function printPolls() {
                             ['title' => $langPurgeExercises,
                                 'icon' => 'fa-eraser',
                                 'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;delete_results=yes&amp;pid=$pid",
+                                'form-fields' => generate_csrf_token_form_field(),
                                 'confirm' => $langConfirmPurgeExercises,
                                 'show' => $total_participants > 0],
                             ['title' => $langDelete,
                                 'icon' => 'fa-xmark',
                                 'class' => 'delete',
                                 'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;delete=yes&amp;pid=$pid",
+                                'form-fields' => generate_csrf_token_form_field(),
                                 'confirm' => $langConfirmDelete],
                         ]) . "
                     </td></tr>";
@@ -770,6 +788,7 @@ function printPolls() {
               <div class='modal-dialog' role='document'>
                 <div class='modal-content'>
                   <form action='$_SERVER[SCRIPT_NAME]' method='POST' id='clone_form'>
+                    " . generate_csrf_token_form_field() . "
                     <div class='modal-header'>
                         <div class='modal-title'>$langCreateDuplicateIn</div>
                         <button type='button' class='close' data-bs-dismiss='modal' aria-label='$langCancel'></button>

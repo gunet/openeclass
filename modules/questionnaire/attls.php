@@ -221,11 +221,11 @@ $connected = $separated = $both_con_sep = 0;
 
 foreach ($result as $theresult) {
 
-    $uid = $theresult->st;
+    $st_uid = (int) $theresult->st; // do not overwrite the logged-in user's $uid
     $p_user_id = $theresult->poll_user_record_id;
 
     $answers = Database::get()->queryArray("SELECT t1.answer_text as ans, t2.* FROM poll_answer_record AS t1, poll_user_record AS t2 "
-                                            . "WHERE t1.poll_user_record_id=t2.id AND t2.uid = ?d AND t2.pid = ?d", $uid, $pid);
+                                            . "WHERE t1.poll_user_record_id=t2.id AND t2.uid = ?d AND t2.pid = ?d", $st_uid, $pid);
     $ckw = 0;
     $skw = 0;
     $i = 0;
@@ -238,7 +238,7 @@ foreach ($result as $theresult) {
         $skw = $skw + $b;
     }
 
-    $trowcontent .= "<tr><td>" . q(uid_to_name($uid, 'fullname')) . "</td><td>";
+    $trowcontent .= "<tr><td>" . q(uid_to_name($st_uid, 'fullname')) . "</td><td>";
 
     $dif_scores = $ckw - $skw;
 
@@ -264,7 +264,7 @@ foreach ($result as $theresult) {
             } elseif ($a == 5) {
                 $ans = $lang_rate5;
             }
-            $tdcontent .= "<tr><td width='80%'>".$q."</td><td width='20%' align='center'>".$ans."</td></tr>";
+            $tdcontent .= "<tr><td width='80%'>".q($q)."</td><td width='20%' align='center'>".$ans."</td></tr>";
         }
         $tdcontent .= "</table><a href='#' class='trigger_names' data-type='multiple' id='hide'>$langViewHide</a></td>";
     }
@@ -290,7 +290,7 @@ foreach ($result as $theresult) {
             } elseif ($a == 5) {
                 $ans = $lang_rate5;
             }
-            $tdcontent .= "<tr><td width='80%'>".$q."</td><td width='20%' align='center'>".$ans."</td></tr>";
+            $tdcontent .= "<tr><td width='80%'>".q($q)."</td><td width='20%' align='center'>".$ans."</td></tr>";
         }
         $tdcontent .= "</table><a href='#' class='trigger_names' data-type='multiple' id='hide'>$langViewHide</a></td> ";
     } else {
@@ -315,7 +315,7 @@ foreach ($result as $theresult) {
             } elseif ($a == 5) {
                 $ans = $lang_rate5;
             }
-            $tdcontent .= "<tr><td width='80%'>".$q."</td><td width='20%' align='center'>".$ans."</td></tr>";
+            $tdcontent .= "<tr><td width='80%'>".q($q)."</td><td width='20%' align='center'>".$ans."</td></tr>";
         }
         $tdcontent .= "</table><a href='#' class='trigger_names' data-type='multiple' id='hide'>$langViewHide</a></td> ";
     }

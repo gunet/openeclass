@@ -20,6 +20,7 @@
 
 
 $require_current_course = true;
+$require_editor = true;
 $require_help = true;
 $helpTopic = 'questionnaire';
 
@@ -39,12 +40,12 @@ if (!$thePoll or $thePoll->anonymized) {
 $r_users = [];
 if ($thePoll->assign_to_specific == 1) { // specific users
     $r_users = Database::get()->queryArray("SELECT DISTINCT poll_to_specific.user_id,poll_to_specific.group_id FROM poll_to_specific
-                                            INNER JOIN poll_user_record ON poll_user_record.uid=poll_to_specific.user_id
+                                            INNER JOIN poll_user_record ON poll_user_record.uid=poll_to_specific.user_id AND poll_user_record.pid = poll_to_specific.poll_id
                                             WHERE poll_to_specific.poll_id = ?d AND poll_to_specific.group_id IS NULL", $pid);
 } elseif ($thePoll->assign_to_specific == 2) { // specific groups
     $r_users = Database::get()->queryArray("SELECT DISTINCT group_members.group_id,group_members.user_id FROM group_members 
-                                            INNER JOIN poll_user_record ON poll_user_record.uid=group_members.user_id
-                                            WHERE group_members.group_id IN (SELECT group_id FROM poll_to_specific WHERE poll_id = ?d AND user_id IS NULL)", $pid);
+                                            INNER JOIN poll_user_record ON poll_user_record.uid=group_members.user_id AND poll_user_record.pid = ?d
+                                            WHERE group_members.group_id IN (SELECT group_id FROM poll_to_specific WHERE poll_id = ?d AND user_id IS NULL)", $pid, $pid);
 } else {
     $r_users = Database::get()->queryArray("SELECT course_user.user_id FROM course_user 
                                             LEFT JOIN poll_user_record ON poll_user_record.uid=course_user.user_id
@@ -79,7 +80,10 @@ $tool_content .= "
                         foreach ($r_users as $u) {
                             $groupName = '-';
                             if (isset($u->group_id)) {
-                                $groupName = Database::get()->querySingle("SELECT `name` FROM group WHERE id = ?d", $u->group_id)->name;
+                                $group = Database::get()->querySingle("SELECT `name` FROM `group` WHERE id = ?d AND course_id = ?d", $u->group_id, $course_id);
+                                if ($group) {
+                                    $groupName = q($group->name);
+                                }
                             }
                             $tool_content .= "<tr>
                                                 <td>" . display_user($u->user_id) . "</td>
