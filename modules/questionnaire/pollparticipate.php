@@ -1585,16 +1585,39 @@ function submitPoll() {
             $pollQuestions[(int) $pq->pqid] = $pq;
         }
         $validAnswerIds = [];
-        foreach (Database::get()->queryArray("SELECT pqa.pqaid, pqa.pqid FROM poll_question_answer pqa
+        $subQuestionParents = [];
+        foreach (Database::get()->queryArray("SELECT pqa.pqaid, pqa.pqid, pqa.sub_qid FROM poll_question_answer pqa
                                                 JOIN poll_question pq ON pq.pqid = pqa.pqid
                                                 WHERE pq.pid = ?d", $pid) as $pqa) {
             $validAnswerIds[(int) $pqa->pqid][] = (int) $pqa->pqaid;
+            if ($pqa->sub_qid > 0) {
+                $subQuestionParents[(int) $pqa->sub_qid][] = [(int) $pqa->pqid, (int) $pqa->pqaid];
+            }
         }
 
         foreach ($question as $pqid => $qtype) {
             $pqid = intval($pqid);
             if (!isset($pollQuestions[$pqid])) {
                 continue; // question does not belong to this poll
+            }
+            // Ένα υποερώτημα αποθηκεύεται μόνο όταν επιλεγεί η απάντηση στο ερώτημα-γονέα που το αποκαλύπτει.
+            // Διαφορετικά, τιμές που έχουν απομείνει στη συνεδρία (π.χ. προσυμπληρωμένες από προηγούμενη υποβολή)
+            // ή σε κρυφά πεδία της φόρμας, θα αποθηκεύονταν ως απαντήσεις της τρέχουσας υποβολής.
+            if (isset($subQuestionParents[$pqid])) {
+                $parentSelected = false;
+                foreach ($subQuestionParents[$pqid] as [$parentQid, $parentAid]) {
+                    $parentAnswer = $answer[$parentQid] ?? null;
+                    $selectedAids = is_array($parentAnswer) ? $parentAnswer : [$parentAnswer];
+                    foreach ($selectedAids as $selectedAid) {
+                        if (is_scalar($selectedAid) && intval($selectedAid) === $parentAid) {
+                            $parentSelected = true;
+                            break 2;
+                        }
+                    }
+                }
+                if (!$parentSelected) {
+                    continue;
+                }
             }
             $qtype = $pollQuestions[$pqid]->qtype; // never trust the client-supplied type
             if ($qtype == QTYPE_MULTIPLE) {

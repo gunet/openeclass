@@ -508,7 +508,11 @@ function poll_results_per_question_or_user($pid, $questions, $form_question = 0,
                     $tool_content .= "<table class='table-default'>";
                     $tool_content .= "<thead><tr><th>$langPollUsersResponded</th><th></th></tr></thead>";
                     foreach ($result as $aid => $arr) {
-                        $answerText = q(Database::get()->querySingle("SELECT answer_text FROM poll_question_answer WHERE pqaid = ?d", $aid)->answer_text ?? ''); 
+                        if ($aid == -1) {
+                            $answerText = $langPollUnknown;
+                        } else {
+                            $answerText = q(Database::get()->querySingle("SELECT answer_text FROM poll_question_answer WHERE pqaid = ?d", $aid)->answer_text ?? '');
+                        }
                         $tool_content .= "<tr>";
                         $tool_content .= "<td>$answerText</td>";
                         if (!isset($_GET['format'])) { // without exporting to pdf
