@@ -214,7 +214,13 @@ function startModule(int $pathId, int $moduleId, int $attempt, $unitParamPlain):
                 if (!preg_match('#^https?://#i', $assetPath)) {
                     return $lp_error('Invalid link URL', 'LP_BAD_REQUEST');
                 }
-                $moduleStartAssetPage = $assetPath;
+                // Non-embeddable media links open via playlink.php for usage statistics
+                // and course completion.
+                $videolink = Database::get()->querySingle("SELECT `id` FROM `videolink`
+                        WHERE `course_id` = ?d AND `url` = ?s", $course_id, $assetPath);
+                $moduleStartAssetPage = $videolink
+                        ? "{$urlServer}modules/video/playlink.php?course=$course_code&id={$videolink->id}"
+                        : $assetPath;
             }
             break;
     } // end switch

@@ -46,6 +46,11 @@ if ($row) {
     ViewingEvent::trigger(ViewingEvent::NEWVIEW, $videoData);
 
     $vObj = MediaResourceFactory::initFromVideoLink($row);
-    echo MultimediaHelper::medialinkIframeObject($vObj);
+    $accessURL = $vObj->getAccessURL();
+    if (!MultimediaHelper::isEmbeddableMedialink($vObj->getPath()) && preg_match('#^https?://\S+\z#i', $accessURL)) {
+        header('Location: ' . $accessURL);
+    } else {
+        echo MultimediaHelper::medialinkIframeObject($vObj);
+    }
 } else
     header("Location: {$urlServer}modules/video/index.php?course=$course_code");

@@ -43,7 +43,7 @@ class MultimediaHelper {
      * @param  string $filename  - media filename
      * @return string
      */
-    public static function chooseMediaAhrefRaw($mediaDL, $mediaPlay, $title, $filename) {
+    public static function chooseMediaAhrefRaw($mediaDL, $mediaPlay, $title, $filename): string {
         $title = q($title);
         $filename = q($filename);
         $ahref = "<a href='$mediaDL' class='fileURL' target='_blank' title='$title'>" . $title . "</a>";
@@ -89,9 +89,15 @@ class MultimediaHelper {
      * @param  MediaResource $mediaRsrc
      * @return string
      */
-    public static function chooseMedialinkAhref($mediaRsrc) {
+    public static function chooseMedialinkAhref($mediaRsrc): string {
         $title = q($mediaRsrc->getTitle());
-        $ahref = "<a href='" . q($mediaRsrc->getPath()) . "' class='fileURL' target='_blank' title='$title'>$title</a>";
+        $playURL = $mediaRsrc->getPlayURL();
+        // Play media via playURL so that view is tracked for user progress
+        if (empty($playURL)) {
+            // Direct link to video if playURL is empty
+            $playURL = q($mediaRsrc->getPath());
+        }
+        $ahref = "<a href='$playURL' class='fileURL' target='_blank' title='$title'>$title</a>";
 
         if (self::isEmbeddableMedialink($mediaRsrc->getPath())) {
             $class = '';
@@ -117,12 +123,12 @@ class MultimediaHelper {
     /**
      * Construct a proper <object> html tag for each type of media.
      *
-     * @global MediaResource $mediaRsrc
+     * @param MediaResource $mediaRsrc
      * @return string
      */
-    public static function mediaHtmlObject($mediaRsrc) {
-        return self::mediaHtmlObjectRaw(
-                        $mediaRsrc->getAccessURL(), $mediaRsrc->getAccessURL(), $mediaRsrc->getPath());
+    public static function mediaHtmlObject($mediaRsrc): string {
+        return self::mediaHtmlObjectRaw($mediaRsrc->getAccessURL(),
+            $mediaRsrc->getAccessURL(), $mediaRsrc->getPath());
     }
 
     /**
@@ -134,7 +140,7 @@ class MultimediaHelper {
      * @param  string $mediaPath
      * @return string
      */
-    public static function mediaHtmlObjectRaw($mediaPlay, $mediaDL, $mediaPath = null) {
+    public static function mediaHtmlObjectRaw($mediaPlay, $mediaDL, $mediaPath = null): string {
         global $urlAppend;
 
         if ($mediaPath == null) {
@@ -222,7 +228,7 @@ class MultimediaHelper {
      * @param  string $enddiv
      * @return string
      */
-    public static function serveAudio($mime, $mediaPlay, $startdiv, $enddiv) {
+    public static function serveAudio($mime, $mediaPlay, $startdiv, $enddiv): string {
         global $urlAppend;
         return $startdiv . "
             <div id='media-element'>
@@ -250,7 +256,7 @@ class MultimediaHelper {
      * @param  string $enddiv
      * @return string
      */
-    public static function serveVideojs($mime, $mediaPlay, $startdiv, $enddiv) {
+    public static function serveVideojs($mime, $mediaPlay, $startdiv, $enddiv): string {
         global $urlAppend;
         $data_setup = [ 'responsive' => true ];
         $css = "<link rel='stylesheet' href='{$urlAppend}js/video.js/video-js.min.css'>";
@@ -294,7 +300,7 @@ class MultimediaHelper {
      * @param  MediaResource $mediaRsrc
      * @return string
      */
-    public static function medialinkIframeObject($mediaRsrc) {
+    public static function medialinkIframeObject($mediaRsrc): string {
         $mediaURL = q(urldecode(self::makeEmbeddableMedialink($mediaRsrc->getAccessURL())));
         $ret = '<!DOCTYPE HTML>
             <html><head>
@@ -319,7 +325,7 @@ class MultimediaHelper {
      *
      * @return boolean
      */
-    public static function isUsingIE() {
+    public static function isUsingIE(): bool {
         $u_agent = $_SERVER['HTTP_USER_AGENT'];
         return (preg_match('/MSIE/i', $u_agent)) ? true : false;
     }
@@ -329,7 +335,7 @@ class MultimediaHelper {
      *
      * @return boolean
      */
-    public static function isUsingFirefox() {
+    public static function isUsingFirefox(): bool {
         $u_agent = $_SERVER['HTTP_USER_AGENT'];
         return (preg_match('/Firefox/i', $u_agent)) ? true : false;
     }
@@ -339,7 +345,7 @@ class MultimediaHelper {
      *
      * @return boolean
      */
-    public static function isUsingIOS() {
+    public static function isUsingIOS(): bool {
         $u_agent = $_SERVER['HTTP_USER_AGENT'];
         return (preg_match('/iPhone/i', $u_agent) ||
                 preg_match('/iPod/i', $u_agent) ||
@@ -352,7 +358,7 @@ class MultimediaHelper {
      * @param  string  $filename
      * @return boolean
      */
-    public static function isSupportedImage($filename) {
+    public static function isSupportedImage($filename): bool {
         return in_array(get_file_extension($filename), self::getSupportedImages());
     }
 
@@ -362,7 +368,7 @@ class MultimediaHelper {
      * @param  string  $filename
      * @return boolean
      */
-    public static function isSupportedModalFile($filename) {
+    public static function isSupportedModalFile($filename): bool {
         return in_array(get_file_extension($filename), self::getSupportedModalFiles());
     }
 
@@ -372,7 +378,7 @@ class MultimediaHelper {
      * @param  string  $filename
      * @return boolean
      */
-    public static function isSupportedMedia($filename) {
+    public static function isSupportedMedia($filename): bool {
         return in_array(get_file_extension($filename), self::getSupportedMedia());
     }
 
@@ -382,7 +388,7 @@ class MultimediaHelper {
      * @param  string  $filename
      * @return boolean
      */
-    public static function isSupportedFile($filename) {
+    public static function isSupportedFile($filename): bool {
         return (self::isSupportedMedia($filename) || self::isSupportedImage($filename));
     }
 
@@ -392,7 +398,7 @@ class MultimediaHelper {
      * @param  string $medialink
      * @return boolean
      */
-    public static function isEmbeddableMedialink($medialink) {
+    public static function isEmbeddableMedialink($medialink): bool {
         $supported = array_merge(self::getYoutubePatterns(), self::getVimeoPatterns(), self::getDailymotionPatterns(), self::getNineSlidesPatterns(), self::getVokiPatterns());
         $ret = false;
 
@@ -411,7 +417,7 @@ class MultimediaHelper {
      * @param  string $medialink
      * @return string
      */
-    public static function makeEmbeddableMedialink($medialink) {
+    public static function makeEmbeddableMedialink($medialink): string {
         $matches = null;
 
         foreach (self::getYoutubePatterns() as $pattern) {
@@ -463,58 +469,58 @@ class MultimediaHelper {
 
     //--- Static properties ---//
 
-    public static function getObjectWidth() {
+    public static function getObjectWidth(): int {
         return ModalBoxHelper::getModalWidth() - 20;
     }
 
-    public static function getObjectHeight() {
+    public static function getObjectHeight(): int {
         return ModalBoxHelper::getModalHeight() - 20;
     }
 
-    public static function getSupportedMedia() {
+    public static function getSupportedMedia(): array {
         return array("asf", "avi", "wm", "wmv", "wma",
             "dv", "mov", "moov", "movie", "mp4", "mpg", "mpeg",
             "3gp", "3g2", "m2v", "aac", "m4a", "m4v",
             "mp3", "webm", "ogv", "ogg", "mka");
     }
 
-    public static function getSupportedImages() {
+    public static function getSupportedImages(): array {
         return array("jpg", "jpeg", "png", "gif", "bmp");
     }
 
-    public static function getSupportedModalFiles() {
+    public static function getSupportedModalFiles(): array {
         return array("htm", "html", "txt", "glo", "pdf");
     }
 
-    public static function getYoutubePatterns() {
+    public static function getYoutubePatterns(): array {
         return array('/youtube\.com\/v\/([^&^\?]+)/i',
             '/youtube\.com\/watch\?v=([^&]+)/i',
             '/youtube\.com\/embed\/([^&^\?]+)/i',
             '/youtu\.be\/([^&^\?]+)/i');
     }
 
-    public static function getVimeoPatterns() {
+    public static function getVimeoPatterns(): array {
         return array('/http:\/\/vimeo\.com\/([^&^\?]+)/i',
             '/player\.vimeo\.com\/video\/([^&^\?]+)/i');
     }
 
-    public static function getDailymotionPatterns() {
+    public static function getDailymotionPatterns(): array {
         return array('/dailymotion\.com.*\/video\/(([^&^\?^_]+))/i');
     }
 
-    public static function getNineSlidesPatterns() {
+    public static function getNineSlidesPatterns(): array {
         return array('/9slides\.com\/talks\/([^&^\?]+)/i');
     }
 
-    public static function getVokiPatterns() {
+    public static function getVokiPatterns(): array {
         return array('/voki\.com\/.*pickup?.*scid=([0-9]+).*chsm=([0-9a-fA-F]+)/i');
     }
 
-    public static function getStartPattern() {
+    public static function getStartPattern(): string {
         return '/start=([0-9]*)/i';
     }
 
-    public static function getEndPattern() {
+    public static function getEndPattern(): string {
         return '/end=([0-9]*)/i';
     }
 
