@@ -98,9 +98,9 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
         $langBBBNotifyUsers, $langBBBNotifyExternalUsers, $langBBBSessionMaxUsers,
         $langAllUsers, $langParticipants, $langBBBRecord,
         $langBBBSessionSuggestedUsers, $langBBBSessionSuggestedUsers2,
-        $langBBBAlertTitle, $langBBBAlertMaxParticipants, $langJQCheckAll, $langJQUncheckAll,
+        $langBBBAlertTitle, $langBBBAlertMaxParticipants,
         $langNewBBBSessionEnd, $langBBBEndHelpBlock, $langBBBExternalUsers,
-        $langReadMore, $langBBBmuteOnStart, $langBBBlockSettingsDisableCam,
+        $langBBBmuteOnStart, $langBBBlockSettingsDisableCam,
         $langBBBlockSettingsDisableMic, $langBBBlockSettingsDisablePrivateChat,
         $langBBBlockSettingsDisablePublicChat, $langBBBlockSettingsDisableNote,
         $langBBBlockSettingsHideUserList, $langBBBwebcamsOnlyForModerator,
@@ -127,10 +127,9 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
         $c = $bbb_max_part_per_room;
         $bbb_max_part_per_room_limit = true;
     }
-    $found_selected = false;
 
     if (isset($_GET['for_session'])) {
-        $for_session_module = $_GET['for_session'];
+        $for_session_module = intval($_GET['for_session']);
     } else {
         $for_session_module = 0;
     }
@@ -138,8 +137,7 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
     if ($session_id > 0 ) { // edit existing TC session
         $row = Database::get()->querySingle("SELECT * FROM tc_session WHERE id = ?d", $session_id);
         $status = ($row->active == 1 ? 1 : 0);
-        $record = ($row->record == "true" ? true : false);
-        $running_at = $row->running_at;
+        $record = $row->record == "true";
         $data_external_users = [];
         $unlock_interval = $row->unlock_interval;
         $r_group = explode(",",$row->participants);
