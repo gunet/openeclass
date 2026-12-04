@@ -62,21 +62,21 @@ if (!is_valid_activity_user($conference_activity, $conference_agent)) {
     redirect_to_home_page();
 }
 
-  $fileChatName = $coursePath . $course_code . '/'. $conference_id. '_chat.txt';
-  $tmpArchiveFile = $coursePath . $course_code . '/'. $conference_id. '_tmpChatArchive.txt';
+$fileChatName = $coursePath . $course_code . '/'. $conference_id. '_chat.txt';
+$tmpArchiveFile = $coursePath . $course_code . '/'. $conference_id. '_tmpChatArchive.txt';
 
-  $nick = uid_to_name($uid);
+$nick = uid_to_name($uid);
 
-  if ($GLOBALS['language'] == 'el') {
-      $timeNow = date("d-m-Y / H:i", time());
-  } else {
-      $timeNow = date("Y-m-d / H:i", time());
-  }
+if ($GLOBALS['language'] == 'el') {
+  $timeNow = date("d-m-Y / H:i", time());
+} else {
+  $timeNow = date("Y-m-d / H:i", time());
+}
 
-  if (!file_exists($fileChatName)) {
-      $fp = fopen($fileChatName, 'w') or die('<center>$langChatError</center>');
-      fclose($fp);
-  }
+if (!file_exists($fileChatName)) {
+  $fp = fopen($fileChatName, 'w') or die('<center>$langChatError</center>');
+  fclose($fp);
+}
 
 /* * ** The following is added for statistics purposes ** */
 require_once 'include/action.php';
@@ -85,12 +85,6 @@ $action->record(MODULE_ID_CHAT);
 /* * *********************************** */
 
 $toolName = $langChat;
-// guest user not allowed
-if (check_guest()) {
-    $tool_content .= "<div class='col-sm-12'><div class='alert alert-danger'><i class='fa-solid fa-circle-xmark fa-lg'></i><span>$langNoGuest</span></div></div>";
-    draw($tool_content, 2);
-}
-
 $head_content .= '<script type="text/javascript">
     function prepare_message() {
             document.chatForm.chatLine.value=document.chatForm.msg.value;

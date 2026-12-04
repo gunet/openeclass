@@ -179,77 +179,65 @@ if (isset($_GET['store']) && $is_editor) {
         $thisLine = preg_replace_callback('/\[m\].*?\[\/m\]/s', 'math_unescape', $thisLine);
         $newline = mathfilter($thisLine, 12, '../../courses/mathimg/');
         $str_1 = explode(' !@#$ ', $newline);
-        //New message system (3.0 generated conferences)
-        if (isset($str_1[1])) {
-            if (trim($str_1[1]) == "systemMsgClear" || trim($str_1[1]) == "systemMsgSave") {
-                if (trim($str_1[1]) == "systemMsgClear"){
-                    $class = 'alert-success';
-                    $alert_type_icon = 'fa-circle-check fa-lg';
-                } else {
-                    $class = 'alert-info';
-                    $alert_type_icon = 'fa-circle-info fa-lg';
-                }
-                echo "  <div class='row m-auto g-3'>
-                            <div class='col-12'>
-                                <div class='alert $class text-center'>
-                                    <i class='fa-solid $alert_type_icon'></i>
-                                    <span>
-                                        $str_1[0]
-                                    </span>
-                                </div>
-                            </div>
-                      </div>";
+        if (trim($str_1[1]) == "systemMsgClear" || trim($str_1[1]) == "systemMsgSave") {
+            if (trim($str_1[1]) == "systemMsgClear"){
+                $class = 'alert-success';
+                $alert_type_icon = 'fa-circle-check fa-lg';
             } else {
-                $user_id = intval(trim($str_1[1]));
-                $str_2 = explode(' - ', $str_1[0], 2);
-                $datetime = $str_2[0];
-                $str_3 = explode(' : ', $str_2[1]);
-                $username = $str_3[0];
-                if (isset($str_3[1])) {
-                    $usertext = $str_3[1];
-                } else {
-                    $usertext = '';
-                }
-                $token = token_generate($user_id, true);
-                $column_position = "";
-                if($user_id == $_SESSION['uid']){
-                    $column_position = "justify-content-md-start";
-                }else{
-                    $column_position = "justify-content-md-end";
-                }
-                echo "
-                <div class='row m-auto d-flex $column_position align-items-center g-3'>
-
-                        <div class='col-md-6 col-12'>
-                            <div class='text-heading-h6 mb-1' class='px-1'>$datetime</div>
-                            <div class='card panelCard card-default p-3' style='border-radius:10px;'>
-                                <div class='card-header p-0 border-0 d-flex justify-content-start align-items-center'>
-                                    <div class='d-flex justify-content-start align-items-center gap-2 flex-wrap'>
-                                        
-                                        <a href='{$urlServer}main/profile/display_profile.php?id=$user_id&amp;token=$token'>
-                                            ". profile_image($user_id, IMAGESIZE_SMALL, 'rounded-circle') ."
-                                        </a>
-                                        <p>". display_user($user_id, false, false) ."</p>
-                                        
-                                    </div>
-
-                                </div>
-                                <div class='card-body px-0 pt-3 pb-0'>
-                                    <p>" . q($usertext) . "</p>
-                                </div>
+                $class = 'alert-info';
+                $alert_type_icon = 'fa-circle-info fa-lg';
+            }
+            echo "  <div class='row m-auto g-3'>
+                        <div class='col-12'>
+                            <div class='alert $class text-center'>
+                                <i class='fa-solid $alert_type_icon'></i>
+                                <span>
+                                    $str_1[0]
+                                </span>
                             </div>
                         </div>
                   </div>";
-
+        } else {
+            $user_id = intval(trim($str_1[1]));
+            $str_2 = explode(' - ', $str_1[0], 2);
+            $datetime = $str_2[0];
+            $str_3 = explode(' : ', $str_2[1]);
+            $username = $str_3[0];
+            if (isset($str_3[1])) {
+                $usertext = $str_3[1];
+            } else {
+                $usertext = '';
             }
-        } else { //prior to version 3.0 generated conferences
-                echo "  <div class='row m-auto g-3'>
-                            <div class='col-12'>
-                                <div class='alert alert-info'>
-                                    $str_1[0]
+            $token = token_generate($user_id, true);
+            $column_position = "";
+            if ($user_id == $_SESSION['uid']) {
+                $column_position = "justify-content-md-start";
+            } else {
+                $column_position = "justify-content-md-end";
+            }
+            echo "
+            <div class='row m-auto d-flex $column_position align-items-center g-3'>
+
+                    <div class='col-md-6 col-12'>
+                        <div class='text-heading-h6 mb-1' class='px-1'>$datetime</div>
+                        <div class='card panelCard card-default p-3' style='border-radius:10px;'>
+                            <div class='card-header p-0 border-0 d-flex justify-content-start align-items-center'>
+                                <div class='d-flex justify-content-start align-items-center gap-2 flex-wrap'>
+                                    
+                                    <a href='{$urlServer}main/profile/display_profile.php?id=$user_id&amp;token=$token'>
+                                        ". profile_image($user_id, IMAGESIZE_SMALL, 'rounded-circle') ."
+                                    </a>
+                                    <p>". display_user($user_id, false, false) ."</p>
+                                    
                                 </div>
+
                             </div>
-                        </div>";
+                            <div class='card-body px-0 pt-3 pb-0'>
+                                <p>" . q($usertext) . "</p>
+                            </div>
+                        </div>
+                    </div>
+              </div>";
         }
     }
     echo "</body></html>";
