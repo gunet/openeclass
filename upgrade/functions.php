@@ -5423,7 +5423,7 @@ function update_upload_whitelists() {
         'mw2', 'dtd', 'aia', 'hex', 'mscz', 'pages', 'heic', 'piv', 'stk',
         'pptm', 'gfar', 'lab', 'lmsp', 'qrs', 'cpp', 'c', 'h', 'java', 'm', 'opus', 'mka'];
     $default_teacher_upload_whitelist = ['html', 'htm', 'svg', 'js',
-        'css', 'xml', 'xsl', 'tcl', 'sgml', 'sgm', 'ini', 'ds_store', 'dir',
+        'css', 'xml', 'xsl', 'tcl', 'sgml', 'sgm', 'ds_store', 'dir',
         'mom', 'gsp', 'kid', 'apk', 'woff', 'xsd', 'cur', 'lxf', 'a3p',
         'ypr', 'mw2', 'h5p', 'dtd', 'xsd', 'woff2', 'ppsm', 'jqz', 'jm',
         'data', 'jar', 'mkv'];
