@@ -93,7 +93,7 @@ class Log
         global $tool_content, $modules, $langCourseTools,
             $langNoUsersLog, $langDate, $langUser, $langAction, $langDetail, $langConfig,
             $langCourse, $langModule, $langAdminUsers, $langExternalLinks, $langCourseInfo,
-            $langModifyInfo, $langAbuseReport, $langIpAddress;
+            $langModifyInfo, $langAbuseReport, $langIpAddress, $langCourseUnits;
 
         $q1 = $q2 = $q3 = $q4 = '';
         $q1_terms = $q2_terms = $q3_terms = $q4_terms = [];
@@ -148,6 +148,8 @@ class Log
                     $tool_content .= "<div class='col-sm-12'><div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><span>$langModule: " . $langAbuseReport . "</span></div></div>";
                 } elseif ($module_id == MODULE_ID_COURSEINFO) {
                     $tool_content .= "<div class='col-sm-12'><div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><span>$langConfig</span></div></div>";
+                } elseif ($module_id == MODULE_ID_UNITS) {
+                    $tool_content .= "<div class='col-sm-12'><div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><span>$langModule: " . $langCourseUnits . "</span></div></div>";
                 } else {
                     $tool_content .= "<div class='col-sm-12'><div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><span>$langModule: " . $modules[$module_id]['title'] . "</span></div></div>";
                 }
@@ -205,6 +207,8 @@ class Log
                         $tool_content .= "<td>" . $langAbuseReport . "</td>";
                     } elseif ($mid == MODULE_ID_COURSEINFO) {
                         $tool_content .= "<td>" . $langModifyInfo . "</td>";
+                    } elseif ($mid == MODULE_ID_UNITS) {
+                        $tool_content .= "<td>" . $langCourseUnits . "</td>";
                     } else {
                         $tool_content .= "<td>" . $modules[$mid]['title'] . "</td>";
                     }
@@ -248,7 +252,7 @@ class Log
         global $tool_content, $modules, $langCourseTools,
             $langNoUsersLog, $langDate, $langUser, $langAction, $langDetail, $langConfig,
             $langCourse, $langModule, $langAdminUsers, $langExternalLinks, $langCourseInfo,
-            $langModifyInfo, $langAbuseReport, $langIpAddress;
+            $langModifyInfo, $langAbuseReport, $langIpAddress, $langCourseUnits;
 
         if (empty($user_ids)) {
             $tool_content .= "<div class='col-sm-12'>
@@ -337,6 +341,11 @@ class Log
                                         <i class='fa-solid fa-circle-info fa-lg'></i>
                                         <span>$langConfig</span>
                                       </div></div>";
+                } elseif ($module_id == MODULE_ID_UNITS) {
+                    $tool_content .= "<div class='col-sm-12'><div class='alert alert-info'>
+                                        <i class='fa-solid fa-circle-info fa-lg'></i>
+                                        <span>$langModule: " . $langCourseUnits . "</span>
+                                      </div></div>";
                 } else {
                     $tool_content .= "<div class='col-sm-12'><div class='alert alert-info'>
                                         <i class='fa-solid fa-circle-info fa-lg'></i>
@@ -385,6 +394,8 @@ class Log
                         $tool_content .= "<td>" . $langAbuseReport . "</td>";
                     } elseif ($mid == MODULE_ID_COURSEINFO) {
                         $tool_content .= "<td>" . $langModifyInfo . "</td>";
+                    } elseif ($mid == MODULE_ID_UNITS) {
+                        $tool_content .= "<td>" . $langCourseUnits . "</td>";
                     } else {
                         $tool_content .= "<td>" . $modules[$mid]['title'] . "</td>";
                     }
@@ -564,6 +575,9 @@ class Log
             case MODULE_ID_CHAT:
                 $content = $this->chat_action_details($details);
                 break;
+            case MODULE_ID_UNITS:
+                $content = $this->units_action_details($details);
+                break;
             /*case MODULE_ID_MINDMAP: $content = $this->mindmap_action_details($details);
                 break; */
             default:
@@ -571,6 +585,104 @@ class Log
                 break;
         }
         return $content;
+    }
+
+    /**
+     * @brief display action details in course units
+     * @param string $details
+     * @return string
+     */
+    private function units_action_details($details): string
+    {
+
+        global $langUnitTitle, $langUnitsTitle, $langVisibility, $langVisibleVals,
+            $langUnitCompletionActivated, $langUnitCompletionDeactivated, $langOfUnitCompletion,
+            $langDocument, $langText, $langInsertDivider, $langLearningPath, $langH5p,
+            $langVideo, $langVideoLinks, $langExercises, $langWorks, $langForums, $langWiki,
+            $langQuestionnaire, $langLinks, $langEBook, $langChat, $langBlog, $langInsertTcMeeting,
+            $langExternalResource, $langUnitActivity, $langDescription;
+
+        if (empty($details) || !is_string($details) || strpos($details, 'a:') !== 0) {
+            return q($details);
+        }
+
+        $d = @unserialize($details);
+
+        if ($d === false || !is_array($d)) {
+            return q($details);
+        }
+
+        // unit resource action
+        if (isset($d['resource']) || isset($d['res_type'])) {
+            $unit_resource_types = array(
+                'doc' => $langDocument ?? 'doc',
+                'text' => $langText ?? 'text',
+                'dvdr' => $langInsertDivider ?? 'dvdr',
+                'lp' => $langLearningPath ?? 'lp',
+                'h5p' => $langH5p ?? 'h5p',
+                'video' => $langVideo ?? 'video',
+                'videolink' => $langVideoLinks ?? 'videolink',
+                'videolinkcategory' => $langVideoLinks ?? 'videolinkcategory',
+                'exercise' => $langExercises ?? 'exercise',
+                'work' => $langWorks ?? 'work',
+                'topic' => $langForums ?? 'topic',
+                'forum' => $langForums ?? 'forum',
+                'wiki' => $langWiki ?? 'wiki',
+                'poll' => $langQuestionnaire ?? 'poll',
+                'link' => $langLinks ?? 'link',
+                'linkcategory' => $langLinks ?? 'linkcategory',
+                'ebook' => $langEBook ?? 'ebook',
+                'section' => $langEBook ?? 'section',
+                'subsection' => $langEBook ?? 'subsection',
+                'description' => $langDescription ?? 'description',
+                'chat' => $langChat ?? 'chat',
+                'blog' => $langBlog ?? 'blog',
+                'tc' => $langInsertTcMeeting ?? 'tc',
+                'extrepo' => $langExternalResource ?? 'extrepo',
+                'activity' => $langUnitActivity ?? 'activity',
+            );
+
+            $content = '';
+            if (!empty($d['unit'])) {
+                $content .= "$langUnitsTitle: &laquo;" . q($d['unit']) . "&raquo;";
+            }
+            if (!empty($d['res_type'])) {
+                $line = q($unit_resource_types[$d['res_type']] ?? $d['res_type']);
+                if (!empty($d['resource'])) {
+                    $line .= ': &laquo;' . q($d['resource']) . '&raquo;';
+                }
+                $content .= ($content === '' ? '' : '<br>') . $line;
+            }
+            if (isset($d['visible'])) {
+                $visible = intval($d['visible']);
+                $content .= ($content === '' ? '' : '<br>') . "$langVisibility: " . q($langVisibleVals[$visible] ?? '');
+            }
+            return $content;
+        }
+
+        $parts = [];
+        if (!empty($d['unit'])) {
+            $parts[] = "$langUnitTitle &laquo;" . q($d['unit']) . "&raquo;";
+        }
+        if (isset($d['visible'])) {
+            $visible = intval($d['visible']);
+            $parts[] = "$langVisibility: " . q($langVisibleVals[$visible] ?? '');
+        }
+        if (!empty($d['completion'])) {
+            switch ($d['completion']) {
+                case 'enable':
+                    $parts[] = $langUnitCompletionActivated;
+                    break;
+                case 'disable':
+                    $parts[] = $langUnitCompletionDeactivated;
+                    break;
+                default:
+                    $parts[] = $langOfUnitCompletion;
+                    break;
+            }
+        }
+
+        return empty($parts) ? q($details) : implode('&nbsp;&mdash;&nbsp;', $parts);
     }
 
     /**

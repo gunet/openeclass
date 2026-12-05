@@ -186,6 +186,27 @@ draw($tool_content, 2, null, $head_content);
 
 
 /**
+ * @brief log insertion of a resource in a course unit
+ * @param int $course_id
+ * @param int $unit_id
+ * @param string $type
+ * @param string $title
+ */
+function log_unit_resource_insert($course_id, $unit_id, $type, $title) {
+    static $unit_titles = [];
+    if (!array_key_exists($unit_id, $unit_titles)) {
+        $unit = Database::get()->querySingle("SELECT title FROM course_units WHERE id = ?d AND course_id = ?d", $unit_id, $course_id);
+        $unit_titles[$unit_id] = $unit ? $unit->title : '';
+    }
+    Log::record($course_id, MODULE_ID_UNITS, LOG_INSERT, array(
+        'unit' => $unit_titles[$unit_id],
+        'resource' => $title,
+        'res_type' => $type,
+        'unit_id' => $unit_id,
+    ));
+}
+
+/**
  * @brief insert docs in database
  * @param integer $id
  */
@@ -250,6 +271,7 @@ function insert_docs($id) {
                                             $id, $title, $comment, $order, $file->id);
             }
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'doc', $title);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -281,6 +303,7 @@ function insert_text($id) {
                                 comments = ?s, visible=1, `order` = ?d, `date`= " . DBHelper::timeAfter() . ", res_id = 0", $id, $comments, $order);
         }
         $uresId = $q->lastInsertID;
+        log_unit_resource_insert($course_id, $id, 'text', ellipsize(strip_tags($comments), 100));
         $searchEngine = SearchEngineFactory::create();
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -312,6 +335,7 @@ function insert_divider($id) {
                             comments = ?s, visible=1, `order` = ?d, `date`= " . DBHelper::timeAfter() . ", res_id = 0", $id, $divider, $order);
     }
     $uresId = $q->lastInsertID;
+    log_unit_resource_insert($course_id, $id, 'dvdr', '');
     $searchEngine = SearchEngineFactory::create();
     $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
     $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -347,6 +371,7 @@ function insert_lp($id) {
                     $id, $lp->name, $lp->comment, $lp->visible, $order, $lp->learnPath_id);
             }
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'lp', $lp->name);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -382,6 +407,7 @@ function insert_h5p($id) {
                     $id, $h5p->title, $order, $h5p->id);
             }
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'h5p', $h5p->title);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -415,6 +441,7 @@ function insert_video($id) {
                             comments = ?s, visible = 1, `order` = $order, `date` = " . DBHelper::timeAfter() . ", res_id = ?d",
                         $id, $videolinkcat->name, $videolinkcat->description, $videolinkcat->id);
             }
+            log_unit_resource_insert($course_id, $id, 'videolinkcategory', $videolinkcat->name);
         }
     }
     if (isset($_POST['video']) and count($_POST['video']) > 0) {
@@ -435,6 +462,7 @@ function insert_video($id) {
                                     $id, $row->title, $row->description, $res_id);
             }
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, $table, $row->title);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -488,6 +516,7 @@ function insert_work($id) {
                                         res_id = ?d", $id, $work->title, $work->description, $visibility, $order, $work->id);
             }
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'work', $work->title);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -529,6 +558,7 @@ function insert_exercise($id) {
                             $id, $exercise->title, $exercise->description, $visibility, $order, $exercise->id);
             }
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'exercise', $exercise->title);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -585,6 +615,11 @@ function insert_forum($id) {
                 }
             }
             $uresId = $q->lastInsertID;
+            if (count($ids) == 2) {
+                log_unit_resource_insert($course_id, $id, 'topic', $topic->title);
+            } else {
+                log_unit_resource_insert($course_id, $id, 'forum', $forum->name);
+            }
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -620,6 +655,7 @@ function insert_poll($id) {
             $id, $poll->name, $order, $poll->pid);
             }
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'poll', $poll->name);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -655,6 +691,7 @@ function insert_wiki($id) {
                                             $id, $wiki->title, $wiki->description, $order, $wiki->id);
             }
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'wiki', $wiki->title);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -692,6 +729,7 @@ function insert_link($id) {
                                 $id, $linkcat->name, $linkcat->description, $order, $linkcat->id);
             }
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'linkcategory', $linkcat->name);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
     }
@@ -711,6 +749,7 @@ function insert_link($id) {
             }
 
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'link', $link->title);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
     }
@@ -746,6 +785,7 @@ function insert_ebook($id) {
                     $id, $_POST[$type . '_title'][$ebook_id], $order, $ebook_id);
                 }
                 $uresId = $q->lastInsertID;
+                log_unit_resource_insert($course_id, $id, $type, $_POST[$type . '_title'][$ebook_id]);
                 $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
             }
         }
@@ -784,6 +824,7 @@ function insert_chat($id) {
             }
 
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'chat', $chat->conf_title);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -819,6 +860,7 @@ function insert_blog($id) {
                     $id, $blog->title, $blog->content, $order, $blog->id);
             }
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'blog', $blog->title);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -855,6 +897,7 @@ function insert_tc($id) {
                     $id, $tc->title, $tc->description, $order, $tc->id);
             }
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $id, 'tc', $tc->title);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
         }
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);

@@ -27,6 +27,30 @@ require_once 'include/lib/multimediahelper.class.php';
 require_once 'modules/group/group_functions.php';
 require_once 'include/lib/learnPathLib.inc.php';
 require_once 'modules/admin/modalconfirmation.php';
+require_once 'include/log.class.php';
+
+/**
+ * @brief log an action on a course unit resource
+ * @param int $action_type
+ * @param int $unit_id
+ * @param string $type
+ * @param string $resource
+ * @param array $extra
+ */
+function log_unit_resource_action($action_type, $unit_id, $type, $resource, array $extra = []) {
+    global $course_id;
+    static $unit_titles = [];
+    if (!array_key_exists($unit_id, $unit_titles)) {
+        $unit = Database::get()->querySingle("SELECT title FROM course_units WHERE id = ?d AND course_id = ?d", $unit_id, $course_id);
+        $unit_titles[$unit_id] = $unit ? $unit->title : '';
+    }
+    Log::record($course_id, MODULE_ID_UNITS, $action_type, array_merge(array(
+        'unit' => $unit_titles[$unit_id],
+        'resource' => $resource,
+        'res_type' => $type,
+        'unit_id' => $unit_id,
+    ), $extra));
+}
 
 /**
  * @brief  Process resource actions
@@ -67,6 +91,9 @@ function process_actions() {
                                         title = ?s,
                                         comments = ?s
                                         WHERE unit_id = ?d AND id = ?d", $restitle, $rescomments, $id, $res_id);
+            $resource = Database::get()->querySingle("SELECT type FROM unit_resources WHERE id = ?d", $res_id);
+            log_unit_resource_action(LOG_MODIFY, $id, $resource ? $resource->type : '',
+                $restitle !== '' ? $restitle : ellipsize(strip_tags($rescomments), 100));
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $res_id);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
             CourseXMLElement::refreshCourse($course_id, $course_code);
@@ -78,11 +105,14 @@ function process_actions() {
         $res_id = intval($_GET['del']);
         if (check_admin_unit_resource($res_id)) {
             // 1:1 model: extrepo placements own their external_resource row.
-            $unitRow = Database::get()->querySingle("SELECT type, res_id FROM unit_resources WHERE id = ?d", $res_id);
+            $unitRow = Database::get()->querySingle("SELECT title, type, res_id FROM unit_resources WHERE id = ?d", $res_id);
             Database::get()->query("DELETE FROM unit_resources WHERE id = ?d", $res_id);
             Database::get()->query("DELETE FROM course_units_activities WHERE id = ?d", $res_id);
             if ($unitRow && $unitRow->type === 'extrepo' && !empty($unitRow->res_id)) {
                 Database::get()->query("DELETE FROM external_resource WHERE id = ?d", $unitRow->res_id);
+            }
+            if ($unitRow) {
+                log_unit_resource_action(LOG_DELETE, $id, $unitRow->type, $unitRow->title);
             }
             $searchEngine->indexResource(ConstantsUtil::REQUEST_REMOVE, ConstantsUtil::RESOURCE_UNITRESOURCE, $res_id);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
@@ -94,6 +124,7 @@ function process_actions() {
     } elseif (isset($_REQUEST['del_act'])) { // delete resource from course unit
         $res_id = intval($_GET['del_act']);
         $act_id = $_GET['actid'];
+        $activity = Database::get()->querySingle("SELECT activity_id FROM course_units_activities WHERE id = ?d", $res_id);
         // 1:1 model: collect owned external_resource ids before unlinking.
         $extrepoIds = Database::get()->queryArray(
             "SELECT res_id FROM unit_resources WHERE activity_id = ?s AND type = 'extrepo'",
@@ -106,6 +137,9 @@ function process_actions() {
                 Database::get()->query("DELETE FROM external_resource WHERE id = ?d", $row->res_id);
             }
         }
+        if ($activity) {
+            log_unit_resource_action(LOG_DELETE, $id, 'activity', $activity->activity_id);
+        }
         //$searchEngine->indexResource(ConstantsUtil::REQUEST_REMOVE, ConstantsUtil::RESOURCE_UNITRESOURCE, $res_id);
         //$searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
         //CourseXMLElement::refreshCourse($course_id, $course_code);
@@ -116,9 +150,11 @@ function process_actions() {
     } elseif (isset($_REQUEST['vis'])) { // modify visibility in text resources only
         $res_id = intval($_REQUEST['vis']);
         if (check_admin_unit_resource($res_id)) {
-            $vis = Database::get()->querySingle("SELECT `visible` FROM unit_resources WHERE id = ?d", $res_id)->visible;
-            $newvis = ($vis == 1) ? 0 : 1;
+            $resource = Database::get()->querySingle("SELECT title, type, `visible` FROM unit_resources WHERE id = ?d", $res_id);
+            $newvis = ($resource->visible == 1) ? 0 : 1;
             Database::get()->query("UPDATE unit_resources SET visible = '$newvis' WHERE id = ?d", $res_id);
+            log_unit_resource_action(LOG_MODIFY, $id, $resource->type, $resource->title,
+                array('visible' => $newvis));
             //$searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $res_id);
             //$searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
             //CourseXMLElement::refreshCourse($course_id, $course_code);
@@ -130,9 +166,11 @@ function process_actions() {
 
         $res_id = intval($_REQUEST['vis_act']);
 
-        $vis = Database::get()->querySingle("SELECT `visible` FROM course_units_activities WHERE id = ?d", $res_id)->visible;
-        $newvis = ($vis == 1) ? 0 : 1;
+        $activity = Database::get()->querySingle("SELECT activity_id, `visible` FROM course_units_activities WHERE id = ?d", $res_id);
+        $newvis = ($activity->visible == 1) ? 0 : 1;
         Database::get()->query("UPDATE course_units_activities SET visible = '$newvis' WHERE id = ?d", $res_id);
+        log_unit_resource_action(LOG_MODIFY, $id, 'activity', $activity->activity_id,
+            array('visible' => $newvis));
         //$searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
         // CourseXMLElement::refreshCourse($course_id, $course_code);
         Session::flash('message', $langViMod);
@@ -190,6 +228,10 @@ function handle_unit_info_edit() {
         }
         $moduleTag = new ModuleElement($unit_id);
         $moduleTag->syncTags($tagsArray);
+        Log::record($course_id, MODULE_ID_UNITS, LOG_MODIFY, array(
+            'unit' => $title,
+            'unit_id' => $unit_id,
+        ));
         $successmsg = $langCourseUnitModified;
     } else { // add new course unit
         $order = units_get_maxorder()+1;
@@ -208,6 +250,10 @@ function handle_unit_info_edit() {
             $title, $descr, $unitdurationfrom, $unitdurationto, $visible, $assign_to_specific, $order, $course_id);
 
         $unit_id = $q->lastInsertID;
+        Log::record($course_id, MODULE_ID_UNITS, LOG_INSERT, array(
+            'unit' => $title,
+            'unit_id' => $unit_id,
+        ));
         // course unit assigned info (if any)
         unit_assign_to($unit_id, $assign_to_specific, filter_input(INPUT_POST, 'ingroup', FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY));
 

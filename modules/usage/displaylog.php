@@ -231,7 +231,11 @@ if (!isset($_GET['from_other'])) {
             <label for="id_u_module_id" class="col-12 control-label-notes">' . $langLogModules . ' </label>
             <div class="col-12"><select name="u_module_id" class="form-select" id="id_u_module_id">';
         $tool_content .= "<option value='-1'>$langAllModules</option>";
-        foreach ($modules as $m => $mid) {
+        $log_modules = $modules;
+        if (!isset($log_modules[MODULE_ID_UNITS])) {
+            $log_modules[MODULE_ID_UNITS] = array('title' => $langCourseUnits);
+        }
+        foreach ($log_modules as $m => $mid) {
             $extra = '';
             if ($u_module_id == $m) {
                 $extra = 'selected';

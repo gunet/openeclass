@@ -153,6 +153,7 @@ function insert_extrepo($unit_id) {
         
         if ($q) {
             $uresId = $q->lastInsertID;
+            log_unit_resource_insert($course_id, $unit_id, 'extrepo', $resource['title']);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNITRESOURCE, $uresId);
             $insertedCount++;
         }

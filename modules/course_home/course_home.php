@@ -125,6 +125,7 @@ if ($is_editor) {
                 "SELECT res_id FROM unit_resources WHERE unit_id = ?d AND type = 'extrepo'",
                 $id
             );
+            $unit = Database::get()->querySingle("SELECT title FROM course_units WHERE id = ?d AND course_id = ?d", $id, $course_id);
             Database::get()->query('DELETE FROM course_units WHERE id = ?d', $id);
             Database::get()->query('DELETE FROM unit_resources WHERE unit_id = ?d', $id);
             Database::get()->query("DELETE FROM course_units_to_specific WHERE unit_id = ?d", $id);
@@ -137,15 +138,26 @@ if ($is_editor) {
             $searchEngine->indexResource(ConstantsUtil::REQUEST_REMOVEBYUNIT, ConstantsUtil::RESOURCE_UNITRESOURCE, $id);
             $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
             CourseXMLElement::refreshCourse($course_id, $course_code);
+            if ($unit) {
+                Log::record($course_id, MODULE_ID_UNITS, LOG_DELETE, array(
+                    'unit' => $unit->title,
+                    'unit_id' => $id,
+                ));
+            }
             Session::flash('message',$langCourseUnitDeleted);
             Session::flash('alert-class', 'alert-success');
             redirect_to_home_page("courses/$course_code/");
         }
     } elseif (isset($_REQUEST['vis'])) { // modify visibility
         $id = intval(getDirectReference($_REQUEST['vis']));
-        $vis = Database::get()->querySingle("SELECT `visible` FROM course_units WHERE id = ?d", $id)->visible;
-        $newvis = ($vis == 1) ? 0 : 1;
+        $unit = Database::get()->querySingle("SELECT title, `visible` FROM course_units WHERE id = ?d", $id);
+        $newvis = ($unit->visible == 1) ? 0 : 1;
         Database::get()->query("UPDATE course_units SET visible = ?d WHERE id = ?d AND course_id = ?d", $newvis, $id, $course_id);
+        Log::record($course_id, MODULE_ID_UNITS, LOG_MODIFY, array(
+            'unit' => $unit->title,
+            'visible' => $newvis,
+            'unit_id' => $id,
+        ));
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_UNIT, $id);
         $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_COURSE, $course_id);
         CourseXMLElement::refreshCourse($course_id, $course_code);
