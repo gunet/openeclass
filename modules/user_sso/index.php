@@ -28,6 +28,7 @@ $session_id = $_GET['session'];
 
 session_id($session_id);
 session_start();
+$secondfa_excluded = true;
 require_once '../../include/init.php';
 require_once 'include/log.class.php';
 require_once 'modules/auth/auth.inc.php';

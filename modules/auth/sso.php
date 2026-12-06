@@ -17,6 +17,7 @@
  *
  */
 
+$secondfa_excluded = true;
 include '../../include/baseTheme.php';
 include 'auth.inc.php';
 
@@ -28,6 +29,8 @@ if (!token_validate("login user=$_GET[user]", $_GET['token'], 500)) {
     Session::Messages('Login link expired - please try again', 'alert-warning');
     redirect_to_home_page();
 }
+
+secondfaApp::clearSessionState();
 
 if (get_config('case_insensitive_usernames')) {
     $sqlLogin = "COLLATE utf8mb4_general_ci = ?s";

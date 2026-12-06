@@ -357,6 +357,23 @@ if (!isset($guest_allowed) || $guest_allowed != true) {
     }
 }
 
+// second factor authentication required
+if ($uid && isset($_SESSION['secondfa_required']) && !isset($secondfa_excluded)
+        && !(defined('M_INIT') && M_INIT) && !isset($_GET['logout'])) {
+    $secondfa_connector = get_config('secondfa_connector');
+    if (get_config('ext_2fa_enabled') !== '1' || !in_array($secondfa_connector, ['g2fa'], true)) {
+        secondfa_clear_state();
+    } else {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            $next = secondfa_normalize_next($_SERVER['REQUEST_URI'] ?? '');
+            if ($next !== '') {
+                $_SESSION['secondfa_next'] = $next;
+            }
+        }
+        redirect_to_home_page('modules/auth/secondfa.php');
+    }
+}
+
 // mail verification required
 if (isset($_SESSION['mail_verification_required']) && !isset($mail_ver_excluded)) {
     // don't redirect to mail verification on logout

@@ -1733,10 +1733,12 @@ $db->query("CREATE TABLE `auth` (
     `auth_instructions` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
     `auth_title` text CHARACTER SET utf8mb4,
     `auth_default` TINYINT NOT NULL default 0,
+    `auth_2fa` TINYINT NOT NULL default 0,
     PRIMARY KEY (`auth_id`))
     $tbl_options");
 
-$db->query("INSERT INTO `auth` VALUES
+$db->query("INSERT INTO `auth`
+    (`auth_id`, `auth_name`, `auth_settings`, `auth_instructions`, `auth_title`, `auth_default`) VALUES
     (1, 'eclass', '', '', '', 1),
     (2, 'pop3', '', '', '', 0),
     (3, 'imap', '', '', '', 0),
@@ -3242,9 +3244,16 @@ $db->query("CREATE TABLE `sticky_notes_post` (
     ) $tbl_options");
 
 $db->query("CREATE TABLE secondfactorauth (
-        id int NOT NULL,
-        secret varchar(100) NOT NULL,
-        FOREIGN KEY (id) REFERENCES user(id) ON UPDATE CASCADE ON DELETE CASCADE
+        id int NOT NULL AUTO_INCREMENT,
+        user_id int NOT NULL,
+        type tinyint unsigned NOT NULL DEFAULT 1,
+        secret varchar(255) NOT NULL,
+        created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_used_at datetime NULL DEFAULT NULL,
+        used_at datetime NULL DEFAULT NULL,
+        PRIMARY KEY (id),
+        KEY user_id_type (user_id, type),
+        CONSTRAINT secondfactorauth_user_fk FOREIGN KEY (user_id) REFERENCES user(id) ON UPDATE CASCADE ON DELETE CASCADE
       ) $tbl_options");
 
 $db->query("CREATE TABLE `cadmos_course` (

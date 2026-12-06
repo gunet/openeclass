@@ -69,6 +69,15 @@ if ($u) {
         Session::flash('alert-class', 'alert-danger');
         redirect_to_home_page('modules/admin/');
     }
+    if (isset($_POST['reset_secondfa'])) {
+        if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+            csrf_token_error();
+        }
+        checkSecondFactorChallenge();
+        secondfaApp::deleteAllFactors($u);
+        Session::Messages($langSecondfaResetSuccess, 'alert-success');
+        redirect_to_home_page('modules/admin/edituser.php?u=' . $u);
+    }
     if (isset($_POST['submit_editauth'])) {
         if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
         checkSecondFactorChallenge();
@@ -206,6 +215,7 @@ if ($u) {
         $data['checked'] = (!$info->disable_course_registration) ? 'checked' : '';
         // Show HybridAuth provider data
         $data['ext_uid'] = Database::get()->queryArray('SELECT * FROM user_ext_uid WHERE user_id = ?d', $u);
+        $data['user_has_secondfa'] = secondfaApp::hasTotpFactor($u);
 
         $data['sql'] = Database::get()->queryArray("SELECT a.code, a.title, a.id, a.visible, DATE(b.reg_date) AS reg_date, b.status, b.editor
                             FROM course AS a

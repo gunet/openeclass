@@ -80,9 +80,22 @@
                                 @include('admin.users.auth.methods.keycloak')
                             @break
                         @endswitch
+
+                        <div class='form-group mt-4'>
+                            <label for='auth_2fa' class='col-sm-12 control-label-notes'>{{ trans('langSecondfaPolicy') }}</label>
+                            <div class='col-sm-12'>
+                                <select class='form-select' name='auth_2fa' id='auth_2fa'>
+                                    <option value='0' @if (intval($auth_2fa ?? 0) === 0) selected @endif>{{ trans('langSecondfaDisallow') }}</option>
+                                    <option value='1' @if (intval($auth_2fa ?? 0) === 1) selected @endif>{{ trans('langSecondfaOptional') }}</option>
+                                    <option value='2' @if (intval($auth_2fa ?? 0) === 2) selected @endif>{{ trans('langSecondfaMandatory') }}</option>
+                                </select>
+                                <span class='help-block'>{{ trans('langSecondfaPolicyHelp') }}</span>
+                            </div>
+                        </div>
+
                         {!! showSecondFactorChallenge() !!}
 
-                        <div class='form-group mt-5'>
+                        <div class='form-group mt-4'>
                             <div class='col-12 d-flex justify-content-end align-items-center gap-2'>
                                 <input class='btn submitAdminBtn' type='submit' name='submit' value='{{ trans('langSubmit') }}'>
                                 <a class='btn cancelAdminBtn' href='auth.php'>{{ trans('langCancel') }}</a>

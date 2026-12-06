@@ -36,6 +36,7 @@ $data['callback_url'] = null;
 if (isset($_REQUEST['auth']) && is_numeric($_REQUEST['auth'])) {
     $data['auth'] = $auth = intval($_REQUEST['auth']); // $auth gets the integer id of the auth method if it is set
     $data['auth_data'] = $auth_data = get_auth_settings($auth);
+    $data['auth_2fa'] = intval($auth_data['auth_2fa'] ?? 0);
     if ($auth == 7) {
         load_js('tools.js');
         load_js('slimselect');
@@ -126,6 +127,11 @@ if (empty($ldap_login_attr)) {
 
 if (isset($_POST['submit'])) {
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+    checkSecondFactorChallenge();
+    $auth_2fa = isset($_POST['auth_2fa']) ? intval($_POST['auth_2fa']) : 0;
+    if (!in_array($auth_2fa, [0, 1, 2], true)) {
+        $auth_2fa = 0;
+    }
     if ($minedu_department_association) {
         $minedu_assoc = json_decode($minedu_department_association, true);
         if ($minedu_assoc !== null) {
@@ -280,16 +286,17 @@ if (isset($_POST['submit'])) {
     $auth_settings = serialize($settings);
 
     $result = Database::get()->query('INSERT INTO auth
-        (auth_id, auth_name, auth_settings, auth_instructions, auth_default, auth_title) VALUES
-        (?d, ?s, ?s, ?s, 1, ?s) ON DUPLICATE KEY UPDATE
+        (auth_id, auth_name, auth_settings, auth_instructions, auth_default, auth_title, auth_2fa) VALUES
+        (?d, ?s, ?s, ?s, 1, ?s, ?d) ON DUPLICATE KEY UPDATE
             auth_settings = VALUES(auth_settings),
             auth_instructions = VALUES(auth_instructions),
             auth_default = GREATEST(auth_default, 1),
-            auth_title = VALUES(auth_title)',
+            auth_title = VALUES(auth_title),
+            auth_2fa = VALUES(auth_2fa)',
         function ($error) use (&$tool_content, $langErrActiv) {
             Session::flash('message',$langErrActiv);
             Session::flash('alert-class', 'alert-warning');
-        }, $auth, $auth_ids[$auth], $auth_settings, $auth_instructions, $auth_title);
+        }, $auth, $auth_ids[$auth], $auth_settings, $auth_instructions, $auth_title, $auth_2fa);
 
     if ($result) {
         if ($result->affectedRows == 1) {

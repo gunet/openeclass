@@ -82,6 +82,8 @@ class Transition {
                 $_SESSION['cas_surname'], $this->userid);
 
             $_SESSION['uid'] = $this->userid;
+            $_SESSION['login_method'] = 'cas';
+            secondfaApp::markRequiredForLogin($this->userid, 'cas');
             //print_a($_SESSION); die;
             header("Location: $urlServer");
         }

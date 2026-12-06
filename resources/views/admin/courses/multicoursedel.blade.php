@@ -32,6 +32,7 @@
                                         <div class='col-sm-12'>{!! text_area('courses', 20, 80, '', 'id="courses_id"') !!}</div>
                                     </div>
 
+                                    {!! showSecondFactorChallenge() !!}
                                     <div class='form-group mt-5'>
                                         <div class='col-12 d-flex justify-content-end align-items-center gap-2'>
                                             <input class='btn submitAdminBtn' type='submit' name='submit' value='{{ trans('langSubmit') }}'>

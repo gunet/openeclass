@@ -65,6 +65,7 @@
                         <table class='table-default'>
                             <thead class='list-header'>
                                 <th>{{ trans('langAllAuthTypes') }}</th>
+                                <th>{{ trans('langSecondfaPolicy') }}</th>
                                 <th aria-label="{{ trans('langSettingSelect') }}">{!! icon('fa-gears', trans('langActions')) !!}</th>
                             </thead>
                             <tbody>
@@ -76,6 +77,16 @@
                                             <small>
                                                 <span class='label label-default'>{{ trans('langPrimaryAuthType') }}</span>
                                             </small>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @php $sfa_policy = intval($authMethod->auth_2fa ?? 0); @endphp
+                                        @if ($sfa_policy === 2)
+                                            <span class='badge bg-danger'>{{ trans('langSecondfaMandatory') }}</span>
+                                        @elseif ($sfa_policy === 1)
+                                            <span class='badge bg-info text-dark'>{{ trans('langSecondfaOptional') }}</span>
+                                        @else
+                                            <span class='badge bg-secondary'>{{ trans('langSecondfaDisallow') }}</span>
                                         @endif
                                     </td>
                                     <td class='option-btn-cell text-end'>

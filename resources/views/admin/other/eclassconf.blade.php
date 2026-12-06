@@ -1281,7 +1281,7 @@
                                 </div>
                             </div>
 
-                            {!! showSecondFactorChallenge() !!}
+                            {!! showSecondFactorChallenge(extra_class: 'mt-4') !!}
 
                             <div class='form-group mt-5'>
                                 <div class='col-12 d-flex justify-content-end align-items-center gap-2'>

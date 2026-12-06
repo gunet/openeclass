@@ -199,6 +199,14 @@
                             <input type='hidden' name='u_submitted' value='1'>
                             <input type='hidden' name='registered_at' value='{{ $info->registered_at }}'>
                             {!! showSecondFactorChallenge() !!}
+                            @if ($user_has_secondfa)
+                                <div class='col-12 mt-3'>
+                                    <button class='btn deleteAdminBtn' type='submit' name='reset_secondfa'
+                                            onclick='return confirm({{ json_encode(trans('langSecondfaResetConfirm')) }});'>
+                                        {{ trans('langSecondfaReset') }}
+                                    </button>
+                                </div>
+                            @endif
                             <div class='col-12 mt-5 d-flex justify-content-end align-items-center'>
                                 <input class='btn submitAdminBtn' type='submit' name='submit_edituser' value='{{ trans('langSubmit') }}'>
                             </div>

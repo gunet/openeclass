@@ -33,10 +33,13 @@ $navigation[] = array('url' => 'index.php', 'name' => $langAdmin);
 $navigation[] = array('url' => 'extapp.php', 'name' => $langExtAppConfig);
 
 // Scan the connectors directory and locate the appropriate classes
-$data['connectorClasses'] = secondfaApp::getsecondfaServices();
+$connectorClasses = secondfaApp::getsecondfaServices();
+$data['connectorClasses'] = $connectorClasses;
 if (isset($_POST['submit'])) {
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
-    set_config('secondfa_connector', $_POST['formconnector']);
+    if (in_array($_POST['formconnector'] ?? '', $connectorClasses, true)) {
+        set_config('secondfa_connector', $_POST['formconnector']);
+    }
     foreach($connectorClasses as $curConnectorClass) {
         $connector = new $curConnectorClass();
         foreach($connector->getConfigFields() as $curField => $curLabel) {
@@ -53,7 +56,7 @@ if (isset($_POST['submit'])) {
 $toolName = $langBasicCfgSetting;
 $data['connectorOptions'] = array_map(function($connectorClass) {
     $connector = new $connectorClass();
-    $selected = q(get_config('asecondfa_connector')) == $connectorClass ? " selected='selected'" : '';
+    $selected = get_config('secondfa_connector') === $connectorClass ? " selected='selected'" : '';
     return "<option value='$connectorClass'$selected>".$connector->getName()."</option>";
 }, $data['connectorClasses']);
 // Display link to index.php

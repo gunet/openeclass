@@ -7001,6 +7001,23 @@ $langSFAadd = 'Ενεργοποίηση του 2FA';
 $langSFATypeWYS = 'Πληκτρολογήστε τον κωδικό που εμφανίζει η εφαρμογή 2FA';
 $langSFAScan = 'Σαρώστε το παρακάτω με την εφαρμογή 2FA';
 $langsecondfaUpdated = 'Οι ρυθμίσεις του λογισμικού 2FA ενημερώθηκαν με επιτυχία';
+$langSecondfaPolicy = 'Πολιτική 2FA';
+$langSecondfaPolicyHelp = 'Ελέγχει αν αυτή η μέθοδος πιστοποίησης απαιτεί δεύτερο παράγοντα. Ισχύει μόνο όταν η εξωτερική εφαρμογή 2FA είναι ενεργοποιημένη και έχει επιλεγεί connector.';
+$langSecondfaDisallow = 'Απαγόρευση 2FA';
+$langSecondfaOptional = 'Προαιρετικό 2FA';
+$langSecondfaMandatory = 'Υποχρεωτικό 2FA';
+$langSecondfaLoginTitle = 'Επαλήθευση σε δύο βήματα';
+$langSecondfaLoginPrompt = 'Εισαγάγετε τον 6ψήφιο κωδικό από την εφαρμογή authenticator';
+$langSecondfaEnrollPrompt = 'Ο λογαριασμός σας απαιτεί επαλήθευση σε δύο βήματα. Σαρώστε τον κωδικό QR και εισαγάγετε τον κωδικό που θα δημιουργηθεί.';
+$langSecondfaMandatoryNotice = 'Το 2FA είναι υποχρεωτικό για τον λογαριασμό σας και δεν μπορεί να απενεργοποιηθεί.';
+$langSecondfaTooManyAttempts = 'Πάρα πολλές λανθασμένες προσπάθειες 2FA. Συνδεθείτε ξανά.';
+$langSecondfaReset = 'Επαναφορά 2FA';
+$langSecondfaResetConfirm = 'Επαναφορά του 2FA αυτού του χρήστη; Ο χρήστης θα πρέπει να εγγραφεί ξανά.';
+$langSecondfaResetSuccess = 'Το 2FA επαναφέρθηκε για αυτόν τον χρήστη.';
+$langSecondfaNotConfigured = 'Αυτός ο χρήστης δεν έχει ρυθμίσει 2FA.';
+$langSecondfaTypeTotp = 'Εφαρμογή authenticator (TOTP)';
+$langSecondfaTypeRecovery = 'Κωδικός ανάκτησης';
+$langSecondfaTypeUnknown = 'Άγνωστος παράγοντας';
 
 // scenarios edit
 $langAutoJudgeEnable = 'Αυτόματος Κριτής';

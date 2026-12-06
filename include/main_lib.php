@@ -5051,6 +5051,68 @@ function login_hook($options) {
 
 
 /**
+ * Load the 2FA application class on pages that have not loaded it yet.
+ */
+function secondfa_load_app() {
+    if (!class_exists('secondfaApp', false)) {
+        require_once __DIR__ . '/../modules/admin/extconfig/secondfaapp.php';
+    }
+}
+
+/**
+ * Clear all session state related to a pending 2FA login or enrollment.
+ */
+function secondfa_clear_state() {
+    unset($_SESSION['secondfa_required'], $_SESSION['secondfa_auth_id'],
+        $_SESSION['secondfa_next'], $_SESSION['secondfa_attempts'],
+        $_SESSION['sfatempkey'], $_SESSION['sfatempqr'], $_SESSION['sfakey']);
+}
+
+/**
+ * Convert a request URI into a safe platform-relative redirect path.
+ * Returns an empty string for absolute URLs, traversal paths and malformed
+ * input.
+ */
+function secondfa_normalize_next($uri) {
+    global $urlAppend;
+
+    $uri = (string) $uri;
+    if ($uri === '' || str_contains($uri, "\0")) {
+        return '';
+    }
+    $parts = parse_url($uri);
+    if ($parts === false || isset($parts['scheme']) || isset($parts['host'])) {
+        return '';
+    }
+    $path = $parts['path'] ?? '';
+    if ($path === '' || str_starts_with($path, '//') || str_contains($path, '\\')) {
+        return '';
+    }
+    if ($urlAppend && $urlAppend !== '/') {
+        $prefix = rtrim($urlAppend, '/');
+        if ($path === $prefix) {
+            $path = '';
+        } elseif (str_starts_with($path, $prefix . '/')) {
+            $path = substr($path, strlen($prefix) + 1);
+        }
+    }
+    $path = ltrim($path, '/');
+    if ($path === '' || preg_match('#(^|/)\.\.(/|$)#', $path)) {
+        return '';
+    }
+    $decoded_path = rawurldecode($path);
+    if (str_contains($decoded_path, "\0") || str_contains($decoded_path, '..') ||
+            str_contains($decoded_path, '\\') || str_starts_with($decoded_path, '//') ||
+            preg_match('/%2e|%2f|%5c/i', $decoded_path)) {
+        return '';
+    }
+    if (!empty($parts['query'])) {
+        $path .= '?' . $parts['query'];
+    }
+    return $path;
+}
+
+/**
  * Show Second Factor Initialization Dialog in User Profile
  *
  * @return string
@@ -5059,15 +5121,22 @@ function login_hook($options) {
 function showSecondFactorUserProfile(){
     global $langSFAConf;
 
-    $connector = secondfaApp::getsecondfa();
-    if($connector->isEnabled()) {
-        return "<div class='form-group'>
-                  <strong>" . $langSFAConf . "</strong>
-                  <div class='col-sm-12'>". secondfaApp::showUserProfile($_SESSION['uid']) . "</div>
-                </div>";
-    } else {
-        return "";
+    secondfa_load_app();
+    if (!secondfaApp::globallyEnabled()) {
+        return '';
     }
+    $policy = secondfaApp::policyForUser(intval($_SESSION['uid']));
+    if ($policy === 0) {
+        return '';
+    }
+    $profile = secondfaApp::showUserProfile(intval($_SESSION['uid']), $policy);
+    if ($profile === '') {
+        return '';
+    }
+    return "<div class='form-group'>
+              <strong>" . $langSFAConf . "</strong>
+              <div class='col-sm-12'>" . $profile . "</div>
+            </div>";
 }
 
 /**
@@ -5077,13 +5146,14 @@ function showSecondFactorUserProfile(){
  * @return string
  */
 function saveSecondFactorUserProfile() {
-
-    $connector = secondfaApp::getsecondfa();
-    if($connector->isEnabled()){
-        return secondfaApp::saveUserProfile($_SESSION['uid']);
-    } else {
-        return "";
+    secondfa_load_app();
+    if (!secondfaApp::globallyEnabled()) {
+        return '';
     }
+    if (secondfaApp::policyForUser(intval($_SESSION['uid'])) === 0) {
+        return '';
+    }
+    return secondfaApp::saveUserProfile(intval($_SESSION['uid']));
 }
 
 
@@ -5092,25 +5162,26 @@ function saveSecondFactorUserProfile() {
  *
  * @return string
  */
-function showSecondFactorChallenge() {
+function showSecondFactorChallenge($extra_class = '') {
     global $langSFAType;
 
-    $connector = secondfaApp::getsecondfa();
-    if($connector->isEnabled()) {
-        $challenge = secondfaApp::showChallenge($_SESSION['uid']);
-        if ($challenge!="") {
-            return "<div class='col-sm-12 control-label-notes mb-2'>
-                        $langSFAType
-                    </div>
-                    <div class='col-sm-4'>
-                        $challenge
-                    </div>";
-        } else {
-            return "";
-        }
-    } else {
-        return "";
+    secondfa_load_app();
+    if (!secondfaApp::globallyEnabled() || secondfaApp::policyForSession() === 0) {
+        return '';
     }
+    $challenge = secondfaApp::showChallenge(intval($_SESSION['uid']));
+    if ($challenge != '') {
+        if ($extra_class !== '') {
+            $extra_class = ' ' . $extra_class;
+        }
+        return "<div class='col-sm-12 control-label-notes mb-2$extra_class'>
+                    $langSFAType
+                </div>
+                <div class='col-sm-4'>
+                    $challenge
+                </div>";
+    }
+    return '';
 }
 
 /**
@@ -5120,12 +5191,11 @@ function showSecondFactorChallenge() {
  * @return string
  */
 function checkSecondFactorChallenge(){
-    $connector = secondfaApp::getsecondfa();
-    if ($connector->isEnabled()) {
-        return secondfaApp::checkChallenge($_SESSION['uid']);
-    } else {
-        return "";
+    secondfa_load_app();
+    if (!secondfaApp::globallyEnabled() || secondfaApp::policyForSession() === 0) {
+        return 'OK';
     }
+    return secondfaApp::checkChallenge(intval($_SESSION['uid']));
 }
 
 

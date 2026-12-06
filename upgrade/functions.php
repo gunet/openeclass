@@ -4367,6 +4367,58 @@ function upgrade_to_4_5($tbl_options) : void
     if (!DBHelper::fieldExists('group_category', 'visible')) {
         Database::get()->query("ALTER TABLE `group_category` ADD `visible` TINYINT NOT NULL DEFAULT 1");
     }
+
+    if (!DBHelper::fieldExists('auth', 'auth_2fa')) {
+        Database::get()->query("ALTER TABLE `auth` ADD `auth_2fa` TINYINT NOT NULL DEFAULT 0 AFTER `auth_default`");
+    }
+
+    if (!DBHelper::tableExists('secondfactorauth')) {
+        Database::get()->query("CREATE TABLE `secondfactorauth` (
+            `id` int NOT NULL AUTO_INCREMENT,
+            `user_id` int NOT NULL,
+            `type` tinyint unsigned NOT NULL DEFAULT 1,
+            `secret` varchar(255) NOT NULL,
+            `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `last_used_at` datetime NULL DEFAULT NULL,
+            `used_at` datetime NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            KEY `user_id_type` (`user_id`, `type`),
+            CONSTRAINT secondfactorauth_user_fk FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON UPDATE CASCADE ON DELETE CASCADE
+        ) $tbl_options");
+    } elseif (!DBHelper::fieldExists('secondfactorauth', 'user_id') ||
+              !DBHelper::fieldExists('secondfactorauth', 'type') ||
+              !DBHelper::fieldExists('secondfactorauth', 'created_at') ||
+              !DBHelper::fieldExists('secondfactorauth', 'last_used_at') ||
+              !DBHelper::fieldExists('secondfactorauth', 'used_at') ||
+              !Database::get()->querySingle("SHOW KEYS FROM `secondfactorauth` WHERE Key_name = 'PRIMARY'")) {
+        // Rebuild the legacy table (id was the user id and there was no primary key).
+        Database::get()->query("DROP TABLE IF EXISTS `secondfactorauth_new`");
+        Database::get()->query("CREATE TABLE `secondfactorauth_new` (
+            `id` int NOT NULL AUTO_INCREMENT,
+            `user_id` int NOT NULL,
+            `type` tinyint unsigned NOT NULL DEFAULT 1,
+            `secret` varchar(255) NOT NULL,
+            `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `last_used_at` datetime NULL DEFAULT NULL,
+            `used_at` datetime NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            KEY `user_id_type` (`user_id`, `type`)
+        ) $tbl_options");
+        Database::get()->query("INSERT INTO `secondfactorauth_new` (`user_id`, `type`, `secret`)
+            SELECT `id`, 1 /* secondfaApp::TYPE_TOTP */, MAX(`secret`)
+              FROM `secondfactorauth`
+             WHERE `secret` <> ''
+             GROUP BY `id`");
+        Database::get()->query("DROP TABLE `secondfactorauth`");
+        Database::get()->query("RENAME TABLE `secondfactorauth_new` TO `secondfactorauth`");
+        Database::get()->query("ALTER TABLE `secondfactorauth` ADD CONSTRAINT `secondfactorauth_user_fk`
+            FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON UPDATE CASCADE ON DELETE CASCADE");
+    } else {
+        $index = Database::get()->querySingle("SHOW INDEX FROM `secondfactorauth` WHERE Key_name = 'user_id_type'");
+        if (!$index) {
+            Database::get()->query("ALTER TABLE `secondfactorauth` ADD INDEX `user_id_type` (`user_id`, `type`)");
+        }
+    }
 }
 
 /**

@@ -36,6 +36,7 @@ require_once 'include/log.class.php';
 require_once 'include/lib/user.class.php';
 // pop3 class
 require_once 'modules/auth/methods/pop3.php';
+require_once 'modules/admin/extconfig/secondfaapp.php';
 
 $auth_ids = [
     1 => 'eclass',
@@ -227,6 +228,7 @@ function get_auth_settings($auth) {
     $settings['auth_instructions'] = $result->auth_instructions;
     $settings['auth_default'] = $result->auth_default;
     $settings['auth_name'] = $result->auth_name;
+    $settings['auth_2fa'] = $result->auth_2fa;
 
     if ($result->auth_settings and ($decoded = @unserialize($result->auth_settings))) {
         $settings = $settings + $decoded;
@@ -1088,6 +1090,7 @@ function hybridauth_login() {
         }
         $session->setLoginTimestamp();
         $session->setLoginMethod($provider);
+        secondfaApp::markRequiredForLogin(intval($_SESSION['uid']), $provider);
         resetLoginFailure();
         redirect_to_home_page($next);
     }
@@ -1198,6 +1201,7 @@ function login($user_info_object, $posted_uname, $pass, $provider=null, $user_da
             user_hook($user_info_object->id);
             $session->setLoginTimestamp();
             $session->setLoginMethod('eclass');
+            secondfaApp::markRequiredForLogin($user_info_object->id, $provider ?: 'eclass');
 
             $tenant = getCurrentTenant();
 
@@ -1351,6 +1355,7 @@ function alt_login($user_info_object, $uname, $pass, $mobile = false) {
             $_SESSION['email'] = $user_info_object->email;
             $GLOBALS['language'] = $_SESSION['langswitch'] = $user_info_object->lang;
             $session->setLoginMethod($auth_ids[$auth]);
+            secondfaApp::markRequiredForLogin($user_info_object->id, $auth_ids[$auth]);
         }
     } else {
         $warning .= "<br>$langInvalidAuth<br>";
@@ -1631,6 +1636,7 @@ function shib_cas_login($type) {
                     $_SESSION['uid'], Log::get_client_ip());
     $session->setLoginTimestamp();
     $session->setLoginMethod($type);
+    secondfaApp::markRequiredForLogin(intval($_SESSION['uid']), $type);
     //triggerGame($_SESSION['uid'], $is_admin);
     if (get_config('email_verification_required') and
             get_mail_ver_status($_SESSION['uid']) == EMAIL_VERIFICATION_REQUIRED) {

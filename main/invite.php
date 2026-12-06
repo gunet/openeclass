@@ -113,6 +113,7 @@ if (isset($_POST['no_cas'])) {
         $_SESSION['givenname'] = $givenname;
         $_SESSION['email'] = $invitation->email;
         $_SESSION['status'] = USER_STUDENT;
+        secondfaApp::markRequiredForLogin($user_id, 'eclass');
         redirect_to_home_page("courses/{$course->code}/");
     }
 }

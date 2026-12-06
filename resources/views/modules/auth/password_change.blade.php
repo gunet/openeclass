@@ -48,7 +48,7 @@
                                 </div>
                             </div>
 
-                            <div class='form-group{{ $password_form1_error ? " has-error" : "" }} mt-4'>
+                            <div class='form-group{{ $password_form1_error ? " has-error" : "" }} mt-2'>
                                 <label for='new_pass_word' class="col-sm-12 control-label-notes">{!! trans('langNewPass2') !!} <span class='asterisk Accent-200-cl'>(*)</span></label>
                                 <div class="col-sm-12">
                                     <input type='password' placeholder="{!! trans('langNewPass2') !!}" class='form-control' size='40' name='password_form1' value='{{ $password_form1 }}' id='new_pass_word' autocomplete='off'>
@@ -56,6 +56,7 @@
                                 </div>
                             </div>
 
+                            {!! showSecondFactorChallenge('mt-4') !!}
                             <div class='form-group mt-4'>
                                 <div class='col-12 d-flex justify-content-end align-items-center'>
                                     <input class='btn submitAdminBtn' type='submit' name='submit' value="{{ trans('langSubmit') }}">

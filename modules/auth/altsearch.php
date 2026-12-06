@@ -446,6 +446,11 @@ if ($is_valid) { // user credentials successful check
                 $_SESSION['surname'] = $surname;
                 $_SESSION['uname'] = canonicalize_whitespace($uname);
                 $session->setLoginTimestamp();
+                secondfaApp::markRequiredForLogin($uid, 'eclass');
+                if (!empty($_SESSION['secondfa_required'])) {
+                    $_SESSION['secondfa_next'] = 'main/portfolio.php';
+                    redirect_to_home_page('modules/auth/secondfa.php');
+                }
 
                 Session::flash('message', "<span><br><br>$langPersonalSettingsLess $langClick
                                     <a href='$urlServer' class='mainpage'>$langHere</a> $langPersonalSettingsMore

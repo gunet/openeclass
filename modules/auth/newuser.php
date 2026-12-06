@@ -585,6 +585,11 @@ if (!isset($_POST['submit'])) {
                 $_SESSION['surname'] = $surname_form;
                 $_SESSION['uname'] = $uname;
                 $session->setLoginTimestamp();
+                secondfaApp::markRequiredForLogin($uid, 'eclass');
+                if (!empty($_SESSION['secondfa_required'])) {
+                    $_SESSION['secondfa_next'] = 'main/portfolio.php';
+                    redirect_to_home_page('modules/auth/secondfa.php');
+                }
             }
             $data['user_msg'] = $user_msg;
             $data['vmail'] = $vmail;
