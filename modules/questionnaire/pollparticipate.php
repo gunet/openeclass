@@ -721,7 +721,7 @@ function printPollForm() {
                                 <select id='onBehalfOfSelection' class='form-select' name='userSelected'>";
                                     $tool_content .= "<option value='0' selected>$langSelect</option>";
                                     foreach ($session_participants as $p) {
-                                        $tool_content .= "<option value='{$p->participants}' " . ($userDefault == $p->participants ? 'selected' : '') . ">{$p->givenname}&nbsp;{$p->surname}</option>";
+                                        $tool_content .= "<option value='{$p->participants}' " . ($userDefault == $p->participants ? 'selected' : '') . ">{" . q($p->givenname) . "}&nbsp;{ " . q($p->surname) . "}</option>";
                                     }
             $tool_content .= " </select>
                             </form>";
