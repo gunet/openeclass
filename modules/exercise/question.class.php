@@ -375,14 +375,15 @@ class Question {
 
     /**
      * @brief deletes the picture
-     * @return - boolean - true if removed, otherwise false
+     * @return true if removed, otherwise false
      */
-    function removePicture() {
+    function removePicture(): bool
+    {
         global $picturePath;
 
         // if the question has got an ID and if the picture exists
         if ($this->id && file_exists($picturePath . '/quiz-' . $this->id)) {
-            return unlink($picturePath . '/quiz-' . $this->id) ? true : false;
+            return unlink($picturePath . '/quiz-' . $this->id);
         }
 
         return false;
@@ -398,7 +399,7 @@ class Question {
 
         // if the question has got an ID and if the picture exists
         if ($this->id && file_exists($picturePath . '/quiz-' . $questionId)) {
-            return copy($picturePath . '/quiz-' . $questionId, $picturePath . '/quiz-' . $this->id) ? true : false;
+            return copy($picturePath . '/quiz-' . $questionId, $picturePath . '/quiz-' . $this->id);
         }
 
         return false;
@@ -408,14 +409,15 @@ class Question {
      * @brief exports a picture to another question
      *
      * @param - integer $questionId - ID of the target question
-     * @return - boolean - true if copied, otherwise false
+     * @return - true if copied, otherwise false
      */
-    function exportPicture($questionId) {
+    function exportPicture($questionId): bool
+    {
         global $picturePath;
 
         // if the question has got an ID and if the picture exists
         if ($this->id && file_exists($picturePath . '/quiz-' . $this->id)) {
-            return copy($picturePath . '/quiz-' . $this->id, $picturePath . '/quiz-' . $questionId) ? true : false;
+            return copy($picturePath . '/quiz-' . $this->id, $picturePath . '/quiz-' . $questionId);
         }
 
         return false;

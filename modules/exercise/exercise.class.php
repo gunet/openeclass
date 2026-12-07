@@ -522,7 +522,7 @@ class Exercise
     /**
      * returns the number of questions in this exercise
      *
-     * @return - integer - number of questions
+     * @return int -  number of questions
      * @author - Olivier Brouckaert
      */
     public function selectNbrQuestions()
@@ -554,14 +554,13 @@ class Exercise
      * @brief checks if exercise has questions with random criteria
      * @return bool
      */
-    public function hasQuestionListWithRandomCriteria()
+    public function hasQuestionListWithRandomCriteria(): bool
     {
         $result = Database::get()->queryArray("SELECT random_criteria FROM exercise_with_questions
                                         WHERE exercise_id = ?d", $this->id);
         foreach ($result as $data) {
             if (!is_null($data->random_criteria)) {
                 return true;
-                break;
             }
         }
         return false;
@@ -571,10 +570,10 @@ class Exercise
      * returns 'true' if the question ID is in the question list
      *
      * @param - integer $questionId - question ID
-     * @return - boolean - true if in the list, otherwise false
+     * @return bool - true if in the list, otherwise false
      * @author - Olivier Brouckaert
      */
-    public function isInList($questionId)
+    public function isInList($questionId): bool
     {
         return in_array($questionId, $this->questionList);
     }
@@ -598,7 +597,7 @@ class Exercise
 
         $feedback = [];
         for ($i = 1; $i <= count($feedback_text); $i++) {
-            $feedback[$i] = array('feedback_text' => $feedback_text[$i], 'grade' => $feedback_grade[$i]);
+            $feedback[$i] = array('feedback_text' => purify($feedback_text[$i]), 'grade' => $feedback_grade[$i]);
         }
         $this->feedback = serialize($feedback);
     }
