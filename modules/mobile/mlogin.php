@@ -73,7 +73,7 @@ if (isset($_POST['uname']) && isset($_POST['pass'])) {
     require_once ('modules/auth/auth.inc.php');
 
     $uname = canonicalize_whitespace($_POST['uname']);
-    $pass = $_POST['pass'];
+    $pass = isset($_POST['pass']) ? trim($_POST['pass']): '';
 
     foreach (array_keys($_SESSION) as $key) {
         unset($_SESSION[$key]);
