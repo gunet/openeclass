@@ -258,4 +258,28 @@ Class Comment {
                 return false;
         }
     }
+
+    /**
+     * Check if a blog post comment belongs to a personal blog
+     * @return boolean
+     */
+    public function belongsToPersonalBlog() {
+        return self::resourceBelongsToPersonalBlog($this->rtype, $this->rid);
+    }
+
+    /**
+     * Check if a blog post belongs to a personal blog
+     * @param $rtype resource type
+     * @param $rid resource id
+     * @return boolean
+     */
+    public static function resourceBelongsToPersonalBlog($rtype, $rid) {
+        if ($rtype !== 'blogpost' || (int) $rid <= 0) {
+            return false;
+        }
+
+        $resource = Database::get()->querySingle("SELECT id FROM blog_post WHERE id = ?d AND course_id = 0", $rid);
+
+        return (bool) $resource;
+    }
 }

@@ -28,7 +28,7 @@ if (get_config('personal_blog_commenting')) {
     $response = array();
 
     if ($_POST['action'] == 'new') {
-        if (isset($_SESSION['uid'])  && $session->status) {
+        if (isset($_SESSION['uid'])  && $session->status && Comment::resourceBelongsToPersonalBlog($_POST['rtype'], intval($_POST['rid']))) {
             $comment = new Comment();
             if ($comment->create($_POST['commentText'], $uid, $_POST['rtype'], intval($_POST['rid']))) {
                 $post_actions = '<div class="d-flex gap-3">';
@@ -70,13 +70,13 @@ if (get_config('personal_blog_commenting')) {
         echo json_encode($response);
     } else if ($_POST['action'] == 'delete') {
         $comment = new Comment();
-        if ($comment->loadFromDB(intval($_POST['cid']))) {
+        if ($comment->loadFromDB(intval($_POST['cid'])) && $comment->belongsToPersonalBlog()) {
             $permEdit = false;
             if (isset($_SESSION['uid'])  && $session->status) {
                 if ($comment->getAuthor() == $uid) {
                     $permEdit = true;
                 }
-                $blog_user = Database::get()->querySingle("SELECT user_id FROM blog_post WHERE id = ?d", $comment->getRid());
+                $blog_user = Database::get()->querySingle("SELECT user_id FROM blog_post WHERE id = ?d AND course_id = 0", $comment->getRid());
                 if ($blog_user->user_id == $uid) {
                     $permEdit = true;
                 }
@@ -103,13 +103,13 @@ if (get_config('personal_blog_commenting')) {
         echo json_encode($response);
     } else if ($_POST['action'] == 'editLoad') {
         $comment = new Comment();
-        if ($comment->loadFromDB(intval($_POST['cid']))) {
+        if ($comment->loadFromDB(intval($_POST['cid'])) && $comment->belongsToPersonalBlog()) {
             $permEdit = false;
             if (isset($_SESSION['uid'])  && $session->status) {
                 if ($comment->getAuthor() == $uid) {
                     $permEdit = true;
                 }
-                $blog_user = Database::get()->querySingle("SELECT user_id FROM blog_post WHERE id = ?d", $comment->getRid());
+                $blog_user = Database::get()->querySingle("SELECT user_id FROM blog_post WHERE id = ?d AND course_id = 0", $comment->getRid());
                 if ($blog_user->user_id == $uid) {
                     $permEdit = true;
                 }
@@ -133,13 +133,13 @@ if (get_config('personal_blog_commenting')) {
         echo json_encode($response);
     } else if ($_POST['action'] == 'editSave') {
         $comment = new Comment();
-        if ($comment->loadFromDB(intval($_POST['cid']))) {
+        if ($comment->loadFromDB(intval($_POST['cid'])) && $comment->belongsToPersonalBlog()) {
             $permEdit = false;
             if (isset($_SESSION['uid'])  && $session->status) {
                 if ($comment->getAuthor() == $uid) {
                     $permEdit = true;
                 }
-                $blog_user = Database::get()->querySingle("SELECT user_id FROM blog_post WHERE id = ?d", $comment->getRid());
+                $blog_user = Database::get()->querySingle("SELECT user_id FROM blog_post WHERE id = ?d AND course_id = 0", $comment->getRid());
                 if ($blog_user->user_id == $uid) {
                     $permEdit = true;
                 }
