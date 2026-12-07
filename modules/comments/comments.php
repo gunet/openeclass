@@ -97,7 +97,7 @@ if ($wall_commenting || setting_get($setting_id, $course_id) == 1) {
     } else if ($_POST['action'] == 'delete') {
         $comment = new Comment();
         if ($comment->loadFromDB(intval($_POST['cid']))) {
-            if ($comment->permEdit($is_editor, $uid)) {
+            if ($comment->belongsToCourse($course_id) && $comment->getRtype() === $_POST['rtype'] && $comment->permEdit($is_editor, $uid)) {
                 if ($comment->delete()) {
                     $response[0] = 'OK';
                     $response[1] = "<div class='alert alert-success'><i class='fa-solid fa-circle-check fa-lg'></i><span>".$langCommentsDelSuccess."</span></div>";
@@ -119,7 +119,7 @@ if ($wall_commenting || setting_get($setting_id, $course_id) == 1) {
     } else if ($_POST['action'] == 'editLoad') {
         $comment = new Comment();
         if ($comment->loadFromDB(intval($_POST['cid']))) {
-            if ($comment->permEdit($is_editor, $uid)) {
+            if ($comment->belongsToCourse($course_id) && $comment->getRtype() === $_POST['rtype'] && $comment->permEdit($is_editor, $uid)) {
                 $response[0] = 'OK';
                 $response[1] = '';
                 $response[2] = '<textarea aria-label="'.$langInputTextEditor.'" class="form-control" id="edit-textarea-'.$_POST['cid'].'" rows="5">'.q($comment->getContent()).'</textarea><br/>';
@@ -136,7 +136,7 @@ if ($wall_commenting || setting_get($setting_id, $course_id) == 1) {
     } else if ($_POST['action'] == 'editSave') {
         $comment = new Comment();
         if ($comment->loadFromDB(intval($_POST['cid']))) {
-            if ($comment->permEdit($is_editor, $uid)) {
+            if ($comment->belongsToCourse($course_id) && $comment->getRtype() === $_POST['rtype'] && $comment->permEdit($is_editor, $uid)) {
                 if ($comment->edit($_POST['commentText'])) {
                     $response[0] = 'OK';
                     $response[1] = "<div class='alert alert-success'><i class='fa-solid fa-circle-check fa-lg'></i><span>".$langCommentsSaveSuccess."</span></div>";

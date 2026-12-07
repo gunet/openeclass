@@ -217,4 +217,30 @@ Class Comment {
 	        }
         }
     }
+
+    /**
+     * Check if a comment belongs to a resource of a course
+     * @param $courseId the course id
+     * @return boolean
+     */
+    public function belongsToCourse($courseId) {
+        $courseId = (int) $courseId;
+
+        if ($courseId <= 0 || (int) $this->rid <= 0) {
+            return false;
+        }
+
+        switch ($this->rtype) {
+            case 'blogpost':
+                $resource = Database::get()->querySingle("SELECT id FROM blog_post WHERE id = ?d AND course_id = ?d", $this->rid, $courseId);
+                return (bool) $resource;
+            case 'wallpost':
+                $resource = Database::get()->querySingle("SELECT id FROM wall_post WHERE id = ?d AND course_id = ?d", $this->rid, $courseId);
+                return (bool) $resource;
+            case 'course':
+                return (int) $this->rid === $courseId;
+            default:
+                return false;
+        }
+    }
 }
