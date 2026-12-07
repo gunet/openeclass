@@ -224,21 +224,36 @@ Class Comment {
      * @return boolean
      */
     public function belongsToCourse($courseId) {
-        $courseId = (int) $courseId;
+        return self::resourceBelongsToCourse($this->rtype, $this->rid, $courseId);
+    }
 
-        if ($courseId <= 0 || (int) $this->rid <= 0) {
+    /**
+     * Check if a resource belongs to a course
+     * @param $courseId the course id
+     * @param $rtype resource type
+     * @param $rid resource id
+     * @return boolean
+     */
+    public static function resourceBelongsToCourse($rtype, $rid, $courseId) {
+        $courseId = (int) $courseId;
+        $rid = (int) $rid;
+
+        if ($courseId <= 0 || $rid <= 0) {
             return false;
         }
 
-        switch ($this->rtype) {
+        switch ($rtype) {
             case 'blogpost':
-                $resource = Database::get()->querySingle("SELECT id FROM blog_post WHERE id = ?d AND course_id = ?d", $this->rid, $courseId);
-                return (bool) $resource;
+                $resource = Database::get()->querySingle("SELECT id FROM blog_post WHERE id = ?d AND course_id = ?d", $rid, $courseId);
+            return (bool) $resource;
+
             case 'wallpost':
-                $resource = Database::get()->querySingle("SELECT id FROM wall_post WHERE id = ?d AND course_id = ?d", $this->rid, $courseId);
+                $resource = Database::get()->querySingle("SELECT id FROM wall_post WHERE id = ?d AND course_id = ?d", $rid, $courseId);
                 return (bool) $resource;
+
             case 'course':
-                return (int) $this->rid === $courseId;
+                return $rid === $courseId;
+
             default:
                 return false;
         }

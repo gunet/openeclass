@@ -49,7 +49,7 @@ if ($wall_commenting || setting_get($setting_id, $course_id) == 1) {
     $response = array();
 
     if ($_POST['action'] == 'new') {
-        if (Commenting::permCreate($is_editor, $uid, $course_id)) {
+        if (Commenting::permCreate($is_editor, $uid, $course_id) && Comment::resourceBelongsToCourse($_POST['rtype'], intval($_POST['rid']), $course_id)) {
             $comment = new Comment();
             if ($comment->create($_POST['commentText'], $uid, $_POST['rtype'], intval($_POST['rid']))) {
                 $post_actions = '<div class="d-flex gap-3">';
