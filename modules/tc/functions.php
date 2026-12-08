@@ -2012,7 +2012,7 @@ function get_active_rooms_details($salt, $bbb_url)
  * @param type $course_code
  * @return boolean
  */
-function publish_video_recordings($course_id, $id, $course_code)
+function publish_video_recordings($course_id, $id, $course_code): bool
 {
     global $langBBBImportRecordingsOK, $langBBBImportRecordingsNo, $langBBBImportRecordingsNoNew, $tool_content;
 
@@ -2023,16 +2023,16 @@ function publish_video_recordings($course_id, $id, $course_code)
 
     $servers = Database::get()->queryArray("SELECT * FROM tc_servers WHERE enabled='true' AND `type` = 'bbb'");
 
-    $perServerResult = array(); /*AYTO THA EINAI TO ID THS KATASTASHS GIA KATHE SERVER*/
+    $perServerResult = array();
 
     if (($sessions) && ($servers)) {
         $msgID = array();
         foreach ($servers as $server) {
             $salt = $server->server_key;
             $bbb_url = $server->api_url;
-
             $bbb = new BigBlueButton($salt, $bbb_url);
             $sessionsCounter = 0;
+            $msgID[$sessionsCounter] = 0;
             foreach ($sessions as $session) {
                 $recordingParams = array(
                     'meetingId' => $session->meeting_id,
@@ -2043,49 +2043,41 @@ function publish_video_recordings($course_id, $id, $course_code)
                 curl_setopt ($ch, CURLOPT_RETURNTRANSFER, 1);
                 curl_setopt ($ch, CURLOPT_CONNECTTIMEOUT, $timeout);
                 $recs = curl_exec($ch);
-
-                $xml = simplexml_load_string($recs);
-                // If not set, it means that there is no video recording.
-                // Skip and search for next one
-                if (isset($xml->recordings->recording/*->playback->format->url*/)) {
-                    foreach ($xml->recordings->recording as $recording) {
-                        $format = $recording->playback->format;
-                        if (!is_array($format)) {
-                            $format = [$format];
-                        }
-                        foreach ($format as $entry) {
-                            if ($entry->type != 'presentation') {
-                                continue;
+                if ($recs) {
+                    $xml = simplexml_load_string($recs);
+                    if (isset($xml->recordings->recording/*->playback->format->url*/)) {
+                        foreach ($xml->recordings->recording as $recording) {
+                            $format = $recording->playback->format;
+                            if (!is_array($format)) {
+                                $format = [$format];
                             }
-                            $url = (string) $entry->url;
-                            // Check if recording already in videolinks and if not insert
-                            $c = Database::get()->querySingle("SELECT id FROM videolink
+                            foreach ($format as $entry) {
+                                if ($entry->type != 'presentation') {
+                                    continue;
+                                }
+                                $url = (string)$entry->url;
+                                // Check if recording already in videolinks and if not insert
+                                $c = Database::get()->querySingle("SELECT id FROM videolink
                                 WHERE url = ?s AND course_id = ?d LIMIT 1", $url, $course_id);
-                            if (!$c) {
-                                Database::get()->querySingle("INSERT INTO videolink
-                                    (course_id, url, title, description, creator, publisher, date, visible, public)
-                                    VALUES (?s, ?s, ?s, IFNULL(?s, '-'), ?s, ?s, ?t, ?d, ?d)",
-                                    $session->course_id, $url, $session->title, strip_tags($session->description),
-                                    $session->prof_names, $session->prof_names, $session->start_date, 1, 1);
-                                $msgID[$sessionsCounter] = 2;  /*AN EGINE TO INSERT SWSTA PAIRNEI 2*/
-                            } else {
-                                if (isset($msgID[$sessionsCounter])) {
-                                    if ($msgID[$sessionsCounter] <= 1) {
-                                        $msgID[$sessionsCounter] = 1;  /*AN DEN EXEI GINEI KANENA INSERT MEXRI EKEINH TH STIGMH PAIRNEI 1*/
+                                if (!$c) {
+                                    Database::get()->querySingle("INSERT INTO videolink
+                                        (course_id, url, title, description, creator, publisher, date, visible, public)
+                                        VALUES (?s, ?s, ?s, IFNULL(?s, '-'), ?s, ?s, ?t, ?d, ?d)",
+                                            $session->course_id, $url, $session->title, strip_tags($session->description),
+                                            $session->prof_names, $session->prof_names, $session->start_date, 1, 1);
+                                        $msgID[$sessionsCounter] = 2;
+                                    } else {
+                                        $msgID[$sessionsCounter] = 1;
                                     }
-                                } else {
-                                    $msgID[$sessionsCounter] = 1;
                                 }
                             }
                         }
                     }
-                } else {
-                    $msgID[$sessionsCounter] = 0;  /*AN DEN YPARXOUN KAN RECORDINGS PAIRNEI 0*/
+                    $sessionsCounter++;
                 }
-                $sessionsCounter++;
             }
             $finalMsgPerSession = max($msgID);
-            array_push($perServerResult, $finalMsgPerSession);
+            $perServerResult[] = $finalMsgPerSession;
         }
         $finalMsg = max($perServerResult);
         switch($finalMsg)
@@ -2100,7 +2092,6 @@ function publish_video_recordings($course_id, $id, $course_code)
                 $tool_content .= "<div class='col-sm-12'><div class='alert alert-success'><i class='fa-solid fa-circle-check fa-lg'></i><span>$langBBBImportRecordingsOK</span></div></div>";
                 break;
         }
-    }
     return true;
 }
 
