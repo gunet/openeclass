@@ -71,7 +71,7 @@ if ($user_selected_theme_id > 0) {
 
     if ($user_theme_data) {
         $theme_id = $user_selected_theme_id;
-        $theme_options_styles = unserialize($user_theme_data->styles);
+        $theme_options_styles = unserialize($user_theme_data->styles, ['allowed_classes' => false]);
 
         // Override image paths for user-selected theme
         $theme_path = $urlAppend . "courses/theme_data/" . $theme_id . "/";
