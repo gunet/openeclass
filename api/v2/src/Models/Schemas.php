@@ -145,6 +145,37 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: "Group",
+    title: "Course Group",
+    description: "A student group (`group` row) belonging to a course",
+    type: "object",
+    required: ["id", "name", "course_id"],
+    properties: [
+        new OA\Property(property: "id", type: "integer", description: "Unique group identifier", example: 42),
+        new OA\Property(property: "course_id", type: "integer", description: "Course the group belongs to", example: 123),
+        new OA\Property(property: "name", type: "string", description: "Group name", example: "Project Team A"),
+        new OA\Property(property: "description", type: "string", description: "Group description (may be empty)", example: ""),
+        new OA\Property(property: "max_members", type: "integer", description: "Maximum number of members; 0 means unlimited", example: 8),
+        new OA\Property(property: "visible", type: "boolean", description: "Whether the group is visible to students", example: true),
+        new OA\Property(property: "member_count", type: "integer", description: "Number of members", example: 5),
+        new OA\Property(
+            property: "members",
+            type: "array",
+            description: "The group's members, tutors first; included by the group details endpoint only",
+            items: new OA\Items(
+                type: "object",
+                properties: [
+                    new OA\Property(property: "id", type: "integer", description: "User ID", example: 789),
+                    new OA\Property(property: "username", type: "string", example: "student123"),
+                    new OA\Property(property: "first_name", type: "string", example: "John"),
+                    new OA\Property(property: "last_name", type: "string", example: "Doe"),
+                    new OA\Property(property: "is_tutor", type: "boolean", description: "Whether the member is the group's tutor", example: false)
+                ]
+            )
+        )
+    ]
+)]
+#[OA\Schema(
     schema: "Meta",
     title: "Meta Information",
     description: "Response metadata",
