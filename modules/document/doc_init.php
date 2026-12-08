@@ -44,7 +44,7 @@ function doc_init() {
         $groupset = "group_id=$group_id&amp;";
         $base_url = $_SERVER['SCRIPT_NAME'] . '?course=' . $course_code . '&amp;' . $groupset;
         $upload_target_url = 'document.php?course=' . $course_code;
-        $group_sql = "course_id = $course_id AND subsystem = $subsystem AND subsystem_id = $subsystem_id";
+        $group_sql = "course_id = " . intval($course_id) . " AND subsystem = $subsystem AND subsystem_id = $subsystem_id";
         $group_hidden_input = "<input type='hidden' name='group_id' value='$group_id' />";
         $basedir = $webDir . '/courses/' . $course_code . '/group/' . $secret_directory;
         $can_upload = $can_upload || $is_member;
@@ -61,7 +61,7 @@ function doc_init() {
         $group_id = '';
         $base_url = $_SERVER['SCRIPT_NAME'] . '?course=' . $course_code . '&amp;' . $groupset;
         $upload_target_url = 'document.php?course=' . $course_code . '&amp;ebook_id=' . $ebook_id . (isset($_REQUEST['from']) ? '&amp;from=ebookEdit' : '');
-        $group_sql = "course_id = $course_id AND subsystem = $subsystem AND subsystem_id = $subsystem_id";
+        $group_sql = "course_id = " . intval($course_id) . " AND subsystem = $subsystem AND subsystem_id = $subsystem_id";
         $group_hidden_input = "<input type='hidden' name='ebook_id' value='$ebook_id'>";
         $basedir = $webDir . '/courses/' . $course_code . '/ebook/' . $ebook_id;
         $pageName = trans('langFileAdmin');
@@ -124,28 +124,28 @@ function doc_init() {
             $base_url = $_SERVER['SCRIPT_NAME'] . '?course=' . $course_code . '&amp;session=' . $sessionID;
             $upload_target_url = $urlAppend . 'modules/session/resourse.php?course=' . $course_code . '&amp;session=' . $sessionID;
             $subsystem_id = $sessionID;
-            $group_sql = "course_id = $course_id AND subsystem = $subsystem AND subsystem_id = $subsystem_id";
+            $group_sql = "course_id = " . intval($course_id) . " AND subsystem = $subsystem AND subsystem_id = " . intval($subsystem_id);
             $basedir = $webDir . '/courses/' . $course_code . '/session/session_' . $sessionID;
         } elseif (isset($uploaded_docs_by_users) and $uploaded_docs_by_users) {
             $subsystem = MYSESSIONS;
             $base_url = $_SERVER['SCRIPT_NAME'] . '?course=' . $course_code . '&amp;session=' . $sessionID;
-            $upload_target_url = $urlAppend . 'modules/session/resourse.php?course=' . $course_code . '&amp;session=' . $sessionID;
+            $upload_target_url = $urlAppend . 'modules/session/resourse.php?course=' . $course_code . '&amp;session=' . intvaL($sessionID);
             $subsystem_id = $sessionID;
-            $group_sql = "course_id = $course_id AND subsystem = $subsystem AND subsystem_id = $subsystem_id AND lock_user_id = $user_uploader";
+            $group_sql = "course_id = " . intval($course_id) . " AND subsystem = $subsystem AND subsystem_id = " . intval($subsystem_id) . " AND lock_user_id = " . intval($user_uploader);
             $basedir = $webDir . '/courses/' . $course_code . '/session/session_' . $sessionID . '/' . $user_uploader;
         } elseif(isset($uploaded_reference_docs_by_users) and $uploaded_reference_docs_by_users) {
             $subsystem = SESSION_REFERENCE;
             $base_url = $_SERVER['SCRIPT_NAME'] . '?course=' . $course_code . '&amp;session=' . $sessionID;
             $upload_target_url = $urlAppend . 'modules/session/resourse.php?course=' . $course_code . '&amp;session=' . $sessionID;
             $subsystem_id = $sessionID;
-            $group_sql = "course_id = $course_id AND subsystem = $subsystem AND subsystem_id = $subsystem_id AND lock_user_id = $user_counselor_uploader";
+            $group_sql = "course_id = " . intval($course_id) . " AND subsystem = $subsystem AND subsystem_id = $subsystem_id AND lock_user_id = $user_counselor_uploader";
             $basedir = $webDir . '/courses/' . $course_code . '/session/session_' . $sessionID;
         } else{
             $subsystem = MAIN;
             $base_url = $_SERVER['SCRIPT_NAME'] . '?course=' . $course_code . '&amp;';
             $upload_target_url = 'index.php?course=' . $course_code;
             $subsystem_id = 'NULL';
-            $group_sql = "course_id = $course_id AND subsystem = $subsystem";
+            $group_sql = "course_id = " . intval($course_id) . " AND subsystem = $subsystem";
             $basedir = $webDir . '/courses/' . $course_code . '/document';
         }
     }
