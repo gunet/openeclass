@@ -236,14 +236,14 @@ if (!$state) {
                 <form id='ai-scorm-form' method='post' enctype='multipart/form-data' action='$selfUrl'>
                     " . generate_csrf_token_form_field() . "
                     <div class='form-group'>
-                        <div class='control-label-notes'>$langAIQuestionSource</div>
-                        <div class='radio mb-2'><label><input type='radio' name='source' value='upload' checked> $langUploadFile</label></div>
+                        <div class='control-label-notes mb-2'>$langAIQuestionSource</div>
+                        <div class='radio mb-1'><label><input type='radio' name='source' value='upload' checked> $langUploadFile</label></div>
                         <div class='radio mb-2'><label><input type='radio' name='source' value='document'> $langAISourceCourseDocument</label></div>
                     </div>
                     <div class='form-group mt-3 ai-source ai-source-upload'>
                         <label for='ai-document-file' class='control-label-notes'>$langUploadFile</label>
                         <input id='ai-document-file' type='file' name='document_file' class='form-control' accept='.pdf,.pptx'>
-                        <small class='help-block'>" . q(sprintf($langAIScormFileHelp, format_bytesize(AIDocumentService::getMaxFileSize() / 1024, 0))) . "</small>
+                        <small class='help-block'>" . sprintf($langAIScormFileHelp, format_bytesize(AIDocumentService::getMaxFileSize() / 1024, 0)) . "</small>
                     </div>
                     <div class='form-group mt-3 ai-source ai-source-document'>
                         <label for='ai-document-id' class='control-label-notes'>$langAISourceCourseDocument</label>" .
@@ -297,12 +297,14 @@ if (!$state) {
             <div class='card mb-3'>
                 <div class='card-body'>
                     <div class='d-flex justify-content-between flex-wrap gap-2'>
-                        <div class='checkbox'><label class='label-container'>
-                            <input type='checkbox' name='unit_keep[$i]' value='1' checked><span class='checkmark'></span> <strong>" . ($i + 1) . "</strong>
-                        </label></div>
+                        <div class='checkbox'>
+                            <label class='label-container'>
+                                <input type='checkbox' name='unit_keep[$i]' value='1' checked><span class='checkmark'></span> <strong>$langUnitsTitle&nbsp;" . ($i + 1) . "</strong>
+                            </label>
+                        </div>
                         <small class='text-muted'>$langPages " . intval($unit['first_page']) . "&ndash;" . intval($unit['last_page']) . "</small>
                     </div>
-                    <label for='ai-unit-title-$i' class='control-label-notes mt-2'>$langTitle</label>
+                    <label for='ai-unit-title-$i' class='control-label-notes mt-3'>$langTitle</label>
                     <input id='ai-unit-title-$i' type='text' name='unit_title[$i]' class='form-control' required value='" . q($unit['title']) . "'>
                     <label for='ai-unit-objectives-$i' class='control-label-notes mt-3'>$langAIScormObjectives</label>
                     <textarea id='ai-unit-objectives-$i' name='unit_objectives[$i]' class='form-control' rows='3'>" . q(implode("\n", $unit['objectives'])) . "</textarea>
@@ -318,7 +320,7 @@ if (!$state) {
                 <p>$langAIScormOutlineInfo</p>
                 <form method='post' action='$selfUrl'>
                     " . generate_csrf_token_form_field() . "
-                    <label for='ai-title' class='control-label-notes'>$langTitle</label>
+                    <label for='ai-title' class='control-label-notes mt-3'>$langTitle</label>
                     <input id='ai-title' type='text' name='title' class='form-control' value='" . q($state['title']) . "'>
                     <label for='ai-description' class='control-label-notes mt-3'>$langDescription</label>
                     <textarea id='ai-description' name='description' class='form-control mb-4' rows='2'>" . q($state['description']) . "</textarea>
@@ -398,7 +400,7 @@ if (!$state) {
                 if (status === 'running') {
                     box.html('<span class=\"spinner-border spinner-border-sm\" role=\"status\"></span>');
                 } else if (status === 'done') {
-                    box.html('<span class=\"badge bg-success\"><i class=\"fa-solid fa-check\"></i></span>');
+                    box.html('<span><i class=\"fa-solid fa-check text-success pe-2\"></i></span>');
                 } else if (status === 'failed') {
                     $('<span class=\"badge bg-danger\"></span>').text(strings.failed).appendTo(box);
                     $('<small class=\"text-danger ms-1\"></small>').text(message).appendTo(box);
