@@ -82,6 +82,14 @@ Class Comment {
      * @return boolean true on success, false on failure
      */
     public function create($content, $authorId, $rtype, $rid) {
+        //check if commenting for this blog post is enabled
+        if ($rtype === 'blogpost') {
+            $post = Database::get()->querySingle("SELECT commenting FROM blog_post WHERE id = ?d", $rid);
+            if (!$post || (int) $post->commenting !== 1) {
+                return false;
+            }
+        }
+
         $sql = 'INSERT INTO `comments` (`content`, `user_id`, `rtype`, `rid`, `time`) '
                 .'VALUES(?s,?d,?s,?d,NOW())';
         $id = Database::get()->query($sql, $content, $authorId, $rtype, $rid)->lastInsertID;
