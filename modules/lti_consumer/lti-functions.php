@@ -48,40 +48,44 @@ const TII_REPORT_GEN_IMMEDIATELY_NO_RESUBMIT = 0;
 const TII_REPORT_GEN_IMMEDIATELY_WITH_RESUBMIT = 1;
 const TII_REPORT_GEN_ONDUE = 2;
 
-function lti_version_field_wraps() {
+
+function lti_version_field_wraps($lti_url = ''): void
+{
     global $head_content;
+
+    $js_lti_url = json_encode((string) $lti_url, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 
     $head_content .= "<script type='text/javascript'>
         $(document).ready(function () {
-            let keyWrap = $('#lti_key_wrap');
-            let secretWrap = $('#lti_secret_wrap');
-            let keysetUrlWrap = $('#lti_public_keyset_url_wrap');
-            let initiateLoginUrlWrap = $('#lti_initiate_login_url_wrap');
-            let redirectionUriWrap = $('#lti_redirection_uri_wrap');
-            
-            let setLtiVersionFields = function() {
-                if ($('#lti_version option:selected').val() == '1.3.0') {
-                    keyWrap.css('display', 'none');
-                    secretWrap.css('display', 'none');
-                    keysetUrlWrap.css('display', 'block');
-                    initiateLoginUrlWrap.css('display', 'block');
-                    redirectionUriWrap.css('display', 'block');
-                    $('#lti_url').val('https://lti.int.turnitin.com/launch/tfs');
+            let initialLtiUrl = " . $js_lti_url . ";
+            const ltiVersion = $('#lti_version');
+            const ltiUrl = $('#lti_url');
+
+            const lti11Fields = $('#lti_key_wrap, #lti_secret_wrap');
+            const lti13Fields = $('#lti_public_keyset_url_wrap, #lti_initiate_login_url_wrap, #lti_redirection_uri_wrap');
+
+            function setLtiVersionFields(isInitialLoad) {
+                const isLti13 = ltiVersion.val() === '1.3.0';
+
+                lti11Fields.toggle(!isLti13);
+                lti13Fields.toggle(isLti13);
+
+                if (isInitialLoad && initialLtiUrl !== '') {
+                    ltiUrl.val(initialLtiUrl);
                 } else {
-                    keyWrap.css('display', 'block');
-                    secretWrap.css('display', 'block');
-                    keysetUrlWrap.css('display', 'none');
-                    initiateLoginUrlWrap.css('display', 'none');
-                    redirectionUriWrap.css('display', 'none');
-                    $('#lti_url').val('https://api.turnitin.com/api/lti/1p0/assignment');
+                    ltiUrl.val(
+                        isLti13
+                            ? 'https://lti.int.turnitin.com/launch/tfs'
+                            : 'https://api.turnitin.com/api/lti/1p0/assignment'
+                    );
                 }
-            };
-            
-            $('#lti_version').on('change', function() {
-                setLtiVersionFields();
+            }
+
+            ltiVersion.on('change', function () {
+                setLtiVersionFields(false);
             });
-            
-            setLtiVersionFields();
+
+            setLtiVersionFields(true);
         });
     </script>";
 }
@@ -92,15 +96,15 @@ function lti_version_field_wraps() {
  * @param bool $is_template
  * @param string $lti_url_default
  */
-function new_lti_app($course_code, $is_template = false, $lti_url_default = '') {
+function new_lti_app($course_code, bool $is_template = false, string $lti_url_default = '') {
     global $tool_content, $langAdd, $langUnitDescr, $langLTIProviderUrl, $langLTIProviderSecret,
            $langLTIProviderKey, $langNewLTIAppActive, $langNewLTIAppInActive, $langNewLTIAppStatus, $langTitle,
            $langLTIAPPlertTitle, $langLTIAPPlertURL, $langLTILaunchContainer, $langUseOfApp,
-           $langUseOfAppInfo, $langJQCheckAll, $langJQUncheckAll, $langToAllCourses, $course_id, $urlAppend,
+           $langUseOfAppInfo, $langToAllCourses, $course_id,
            $langImgFormsDes, $langForm, $langLTIVersion, $langLTIProviderPublicKeysetUrl, $langLTIProviderInitiateLoginUrl,
            $langLTIProviderRedirectionUri;
 
-    $urlext = ($is_template == false) ? '?course=' . $course_code : '';
+    $urlext = !$is_template ? '?course=' . $course_code : '';
     $urldefault = (strlen($lti_url_default) > 0) ? " value='$lti_url_default' " : '';
 
     lti_version_field_wraps();
@@ -327,21 +331,21 @@ function add_update_lti_app($title, $desc, $url, $version, $key, $secret, $keyse
 function edit_lti_app($session_id) {
     global $tool_content, $langSubmit, $langUnitDescr, $langLTIProviderUrl, $langLTIProviderKey, $langLTIProviderSecret,
            $langNewLTIAppStatus, $langNewLTIAppActive, $langNewLTIAppInActive, $langTitle, $langLTIAPPlertTitle, $langLTIAPPlertURL,
-           $langLTILaunchContainer, $langUseOfApp, $course_id,
-           $langUseOfAppInfo, $langJQCheckAll, $langJQUncheckAll, $langToAllCourses, $urlAppend, $langImgFormsDes, $langForm,
+           $langLTILaunchContainer, $langUseOfApp, $course_id, $course_code,
+           $langUseOfAppInfo, $langToAllCourses, $langImgFormsDes, $langForm,
            $langLTIVersion, $langLTIProviderPublicKeysetUrl, $langLTIProviderInitiateLoginUrl, $langLTIProviderRedirectionUri;
 
     $row = Database::get()->querySingle("SELECT * FROM lti_apps WHERE id = ?d ", $session_id);
 
     $status = ($row->enabled == 1 ? 1 : 0);
 
-    lti_version_field_wraps();
+    lti_version_field_wraps($row->lti_provider_url);
 
     $textarea = rich_text_editor('desc', 4, 20, $row->description, options: array('id' => 'desc'));
     $tool_content .= "<div class='d-lg-flex gap-4 mt-4'>
     <div class='flex-grow-1'>
                 <div class='form-wrapper form-edit border-0 px-0'>
-                    <form class='form-horizontal' role='form' name='sessionForm' action='$_SERVER[SCRIPT_NAME]?id=" . getIndirectReference($session_id) . "' method='post'>
+                    <form class='form-horizontal' role='form' name='sessionForm' action='$_SERVER[SCRIPT_NAME]?course=$course_code&id=" . getIndirectReference($session_id) . "' method='post'>
                     <fieldset>
                     <legend class='mb-0' aria-label='$langForm'></legend>
                     <div class='form-group'>
