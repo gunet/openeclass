@@ -30,17 +30,23 @@ $wall_commenting = false;
 
 $commentEventActivity = null;
 $commentTypeAnalytics = null;
-if ($_POST['rtype'] == 'blogpost') {
+
+$rtype = $_POST['rtype'] ?? '';
+
+if ($rtype === 'blogpost') {
     $setting_id = SETTING_BLOG_COMMENT_ENABLE;
     $commentEventActivity = CommentEvent::BLOG_ACTIVITY;
     $commentTypeAnalytics = CommentsAnalyticsEvent::BLOGPOSTCOMMENT;
-} elseif ($_POST['rtype'] == 'course') {
+} elseif ($rtype === 'course') {
     $setting_id = SETTING_COURSE_COMMENT_ENABLE;
     $commentEventActivity = CommentEvent::COURSE_ACTIVITY;
     $commentTypeAnalytics = CommentsAnalyticsEvent::COURSECOMMENT;
-} elseif ($_POST['rtype'] == 'wallpost') {
+} elseif ($rtype === 'wallpost') {
     $wall_commenting = true;
     $commentTypeAnalytics = CommentsAnalyticsEvent::WALLPOSTCOMMENT;
+} else {
+    http_response_code(400);
+    exit;
 }
 
 if ($wall_commenting || setting_get($setting_id, $course_id) == 1) {
@@ -53,9 +59,9 @@ if ($wall_commenting || setting_get($setting_id, $course_id) == 1) {
             $comment = new Comment();
             if ($comment->create($_POST['commentText'], $uid, $_POST['rtype'], intval($_POST['rid']))) {
                 $post_actions = '<div class="d-flex gap-3">';
-                $post_actions .= '<a aria-label="'.$langModify.'" href="javascript:void(0)" onclick="xmlhttpPost(\''.$urlServer.'modules/comments/comments.php?course='.$course_code.'\', \'editLoad\', '.$_POST['rid'].', \''.$_POST['rtype'].'\', \'\', '.$comment->getId().')">';
+                $post_actions .= '<a aria-label="'.$langModify.'" href="javascript:void(0)" onclick="xmlhttpPost(\''.$urlServer.'modules/comments/comments.php?course='.$course_code.'\', \'editLoad\', '.$comment->getRid().', \''.$comment->getRtype().'\', \'\', '.$comment->getId().')">';
                 $post_actions .= '<i class="fa-solid fa-edit" data-bs-original-title="'.$langModify.'" title="" data-bs-toggle="tooltip"></i></a>';
-                $post_actions .= '<a aria-label="'.$langDelete.'" class="link-delete" href="javascript:void(0)" onclick="xmlhttpPost(\''.$urlServer.'modules/comments/comments.php?course='.$course_code.'\', \'delete\', '.$_POST['rid'].', \''.$_POST['rtype'].'\', \''.$langCommentsDelConfirm.'\', '.$comment->getId().')">';
+                $post_actions .= '<a aria-label="'.$langDelete.'" class="link-delete" href="javascript:void(0)" onclick="xmlhttpPost(\''.$urlServer.'modules/comments/comments.php?course='.$course_code.'\', \'delete\', '.$comment->getRid().', \''.$comment->getRtype().'\', \''.$langCommentsDelConfirm.'\', '.$comment->getId().')">';
                 $post_actions .= '<i class="fa-solid fa-xmark" data-bs-original-title="'.$langDelete.'" title="" data-bs-toggle="tooltip"></i></a>';
                 $post_actions .='</div>';
 
@@ -122,7 +128,7 @@ if ($wall_commenting || setting_get($setting_id, $course_id) == 1) {
             if ($comment->belongsToCourse($course_id) && $comment->getRtype() === $_POST['rtype'] && $comment->permEdit($is_editor, $uid)) {
                 $response[0] = 'OK';
                 $response[1] = '';
-                $response[2] = '<textarea aria-label="'.$langInputTextEditor.'" class="form-control" id="edit-textarea-'.$_POST['cid'].'" rows="5">'.q($comment->getContent()).'</textarea><br/>';
+                $response[2] = '<textarea aria-label="'.$langInputTextEditor.'" class="form-control" id="edit-textarea-'.$comment->getId().'" rows="5">'.q($comment->getContent()).'</textarea><br/>';
                 $response[2] .= '<input class="btn submitAdminBtn" type="submit" value="'.$langSubmit.'" onclick="xmlhttpPost(\''.$urlServer.'modules/comments/comments.php?course='.$course_code.'\', \'editSave\','.$comment->getRid().', \''.$comment->getRtype().'\', \''.$langCommentsSaveConfirm.'\', '.$comment->getId().');"/>';
             } else {
                 $response[0] = 'ERROR';
