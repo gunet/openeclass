@@ -67,7 +67,7 @@ exit();
  * @return string The generated XML as a string.
  */
 function createDom(array $groupsArr, array $toolsArr) {
-    global $status, $uid;
+    global $status;
 
     $dom = new DomDocument('1.0', 'utf-8');
 
@@ -81,6 +81,7 @@ function createDom(array $groupsArr, array $toolsArr) {
 
             foreach ($toolsArr[$group->id] as $tool) {
                 $t = $g->appendChild($dom->createElement('tool'));
+                $t->appendChild(new DOMAttr('id', $tool->id));
                 $t->appendChild(new DOMAttr('name', $tool->name));
                 $t->appendChild(new DOMAttr('link', correctLink($tool->link)));
                 $t->appendChild(new DOMAttr('redirect', correctRedirect($tool->link)));
