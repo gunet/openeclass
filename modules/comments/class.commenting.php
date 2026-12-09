@@ -251,7 +251,7 @@ Class Commenting {
                           'message' => $r->message,
                           'rtype' => 'comment',
                           'rid' => $c->id,
-                          'rcontent' => $c->comment,
+                          'rcontent' => $c->content,
                           'status' => $r->status
                     ));
             }
