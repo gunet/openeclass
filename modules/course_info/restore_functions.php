@@ -1012,8 +1012,8 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
                     . "WHERE `learnPath_id` IN (SELECT learnPath_id FROM lp_learnPath WHERE course_id = ?d) "
                     . "AND `parent` = ?d", intval($value), intval($new_course_id), intval($key));
         }
-        restore_table($restoreThis, 'lp_user_module_progress', [
-            'delete' => ['user_module_progress_id'],
+        $lp_user_module_progress_map = restore_table($restoreThis, 'lp_user_module_progress', [
+            'return_mapping' => 'user_module_progress_id',
             'map' => [
                 'user_id' => $userid_map,
                 'learnPath_module_id' => $lp_rel_learnPath_module_map,
@@ -1310,6 +1310,8 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
                 'eid' => $exercise_map,
                 'uid' => $userid_map,
             ],
+            'map_function' => 'exercise_user_record_map_function',
+            'map_function_data' => $lp_user_module_progress_map,
         ], $url_prefix_map, $backupData, $restoreHelper);
         restore_table($restoreThis, 'exercise_answer_record', [
             'delete' => ['answer_record_id'],
@@ -2056,6 +2058,18 @@ function unit_map_function(&$data, $maps) {
     return true;
 }
 
+// Remap the learning path progress link of an exercise attempt, the key is
+// always set (NULL when unmapped or absent from older backups) so that every
+// row has the same column list.
+function exercise_user_record_map_function(&$data, $lp_user_module_progress_map) {
+    $old_id = $data['lp_user_module_progress_id'] ?? null;
+    if (isset($old_id) and isset($lp_user_module_progress_map[$old_id])) {
+        $data['lp_user_module_progress_id'] = intval($lp_user_module_progress_map[$old_id]);
+    } else {
+        $data['lp_user_module_progress_id'] = null;
+    }
+    return true;
+}
 
 function rubric_scaling_map_function(&$data, $maps) {
     list($rubric_map, $grading_scale_map) = $maps;

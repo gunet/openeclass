@@ -218,6 +218,7 @@ class RestoreHelper {
         $this->types[self::STYLE_3X]['exercise_question']['category'] = '?d';
         $this->types[self::STYLE_3X]['exercise_user_record']['record_end_date'] = '?t';
         $this->types[self::STYLE_3X]['exercise_user_record']['total_weighting'] = '?f';
+        $this->types[self::STYLE_3X]['exercise_user_record']['lp_user_module_progress_id'] = '?d';
         $this->types[self::STYLE_3X]['forum_post']['post_time'] = '?t';
         $this->types[self::STYLE_3X]['forum_topic']['poster_id'] = '?d';
         $this->types[self::STYLE_3X]['forum_topic']['topic_time'] = '?t';

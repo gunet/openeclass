@@ -93,11 +93,13 @@ switch ($cmd) {
 				AND `course_id` = ?d", $_GET['cmdid'], $course_id);
 
             //delete all user progression concerning this module
-            $sql = "DELETE FROM `lp_user_module_progress` WHERE 1=0 ";
+            $where = "1=0 ";
             foreach ($result as $list) {
-                $sql .= " OR `learnPath_module_id`=" . intval($list->learnPath_module_id);
+                $where .= " OR `learnPath_module_id`=" . intval($list->learnPath_module_id);
             }
-            Database::get()->query($sql);
+            Database::get()->query("UPDATE `exercise_user_record` SET `lp_user_module_progress_id` = NULL
+                                     WHERE `lp_user_module_progress_id` IN (SELECT `user_module_progress_id` FROM `lp_user_module_progress` WHERE $where)");
+            Database::get()->query("DELETE FROM `lp_user_module_progress` WHERE $where");
 
             // delete directory and it content
             claro_delete_file($moduleWorkDir . "/module_" . (int) $_GET['cmdid']);

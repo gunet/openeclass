@@ -2148,6 +2148,7 @@ function delete_course($cid): void
     Database::get()->query("DELETE FROM dropbox_msg WHERE course_id = ?d", $cid);
     Database::get()->query("DELETE d FROM lp_asset d,lp_module s WHERE d.module_id=s.module_id AND s.course_id = ?d", $cid);
     Database::get()->query("DELETE d FROM lp_rel_learnPath_module d,lp_learnPath s WHERE d.learnPath_id=s.learnPath_id AND s.course_id = ?d", $cid);
+    Database::get()->query("UPDATE exercise_user_record e,lp_user_module_progress d,lp_learnPath s SET e.lp_user_module_progress_id = NULL WHERE e.lp_user_module_progress_id=d.user_module_progress_id AND d.learnPath_id=s.learnPath_id AND s.course_id = ?d", $cid);
     Database::get()->query("DELETE d FROM lp_user_module_progress d,lp_learnPath s WHERE d.learnPath_id=s.learnPath_id AND s.course_id = ?d", $cid);
     Database::get()->query("DELETE FROM lp_module WHERE course_id = ?d", $cid);
     Database::get()->query("DELETE FROM lp_learnPath WHERE course_id = ?d", $cid);
@@ -2290,6 +2291,8 @@ function deleteUser($id, $log) {
             }
             Database::get()->query("DELETE FROM loginout WHERE id_user = ?d", $u);
             Database::get()->query("DELETE FROM logins WHERE user_id = ?d", $u);
+            Database::get()->query("UPDATE exercise_user_record SET lp_user_module_progress_id = NULL
+                                    WHERE lp_user_module_progress_id IN (SELECT user_module_progress_id FROM lp_user_module_progress WHERE user_id = ?d)", $u);
             Database::get()->query("DELETE FROM lp_user_module_progress WHERE user_id = ?d", $u);
             Database::get()->query("DELETE FROM poll WHERE creator_id = ?d", $u);
             Database::get()->query("DELETE FROM poll_answer_record WHERE poll_user_record_id IN (SELECT id FROM poll_user_record WHERE uid = ?d)", $u);

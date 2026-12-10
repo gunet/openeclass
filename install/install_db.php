@@ -1370,7 +1370,8 @@ $db->query("CREATE TABLE IF NOT EXISTS `exercise_user_record` (
     `attempt` INT NOT NULL DEFAULT 0,
     `attempt_status` TINYINT NOT NULL DEFAULT 1,
     `secs_remaining` INT NOT NULL DEFAULT '0',
-    `assigned_to` INT DEFAULT NULL) $tbl_options");
+    `assigned_to` INT DEFAULT NULL,
+    `lp_user_module_progress_id` INT DEFAULT NULL) $tbl_options");
 
 $db->query("CREATE TABLE IF NOT EXISTS `exercise_answer_record` (
     `answer_record_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -3346,6 +3347,7 @@ $db->query("CREATE INDEX `ebook_sub_sec_index` ON ebook_subsection(section_id)")
 $db->query('CREATE INDEX `exer_index` ON exercise (course_id)');
 $db->query('CREATE INDEX `eur_index1` ON exercise_user_record (eid)');
 $db->query('CREATE INDEX `eur_index2` ON exercise_user_record (uid)');
+$db->query('CREATE INDEX `eur_lp_ump` ON exercise_user_record (lp_user_module_progress_id)');
 $db->query('CREATE INDEX `ear_index1` ON exercise_answer_record (eurid)');
 $db->query('CREATE INDEX `ear_index2` ON exercise_answer_record (question_id)');
 $db->query('CREATE INDEX `eq_index` ON exercise_question (course_id)');

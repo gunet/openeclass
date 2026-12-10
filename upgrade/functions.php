@@ -4419,6 +4419,10 @@ function upgrade_to_4_5($tbl_options) : void
             Database::get()->query("ALTER TABLE `secondfactorauth` ADD INDEX `user_id_type` (`user_id`, `type`)");
         }
     }
+
+    if (!DBHelper::fieldExists('exercise_user_record', 'lp_user_module_progress_id')) {
+        Database::get()->query("ALTER TABLE `exercise_user_record` ADD `lp_user_module_progress_id` INT DEFAULT NULL AFTER `assigned_to`");
+    }
 }
 
 /**
@@ -4611,6 +4615,8 @@ function create_indexes(): void
         Database::get()->query('CREATE INDEX `eur_index1` ON exercise_user_record (eid)');
     DBHelper::indexExists('exercise_user_record', 'eur_index2') or
         Database::get()->query('CREATE INDEX `eur_index2` ON exercise_user_record (uid)');
+    DBHelper::indexExists('exercise_user_record', 'eur_lp_ump') or
+        Database::get()->query('CREATE INDEX `eur_lp_ump` ON exercise_user_record (lp_user_module_progress_id)');
     DBHelper::indexExists('exercise_answer_record', 'ear_index1') or
         Database::get()->query('CREATE INDEX `ear_index1` ON exercise_answer_record (eurid)');
     DBHelper::indexExists('exercise_answer_record', 'ear_index2') or

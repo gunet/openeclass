@@ -1083,6 +1083,9 @@ function delete_module_tree($module_tree) {
             default : // always delete LPM and UMP
                 Database::get()->query("DELETE FROM `lp_rel_learnPath_module`
                                               WHERE `learnPath_module_id` = ?d", $module['learnPath_module_id']);
+                Database::get()->query("UPDATE `exercise_user_record` SET `lp_user_module_progress_id` = NULL
+                                         WHERE `lp_user_module_progress_id` IN (SELECT `user_module_progress_id` FROM `lp_user_module_progress`
+                                                                                 WHERE `learnPath_module_id` = ?d)", $module['learnPath_module_id']);
                 Database::get()->query("DELETE FROM `lp_user_module_progress`
                                               WHERE `learnPath_module_id` = ?d", $module['learnPath_module_id']);
 
@@ -1761,6 +1764,8 @@ function deleteLearningPath($pathId) {
 
     // delete everything for this path (common to normal and scorm paths) concerning modules, progress and path
     // delete all user progression
+    Database::get()->query("UPDATE `exercise_user_record` SET `lp_user_module_progress_id` = NULL
+                             WHERE `lp_user_module_progress_id` IN (SELECT `user_module_progress_id` FROM `lp_user_module_progress` WHERE `learnPath_id` = ?d)", $pathId);
     Database::get()->query("DELETE FROM `lp_user_module_progress` WHERE `learnPath_id` = ?d", $pathId);
     // delete all relation between modules and the deleted learning path
     Database::get()->query("DELETE FROM `lp_rel_learnPath_module` WHERE `learnPath_id` = ?d", $pathId);
