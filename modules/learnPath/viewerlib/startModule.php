@@ -151,15 +151,9 @@ function startModule(int $pathId, int $moduleId, int $attempt, $unitParamPlain):
             break;
 
         case CTEXERCISE_ :
-            // clean session vars of exercise
-            unset($_SESSION['objExercise']);
-            unset($_SESSION['objQuestion']);
-            unset($_SESSION['objAnswer']);
-            unset($_SESSION['questionList']);
-            unset($_SESSION['exerciseResult']);
-            unset($_SESSION['exeStartTime']);
-
-            $moduleStartAssetPage = $urlServer . "modules/learnPath/navigation/showExercise.php?course=$course_code$unitParamPlain&exerciseId=" . urlencode($assetPath);
+            // the learning path exercise wrapper runs the exercise module's own pages
+            // it validates the path, module and progress row and records nothing until Start
+            $moduleStartAssetPage = $urlServer . lp_exercise_base_url($course_code, $pathId, $moduleId, $umpId, isset($_GET['unit']) ? intval($_GET['unit']) : null);
             break;
         case CTSCORMASSET_ :
             if ($uid) { // Directly pass this module

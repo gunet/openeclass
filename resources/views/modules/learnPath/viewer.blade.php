@@ -133,7 +133,7 @@
     /**
      * timeTracker — measures active viewing time for non-SCORM modules and sends it
      * to viewer.php?action=trackTime, which adds it to lp_user_module_progress.total_time.
-     * SCORM SCOs report their own time, exercises record time on submit.
+     * SCORM SCOs report their own time.
      *
      * A second counts only while the tab is visible AND (the user was active
      * within IDLE_TIMEOUT, or media is playing). Content whose events we can't
@@ -348,7 +348,7 @@
             exitBtn.addEventListener('click', function(e) {
                 e.preventDefault();
                 let dest = exitBtn.getAttribute('href') || window.eclassLP.closeUrl;
-                if (dest) {
+                if (dest && window.eclassLP.confirmLeave()) {
                     window.location.href = dest;
                 }
             });
@@ -413,6 +413,30 @@
         refreshToc();
     };
 
+    /**
+     * Leave guard of a running exercise attempt. The exercise wrapper's attempt page
+     * (modules/learnPath/exercise.php, inside the iframe) sets it to {message, release}.
+     * Its other pages set it back to null. Every way the player leaves or replaces the
+     * current module asks through confirmLeave() first. release() cancels the attempt
+     * and removes the page's own leave prompt, so it must run while the attempt page
+     * is still loaded (before the iframe is blanked or the player unloads).
+     * Closing the tab or typing an address is left to the browser's native prompt.
+     */
+    window.eclassLP.exerciseGuard = null;
+
+    window.eclassLP.confirmLeave = function() {
+        let guard = window.eclassLP.exerciseGuard;
+        if (!guard) return true;
+        if (!window.confirm(guard.message)) return false;
+        try {
+            guard.release();
+        } catch (e) {
+            console.warn('[eclassLP] Exercise leave guard release failed:', e);
+        }
+        window.eclassLP.exerciseGuard = null;
+        return true;
+    };
+
     bindHeaderEvents();
 
     // ====================================================
@@ -446,6 +470,18 @@
      */
     function navigateToModule(moduleId, fullHref, pushHistory) {
         if (_navInProgress) return;
+
+        // Running exercise attempt: ask once, nothing has been changed yet
+        if (!window.eclassLP.confirmLeave()) {
+            if (pushHistory === false) {
+                // back/forward already moved the URL: put back an entry for the module on screen.
+                // (pushState, not history.go(): going back would also traverse the iframe's own
+                // entries and trigger the exercise page's leave prompt)
+                history.pushState(_currentHistoryState, '', _currentHistoryHref);
+            }
+            return;
+        }
+
         _navInProgress = true;
 
         // Safety timeout: reset nav lock if neither .then() nor .catch() fires
@@ -468,7 +504,7 @@
             }
         } catch(e) { /* cross-origin iframe — ignore */ }
 
-        // Flush time tracked on the module we're leaving (no-op for SCORM/exercises)
+        // Flush time tracked on the module we're leaving (no-op for SCORM)
         window.eclassLP.timeTracker.stop();
 
         // Blank iframe to release all network connections from old module
@@ -520,6 +556,8 @@
             if (pushHistory !== false && fullHref) {
                 history.pushState({ moduleId: moduleId }, '', fullHref);
             }
+            _currentHistoryState = history.state;
+            _currentHistoryHref = window.location.href;
 
             _navInProgress = false;
         }).catch(function(err) {
@@ -555,6 +593,9 @@
             history.replaceState({ moduleId: initialModuleId }, '', window.location.href);
         }
     })();
+    // history entry of the module on screen (restored when leaving an exercise attempt is declined)
+    let _currentHistoryState = history.state;
+    let _currentHistoryHref = window.location.href;
 
     window.addEventListener('popstate', function(e) {
         if (e.state && e.state.moduleId) {

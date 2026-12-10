@@ -77,7 +77,7 @@ function trackTime(): string {
         return resp_return_json(['ok' => false, 'error' => 'Progress record not found', 'code' => 'LP_NOT_FOUND']);
     }
     if (!lp_is_time_tracked_type($ump->contentType)) {
-        // SCORM and exercises record their own time; refuse to avoid double counting
+        // SCORM records its own time, avoid double counting
         return resp_return_json(['ok' => false, 'error' => 'Content type not time-tracked', 'code' => 'LP_BAD_REQUEST']);
     }
 

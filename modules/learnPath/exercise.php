@@ -74,8 +74,10 @@ $lp_alert = function (string $message) use (&$tool_content, &$head_content, $lp_
     exit;
 };
 
+// abandon is sent while the player moves on to the next module, so for anonymous users
+// the session no longer points at this one, that operation only ends attempts of this session
 $lp_ctx = lp_exercise_context(intval($_GET['lp_path'] ?? 0), intval($_GET['lp_module'] ?? 0),
-    intval($_GET['lp_ump'] ?? 0), intval($uid), (bool) $is_editor);
+    intval($_GET['lp_ump'] ?? 0), intval($uid), (bool) $is_editor, $lp_op != 'abandon');
 if (!$lp_ctx) {
     if ($lp_op == 'abandon') {
         http_response_code(403);

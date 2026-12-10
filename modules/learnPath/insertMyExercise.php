@@ -70,23 +70,13 @@ foreach ($resultex as $listex) {
     if (isset($_REQUEST['insertExercise']) && isset($_REQUEST['check_' . $listex->id])) {  //add
         $insertedExercise = $listex->id;
 
-        // check if the exercise is compatible with LP
-        $incompatible = false;
+        // check if the exercise is compatible with LP (no exam mode, no manually graded questions)
         $objExercise = new Exercise();
         $objExercise->read($insertedExercise);
-        $questionList = $objExercise->selectQuestionList();
-        $objQuestion = new Question();
-        foreach ($questionList as $questionId) {
-            if (!is_array($questionId)) {
-                $objQuestion->read($questionId);
-                if ($objQuestion->selectType() == FREE_TEXT) {
-                    $incompatible = true;
-                    break;
-                }
-            }
-        }
+        $incompatible = lp_exercise_incompatibility($objExercise);
         if ($incompatible) {
-            Session::flash('message',q($listex->title) . ": " . $langExIncompatibleWithLP);
+            Session::flash('message',q($listex->title) . ": " .
+                ($incompatible == 'exam' ? $langExExamIncompatibleWithLP : $langExIncompatibleWithLP));
             Session::flash('alert-class', 'alert-warning');
             continue;
         }

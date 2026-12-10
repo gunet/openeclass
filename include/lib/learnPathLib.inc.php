@@ -56,10 +56,10 @@ define('CTMEDIA_', 'MEDIA');
 define('CTMEDIALINK_', 'MEDIALINK');
 
 /**
- * Content types with time tracking support.
- * Labels are excluded. SCORM content and exercises have their own time tracking.
+ * Content types with time tracking support. Labels are excluded. SCORM content has its own time tracking.
+ * Exercise modules are tracked by the player like documents.
  */
-const LP_TIME_TRACKED_TYPES = [CTDOCUMENT_, CTLINK_, CTMEDIA_, CTMEDIALINK_, CTCOURSE_DESCRIPTION_, CTSCORMASSET_];
+const LP_TIME_TRACKED_TYPES = [CTDOCUMENT_, CTLINK_, CTMEDIA_, CTMEDIALINK_, CTCOURSE_DESCRIPTION_, CTSCORMASSET_, CTEXERCISE_];
 
 function lp_is_time_tracked_type(?string $contentType): bool {
     return in_array($contentType, LP_TIME_TRACKED_TYPES, true);
@@ -1968,14 +1968,17 @@ function lp_exercise_base_url(string $course_code, int $pathId, int $moduleId, i
  *        that path and module. An anonymous user has no progress row: $umpId
  *        must be 0 and the path and module must be the ones the player stored
  *        in the session.
+ * If $anonymousSessionMatch is false, the wrapper's abandon operation, which arrives after the player
+ * has already moved the session to the next module and only touches this session's own attempts).
  * @param int $pathId lp_learnPath.learnPath_id
  * @param int $moduleId lp_module.module_id
  * @param int $umpId lp_user_module_progress.user_module_progress_id
  * @param int $uid current user (0 for anonymous)
  * @param bool $is_editor
+ * @param bool $anonymousSessionMatch require an anonymous user's session to point at this path and module
  * @return stdClass|null pathId, moduleId, learnPathModuleId, umpId, exerciseId; null if invalid
  */
-function lp_exercise_context(int $pathId, int $moduleId, int $umpId, int $uid, bool $is_editor): ?stdClass {
+function lp_exercise_context(int $pathId, int $moduleId, int $umpId, int $uid, bool $is_editor, bool $anonymousSessionMatch = true): ?stdClass {
     global $course_id;
 
     if ($pathId <= 0 or $moduleId <= 0 or $umpId < 0) {
@@ -2009,7 +2012,9 @@ function lp_exercise_context(int $pathId, int $moduleId, int $umpId, int $uid, b
         if (!$ump) {
             return null;
         }
-    } elseif ($umpId != 0 or intval($_SESSION['path_id'] ?? 0) != $pathId or intval($_SESSION['lp_module_id'] ?? 0) != $moduleId) {
+    } elseif ($umpId != 0) {
+        return null;
+    } elseif ($anonymousSessionMatch and (intval($_SESSION['path_id'] ?? 0) != $pathId or intval($_SESSION['lp_module_id'] ?? 0) != $moduleId)) {
         return null;
     }
 
