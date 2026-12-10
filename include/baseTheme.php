@@ -134,7 +134,8 @@ function view($view_file, $view_data = array())
         $collaboration_platform, $collaboration_value, $is_enabled_collaboration, $is_collaborative_course,
         $is_consultant, $require_consultant, $is_coordinator, $is_simple_user,
         $container, $logo_img, $logo_img_small, $eclass_banner_value, $PositionFormLogin,  $image_footer,
-        $favicon_img, $theme_css, $theme_id, $langClose, $VideoUploadedInJumbotron, $enable_box_logo, $cardView;
+        $favicon_img, $theme_css, $theme_id, $langClose, $VideoUploadedInJumbotron, $enable_box_logo, $cardView,
+        $bare_layout;
 
     if (!isset($course_id) or !$course_id or $course_id < 1) {
         $course_id = $course_code = null;
@@ -502,7 +503,8 @@ function view($view_file, $view_data = array())
         'theme_id',
         'VideoUploadedInJumbotron',
         'enable_box_logo',
-        'cardView'
+        'cardView',
+        'bare_layout'
     );
     $data = array_merge($global_data, $view_data);
 

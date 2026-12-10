@@ -2,7 +2,7 @@
 
 @section('content')
 
-@if($course_code and $currentCourseName and !isset($_GET['fromFlipped']))
+@if($course_code and $currentCourseName and !isset($_GET['fromFlipped']) and empty($bare_layout))
 <div class="{{ $container }} module-container py-lg-0">
 <div class="course-wrapper d-lg-flex align-items-lg-strech w-100">
 <aside class='aside-sidebar'>@include('layouts.partials.left_menu')</aside>
@@ -15,6 +15,7 @@
 @endif
 
                     <div class="row">
+@if(empty($bare_layout))
                         @if(isset($_SESSION['uid']))
                              @include('layouts.common.breadcrumbs', ['breadcrumbs' => $breadcrumbs])
                         @else
@@ -39,6 +40,7 @@
                         @endif
 
                         @include('layouts.partials.legend_view')
+@endif
 
                         @include('layouts.partials.show_alert')
 
@@ -47,7 +49,7 @@
                         </div>
                     </div>
 
-@if($course_code and $currentCourseName and !isset($_GET['fromFlipped']))
+@if($course_code and $currentCourseName and !isset($_GET['fromFlipped']) and empty($bare_layout))
 </main></div></div>
 @else
 </div></div></div></main>

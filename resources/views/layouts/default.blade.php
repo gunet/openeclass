@@ -161,8 +161,8 @@
 </head>
 
 <body @if(isset($_SESSION['mobile'])) class='mobile' @endif>
-    <div class="ContentEclass d-flex flex-column min-vh-100 @if ($pinned_announce) fixed-announcement @endif">
-        @if ($pinned_announce)
+    <div class="ContentEclass d-flex flex-column min-vh-100 @if ($pinned_announce and empty($bare_layout)) fixed-announcement @endif">
+        @if ($pinned_announce and empty($bare_layout))
             <div class="notification-top-bar d-flex justify-content-center align-items-center px-3">
                 <div class='{{ $container }} padding-default'>
                     <div class='d-flex justify-content-center align-items-center gap-2'>
@@ -179,19 +179,19 @@
             </div>
         @endif
 
-        @if(isset($_SESSION['safe_exam_browser_view']) || !isset($_SESSION['mobile']))
+        @if((isset($_SESSION['safe_exam_browser_view']) || !isset($_SESSION['mobile'])) and empty($bare_layout))
             @include('layouts.partials.navheadDesktop', ['logo_img' => $logo_img])
         @endif
 
         @yield('content')
 
-        @unless(isset($_SESSION['mobile']) || isset($_SESSION['safe_exam_browser_view']))
+        @unless(isset($_SESSION['mobile']) || isset($_SESSION['safe_exam_browser_view']) || !empty($bare_layout))
             @include('layouts.partials.footerDesktop')
         @endunless
     </div>
 
     {{-- Quick note button --}}
-    @unless(isset($_SESSION['mobile']) || isset($_SESSION['safe_exam_browser_view']))
+    @unless(isset($_SESSION['mobile']) || isset($_SESSION['safe_exam_browser_view']) || !empty($bare_layout))
         @if(isset($_SESSION['uid']) && get_config('enable_quick_note'))
             <a type="button" class="btn btn-quick-note submitAdminBtnDefault" data-bs-toggle="modal" href="#quickNote" aria-label="{{ trans('langQuickNotesSide') }}">
                 <span class="fa-solid fa-paperclip" data-bs-toggle='tooltip'
@@ -338,7 +338,7 @@
                 $("#cal-day-box .event-item").append("<span class='visually-hidden'>{{ trans('langEvent') }}</span>");
             }
 
-            @if ($pinned_announce)
+            @if ($pinned_announce and empty($bare_layout))
                 $('#closeNotificationBar').click(function () {
                     setNewCookie("CookieNotification", "{{ $max_pinned_announce_id }}", 30, "{{ $urlAppend }}");
                     $('.ContentEclass').removeClass('fixed-announcement');
@@ -379,7 +379,7 @@
         });
     </script>
     @stack('bottom_scripts')
-    @if(isset($_SESSION['uid']) && get_config('enable_idle_detection'))
+    @if(isset($_SESSION['uid']) && get_config('enable_idle_detection') && empty($bare_layout))
         <script type="text/javascript">
 
             (function() {
