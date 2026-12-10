@@ -278,10 +278,8 @@ define('JQUERY_VERSION', '-3.6.0');
 define('AI_MODULE_QUESTION_POOL', 1);
 define('AI_MODULE_FREE_TEXT_EVALUATION', 2);
 define('AI_MODULE_CREATE_COURSE', 3);
-// 4 and 5 are taken on other branches (code review, chatbots)
 define('AI_MODULE_QUESTIONNAIRE', 6);
 define('AI_MODULE_TEXT_GENERATOR', 7);
 define('AI_MODULE_THEME_CREATOR', 8);
 define('AI_MODULE_IMAGE_GENERATOR', 9);
 define('AI_MODULE_SCORM_GENERATOR', 10);
-

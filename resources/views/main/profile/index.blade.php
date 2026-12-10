@@ -248,6 +248,28 @@
                                 </div>
                             </div>
                         @endif
+
+                        @if ($_SESSION['status'] == USER_TEACHER && get_config('ai_user_keys', 1))
+                            <div class="card panelCard rounded-3 epf-panel-card px-4 py-3">
+                                <h2 class="text-heading-h3 mb-3">{{ trans('langAIOperations') }}</h2>
+                                <div class="d-flex flex-column gap-3">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="epf-cat-icon flex-shrink-0" style="background:#3b82f6;">
+                                            <i class="fa-solid fa-robot"></i>
+                                        </div>
+                                        <span class="text-muted" style="font-size:0.9rem;">
+                                            <p><strong>{{ trans('langAIMyProvider') }}: </strong>{{ $provider_type }}</p>
+                                            <p><strong>{{ trans('langLanguageModel') }}: </strong>{{ $model_name }}</p>
+                                            <p><strong>{{ trans('langAIServices') }}: </strong></p>
+                                               @foreach ($user_ai_services as $user_ai_service)
+                                                    <div>{{ $user_ai_service }}</div>
+                                               @endforeach
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
                     </div>
 
                     {{-- Right column: About Me + Awards stacked --}}

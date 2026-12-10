@@ -59,10 +59,12 @@ class AIService {
                     LEFT JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id
                     WHERE ai_module_id = ?d
                     ORDER BY ai_modules.id", $ai_module_id);
+
         $q = array_filter($q, function ($row) {
             return $row->all_courses or
                 Database::get()->querySingle("SELECT 1 FROM ai_courses WHERE course_id = ?d AND ai_module = ?d", $this->courseId, $row->ai_module);
         });
+
         if (!$q) {
             return null;
         }
@@ -337,8 +339,8 @@ class AIService {
      */
     public static function getAIServices(): array {
 
-        global $langCourseCreate, $langQuestionPool, $langExercises,
-               $langEvaluationFreeText, $langSyllabus, $langQuestionnaire,
+        global $langExercises, $langQuestionPool, $langEvaluationFreeText,
+               $langCourseCreate, $langSyllabus, $langQuestionnaire,
                $langAITextGenerator, $langAiThemeCreator, $langAiImageGenerator,
                $langLearningPaths, $langAIScormGenerator;
 
@@ -349,10 +351,30 @@ class AIService {
             AI_MODULE_QUESTIONNAIRE => $langQuestionnaire,
             AI_MODULE_TEXT_GENERATOR => $langAITextGenerator,
             AI_MODULE_THEME_CREATOR => $langAiThemeCreator,
-            AI_MODULE_IMAGE_GENERATOR => $langAiImageGenerator ?? 'Δημιουργία εικόνας',
-            AI_MODULE_SCORM_GENERATOR => "$langLearningPaths - $langAIScormGenerator"
+            AI_MODULE_IMAGE_GENERATOR => $langAiImageGenerator,
+            AI_MODULE_SCORM_GENERATOR => "$langLearningPaths - $langAIScormGenerator",
         ];
     }
+
+    /**
+     * @brief Get AI user services, that is, ai services that can be used with user's key.
+     * @return array
+     */
+    public static function getAIUserServices(): array {
+
+        $ai_enable_services = [];
+        //$ai_available_services = AIService::getAIServices();
+        //$q = Database::get()->queryArray("SELECT ai_module_id FROM ai_modules");
+        $q = Database::get()->queryArray("SELECT ai_module_id FROM ai_modules WHERE ai_provider_id = 0");
+        if (count($q) > 0) {
+            foreach ($q as $row) {
+                $ai_enable_services[] = $row->ai_module_id;
+            }
+        }
+        return $ai_enable_services;
+        //return array_diff(array_keys($ai_available_services), $ai_enable_services);
+    }
+
 
     /**
      * Test AI connectivity

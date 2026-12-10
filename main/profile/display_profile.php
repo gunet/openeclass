@@ -27,9 +27,12 @@ require_once 'include/lib/hierarchy.class.php';
 require_once 'include/lib/user.class.php';
 require_once 'modules/admin/custom_profile_fields_functions.php';
 require_once 'modules/progress/process_functions.php';
+require_once 'include/lib/ai/services/AIService.php';
 
 $tree = $data['tree'] = new Hierarchy();
 $user = $data['user'] = new User();
+$data['action_bar_blog_portfolio'] = $data['action_bar'] = $data['action_bar_unreg'] = $data['provider_type'] = $data['model_name'] = '';
+$data['user_ai_services'] = [];
 
 $toolName = $langPortfolio;
 $pageName = $langMyProfile;
@@ -43,7 +46,7 @@ if (isset($_GET['id']) and isset($_GET['token'])) {
     $toolName = $langUserProfile;
     $qstatus = Database::get()->querySingle("SELECT status FROM user WHERE id = ?d", $uid)->status;
     if ($qstatus == USER_STUDENT) {
-            $is_simple_user = true;
+        $is_simple_user = true;
     }
 } else {
     $data['id'] = $id = $uid;
@@ -76,7 +79,6 @@ if (isset($_GET['view']) and isset($_GET['show_tutor'])) {
     exit();
 }
 
-$data['action_bar_blog_portfolio'] = $data['action_bar'] = $data['action_bar_unreg'] = '';
 $data['userdata'] = Database::get()->querySingle("SELECT surname, givenname, username, email, status, phone, am, registered_at,
                                             has_icon, description, password, eportfolio_enable, eportfolio_token,
                                             email_public, phone_public, am_public, pic_public
@@ -124,34 +126,34 @@ if ($data['userdata']) {
                     'button-class' => 'submitAdminBtn',
                     'show' => $allow_password_change,
                     'level' => 'primary-label'),
+                array('title' => $langAIMyProvider,
+                    'url' => 'ai_provider.php',
+                    'icon' => 'fa-solid fa-robot',
+                    'level' => 'primary-label',
+                    'show' => $is_user_teacher && get_config('ai_user_keys', 1)),
                 array('title' => "$langNotifyActions $langsOfCourses",
                     'url' => "emailunsubscribe.php",
                     'icon' => 'fa-envelope',
                     'button-class' => 'submitAdminBtn',
                     'level' => 'primary-label',
                     'show' => (!get_config('dont_mail_unverified_mails') or get_mail_ver_status($uid) == EMAIL_VERIFIED) and (!empty($_SESSION['courses']))),
-                array('title' => $langAvailableDateForUser,
-                      'url' => "add_available_dates.php?user_id=$uid",
-                      'icon' => 'fa-solid fa-calendar',
-                      'button-class' => 'submitAdminBtn',
-                      'level' => 'primary-label',
-                      'show' => ($is_user_teacher && get_config('individual_group_bookings'))),
-                array('title' => $langMYBookings,
-                      'url' => "available_booking.php?user_id=$uid$myBooks",
-                      'icon' => 'fa-solid fa-book',
-                      'button-class' => 'submitAdminBtn',
-                      'level' => 'primary-label',
-                      'show' => (get_config('individual_group_bookings'))),
-                array('title' => $langAIMyProvider,
-                      'url' => 'ai_provider.php',
-                      'icon' => 'fa-solid fa-robot',
-                      'level' => 'secondary',
-                      'show' => $is_user_teacher && get_config('ai_user_keys', 1)),
                 array('title' => $langThemeSettings,
-                      'url' => 'theme_settings.php',
-                      'icon' => 'fa-solid fa-palette',
-                      'level' => 'secondary',
-                      'show' => get_config('enable_user_theme_customization', 0)),
+                    'url' => 'theme_settings.php',
+                    'icon' => 'fa-solid fa-palette',
+                    'level' => 'primary-label',
+                    'show' => get_config('enable_user_theme_customization', 0)),
+                array('title' => $langAvailableDateForUser,
+                    'url' => "add_available_dates.php?user_id=$uid",
+                    'icon' => 'fa-solid fa-calendar',
+                    'button-class' => 'submitAdminBtn',
+                    'level' => 'secondary',
+                    'show' => ($is_user_teacher && get_config('individual_group_bookings'))),
+                array('title' => $langMYBookings,
+                    'url' => "available_booking.php?user_id=$uid$myBooks",
+                    'icon' => 'fa-solid fa-book',
+                    'button-class' => 'submitAdminBtn',
+                    'level' => 'secondary',
+                    'show' => (get_config('individual_group_bookings'))),
                 array('title' => $langUnregUser,
                     'url' => '../unreguser.php',
                     'icon' => 'fa-times',
@@ -238,6 +240,21 @@ if ($data['userdata']) {
     $data['badge_external'] = Database::get()->queryArray($externalBadgesQ, $uid);
     } else {
         $data['badge_external'] = [];
+    }
+
+    // Get AI tools info (if enabled)
+    if ($is_user_teacher && get_config('ai_user_keys', 1)) {
+        $q = Database::get()->querySingle("SELECT provider_type, model_name FROM ai_user_provider WHERE user_id = ?d", $uid);
+        if ($q) {
+            $data['provider_type'] = $provider_type = $q->provider_type;
+            $data['model_name'] = $model_name = $q->model_name;
+        }
+
+        $ai_services = AIService::getAIServices();
+        $user_ai_services = AIService::getAIUserServices();
+        foreach ($user_ai_services as $user_ai_service) {
+            $data['user_ai_services'][] = $ai_services[$user_ai_service];
+        }
     }
 }
 
