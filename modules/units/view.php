@@ -90,6 +90,9 @@ switch ($res_type) {
     case 'lp_details':
         require_once '../learnPath/detailsUserPath.php';
         exit;
+    case 'lp_exercise':
+        require_once '../learnPath/exercise.php';
+        exit;
     default:
         break;
 }

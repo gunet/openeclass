@@ -1935,3 +1935,148 @@ function lp_reset_exercise_progress_of_course(int $courseId): void {
                                AND M.`contentType` = ?s
                                AND A.`path` = EUR.`eid`", $courseId, CTEXERCISE_);
 }
+
+/**
+ * @brief Site-relative URL of the learning path exercise wrapper
+ *        (modules/learnPath/exercise.php), or of its course unit route
+ *        (modules/units/view.php?res_type=lp_exercise) when a unit is given.
+ *        Used as the base URL of the ExerciseHost, it ends up unescaped in
+ *        JavaScript strings.
+ * @param string $course_code
+ * @param int $pathId lp_learnPath.learnPath_id
+ * @param int $moduleId lp_module.module_id
+ * @param int $umpId lp_user_module_progress.user_module_progress_id (0 for anonymous users)
+ * @param int|null $unit course unit id
+ * @return string
+ */
+function lp_exercise_base_url(string $course_code, int $pathId, int $moduleId, int $umpId, ?int $unit = null): string {
+    $course = urlencode($course_code);
+    $params = "lp_path=$pathId&lp_module=$moduleId&lp_ump=$umpId";
+    if ($unit) {
+        return "modules/units/view.php?course=$course&res_type=lp_exercise&unit=$unit&$params";
+    }
+    return "modules/learnPath/exercise.php?course=$course&$params";
+}
+
+/**
+ * @brief Validate the context of the learning path exercise wrapper for the
+ *        current course and user.
+ *        The module must belong to the path and to the current course, be an
+ *        exercise module, and have the exercise id as its asset path.
+ *        Non-editors need the path and the module to be visible.
+ *        A logged-in user needs a progress row with that id, of their own, for
+ *        that path and module. An anonymous user has no progress row: $umpId
+ *        must be 0 and the path and module must be the ones the player stored
+ *        in the session.
+ * @param int $pathId lp_learnPath.learnPath_id
+ * @param int $moduleId lp_module.module_id
+ * @param int $umpId lp_user_module_progress.user_module_progress_id
+ * @param int $uid current user (0 for anonymous)
+ * @param bool $is_editor
+ * @return stdClass|null pathId, moduleId, learnPathModuleId, umpId, exerciseId; null if invalid
+ */
+function lp_exercise_context(int $pathId, int $moduleId, int $umpId, int $uid, bool $is_editor): ?stdClass {
+    global $course_id;
+
+    if ($pathId <= 0 or $moduleId <= 0 or $umpId < 0) {
+        return null;
+    }
+    $row = Database::get()->querySingle("SELECT LPM.`learnPath_module_id`, LPM.`visible` AS module_visible,
+                                                LP.`visible` AS path_visible, A.`path`
+                                           FROM `lp_learnPath` AS LP
+                                           JOIN `lp_rel_learnPath_module` AS LPM ON LPM.`learnPath_id` = LP.`learnPath_id`
+                                           JOIN `lp_module` AS M
+                                             ON M.`module_id` = LPM.`module_id`
+                                            AND M.`course_id` = LP.`course_id`
+                                           JOIN `lp_asset` AS A ON A.`asset_id` = M.`startAsset_id`
+                                          WHERE LP.`learnPath_id` = ?d
+                                            AND LP.`course_id` = ?d
+                                            AND LPM.`module_id` = ?d
+                                            AND M.`contentType` = ?s", $pathId, $course_id, $moduleId, CTEXERCISE_);
+    if (!$row or !ctype_digit((string) $row->path) or intval($row->path) <= 0) {
+        return null;
+    }
+    if (!$is_editor and (!$row->path_visible or !$row->module_visible)) {
+        return null;
+    }
+    if ($uid) {
+        $ump = Database::get()->querySingle("SELECT `user_module_progress_id` FROM `lp_user_module_progress`
+                                              WHERE `user_module_progress_id` = ?d
+                                                AND `user_id` = ?d
+                                                AND `learnPath_module_id` = ?d
+                                                AND `learnPath_id` = ?d",
+            $umpId, $uid, $row->learnPath_module_id, $pathId);
+        if (!$ump) {
+            return null;
+        }
+    } elseif ($umpId != 0 or intval($_SESSION['path_id'] ?? 0) != $pathId or intval($_SESSION['lp_module_id'] ?? 0) != $moduleId) {
+        return null;
+    }
+
+    $ctx = new stdClass();
+    $ctx->pathId = $pathId;
+    $ctx->moduleId = $moduleId;
+    $ctx->learnPathModuleId = intval($row->learnPath_module_id);
+    $ctx->umpId = $umpId;
+    $ctx->exerciseId = intval($row->path);
+    return $ctx;
+}
+
+/**
+ * @brief Why an exercise cannot be played in a learning path, if at all.
+ *        'exam': exam mode or Safe Exam Browser.
+ *        'manual': graded manually (free text, oral, file upload),
+ *        or a similar random-pool entry.
+ * @param Exercise $objExercise
+ * @return string|null null, 'exam' or 'manual'
+ */
+function lp_exercise_incompatibility(Exercise $objExercise): ?string {
+    global $course_id;
+
+    if ($objExercise->isExam() or $objExercise->isSeb()) {
+        return 'exam';
+    }
+
+    $manualTypes = [FREE_TEXT, ORAL, UPLOAD_FILE];
+    $typeIn = implode(',', $manualTypes);
+    $fixed = [];
+    foreach ($objExercise->selectQuestionList() as $entry) {
+        if (!is_array($entry)) {
+            $fixed[] = intval($entry);
+            continue;
+        }
+        // random-pool entry: ['criteria' => kind, number => value], read as in Exercise::selectQuestions()
+        reset($entry);
+        next($entry);
+        $number = key($entry);
+        $value = current($entry);
+        if (!$number) {
+            continue; // draws no question
+        }
+        $criteria = $entry['criteria'] ?? null;
+        if ($criteria == 'difficulty') {
+            $found = Database::get()->querySingle("SELECT 1 AS found FROM `exercise_question`
+                WHERE difficulty = ?d AND course_id = ?d AND type IN ($typeIn) LIMIT 1", $value, $course_id);
+        } elseif ($criteria == 'category') {
+            $found = Database::get()->querySingle("SELECT 1 AS found FROM `exercise_question`
+                WHERE category = ?d AND course_id = ?d AND type IN ($typeIn) LIMIT 1", $value, $course_id);
+        } elseif ($criteria == 'difficultycategory' and is_array($value)) {
+            $found = Database::get()->querySingle("SELECT 1 AS found FROM `exercise_question`
+                WHERE category = ?d AND difficulty = ?d AND course_id = ?d AND type IN ($typeIn) LIMIT 1",
+                $value[1], $value[0], $course_id);
+        } else {
+            $found = null; // unknown kind: Exercise::selectQuestions() draws nothing from it
+        }
+        if ($found) {
+            return 'manual';
+        }
+    }
+    if ($fixed) {
+        $found = Database::get()->querySingle("SELECT 1 AS found FROM `exercise_question`
+            WHERE id IN (" . implode(',', $fixed) . ") AND type IN ($typeIn) LIMIT 1");
+        if ($found) {
+            return 'manual';
+        }
+    }
+    return null;
+}
