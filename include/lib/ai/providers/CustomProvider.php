@@ -107,56 +107,20 @@ class CustomProvider extends OpenAIProvider {
             $headers[] = 'Authorization: Bearer ' . $this->apiKey;
         }
 
-        $ch = curl_init();
-        $curlOptions = [
-            CURLOPT_URL => $endpoint,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 60,
-            CURLOPT_SSL_VERIFYPEER => true
-        ];
-
-        if ($method === 'POST') {
-            $curlOptions[CURLOPT_POST] = true;
-            $jsonData = json_encode($data);
-
-            if ($jsonData === false) {
-                throw new Exception('JSON encoding failed: ' . json_last_error_msg());
-            }
-
-            $curlOptions[CURLOPT_POSTFIELDS] = $jsonData;
-            $headers[] = 'Content-Type: application/json';
-            $headers[] = 'X-Content-Type-Options: nosniff';
-        } else {
-            $curlOptions[CURLOPT_HTTPGET] = true;
-        }
-
-        $curlOptions[CURLOPT_HTTPHEADER] = $headers;
-        curl_setopt_array($ch, $curlOptions);
-
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $error = curl_error($ch);
-
-        if ($error) {
-            throw new Exception("cURL error: " . $error);
-        }
-
-        if ($httpCode !== 200) {
-            $errorData = json_decode($response, true);
-            $errorMessage = $errorData['error']['message'] ?? ($errorData['message'] ?? ("HTTP error: " . $httpCode));
-            throw new Exception("Custom AI API error: " . $errorMessage);
-        }
-
-        $decodedResponse = json_decode($response, true);
-        if (!$decodedResponse) {
-            throw new Exception("Invalid JSON response from Custom AI API");
-        }
+        $decodedResponse = $this->sendJsonRequest($endpoint, $headers, $data, $method, 60, 'Custom AI API');
 
         if (isset($decodedResponse['usage'])) {
             $this->logApiUsage($data['model'] ?? $this->modelName, $decodedResponse['usage']);
         }
 
         return $decodedResponse;
+    }
+
+    /**
+     * Image generation is OpenAI-only; the inherited implementation would send the custom key to api.openai.com
+     */
+    public function generateImage(string $prompt, array $options = []): string {
+        return AbstractAIProvider::generateImage($prompt, $options);
     }
 
     /**
@@ -174,7 +138,7 @@ class CustomProvider extends OpenAIProvider {
         if (!empty($options['document'])) {
             throw new Exception("Document input is not supported by the " . $this->getProviderType() . " provider");
         }
-        $response = $this->makeApiRequest($this->endpointUrl ?: $this->getDefaultEndpoint(), [
+        $response = $this->makeApiRequest($this->endpointUrl, [
             'model' => $this->modelName,
             'messages' => [
                 [
@@ -195,29 +159,6 @@ class CustomProvider extends OpenAIProvider {
             throw new Exception("Invalid JSON format in Custom AI provider response");
         }
         return $data;
-    }
-
-    /**
-     * Decode a JSON object from model output that may wrap it in code fences or
-     * text, or contain comments and trailing commas
-     */
-    protected function decodeJSONObject(string $raw): ?array {
-        $content = trim($raw);
-        if (preg_match('/```(?:json)?\s*([\s\S]*?)\s*```/i', $content, $matches)) {
-            $content = trim($matches[1]);
-        }
-        $start = strpos($content, '{');
-        $end = strrpos($content, '}');
-        if ($start === false or $end <= $start) {
-            return null;
-        }
-        $content = substr($content, $start, $end - $start + 1);
-        $data = json_decode($content, true);
-        if (!is_array($data)) {
-            $content = preg_replace(['#^\s*//.*$#m', '#/\*[\s\S]*?\*/#', '#,\s*([\}\]])#'], ['', '', '$1'], $content);
-            $data = json_decode($content, true);
-        }
-        return is_array($data) ? $data : null;
     }
 
     /**
@@ -243,27 +184,12 @@ class CustomProvider extends OpenAIProvider {
      * Generate questions from content with automatic retry and error recovery
      */
     public function generateQuestions(string $content, array $options = []): array {
-        global $langAPIKeyNotConfigured, $langProviderDisabled;
-
-        if (!$this->enabled) {
-            throw new Exception($langProviderDisabled);
-        }
-
-        if (empty($this->apiKey)) {
-            throw new Exception($langAPIKeyNotConfigured);
-        }
-
-        // Set default options
-        $options = array_merge([
-            'question_count' => 5,
-            'difficulty' => 'medium',
-            'question_types' => ['multiple_choice'],
-            'language' => 'el'
-        ], $options);
+        $this->checkUsable();
+        $options = $this->prepareQuestionOptions($options);
 
         $prompt = $this->buildQuestionGenerationPrompt($content, $options);
         $requestData = $this->buildApiRequest($prompt, $options);
-        $endpoint = $this->endpointUrl ?: $this->getDefaultEndpoint();
+        $endpoint = $this->endpointUrl;
 
         try {
             $response = $this->makeApiRequest($endpoint, $requestData);
@@ -487,7 +413,7 @@ class CustomProvider extends OpenAIProvider {
             'temperature' => $options['temperature'] ?? 0.3
         ];
 
-        return $this->makeApiRequest($this->endpointUrl ?: $this->getDefaultEndpoint(), $requestData);
+        return $this->makeApiRequest($this->endpointUrl, $requestData);
     }
 
     /**
@@ -496,7 +422,7 @@ class CustomProvider extends OpenAIProvider {
     public function extractCourseData(string $content, string $contentType = 'prompt', array $options = []): array {
         $systemPrompt = $this->buildCourseExtractionSystemPrompt($contentType);
         $userPrompt = $this->buildCourseExtractionPrompt($content, $contentType, $options);
-        $endpoint = $this->endpointUrl ?: $this->getDefaultEndpoint();
+        $endpoint = $this->endpointUrl;
 
         // First attempt with tool calling
         try {
@@ -553,36 +479,13 @@ class CustomProvider extends OpenAIProvider {
             $functionArgs = $apiResponse['choices'][0]['message']['tool_calls'][0]['function']['arguments'];
             $courseData = is_array($functionArgs) ? $functionArgs : json_decode($functionArgs, true);
         } elseif (isset($apiResponse['choices'][0]['message']['content'])) {
-            $content = trim($apiResponse['choices'][0]['message']['content']);
-            $content = preg_replace('/^```(?:json)?\s*/i', '', $content);
-            $content = preg_replace('/\s*```$/', '', $content);
-            $courseData = json_decode($content, true);
+            $courseData = $this->decodeJSONObject($apiResponse['choices'][0]['message']['content']);
         }
 
         if (!$courseData) {
             throw new Exception("Invalid course extraction response format from Custom AI provider");
         }
 
-        // Format and validate data according to OpenEclass requirements
-        $formattedData = [
-            'title' => $courseData['title'] ?? 'Untitled Course',
-            'public_code' => $courseData['public_code'] ?? '',
-            'description' => $courseData['description'] ?? '',
-            'prof_names' => $courseData['prof_names'] ?? '',
-            'language' => $courseData['language'] ?? 'en',
-            'view_type' => $courseData['view_type'] ?? 'units',
-            'formvisible' => intval($courseData['formvisible'] ?? 1),
-            'course_license' => intval($courseData['course_license'] ?? 0),
-            'keywords' => $courseData['keywords'] ?? '',
-            'provider' => $this->getProviderType(),
-            'generated_at' => date('Y-m-d H:i:s')
-        ];
-
-        // Add structured syllabus sections if present
-        if (isset($courseData['syllabus_sections']) && is_array($courseData['syllabus_sections'])) {
-            $formattedData['syllabus_sections'] = $courseData['syllabus_sections'];
-        }
-
-        return $formattedData;
+        return $this->formatCourseData($courseData);
     }
 }

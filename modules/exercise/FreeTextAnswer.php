@@ -75,7 +75,8 @@ class FreeTextAnswer extends QuestionType
         }
 
         if ($is_editor) {
-            $arid = Database::get()->querySingle("SELECT answer_record_id FROM exercise_answer_record WHERE eurid = ?d", $eurid)->answer_record_id;
+            $arid = Database::get()->querySingle("SELECT MAX(answer_record_id) AS answer_record_id FROM exercise_answer_record
+                                                    WHERE eurid = ?d AND question_id = ?d", $eurid, $questionId)->answer_record_id;
             $ai_evaluation = Database::get()->querySingle("SELECT * FROM exercise_ai_evaluation WHERE answer_record_id = ?d", $arid);
             if ($ai_evaluation) {
                 $confidence_percent = round($ai_evaluation->ai_confidence * 100);
@@ -92,7 +93,7 @@ class FreeTextAnswer extends QuestionType
                 }
 
                 $html_content .= "<tr><td>";
-                $html_content .= "<div class='mt-3 p-3 bg-light border-start border-info border-4'>";
+                $html_content .= "<div class='mt-3 p-3 border-start border-info border-4'>";
                 $html_content .= "<h6 class='text-info'><i class='fa fa-robot'></i> $langAIEvaluation</h6>";
 
                 $html_content .= "<div class='row mb-2'>";
@@ -119,7 +120,7 @@ class FreeTextAnswer extends QuestionType
                 if ($aiService->isEnabledForCourse(AI_MODULE_FREE_TEXT_EVALUATION) && $aiEvaluationService->isEnabledForQuestion($questionId, $course_id)) {
                     // Show AI evaluation trigger button
                     $html_content .= "<tr><td>";
-                    $html_content .= "<div class='mt-3 p-3 bg-light border-start border-info border-4' id='ai-eval-container-{$arid}'>";
+                    $html_content .= "<div class='mt-3 p-3 border-start border-info border-4' id='ai-eval-container-{$arid}'>";
                     $html_content .= "<h6 class='text-info'><i class='fa fa-robot'></i> $langAIEvaluation</h6>";
                     $html_content .= "<div id='ai-eval-status-{$arid}' class='ai-eval-pending' data-answer-id='{$arid}'>";
                     $html_content .= "<div class='d-flex align-items-center'>";
