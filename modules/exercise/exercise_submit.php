@@ -22,6 +22,7 @@ require_once 'exercise.class.php';
 require_once 'question.class.php';
 require_once 'answer.class.php';
 require_once 'exercise.lib.php';
+require_once 'ExerciseHost.php';
 
 $require_current_course = true;
 $guest_allowed = true;
@@ -32,7 +33,7 @@ if (isset($_GET['uid']) and isset($_GET['token']) and isset($_GET['exerciseId'])
     define('SKIP_DOUBLE_LOGIN_LOCK', true);
     $got_token = true;
 }
-require_once '../../include/baseTheme.php';
+require_once __DIR__ . '/../../include/baseTheme.php';
 require_once 'modules/gradebook/functions.php';
 require_once 'modules/attendance/functions.php';
 require_once 'modules/group/group_functions.php';
@@ -68,9 +69,14 @@ if (isset($got_token)) {
 }
 
 $unit = $unit ?? null;
+// optional context set by an including script (see ExerciseHost.php)
+$exerciseHost = (($exerciseHost ?? null) instanceof ExerciseHost) ? $exerciseHost : null;
 $back_url = $unit?
     "modules/units/index.php?course=$course_code&id=$unit":
     "modules/exercise/index.php?course=$course_code";
+if ($exerciseHost) {
+    $back_url = $exerciseHost->backUrl();
+}
 
 $picturePath = "courses/$course_code/image";
 
@@ -81,7 +87,7 @@ ModalBoxHelper::loadModalBox();
 load_js('jquery-ui');
 load_js('jquery-touch');
 
-if (!add_units_navigation()) {
+if (!$exerciseHost and !add_units_navigation()) {
     $navigation[] = array("url" => "index.php?course=$course_code", "name" => $langExercices);
 }
 
@@ -276,7 +282,7 @@ if (isset($_REQUEST['exerciseId'])) {
         $objExercise = new Exercise();
         // if the specified exercise is disabled (this only applies to students)
         // or doesn't exist, redirect and show error
-        if (!$objExercise->read($exerciseId) || (!$is_editor && $objExercise->selectStatus($exerciseId) == 0)) {
+        if (!$objExercise->read($exerciseId) || (!$is_editor && !$exerciseHost?->allowInactive && $objExercise->selectStatus($exerciseId) == 0)) {
             Session::Messages($langExerciseNotFound, 'alert-warning');
             redirect_to_home_page($back_url);
         }
@@ -360,16 +366,19 @@ if (isset($_POST['attempt_value']) && !isset($_GET['eurId'])) {
         $attempt_value = $objDateTime->getTimestamp();
         // Regenerate eurid so that attempt can't be restarted from other browser
         unset($_SESSION['exerciseResult'][$exerciseId][$attempt_value]);
+        // learning path progress row the paused attempt is linked to (if any)
+        // a host moves the attempt to its own progress row, otherwise the link is kept
+        $old_lp_link = Exercise::lpLinkOf(intval($eurid));
         Database::get()->transaction(function () {
-            global $eurid, $paused_attempt, $course_id;
+            global $eurid, $paused_attempt, $course_id, $exerciseHost;
             $new_eurid = Database::get()->query('INSERT INTO exercise_user_record
                 (eid, uid, record_start_date, record_end_date, total_score,
                  total_weighting, attempt, attempt_status, secs_remaining,
-                 assigned_to)
+                 assigned_to, lp_user_module_progress_id)
                 SELECT eid, uid, record_start_date, ' . DBHelper::timeAfter() . ', total_score,
                        total_weighting, attempt, ?d, secs_remaining,
-                       assigned_to FROM exercise_user_record WHERE eurid = ?d',
-                ATTEMPT_ACTIVE, $eurid)->lastInsertID;
+                       assigned_to, COALESCE(?d, lp_user_module_progress_id) FROM exercise_user_record WHERE eurid = ?d',
+                ATTEMPT_ACTIVE, $exerciseHost?->lpUmpId, $eurid)->lastInsertID;
             if ($new_eurid) {
                 Database::get()->query('UPDATE exercise_answer_record
                     SET eurid = ?d WHERE eurid = ?d', $new_eurid, $eurid);
@@ -379,6 +388,10 @@ if (isset($_POST['attempt_value']) && !isset($_GET['eurId'])) {
             }
         });
         $_SESSION['exerciseUserRecordID'][$exerciseId][$attempt_value] = $eurid;
+        Exercise::attemptChanged(intval($eurid));
+        if ($old_lp_link and $old_lp_link != Exercise::lpLinkOf(intval($eurid))) {
+            Exercise::syncLp($old_lp_link);
+        }
     } else {
         redirect_to_home_page($back_url);
     }
@@ -791,7 +804,10 @@ if (isset($_SESSION['exerciseUserRecordID'][$exerciseId][$attempt_value]) || iss
     } else {
         if ($exerciseAllowedAttempts > 0 && !isset($_POST['acceptAttempt'])) {
             $left_attempts = $exerciseAllowedAttempts - $attempt;
-            if ($unit) {
+            if ($exerciseHost) {
+                $form_next_link = q($urlAppend . $exerciseHost->startUrl());
+                $form_cancel_link = q($urlAppend . $exerciseHost->backUrl());
+            } elseif ($unit) {
                 $form_next_link = "{$urlAppend}modules/units/view.php?course=$course_code&res_type=exercise&exerciseId=$exerciseId&unit=$unit";
                 $form_cancel_link = "{$urlAppend}modules/units/index.php?course=$course_code&id=$unit";
             } else {
@@ -817,10 +833,11 @@ if (isset($_SESSION['exerciseUserRecordID'][$exerciseId][$attempt_value]) || iss
             $timeleft = $exerciseTimeConstraint * 60;
         }
         $eurid = Database::get()->query("INSERT INTO exercise_user_record
-        (eid, uid, record_start_date, total_score, total_weighting, attempt, attempt_status, secs_remaining)
-        VALUES (?d, ?d, ?t, 0, 0, ?d, 0, ?d)",
-            $exerciseId, $uid, $start, $attempt + 1, isset($timeleft) ? $timeleft : 0)->lastInsertID;
+        (eid, uid, record_start_date, total_score, total_weighting, attempt, attempt_status, secs_remaining, lp_user_module_progress_id)
+        VALUES (?d, ?d, ?t, 0, 0, ?d, 0, ?d, ?d)",
+            $exerciseId, $uid, $start, $attempt + 1, isset($timeleft) ? $timeleft : 0, $exerciseHost?->lpUmpId)->lastInsertID;
         $_SESSION['exerciseUserRecordID'][$exerciseId][$attempt_value] = $eurid;
+        Exercise::attemptChanged(intval($eurid));
         Log::record($course_id, MODULE_ID_EXERCISE, LOG_INSERT, [
             'title' => $objExercise->selectTitle(),
             'legend' => $langStart,
@@ -921,7 +938,9 @@ if (isset($_POST['formSent'])) {
                 Session::Messages($langExerciseCompleted, 'alert-success');
             }
         }
-        if ($unit) {
+        if ($exerciseHost) {
+            redirect_to_home_page($exerciseHost->resultUrl(intval($eurid)));
+        } elseif ($unit) {
             redirect_to_home_page("modules/units/view.php?course=$course_code&eurId=$eurid&res_type=exercise_results&unit=$unit");
         } else {
             redirect_to_home_page("modules/exercise/exercise_result.php?course=$course_code&eurId=$eurid");
@@ -999,7 +1018,9 @@ if (!empty($exerciseDescription)) { // description
     $tool_content .= "</div></div>";
 }
 
-if ($unit) {
+if ($exerciseHost) {
+    $form_action_link = q($urlAppend . $exerciseHost->startUrl());
+} elseif ($unit) {
     $form_action_link = "{$urlServer}modules/units/view.php?res_type=exercise&amp;unit=$_REQUEST[unit]&amp;course=$course_code&amp;exerciseId=$exerciseId";
 } else if (isset($_REQUEST['res_type'])) {
     $form_action_link = "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;res_type=exercise&amp;exerciseId=$exerciseId";
@@ -1287,6 +1308,9 @@ if ($questionList) {
     $backlink = $unit?
         "index.php?course=$course_code&amp;id=$unit":
         "index.php?course=$course_code";
+    if ($exerciseHost) {
+        $backlink = q($urlAppend . $exerciseHost->backUrl());
+    }
     $tool_content .= "<div class='float-end'><a href='$backlink' class='btn cancelAdminBtn'>$langBack</a></div>";
 }
 

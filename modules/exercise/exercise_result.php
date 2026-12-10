@@ -23,7 +23,7 @@ require_once 'answer.class.php';
 
 $require_current_course = TRUE;
 $guest_allowed = true;
-require_once '../../include/baseTheme.php';
+require_once __DIR__ . '/../../include/baseTheme.php';
 require_once 'include/course_settings.php';
 require_once 'modules/exercise/exercise.lib.php';
 require_once 'modules/gradebook/functions.php';
@@ -34,8 +34,12 @@ require_once 'include/lib/ai/services/AIService.php';
 require_once 'include/lib/ai/services/AIExerciseEvaluationService.php';
 
 $unit = $unit ?? null;
+// optional context set by an including script (see ExerciseHost.php)
+$exerciseHost = (($exerciseHost ?? null) instanceof ExerciseHost) ? $exerciseHost : null;
 
-if ($unit) {
+if ($exerciseHost) {
+    // no breadcrumbs: the host provides the navigation
+} elseif ($unit) {
     $unit_name = Database::get()->querySingle('SELECT title FROM course_units WHERE course_id = ?d AND id = ?d',
         $course_id, $unit)->title;
     $navigation[] = ['url' => "index.php?course=$course_code&id=$unit", 'name' => q($unit_name)];
@@ -76,22 +80,31 @@ if (isset($_GET['eurId'])) {
         // No record matches with this exercise user record id
         Session::flash('message',$langExerciseNotFound);
         Session::flash('alert-class', 'alert-warning');
+        if ($exerciseHost) {
+            redirect_to_home_page($exerciseHost->backUrl());
+        }
         redirect_to_home_page('modules/exercise/index.php?course='.$course_code);
     }
     $user = Database::get()->querySingle("SELECT * FROM user WHERE id = ?d", $exercise_user_record->uid);
     if (!$is_course_reviewer && $exercise_user_record->uid != $uid || $exercise_user_record->attempt_status == ATTEMPT_PAUSED) {
        // student is not allowed to view other people's exercise results
        // Nobody can see the results of a paused exercise
+       if ($exerciseHost) {
+           redirect_to_home_page($exerciseHost->backUrl());
+       }
        redirect_to_home_page('modules/exercise/index.php?course='.$course_code);
     }
     $objExercise = new Exercise();
     $objExercise->read($exercise_user_record->eid);
     $exercise_id = $exercise_user_record->eid;
-    if (!$unit) {
+    if (!$exerciseHost and !$unit) {
         $navigation[] = array('url' => "results.php?course=$course_code&exerciseId=" . getIndirectReference($exercise_user_record->eid), 'name' => $langResults);
     }
 } else {
     // exercise user record id is not set
+    if ($exerciseHost) {
+        redirect_to_home_page($exerciseHost->backUrl());
+    }
     redirect_to_home_page('modules/exercise/index.php?course='.$course_code);
 }
 
@@ -340,7 +353,24 @@ $showScore = $displayScore == 1
 $toolName = $langExercicesResult;
 
 if (!isset($_GET['pdf'])) {
-    if ($unit) {
+    if ($exerciseHost) {
+        $action_bar = action_bar([
+            [
+                'title' => $langBack,
+                'url' => q($urlAppend . $exerciseHost->backUrl()),
+                'icon' => 'fa fa-reply',
+                'level' => 'primary'
+            ],
+            [
+                'title' => $langDumpPDF,
+                'url' => q($urlAppend . $exerciseHost->resultUrl(intval($eurid)) . '&pdf=true'),
+                'icon' => 'fa-file-pdf',
+                'level' => 'primary-label',
+                'link-attrs' => "target='_blank'",
+                'button-class' => 'btn-success'
+            ]
+        ]);
+    } elseif ($unit) {
         $action_bar = action_bar([
             [
                 'title' => $langBack,
@@ -731,6 +761,9 @@ if (count($exercise_question_ids) > 0) {
         $i++;
     } // end foreach()
 } else {
+    if ($exerciseHost) {
+        redirect_to_home_page($exerciseHost->backUrl());
+    }
     redirect_to_home_page('modules/exercise/index.php?course='.$course_code);
 }
 
@@ -766,6 +799,8 @@ if ($regrade) {
     if ($ajax_regrade) {
         echo json_encode(['result' => 'ok']);
         exit;
+    } elseif ($exerciseHost) {
+        redirect_to_home_page($exerciseHost->resultUrl(intval($eurid)));
     } else {
         redirect_to_home_page("modules/exercise/exercise_result.php?course=$course_code&eurId=$eurid");
     }
@@ -790,6 +825,12 @@ if ($is_editor and ($totalScore != $oldScore or $totalWeighting != $oldWeighting
                 JSON_UNESCAPED_UNICODE);
         }
         exit;
+    } elseif ($exerciseHost) {
+        Session::flash('message', $langScoreDiffers .
+            "<form action='" . q($urlAppend . $exerciseHost->resultUrl(intval($eurid))) . "' method='post'>
+                 <button class='btn submitAdminBtn mt-3' type='submit' name='regrade' value='true'>$langRegrade</button>
+             </form>");
+        Session::flash('alert-class', 'alert-warning');
     } else {
 
              Session::flash('message', $langScoreDiffers .
@@ -805,7 +846,13 @@ if ($checking) {
     exit;
 }
 
-if (!isset($_GET['pdf']) and $is_editor) {
+if (!isset($_GET['pdf']) and $is_editor and $exerciseHost) {
+    $host_back_url = q($urlAppend . $exerciseHost->backUrl());
+    $tool_content .= "<div class='col-12 d-flex justify-content-start align-items-center mt-4'>
+        <a class='btn submitAdminBtn submitAdminBtnDefault' href='$host_back_url' id='submitButton'><span id='text_submit' class='TextBold'>$langSubmit</span></a>
+        <a class='btn cancelAdminBtn m-2' href='$host_back_url' id='cancelButton'><span id='cancel_submit' class='TextBold'>$langBack</span></a>
+    </div>";
+} elseif (!isset($_GET['pdf']) and $is_editor) {
     $tool_content .= "<div class='col-12 d-flex justify-content-start align-items-center mt-4'>
         <a class='btn submitAdminBtn submitAdminBtnDefault' href='index.php' id='submitButton'><span id='text_submit' class='TextBold'>$langSubmit</span></a>
         <a class='btn cancelAdminBtn m-2' href='results.php?course=$course_code&exerciseId=" . getIndirectReference($exercise_user_record->eid) . "' id='cancelButton'><span id='cancel_submit' class='TextBold'>$langBack</span></a>

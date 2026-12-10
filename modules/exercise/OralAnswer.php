@@ -20,7 +20,8 @@ class OralAnswer extends QuestionType
                $langMaxRecAudioTimeInExericses, $course_code, $urlServer,
                $course_id, $langCancel, $langAnalyticsConfirm,
                $langDeleteRecordingOk, $langListenToRecordingAudio,
-               $langFileUploadingOkReplaceWithNew, $eurid, $langConfirmDelete, $langYes, $langNo;
+               $langFileUploadingOkReplaceWithNew, $eurid, $langConfirmDelete, $langYes, $langNo,
+               $exerciseHost;
 
 
         $questionId = $this->question_id;
@@ -28,6 +29,10 @@ class OralAnswer extends QuestionType
         $url = '';
         $filename = '';
         $filenameRecording = '';
+        // AJAX endpoint: exercise_submit.php, or the host page that includes it
+        $submitUrl = $exerciseHost ?
+            $urlAppend . $exerciseHost->startUrl() :
+            "{$urlAppend}modules/exercise/exercise_submit.php?course={$course_code}";
         $oldFilePath = '';
         $displayItems = 'd-none';
 
@@ -152,7 +157,7 @@ $html_content .= "</div>
                             var deleteData = new FormData();
                             deleteData.append('delete-recording', qID);
                             deleteData.append('oldFilePath', '{$oldFilePath}');
-                            var del_url = '{$urlAppend}modules/exercise/exercise_submit.php?course={$course_code}&eurid={$eurid}';
+                            var del_url = '{$submitUrl}&eurid={$eurid}';
                             $.ajax({
                                 url: del_url,
                                 data: deleteData,
@@ -358,7 +363,7 @@ $html_content .= "</div>
                             // old file if exists
                             formData.append('oldFilePath', '{$oldFilePath}');
 
-                            var save_url = '{$urlAppend}modules/exercise/exercise_submit.php?course={$course_code}&eurid={$eurid}';
+                            var save_url = '{$submitUrl}&eurid={$eurid}';
 
                             $.ajax({
                                 url: save_url,

@@ -17,9 +17,13 @@ class UploadFileAnswer extends QuestionType
     {
         global $webDir, $urlAppend, $language, $course_code, 
                $head_content, $urlServer, $course_id, $langDelete, 
-               $langAnswer, $langConfirmDeletePermantly, $eurid;
+               $langAnswer, $langConfirmDeletePermantly, $eurid, $exerciseHost;
             
         $exerciseId = intval($_GET['exerciseId']) ?? 0;
+        // AJAX endpoint: exercise_submit.php, or the host page that includes it
+        $submitUrl = $exerciseHost ?
+            $urlAppend . $exerciseHost->startUrl() :
+            "{$urlAppend}modules/exercise/exercise_submit.php?course={$course_code}";
         $questionId = $this->question_id;
         $token = $_SESSION['csrf_token'];
         $fileLink = '';
@@ -101,7 +105,7 @@ class UploadFileAnswer extends QuestionType
                             });
 
                             uppy.use(XHRUpload, {
-                                endpoint: '{$urlAppend}modules/exercise/exercise_submit.php?course={$course_code}&exerciseId={$exerciseId}&questionId={$questionId}&exrecid={$eurid}&token={$token}',
+                                endpoint: '{$submitUrl}&exerciseId={$exerciseId}&questionId={$questionId}&exrecid={$eurid}&token={$token}',
                                 fieldName: 'new_upload_file',
                                 formData: true,
                                 getResponseData: (responseText, response) => {
@@ -136,7 +140,7 @@ class UploadFileAnswer extends QuestionType
                         const filePath = $(this).data('filepath');
                         if (confirm('" . js_escape($langConfirmDeletePermantly) . "')) {
                             $.ajax({
-                                url: '{$urlAppend}modules/exercise/exercise_submit.php?course={$course_code}&exerciseId={$exerciseId}&token={$token}',
+                                url: '{$submitUrl}&exerciseId={$exerciseId}&token={$token}',
                                 method: 'POST',
                                 data: { 
                                     file_uploaded_remove: 1,
