@@ -147,7 +147,6 @@ foreach ($moduleList as $module) {
 }
 
 $moduleNbT = 0;
-$globalScore = null;
 $globalProg = $global_time = array();
 for ($i = 1; $i <= $maxAttempt; $i++) {
     $globalProg[$i] = 0;
@@ -272,9 +271,6 @@ foreach ($elementList as $module) {
     if ($progress > 0) {
         $globalProg[$module['attempt']] += $progress;
     }
-    if ($score > 0 and $score > ($globalScore ?? 0)) {
-        $globalScore = $score;
-    }
     if ($module['contentType'] != CTLABEL_) {
         $moduleNbT++;
     }
@@ -315,7 +311,8 @@ if ($moduleNbT == 0) {
         $lpCombinedProgress = get_learnPath_combined_progress($path_id, $uInfo);
     }
 
-    $globalScoreDisplay = $globalScore? "$globalScore%": '-';
+    list($lpProgress, $lpTotalTime, $lpTotalStarted, $lpTotalAccessed, $lpTotalStatus, $lpAttemptsNb, $lpScore, $lpScoreMax) = get_learnPath_progress_details($path_id, $uInfo);
+    $lpDisplay = format_lp_progress_display($lpAttemptsNb, $lpTotalTime, $lpProgress, $lpScore, $lpScoreMax);
 
     // display global stats
     $tool_content .= "<tr>
@@ -323,14 +320,14 @@ if ($moduleNbT == 0) {
                         <th><small>" . ($totalTime != "0000:00:00" ? $totalTime : '&nbsp;') . "</small></th>
                         <th>&nbsp;</th>
                         <th class='ms-1 p-2'>" . (($lpCombinedProgress <= 0) ? "-" : disp_progress_bar($lpCombinedProgress, 1)) . "</th>
-                        <th class='ms-1 p-2 text-end'>$globalScoreDisplay</th>
+                        <th class='ms-1 p-2 text-end'>" . $lpDisplay['score'] . "</th>
                     </tr>";
     $data[] = [];
     if ($totalTime != "0000:00:00") {
         $data[] = [ $langTimeInLearnPath, $totalTime ];
     }
     $data[] = [ $langTotalPercentCompleteness, (($lpCombinedProgress <= 0) ? "-" : $lpCombinedProgress . "%")];
-    $data[] = [ $langMaxScore, $globalScoreDisplay];
+    $data[] = [ $langScore, $lpDisplay['score']];
 }
 $tool_content .= "</table></div>";
 

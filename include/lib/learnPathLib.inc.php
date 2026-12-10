@@ -556,7 +556,7 @@ function get_learnPath_progress_details($lpid, $lpUid, $total=true, $from_date =
 
     // find progression for this user in each module of the path
     $sql = "SELECT UMP.`raw` AS R, UMP.`scoreMax` AS SMax, M.`contentType` AS CTYPE, UMP.`lesson_status` AS STATUS, UMP.`total_time`,
-                   UMP.`started`, UMP.`accessed`, UMP.`attempt`, UMP.`progress_measure` AS PM
+                   UMP.`started`, UMP.`accessed`, UMP.`attempt`
              FROM `lp_learnPath` AS LP,
                   `lp_rel_learnPath_module` AS LPM,
                   `lp_user_module_progress` AS UMP,
@@ -581,14 +581,10 @@ function get_learnPath_progress_details($lpid, $lpUid, $total=true, $from_date =
     $totalStarted = $totalAccessed = $totalStatus = $maxAttempt = $totalScoreMax = "";
     $totalTime = "0000:00:00";
 
-    $max_progress_measure = 0;
     if (is_array($modules) && !empty($modules)) {
         $maxAttempt = 1; // discover number of attempts
         $modsForProg = array(); // prepare sub-arrays for progression calculation
         foreach ($modules as $module) {
-            if ((float) ($module->PM ?? 0) > (float) $max_progress_measure) {
-                $max_progress_measure = $module->PM;
-            }
             if ($module->attempt > $maxAttempt) {
                 $maxAttempt = $module->attempt;
             }
@@ -607,7 +603,8 @@ function get_learnPath_progress_details($lpid, $lpUid, $total=true, $from_date =
         }
 
         foreach ($modules as $module) {
-            if (!empty($module->SMax)) {
+            // a module with a score sets the path's score maximum, the "no score yet" marker is kept only while no module of the path has a score
+            if ($module->SMax > 0 || (!empty($module->SMax) && $global_score_max[$module->attempt] === "")) {
                 $global_score_max[$module->attempt] = $module->SMax;
             }
 
@@ -670,7 +667,7 @@ function get_learnPath_progress_details($lpid, $lpUid, $total=true, $from_date =
         if ($return_null_score && !$totalProgress) {
             $totalProgress = null;
         } else {
-            $totalProgress = $max_progress_measure ? (100 * $max_progress_measure) : $totalProgress;
+            $totalProgress = get_learnPath_combined_progress($lpid, $lpUid);
         }
         return array($totalProgress, $totalTime, $totalStarted, $totalAccessed, $totalStatus, $maxAttempt, $score, $totalScoreMax);
     } else {
@@ -1822,10 +1819,12 @@ function triggerLPAnalytics($courseId, $uid, $lpId) {
  * @brief Re-calculate the score and status of an exercise module's progress row
  *        from all exercise attempts linked to it
  *        (exercise_user_record.lp_user_module_progress_id).
- *        Only lesson_status, credit, raw, scoreMin and scoreMax are written.
- *        total_time, session_time, accessed and progress_measure belong to the
- *        player's time tracker (viewerlib/trackTime.php handles each heartbeat
- *        by the time since `accessed`).
+ *        Only lesson_status, credit, raw, scoreMin, scoreMax and progress_measure
+ *        are written. progress_measure is 1 once an attempt is completed (passed
+ *        or failed), else 0.
+ *        total_time, session_time and accessed belong to the player's time
+ *        tracker (viewerlib/trackTime.php handles each heartbeat by the time
+ *        since `accessed`).
  *        User, course and path are taken from the progress row, never from the
  *        session, because a teacher may be grading the student's attempt.
  * @param int $umpId lp_user_module_progress.user_module_progress_id
@@ -1879,16 +1878,19 @@ function lp_sync_exercise_progress(int $umpId): void {
         $raw = $best;
         $scoreMin = 0;
         $scoreMax = 100;
+        $progressMeasure = 1;
     } else {
         $lessonStatus = $unfinished ? 'INCOMPLETE' : 'NOT ATTEMPTED';
         $credit = 'NO-CREDIT';
         $raw = $scoreMin = $scoreMax = -1;
+        $progressMeasure = 0;
     }
     Database::get()->query("UPDATE `lp_user_module_progress`
                                SET `lesson_status` = ?s, `credit` = ?s,
-                                   `raw` = ?d, `scoreMin` = ?d, `scoreMax` = ?d
+                                   `raw` = ?d, `scoreMin` = ?d, `scoreMax` = ?d,
+                                   `progress_measure` = ?f
                              WHERE `user_module_progress_id` = ?d",
-        $lessonStatus, $credit, $raw, $scoreMin, $scoreMax, $umpId);
+        $lessonStatus, $credit, $raw, $scoreMin, $scoreMax, $progressMeasure, $umpId);
 
     // The progress and gradebook helpers below read the course from the global $course_id.
     require_once 'modules/gradebook/functions.php';
@@ -1911,7 +1913,8 @@ function lp_sync_exercise_progress(int $umpId): void {
 /**
  * @brief Reset every exercise module progress row of this course, before a course reset
  *        deletes those attempts, in one statement and without the per-row game, analytics
- *        and gradebook triggers. Time columns, accessed and progress_measure are left alone.
+ *        and gradebook triggers. progress_measure is set to 0, time columns and accessed
+ *        are not changed.
  *        Must run while the attempts still exist.
  * @param int $courseId course whose exercise attempts are about to be deleted
  */
@@ -1930,7 +1933,8 @@ function lp_reset_exercise_progress_of_course(int $courseId): void {
                                AND M.`course_id` = LP.`course_id`
                               JOIN `lp_asset` AS A ON A.`asset_id` = M.`startAsset_id`
                                SET UMP.`lesson_status` = 'NOT ATTEMPTED', UMP.`credit` = 'NO-CREDIT',
-                                   UMP.`raw` = -1, UMP.`scoreMin` = -1, UMP.`scoreMax` = -1
+                                   UMP.`raw` = -1, UMP.`scoreMin` = -1, UMP.`scoreMax` = -1,
+                                   UMP.`progress_measure` = 0
                              WHERE E.`course_id` = ?d
                                AND M.`contentType` = ?s
                                AND A.`path` = EUR.`eid`", $courseId, CTEXERCISE_);

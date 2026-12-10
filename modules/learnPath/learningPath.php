@@ -350,13 +350,14 @@ foreach ($flatElementList as $module) {
 
 if ($uid && $moduleNb > 0) {
     // path totals, computed once (using the same source as the learning paths list and the reports)
-    list($lpProgress, $lpTotalTime) = get_learnPath_progress_details($_SESSION['path_id'], $uid);
+    list($lpProgress, $lpTotalTime, $lpTotalStarted, $lpTotalAccessed, $lpTotalStatus, $lpAttemptsNb, $lpScore, $lpScoreMax) = get_learnPath_progress_details($_SESSION['path_id'], $uid);
+    $lpDisplay = format_lp_progress_display($lpAttemptsNb, $lpTotalTime, $lpProgress, $lpScore, $lpScoreMax);
     $globalTime = ($lpTotalTime === "00:00:00") ? "" : $lpTotalTime;
 
     $tool_content .= "<tr><td class='px-2' colspan='" . ($maxDeep + 2) . "'><strong>$langTotal</strong></td>
                           <td>" . q($globalTime) . "</td>
                           <td>" . disp_progress_bar(round($lpProgress), 1) . "</td>
-                          <td></td>
+                          <td>" . $lpDisplay['score'] . "</td>
                       </tr>";
 }
 $tool_content .= "</table></div>";
