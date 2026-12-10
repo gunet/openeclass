@@ -1907,3 +1907,31 @@ function lp_sync_exercise_progress(int $umpId): void {
         }
     }
 }
+
+/**
+ * @brief Reset every exercise module progress row of this course, before a course reset
+ *        deletes those attempts, in one statement and without the per-row game, analytics
+ *        and gradebook triggers. Time columns, accessed and progress_measure are left alone.
+ *        Must run while the attempts still exist.
+ * @param int $courseId course whose exercise attempts are about to be deleted
+ */
+function lp_reset_exercise_progress_of_course(int $courseId): void {
+    Database::get()->query("UPDATE `lp_user_module_progress` AS UMP
+                              JOIN `exercise_user_record` AS EUR
+                                ON EUR.`lp_user_module_progress_id` = UMP.`user_module_progress_id`
+                               AND EUR.`uid` = UMP.`user_id`
+                              JOIN `exercise` AS E ON E.`id` = EUR.`eid`
+                              JOIN `lp_rel_learnPath_module` AS LPM
+                                ON LPM.`learnPath_module_id` = UMP.`learnPath_module_id`
+                               AND LPM.`learnPath_id` = UMP.`learnPath_id`
+                              JOIN `lp_learnPath` AS LP ON LP.`learnPath_id` = LPM.`learnPath_id`
+                              JOIN `lp_module` AS M
+                                ON M.`module_id` = LPM.`module_id`
+                               AND M.`course_id` = LP.`course_id`
+                              JOIN `lp_asset` AS A ON A.`asset_id` = M.`startAsset_id`
+                               SET UMP.`lesson_status` = 'NOT ATTEMPTED', UMP.`credit` = 'NO-CREDIT',
+                                   UMP.`raw` = -1, UMP.`scoreMin` = -1, UMP.`scoreMax` = -1
+                             WHERE E.`course_id` = ?d
+                               AND M.`contentType` = ?s
+                               AND A.`path` = EUR.`eid`", $courseId, CTEXERCISE_);
+}

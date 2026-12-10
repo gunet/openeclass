@@ -518,6 +518,8 @@ function refresh_hide_exercises(int $course_id): void
 
 function refresh_purge_exercises(int $course_id): void
 {
+    require_once 'include/lib/learnPathLib.inc.php';
+    lp_reset_exercise_progress_of_course($course_id);
     Database::get()->query("DELETE d FROM exercise_answer_record d,exercise_question s
                     WHERE d.question_id =s.id AND s.course_id = ?d", $course_id);
     Database::get()->query("DELETE d FROM exercise_user_record d,exercise s
