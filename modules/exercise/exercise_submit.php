@@ -242,6 +242,7 @@ if (isset($_POST['action']) and $_POST['action'] == 'endExerciseNoSubmit') {
     $eurid = $_POST['eurid'];
     Database::get()->query("UPDATE exercise_user_record SET record_end_date = ?t, attempt_status = ?d, secs_remaining = ?d
         WHERE eurid = ?d", $record_end_date, ATTEMPT_CANCELED, 0, $eurid);
+    Exercise::attemptChanged(intval($eurid));
     Log::record($course_id, MODULE_ID_EXERCISE, LOG_MODIFY, [
         'title' => $_SESSION['objExercise'][$exerciseId]->selectTitle(),
         'legend' => $langCancel,
@@ -425,6 +426,7 @@ if (isset($_POST['buttonCancel'])) {
     Database::get()->query("UPDATE exercise_user_record
         SET record_end_date = " . DBHelper::timeAfter() . ", attempt_status = ?d, total_score = 0, total_weighting = 0
         WHERE eurid = ?d", ATTEMPT_CANCELED, $eurid);
+    Exercise::attemptChanged(intval($eurid));
 
     Log::record($course_id, MODULE_ID_EXERCISE, LOG_MODIFY, [
         'title' => $objExercise->selectTitle(),
@@ -691,6 +693,7 @@ if (isset($exercise_StartDate) && $temp_CurrentDate < $exercise_StartDate->getTi
             $totalScore = is_null($totalScore)? 0: $totalScore;
             Database::get()->query("UPDATE exercise_user_record SET record_end_date = ?t, total_score = ?f, attempt_status = ?d,
                             total_weighting = ?f WHERE eurid = ?d", $record_end_date, $totalScore, $attempt_status, $totalWeighting, $eurid);
+            Exercise::attemptChanged(intval($eurid));
             // update attendance book
             update_attendance_book($uid, $objExercise->selectId(), GRADEBOOK_ACTIVITY_EXERCISE);
             // update gradebook
@@ -886,6 +889,7 @@ if (isset($_POST['formSent'])) {
         Database::get()->query("UPDATE exercise_user_record
             SET total_score = ?f, attempt_status = ?d, total_weighting = ?f
             WHERE eurid = ?d", $totalScore, $attempt_status, $totalWeighting, $eurid);
+        Exercise::attemptChanged(intval($eurid));
 
         if ($attempt_status == ATTEMPT_COMPLETED) {
             // update attendance book
@@ -944,6 +948,7 @@ if (isset($_POST['formSent'])) {
 
         Database::get()->query("UPDATE exercise_user_record SET record_end_date = " . DBHelper::timeAfter() . ", total_score = ?f, total_weighting = ?f, attempt_status = ?d, secs_remaining = ?d
                 WHERE eurid = ?d", floatval($totalScore), floatval($totalWeighting), ATTEMPT_PAUSED, $secs_remaining, $eurid);
+        Exercise::attemptChanged(intval($eurid));
         if (($exerciseType == MULTIPLE_PAGE_TYPE or $exerciseType == ONE_WAY_TYPE) and isset($_POST['choice']) and is_array($_POST['choice'])) {
             // for sequential exercises, return to current question
             // by setting is_answered to a special value

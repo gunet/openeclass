@@ -1532,9 +1532,14 @@ class Exercise
         }
 
 
+        $lp_ump_ids = Database::get()->queryArray("SELECT DISTINCT lp_user_module_progress_id AS id FROM exercise_user_record
+                          WHERE eid = ?d AND lp_user_module_progress_id IS NOT NULL", $id);
         Database::get()->query("DELETE d FROM exercise_answer_record d, exercise_user_record s
                           WHERE d.eurid = s.eurid AND s.eid = ?d", $id);
         Database::get()->query("DELETE FROM exercise_user_record WHERE eid = ?d", $id);
+        foreach ($lp_ump_ids as $lp_ump) {
+            self::syncLp(intval($lp_ump->id));
+        }
         $exercise_title = Database::get()->querySingle("SELECT title FROM exercise WHERE id = ?d", $id)->title;
 
         Log::record($course_id, MODULE_ID_EXERCISE, LOG_DELETE, array('title' => $exercise_title,
@@ -1595,9 +1600,11 @@ class Exercise
 
         $exercise_title = Database::get()->querySingle("SELECT title FROM exercise WHERE id = ?d", $id)->title;
         $eurid_uid = Database::get()->querySingle("SELECT uid FROM exercise_user_record WHERE eid = ?d AND eurid = ?d", $id, $eurid)->uid;
+        $lp_ump_id = self::lpLinkOf(intval($eurid));
 
         Database::get()->query("DELETE FROM exercise_answer_record WHERE eurid = ?d", $eurid);
         Database::get()->query("DELETE FROM exercise_user_record WHERE eid = ?d AND eurid = ?d", $id, $eurid);
+        self::syncLp($lp_ump_id);
 
         Log::record($course_id, MODULE_ID_EXERCISE, LOG_DELETE, array('title' => $exercise_title,
                                                                                           'del_eurid_uid' => $eurid_uid));
@@ -1612,6 +1619,7 @@ class Exercise
         global $course_id;
 
         Database::get()->query("UPDATE exercise_user_record SET attempt_status = ?d WHERE eurid = ?d", $status, $eurid);
+        self::attemptChanged(intval($eurid));
 
         $q = Database::get()->querySingle("SELECT title, uid, eid FROM exercise_user_record, exercise WHERE eurid = ?d AND exercise_user_record.eid = exercise.id", $eurid);
         $eurid_uid = $q->uid;
@@ -1620,6 +1628,39 @@ class Exercise
         Log::record($course_id, MODULE_ID_EXERCISE, LOG_MODIFY, array('title' => $exercise_title,
                                                                                            'mod_eurid_uid' => $eurid_uid,
                                                                                            'new_eurid_status' => $status));
+    }
+
+    /**
+     * @brief learning path progress row an attempt is linked to
+     * @param int $eurid
+     * @return int|null lp_user_module_progress id, or null if not linked
+     */
+    public static function lpLinkOf(int $eurid): ?int
+    {
+        $link = Database::get()->querySingle("SELECT lp_user_module_progress_id FROM exercise_user_record WHERE eurid = ?d", $eurid);
+        return ($link && $link->lp_user_module_progress_id) ? intval($link->lp_user_module_progress_id) : null;
+    }
+
+    /**
+     * @brief re-calculate a learning path progress row from its linked attempts
+     * @param int|null $umpId lp_user_module_progress id, nothing is done if empty
+     */
+    public static function syncLp(?int $umpId): void
+    {
+        if (empty($umpId)) {
+            return;
+        }
+        require_once 'include/lib/learnPathLib.inc.php';
+        lp_sync_exercise_progress($umpId);
+    }
+
+    /**
+     * @brief to be called after an attempt's status or score has been written
+     * @param int $eurid
+     */
+    public static function attemptChanged(int $eurid): void
+    {
+        self::syncLp(self::lpLinkOf($eurid));
     }
 
     /**

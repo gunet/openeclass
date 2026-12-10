@@ -68,6 +68,7 @@ if ($_POST && isset($_POST['questionScore'])) {
                                          WHERE eurid = ?d)
                     WHERE eurid = ?d",
                     ATTEMPT_COMPLETED, $data['eurId'], $data['eurId']);
+                Exercise::attemptChanged($data['eurId']);
                 $data = Database::get()->querySingle("SELECT eid, uid, total_score, total_weighting FROM exercise_user_record WHERE eurid = ?d", $data['eurId']);
                 // update gradebook
                 if (is_null($data->total_weighting) or $data->total_weighting == 0) {
@@ -80,6 +81,7 @@ if ($_POST && isset($_POST['questionScore'])) {
                 Database::get()->query("UPDATE exercise_user_record
                     SET total_score = total_score + ?f WHERE eurid = ?d",
                     $data['questionScore'], $data['eurId']);
+                Exercise::attemptChanged($data['eurId']);
             }
             Session::flash('message',$langUpdateSuccess);
             Session::flash('alert-class', 'alert-success');

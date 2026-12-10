@@ -121,6 +121,7 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) and strtolower($_SERVER['HTTP_X_RE
         Database::get()->query('UPDATE exercise_user_record
             SET attempt_status = ?d, total_score = ?f WHERE eurid = ?d',
             $attempt_status, $totalScore, $eurid);
+        Exercise::attemptChanged(intval($eurid));
         $data = Database::get()->querySingle("SELECT eid, uid, total_score, total_weighting
                              FROM exercise_user_record WHERE eurid = ?d", $eurid);
         // update grade book
@@ -743,6 +744,7 @@ if ($regrade) {
     Database::get()->query('UPDATE exercise_user_record
         SET total_score = ?f, total_weighting = ?f
         WHERE eurid = ?d', $totalScore, $totalWeighting, $eurid);
+    Exercise::attemptChanged(intval($eurid));
     update_gradebook_book($exercise_user_record->uid,
         $exercise_user_record->eid, $totalScore / $totalWeighting, GRADEBOOK_ACTIVITY_EXERCISE);
 

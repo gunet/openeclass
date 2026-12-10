@@ -1817,3 +1817,93 @@ function triggerLPAnalytics($courseId, $uid, $lpId) {
 
     LpAnalyticsEvent::trigger(LpAnalyticsEvent::LPPERCENTAGE, $data, true);
 }
+
+/**
+ * @brief Re-calculate the score and status of an exercise module's progress row
+ *        from all exercise attempts linked to it
+ *        (exercise_user_record.lp_user_module_progress_id).
+ *        Only lesson_status, credit, raw, scoreMin and scoreMax are written.
+ *        total_time, session_time, accessed and progress_measure belong to the
+ *        player's time tracker (viewerlib/trackTime.php handles each heartbeat
+ *        by the time since `accessed`).
+ *        User, course and path are taken from the progress row, never from the
+ *        session, because a teacher may be grading the student's attempt.
+ * @param int $umpId lp_user_module_progress.user_module_progress_id
+ */
+function lp_sync_exercise_progress(int $umpId): void {
+    global $course_id;
+
+    $ump = Database::get()->querySingle("SELECT UMP.`user_id`, UMP.`learnPath_id`, LPM.`raw_to_pass`,
+                                                LP.`course_id`, A.`path`
+                                           FROM `lp_user_module_progress` AS UMP
+                                           JOIN `lp_rel_learnPath_module` AS LPM
+                                             ON LPM.`learnPath_module_id` = UMP.`learnPath_module_id`
+                                            AND LPM.`learnPath_id` = UMP.`learnPath_id`
+                                           JOIN `lp_learnPath` AS LP ON LP.`learnPath_id` = LPM.`learnPath_id`
+                                           JOIN `lp_module` AS M
+                                             ON M.`module_id` = LPM.`module_id`
+                                            AND M.`course_id` = LP.`course_id`
+                                           JOIN `lp_asset` AS A ON A.`asset_id` = M.`startAsset_id`
+                                          WHERE UMP.`user_module_progress_id` = ?d
+                                            AND M.`contentType` = ?s", $umpId, CTEXERCISE_);
+    if (!$ump) {
+        return;
+    }
+    $userId = intval($ump->user_id);
+    $pathId = intval($ump->learnPath_id);
+    $lpCourseId = intval($ump->course_id);
+
+    $attempts = Database::get()->queryArray("SELECT `attempt_status`, `total_score`, `total_weighting`
+                                               FROM `exercise_user_record`
+                                              WHERE `lp_user_module_progress_id` = ?d
+                                                AND `uid` = ?d
+                                                AND `eid` = ?d", $umpId, $userId, intval($ump->path));
+    $best = null;
+    $unfinished = false;
+    foreach ($attempts as $attempt) {
+        $status = intval($attempt->attempt_status);
+        if ($status == ATTEMPT_COMPLETED) {
+            $weighting = floatval($attempt->total_weighting);
+            $percent = $weighting > 0 ? intval(round(max(0, floatval($attempt->total_score)) / $weighting * 100)) : 0;
+            $percent = min(100, max(0, $percent));
+            $best = is_null($best) ? $percent : max($best, $percent);
+        } elseif (in_array($status, [ATTEMPT_ACTIVE, ATTEMPT_PENDING, ATTEMPT_PAUSED])) {
+            $unfinished = true;
+        }
+    }
+
+    if (!is_null($best)) {
+        $passed = $best >= intval($ump->raw_to_pass);
+        $lessonStatus = $passed ? 'PASSED' : 'FAILED';
+        $credit = $passed ? 'CREDIT' : 'NO-CREDIT';
+        $raw = $best;
+        $scoreMin = 0;
+        $scoreMax = 100;
+    } else {
+        $lessonStatus = $unfinished ? 'INCOMPLETE' : 'NOT ATTEMPTED';
+        $credit = 'NO-CREDIT';
+        $raw = $scoreMin = $scoreMax = -1;
+    }
+    Database::get()->query("UPDATE `lp_user_module_progress`
+                               SET `lesson_status` = ?s, `credit` = ?s,
+                                   `raw` = ?d, `scoreMin` = ?d, `scoreMax` = ?d
+                             WHERE `user_module_progress_id` = ?d",
+        $lessonStatus, $credit, $raw, $scoreMin, $scoreMax, $umpId);
+
+    // The progress and gradebook helpers below read the course from the global $course_id.
+    require_once 'modules/gradebook/functions.php';
+    $hadCourseId = isset($course_id);
+    $savedCourseId = $hadCourseId ? $course_id : null;
+    $course_id = $lpCourseId;
+    try {
+        triggerLPGame($lpCourseId, $userId, $pathId, LearningPathEvent::UPDPROGRESS);
+        triggerLPAnalytics($lpCourseId, $userId, $pathId);
+        update_gradebook_book($userId, $pathId, get_learnPath_progress($pathId, $userId) / 100, GRADEBOOK_ACTIVITY_LP);
+    } finally {
+        if ($hadCourseId) {
+            $course_id = $savedCourseId;
+        } else {
+            unset($GLOBALS['course_id']);
+        }
+    }
+}
