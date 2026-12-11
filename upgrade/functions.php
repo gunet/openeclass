@@ -4423,6 +4423,29 @@ function upgrade_to_4_5($tbl_options) : void
     if (!DBHelper::fieldExists('exercise_user_record', 'lp_user_module_progress_id')) {
         Database::get()->query("ALTER TABLE `exercise_user_record` ADD `lp_user_module_progress_id` INT DEFAULT NULL AFTER `assigned_to`");
     }
+
+    if (!DBHelper::tableExists('course_extraction_items')) {
+        Database::get()->query("CREATE TABLE `course_extraction_items` (
+            `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `course_id` INT NOT NULL,
+            `module_type` VARCHAR(50) NOT NULL,
+            `item_id` INT NOT NULL,
+            `user_id` INT DEFAULT NULL,
+            `created_at` DATETIME DEFAULT NULL,
+            `added_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY `uniq_course_module_item` (`course_id`, `module_type`, `item_id`),
+            INDEX `idx_course_id` (`course_id`),
+            CONSTRAINT `fk_course_extraction_course`
+                FOREIGN KEY (`course_id`) REFERENCES `course` (`id`)
+                ON DELETE CASCADE
+        ) $tbl_options");
+    }
+
+    global $webDir;
+    if (!is_dir("$webDir/courses/chatbot_context")) {
+        make_dir("$webDir/courses/chatbot_context");
+    }
+
 }
 
 /**

@@ -7967,6 +7967,10 @@ $langCourseExtractionSubmit = "Extract Selected";
 $langCourseExtractionPending = "Database import has not been implemented yet.";
 $langCourseExtractionSaved = "Saved";
 $langCourseExtractionError = "Error while saving";
+$langCourseExtractionCreateZip = "Create .zip";
+$langCourseExtractionNoItemsSelected = "You have not selected any items for extraction.";
+$langCourseExtractionZipSuccess = "The extraction of the selected content to a .zip file was completed successfully.";
+$langCourseExtractionDeselectAll = "Deselect All";
 
 $langAIScormGenerator = "SCORM package creation";
 $langAIScormGenerate = "AI Create SCORM";

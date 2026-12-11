@@ -8675,6 +8675,10 @@ $langCourseExtractionSubmit = "Εξαγωγή επιλεγμένων";
 $langCourseExtractionPending = "Η εισαγωγή στη βάση δεδομένων δεν έχει υλοποιηθεί ακόμα.";
 $langCourseExtractionSaved = "Αποθηκεύτηκε";
 $langCourseExtractionError = "Σφάλμα κατά την αποθήκευση";
+$langCourseExtractionCreateZip = "Δημιουργία .zip";
+$langCourseExtractionNoItemsSelected = "Δεν έχετε επιλέξει κανένα στοιχείο για εξαγωγή.";
+$langCourseExtractionZipSuccess = "Η εξαγωγή του επιλεγμένου περιεχομένου σε αρχείο .zip ολοκληρώθηκε επιτυχώς.";
+$langCourseExtractionDeselectAll = "Απαλοιφή όλων";
 
 // AI Service - Generate scorm packages
 $langAIScormGenerator = "Δημιουργία πακέτων SCORM";

@@ -186,6 +186,13 @@ foreach ($selectedRows as $sr) {
 
 $data['action_bar'] = action_bar([
     [
+        'title' => $langCourseExtractionCreateZip,
+        'url' => "extract_course.php?course=$course_code&" . generate_csrf_token_link_parameter(),
+        'icon' => 'fa-file-zipper',
+        'button-class' => 'btn-success',
+        'level' => 'primary-label'
+    ],
+    [
         'title' => $langBack,
         'url' => "../course_info/index.php?course=$course_code",
         'icon' => 'fa-reply',

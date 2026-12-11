@@ -6,6 +6,8 @@ $(function() {
     var formUrl = @json($form_url);
     var savedMsg = @json(trans('langCourseExtractionSaved'));
     var errorMsg = @json(trans('langCourseExtractionError'));
+    var selectAllLabel = @json(trans('langSelectAll'));
+    var deselectAllLabel = @json(trans('langCourseExtractionDeselectAll'));
     var statusTimer = null;
 
     function showStatus(isSuccess, text) {
@@ -23,6 +25,25 @@ $(function() {
         }, 2500);
     }
 
+    function updateGlobalSelectAllBtn() {
+        var $btn = $('#selectAllExtractionBtn');
+        if ($btn.length === 0) {
+            return;
+        }
+        var total = $('#extractionTabContent input.extraction-item-checkbox').length;
+        var checked = $('#extractionTabContent input.extraction-item-checkbox:checked').length;
+        var isAllSelected = total > 0 && total === checked;
+
+        $btn.data('mode', isAllSelected ? 'deselect' : 'select');
+        $btn
+            .toggleClass('submitAdminBtn', !isAllSelected)
+            .toggleClass('deleteAdminBtn', isAllSelected);
+        $btn.find('i')
+            .toggleClass('fa-check-double', !isAllSelected)
+            .toggleClass('fa-xmark', isAllSelected);
+        $btn.find('.btn-label').text(isAllSelected ? deselectAllLabel : selectAllLabel);
+    }
+
     function updateSelectAllState($pane) {
         var total = $pane.find('input.extraction-item-checkbox').length;
         var checked = $pane.find('input.extraction-item-checkbox:checked').length;
@@ -38,13 +59,14 @@ $(function() {
                 .removeClass('bg-secondary bg-success bg-warning text-dark')
                 .addClass(checked === 0 ? 'bg-secondary' : (checked === total ? 'bg-success' : 'bg-warning text-dark'));
         }
+        updateGlobalSelectAllBtn();
     }
 
     function sendExtractionUpdate(moduleKey, action, items, $controlsToLock, onError) {
         var csrfToken = $('input[name="token"]').val();
         $controlsToLock.prop('disabled', true);
 
-        $.ajax({
+        return $.ajax({
             url: formUrl,
             type: 'POST',
             dataType: 'json',
@@ -149,6 +171,67 @@ $(function() {
             }
         );
     });
+
+    $('a[href*="extract_course.php"]').on('click', function(e) {
+        e.preventDefault();
+        var baseUrl = $(this).attr('href');
+        var sep = baseUrl.indexOf('?') !== -1 ? '&' : '?';
+        var includeDesc = $('#includeCourseDescription').is(':checked') ? 1 : 0;
+        var includeUnits = $('#includeCourseUnits').is(':checked') ? 1 : 0;
+        var includeAgenda = $('#includeAgenda').is(':checked') ? 1 : 0;
+        window.location.href = baseUrl + sep + 'include_description=' + includeDesc + '&include_units=' + includeUnits + '&include_agenda=' + includeAgenda;
+    });
+
+    updateGlobalSelectAllBtn();
+
+    $('#selectAllExtractionBtn').on('click', function() {
+        var $btn = $(this);
+        var mode = $btn.data('mode') || 'select';
+        var shouldCheck = mode === 'select';
+        var action = shouldCheck ? 'add' : 'remove';
+        var selector = shouldCheck
+            ? 'input.extraction-item-checkbox:not(:checked)'
+            : 'input.extraction-item-checkbox:checked';
+
+        var requests = [];
+        $('#extractionTabContent .tab-pane').each(function() {
+            var $pane = $(this);
+            var $targets = $pane.find(selector);
+            if ($targets.length === 0) {
+                return;
+            }
+
+            var moduleKey = $targets.first().data('module');
+            var itemsToSend = [];
+            $targets.each(function() {
+                itemsToSend.push($(this).val());
+            });
+
+            $targets.prop('checked', shouldCheck);
+            updateSelectAllState($pane);
+
+            var $lock = $targets.add($pane.find('.select-all-tab'));
+            var req = sendExtractionUpdate(
+                moduleKey,
+                action,
+                itemsToSend,
+                $lock,
+                function() {
+                    $targets.prop('checked', !shouldCheck);
+                    updateSelectAllState($pane);
+                }
+            );
+            requests.push(req);
+        });
+
+        if (requests.length > 0) {
+            $btn.prop('disabled', true);
+            $.when.apply($, requests).always(function() {
+                $btn.prop('disabled', false);
+                updateGlobalSelectAllBtn();
+            });
+        }
+    });
 });
 </script>
 @endpush
@@ -191,6 +274,34 @@ $(function() {
                     </div>
 
                     <div class='col-12 mt-2'>
+                        <div class='card panelCard card-default px-3 py-2 mb-2'>
+                            <div class='d-flex flex-column gap-2'>
+                                <div class='checkbox mb-0'>
+                                    <label class='label-container' aria-label="{{ trans('langSyllabus') }}">
+                                        <input type='checkbox' id='includeCourseDescription' checked>
+                                        <span class='checkmark'></span>
+                                        {{ trans('langSyllabus') }}
+                                    </label>
+                                </div>
+                                <div class='checkbox mb-0'>
+                                    <label class='label-container' aria-label="{{ trans('langCourseUnits') }}">
+                                        <input type='checkbox' id='includeCourseUnits' checked>
+                                        <span class='checkmark'></span>
+                                        {{ trans('langCourseUnits') }}
+                                    </label>
+                                </div>
+                                <div class='checkbox mb-0'>
+                                    <label class='label-container' aria-label="{{ trans('langAgenda') }}">
+                                        <input type='checkbox' id='includeAgenda'>
+                                        <span class='checkmark'></span>
+                                        {{ trans('langAgenda') }}
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class='col-12 mt-2'>
                         @if (count($tabs) > 0)
                         <form action='{{ $form_url }}' method='post'>
                             {!! generate_csrf_token_form_field() !!}
@@ -198,6 +309,12 @@ $(function() {
                             <div class='row g-3 align-items-start'>
                                 <div class='col-12 col-md-3'>
                                     <ul class='nav nav-pills flex-column gap-1' id='extractionTabs' role='tablist' aria-orientation='vertical'>
+                                        <li class='nav-item mb-1' role='presentation'>
+                                            <button type='button' id='selectAllExtractionBtn' data-mode='select' class='btn submitAdminBtn btn-sm w-100 d-flex justify-content-center align-items-center gap-2'>
+                                                <i class='fa-solid fa-check-double'></i>
+                                                <span class='btn-label'>{{ trans('langSelectAll') }}</span>
+                                            </button>
+                                        </li>
                                         @foreach ($tabs as $index => $tab)
                                             <li class='nav-item' role='presentation'>
                                                 <button
