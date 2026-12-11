@@ -37,6 +37,7 @@ if (!get_config('ext_apitoken_enabled')) {
 } else {
     $api_levels = [
         'v1' => $urlServer . 'api/v1/',
+        'v2' => $urlServer . 'api/v2/',
     ];
     echo json_encode($api_levels, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 }
