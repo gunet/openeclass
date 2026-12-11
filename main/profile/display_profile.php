@@ -27,12 +27,11 @@ require_once 'include/lib/hierarchy.class.php';
 require_once 'include/lib/user.class.php';
 require_once 'modules/admin/custom_profile_fields_functions.php';
 require_once 'modules/progress/process_functions.php';
-require_once 'include/lib/ai/services/AIService.php';
+
 
 $tree = $data['tree'] = new Hierarchy();
 $user = $data['user'] = new User();
-$data['action_bar_blog_portfolio'] = $data['action_bar'] = $data['action_bar_unreg'] = $data['provider_type'] = $data['model_name'] = '';
-$data['user_ai_services'] = [];
+$data['action_bar_blog_portfolio'] = $data['action_bar'] = $data['action_bar_unreg'] = '';
 
 $toolName = $langPortfolio;
 $pageName = $langMyProfile;
@@ -240,21 +239,6 @@ if ($data['userdata']) {
     $data['badge_external'] = Database::get()->queryArray($externalBadgesQ, $uid);
     } else {
         $data['badge_external'] = [];
-    }
-
-    // Get AI tools info (if enabled)
-    if ($is_user_teacher && get_config('ai_user_keys', 1)) {
-        $q = Database::get()->querySingle("SELECT provider_type, model_name FROM ai_user_provider WHERE user_id = ?d", $uid);
-        if ($q) {
-            $data['provider_type'] = $provider_type = $q->provider_type;
-            $data['model_name'] = $model_name = $q->model_name;
-        }
-
-        $ai_services = AIService::getAIServices();
-        $user_ai_services = AIService::getAIUserServices();
-        foreach ($user_ai_services as $user_ai_service) {
-            $data['user_ai_services'][] = $ai_services[$user_ai_service];
-        }
     }
 }
 

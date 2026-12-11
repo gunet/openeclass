@@ -17,8 +17,8 @@
 @endpush
 
 @section('content')
-<main id="main" class="col-12 main-section">
-    <div class='{{ $container }} main-container'>
+    <main id="main" class="col-12 main-section">
+        <div class='{{ $container }} main-container'>
             <div class="row m-auto">
 
                 @include('layouts.common.breadcrumbs', ['breadcrumbs' => $breadcrumbs])
@@ -28,6 +28,30 @@
                 {!! $action_bar !!}
 
                 @include('layouts.partials.show_alert')
+
+                {{-- AI info --}}
+                @if ($current)
+                    <div class="card panelCard rounded-3 epf-panel-card px-4 py-3">
+                        <h2 class="text-heading-h3 mb-3">{{ trans('langAIOperations') }}</h2>
+                        <div class="d-flex flex-column gap-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="epf-cat-icon flex-shrink-0" style="background:#3b82f6;">
+                                    <i class="fa-solid fa-robot"></i>
+                                </div>
+                                <span class="text-muted" style="font-size:0.9rem;">
+                                   <p>
+                                       <strong>{{ trans('langAIMyProvider') }}: </strong>{{ $provider_type }}&nbsp;&nbsp;
+                                       <strong>{{ trans('langLanguageModel') }}: </strong>{{ $model_name }}
+                                   </p>
+                                   <p><strong>{{ trans('langAIServices') }}: </strong></p>
+                                   @foreach ($user_ai_services as $user_ai_service)
+                                        <div>{{ $user_ai_service }}</div>
+                                    @endforeach
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                @endif
 
                 <div class='col-12'>
                     <div class='alert alert-info'>
@@ -86,12 +110,12 @@
                         {!! generate_csrf_token_form_field() !!}
                     </form>
                 </div></div>
+
                 <div class='col-lg-6 col-12 d-none d-md-none d-lg-block text-end'>
-                <img class='form-image-modules' src='{!! get_form_image() !!}' alt="{{ trans('langImgFormsDes') }}">
+                    <img class='form-image-modules' src='{!! get_form_image() !!}' alt="{{ trans('langImgFormsDes') }}">
                 </div>
 
             </div>
-    </div>
-</main>
-
+        </div>
+    </main>
 @endsection

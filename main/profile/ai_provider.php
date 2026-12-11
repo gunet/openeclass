@@ -28,6 +28,7 @@ $require_valid_uid = true;
 
 require_once '../../include/baseTheme.php';
 require_once 'include/lib/ai/AIProviderFactory.php';
+require_once 'include/lib/ai/services/AIService.php';
 
 $toolName = $langMyProfile;
 $pageName = $langAIMyProvider;
@@ -35,16 +36,27 @@ $navigation[] = array('url' => 'display_profile.php', 'name' => $langMyProfile);
 
 check_uid();
 
-if (!get_config('ai_user_keys', 1)) {
+if (!get_config('ai_user_keys', 1) || $_SESSION['status'] == USER_STUDENT) {
     redirect_to_home_page('main/profile/display_profile.php');
 }
 
+$data['provider_type'] = $data['model_name'] = $data['current'] = '';
+$data['user_ai_services'] = [];
+
 $pageUrl = 'main/profile/ai_provider.php';
-$current = Database::get()->querySingle("SELECT provider_type, model_name, api_key FROM ai_user_provider WHERE user_id = ?d", $uid);
+$data['current'] = $current = Database::get()->querySingle("SELECT provider_type, model_name, api_key FROM ai_user_provider WHERE user_id = ?d", $uid);
 if ($current) {
-    // The key is never sent back to the browser, only a recognisable part of it
+    // The key is never sent back to the browser, only a recognizable part of it
     $data['maskedKey'] = AIProviderFactory::maskApiKey($current->api_key);
+    $data['provider_type'] = $provider_type = $current->provider_type;
+    $data['model_name'] = $model_name = $current->model_name;
     unset($current->api_key);
+}
+
+$ai_services = AIService::getAIServices();
+$user_ai_services = AIService::getAIUserServices();
+foreach ($user_ai_services as $user_ai_service) {
+    $data['user_ai_services'][] = $ai_services[$user_ai_service];
 }
 
 // Only providers with a working implementation. Custom endpoints are admin-only:
@@ -101,6 +113,8 @@ foreach (array_keys($providerTypes) as $type) {
 if ($current and isset($models[$current->provider_type]) and !isset($models[$current->provider_type][$current->model_name])) {
     $models[$current->provider_type] = [$current->model_name => $current->model_name] + $models[$current->provider_type];
 }
+
+
 
 $data['pageUrl'] = $urlAppend . $pageUrl;
 $data['current'] = $current;
