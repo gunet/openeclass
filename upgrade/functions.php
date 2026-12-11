@@ -1524,8 +1524,6 @@ function upgrade_to_3_6($tbl_options): void
 
     // install predefined cert templates
     installCertTemplates($webDir);
-    // install badge icons
-    installBadgeIcons($webDir);
 
     // tc attendance tables
     Database::get()->query("CREATE TABLE IF NOT EXISTS `tc_attendance` (
