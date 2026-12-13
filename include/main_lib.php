@@ -5716,8 +5716,8 @@ function load_lang_strings(string $lang, array $strings) : array {
 
     //add global variables to suppress warnings for undefined variables in messages.inc.php files
     $siteName = $GLOBALS['siteName'];
-    $InstitutionUrl = $GLOBALS['InstitutionUrl'];
-    $Institution = $GLOBALS['Institution'];
+    $InstitutionUrl = $GLOBALS['InstitutionUrl']??'';
+    $Institution = $GLOBALS['Institution']??'';
 
     $arr = array();
 

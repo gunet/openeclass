@@ -176,6 +176,145 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: "AssignmentSummary",
+    title: "Assignment summary",
+    description: "An assignment (`assignment` row) as listed in a course: the settings a client needs to know how it is submitted and graded, without its description. The enumerated values are the API's own names for the columns the work module stores as numbers.",
+    type: "object",
+    required: ["id", "title", "assignment_type", "submission_type", "grading_type"],
+    properties: [
+        new OA\Property(property: "id", type: "integer", description: "Assignment id; the `res_id` of a unit resource of type `work`", example: 57),
+        new OA\Property(property: "title", type: "string", description: "Assignment title", example: "Essay 1: Market structures"),
+        new OA\Property(
+            property: "assignment_type",
+            type: "string",
+            enum: ["eclass", "turnitin"],
+            description: "Whether the submission is checked for plagiarism through Turnitin",
+            example: "eclass"
+        ),
+        new OA\Property(
+            property: "submission_type",
+            type: "string",
+            enum: ["file", "text", "multiple_files"],
+            description: "What a student submits: one file, online text, or several files",
+            example: "file"
+        ),
+        new OA\Property(
+            property: "grading_type",
+            type: "string",
+            enum: ["numeric", "scale", "rubric", "peer_review"],
+            description: "How the submission is graded. Only `numeric` and `scale` may be graded through the API; the grade of a rubric, peer review or Turnitin assignment comes from elsewhere",
+            example: "numeric"
+        ),
+        new OA\Property(property: "max_grade", type: "number", format: "float", description: "The highest grade this assignment takes", example: 10),
+        new OA\Property(property: "group_submissions", type: "boolean", description: "Whether the assignment is submitted once per group rather than per student", example: false),
+        new OA\Property(property: "deadline", type: "string", format: "date-time", nullable: true, description: "Submission deadline, or null when there is none", example: "2026-11-12T23:59:00+02:00")
+    ]
+)]
+#[OA\Schema(
+    schema: "AssignmentFile",
+    title: "Assignment file",
+    description: "A file attached to an assignment or submitted by a student, and the API path that streams it",
+    type: "object",
+    required: ["name"],
+    properties: [
+        new OA\Property(property: "n", type: "integer", description: "1-based position among the submission's files; absent on an assignment attachment", example: 1),
+        new OA\Property(property: "name", type: "string", description: "File name as the student gave it", example: "essay.pdf"),
+        new OA\Property(property: "size", type: "integer", nullable: true, description: "Size in bytes, read from the stored file; null when the file is missing from the disk", example: 284113),
+        new OA\Property(property: "mime_type", type: "string", description: "MIME type, from the file name's extension", example: "application/pdf"),
+        new OA\Property(property: "url", type: "string", description: "Path of the endpoint that streams this file", example: "/api/v2/courses/7/assignments/57/submissions/4182/files/1")
+    ]
+)]
+#[OA\Schema(
+    schema: "Assignment",
+    title: "Assignment",
+    description: "An assignment of a course, as the details endpoint returns it: the summary fields plus its description, its attachment and its language",
+    allOf: [
+        new OA\Schema(ref: "#/components/schemas/AssignmentSummary"),
+        new OA\Schema(
+            type: "object",
+            required: ["id", "course_id"],
+            properties: [
+                new OA\Property(property: "course_id", type: "integer", description: "Course the assignment belongs to", example: 7),
+                new OA\Property(property: "description", type: "string", nullable: true, description: "The assignment brief (HTML), as the teacher wrote it", example: "<p>Write 1500 words on…</p>"),
+                new OA\Property(property: "language", type: "string", nullable: true, description: "The course language the assignment is written in", example: "el"),
+                new OA\Property(
+                    property: "max_files",
+                    type: "integer",
+                    nullable: true,
+                    description: "Derived from `submission_type`, which the assignment table limits by no column of its own: 1 for a single file, 0 for online text, null for multiple files, which are unlimited",
+                    example: 1
+                ),
+                new OA\Property(
+                    property: "grading_scale",
+                    type: "array",
+                    nullable: true,
+                    description: "The grading scale's options, when `grading_type` is `scale`; null otherwise",
+                    items: new OA\Items(
+                        type: "object",
+                        properties: [
+                            new OA\Property(property: "label", type: "string", example: "Excellent"),
+                            new OA\Property(property: "value", type: "number", format: "float", example: 10)
+                        ]
+                    )
+                ),
+                new OA\Property(property: "late_submission", type: "boolean", description: "Whether submissions after the deadline are still accepted", example: true),
+                new OA\Property(property: "file", nullable: true, description: "The teacher's attachment, or null when there is none", ref: "#/components/schemas/AssignmentFile"),
+                new OA\Property(property: "submissions_url", type: "string", description: "Path of the endpoint listing this assignment's submissions", example: "/api/v2/courses/7/assignments/57/submissions")
+            ]
+        )
+    ]
+)]
+#[OA\Schema(
+    schema: "SubmissionUser",
+    title: "Submission user",
+    description: "The student a submission belongs to: `assignment_submit.uid`",
+    type: "object",
+    required: ["id"],
+    properties: [
+        new OA\Property(property: "id", type: "integer", description: "User id", example: 311),
+        new OA\Property(property: "username", type: "string", nullable: true, description: "Username", example: "s1234"),
+        new OA\Property(property: "first_name", type: "string", nullable: true, description: "Given name", example: "Maria"),
+        new OA\Property(property: "last_name", type: "string", nullable: true, description: "Surname", example: "Papadopoulou")
+    ]
+)]
+#[OA\Schema(
+    schema: "SubmissionGroup",
+    title: "Submission group",
+    description: "The course group a group submission belongs to; null on an individual submission",
+    type: "object",
+    required: ["id", "name"],
+    properties: [
+        new OA\Property(property: "id", type: "integer", description: "Group id", example: 42),
+        new OA\Property(property: "name", type: "string", description: "Group name", example: "Project Team A")
+    ]
+)]
+#[OA\Schema(
+    schema: "Submission",
+    title: "Assignment submission",
+    description: "One submission of an assignment: one per student, or one per group when the assignment takes group submissions. A submission of several files is stored as one row per file; the response carries the first of those rows as `id` and lists every file under `files`. The grade and its comments are held on that first row.",
+    type: "object",
+    required: ["id", "assignment_id"],
+    properties: [
+        new OA\Property(property: "id", type: "integer", description: "Id of the submission's first `assignment_submit` row", example: 4182),
+        new OA\Property(property: "assignment_id", type: "integer", description: "Assignment the submission belongs to", example: 57),
+        new OA\Property(property: "user", ref: "#/components/schemas/SubmissionUser"),
+        new OA\Property(property: "group", nullable: true, ref: "#/components/schemas/SubmissionGroup"),
+        new OA\Property(property: "submitted_at", type: "string", format: "date-time", description: "When it was submitted", example: "2026-11-10T21:14:03+02:00"),
+        new OA\Property(property: "late", type: "boolean", description: "Whether it was submitted after the deadline; false when the assignment has none", example: false),
+        new OA\Property(property: "text", type: "string", nullable: true, description: "The online text submitted (HTML), null when the assignment takes a file", example: "<p>My answer…</p>"),
+        new OA\Property(property: "student_comment", type: "string", description: "The comment the student sent with the submission", example: ""),
+        new OA\Property(
+            property: "files",
+            type: "array",
+            description: "The submitted files in submission order; empty for an online text submission",
+            items: new OA\Items(ref: "#/components/schemas/AssignmentFile")
+        ),
+        new OA\Property(property: "grade", type: "number", format: "float", nullable: true, description: "The grade given, null while ungraded", example: null),
+        new OA\Property(property: "grade_comments", type: "string", nullable: true, description: "The teacher's comments on the submission (HTML)", example: "<p>Clear argument; cite sources in section 2.</p>"),
+        new OA\Property(property: "graded_at", type: "string", format: "date", nullable: true, description: "Date the grade was given, null while ungraded", example: "2026-11-15")
+    ]
+)]
+#[OA\Schema(
     schema: "Meta",
     title: "Meta Information",
     description: "Response metadata",
