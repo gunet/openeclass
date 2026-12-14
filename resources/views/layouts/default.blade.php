@@ -209,6 +209,10 @@
                         <div class="modal-body">
                             <div class='form-wrapper form-edit'>
                                 <form action='{{ $urlAppend }}main/notes/index.php' method='post'>
+                                    @if (isset($_SESSION['dbname'])) {{-- if we are inside a course --}}
+                                        <input type="hidden" name="refcourse" value="course:{{ course_code_to_id($_SESSION['dbname']) }}">
+                                        <input type="hidden" name="refobjid" value="0">
+                                    @endif
                                     <div class="mb-3">
                                         <label for="title-note" class="control-label-notes">{{ trans('langTitle') }}&nbsp;<span class='text-danger'>(*)</span></label>
                                         <input type="text" class="form-control" name='newTitle' id="title-note">

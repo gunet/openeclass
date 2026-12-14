@@ -111,7 +111,6 @@ if (isset($_GET['up'])) {
 if (isset($_POST['submitNote'])) {
 
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
-
     $v = new Valitron\Validator($_POST);
     $v->rule('required', array('newTitle'));
     $v->labels(array(
