@@ -26,7 +26,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  * @brief new / edit assignment
  */
 function new_edit_assignment($assignment_id = null) {
-    global $course_id, $language, $autojudge;
+    global $course_id, $language, $autojudge, $uid;
 
     load_js('bootstrap-datetimepicker');
     //load_js('select2');
@@ -342,6 +342,8 @@ function new_edit_assignment($assignment_id = null) {
     $data['lti_templates'] = $lti_templates;
 
     rich_text_editor(null, null, null, null);
+
+    $data['aiTextGenerator'] = (new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR);
 
     $data['tagsAssignment'] = eClassTag::tagInput($assignment_id);
 

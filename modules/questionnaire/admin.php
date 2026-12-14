@@ -26,6 +26,7 @@ $helpTopic = 'questionnaire';
 require_once '../../include/baseTheme.php';
 require_once 'include/log.class.php';
 require_once 'functions.php';
+require_once 'include/lib/ai/services/AITextGeneratorService.php';
 require_once 'modules/lti_consumer/lti-functions.php';
 require_once 'modules/admin/extconfig/limesurveyapp.php';
 
@@ -638,7 +639,16 @@ if (isset($_GET['modifyPoll']) || isset($_GET['newPoll'])) {
             </div>
 
             <div class='form-group mt-4'>
-              <label for='PollDescription' class='col-sm-12 control-label-notes'>$langDescription</label>
+              " . ((new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR)
+                  ? AITextGeneratorService::renderGenerator([
+                      'type' => 'poll_description',
+                      'titleInput' => 'PollName',
+                      'text_editor' => 'PollDescription',
+                      'label' => $langDescription,
+                      'tooltip' => $langAIGenerateDescription,
+                      'info' => $langAITextNotesHelp])
+                  : "<label for='PollDescription' class='col-sm-12 control-label-notes'>$langDescription</label>") . "
+
               <div class='col-sm-12'>
                 ".rich_text_editor('PollDescription', 4, 52, $PollDescription, options: array('id' => 'PollDescription'))."
               </div>

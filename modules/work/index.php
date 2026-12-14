@@ -35,6 +35,7 @@ require_once 'include/lib/fileManageLib.inc.php';
 require_once 'include/sendMail.inc.php';
 require_once 'include/log.class.php';
 require_once 'modules/tags/moduleElement.class.php';
+require_once 'include/lib/ai/services/AITextGeneratorService.php';
 require_once 'modules/admin/extconfig/externals.php';
 require_once 'modules/plagiarism/plagiarism.php';
 require_once 'modules/progress/AssignmentEvent.php';

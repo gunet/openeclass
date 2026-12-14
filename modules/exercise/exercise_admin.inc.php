@@ -25,6 +25,7 @@
 require_once 'modules/search/classes/ConstantsUtil.php';
 require_once 'modules/search/classes/SearchEngineFactory.php';
 require_once 'modules/tags/moduleElement.class.php';
+require_once 'include/lib/ai/services/AITextGeneratorService.php';
 
 if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
     if (isset($_POST['assign_type'])) {
@@ -266,6 +267,7 @@ if (isset($_POST['submitExercise'])) {
 
     $data['exerciseTitle'] = $exerciseTitle;
     $data['exerciseDescription'] = $exerciseDescription;
+    $data['aiTextGenerator'] = (new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR);
     $data['exerciseEndMessage'] = $exerciseEndMessage;
     $data['exerciseFeedback'] = $exerciseFeedback;
     $data['exerciseType'] = $exerciseType;

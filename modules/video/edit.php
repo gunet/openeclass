@@ -36,6 +36,7 @@ require_once 'modules/admin/extconfig/externals.php';
 require_once 'modules/admin/extconfig/uniflixapp.php';
 require_once 'uniflix_functions.php';
 require_once 'video_functions.php';
+require_once 'include/lib/ai/services/AITextGeneratorService.php';
 
 $action = new action();
 $action->record('MODULE_ID_VIDEO');
@@ -67,6 +68,7 @@ if (isset($_GET['form_input'])) {
 }
 
 $data['form_input'] = $form_input;
+$data['aiTextGenerator'] = (new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR);
 $data['form_enctype'] = $form_enctype;
 
 $pendingCloudUpload = CloudDriveManager::getFileUploadPending();

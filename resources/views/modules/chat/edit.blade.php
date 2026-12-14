@@ -29,7 +29,18 @@
                                         </div>
                                     </div>
                                     <div class='form-group mt-4'>
-                                        <label for='description' class='col-sm-6 control-label-notes'>{{ trans('langDescription') }}</label>
+                                        @if (!empty($aiTextGenerator))
+                                            @include('layouts.partials.ai_text_generator', [
+                                                'type' => 'chat_description',
+                                                'titleInput' => 'title',
+                                                'text_editor' => 'description',
+                                                'label' => trans('langDescription'),
+                                                'tooltip' => trans('langAIGenerateDescription'),
+                                                'info' => trans('langAITextNotesHelp')
+                                            ])
+                                        @else
+                                            <label for='description' class='col-sm-6 control-label-notes'>{{ trans('langDescription') }}</label>
+                                        @endif
                                         <div class='col-sm-12'>
                                             {!! $rich_text_editor !!}
                                         </div>

@@ -31,6 +31,7 @@ require_once '../../include/baseTheme.php';
 require_once 'include/sendMail.inc.php';
 require_once 'include/course_settings.php';
 require_once 'functions.php';
+require_once 'include/lib/ai/services/AITextGeneratorService.php';
 require_once 'modules/search/classes/ConstantsUtil.php';
 require_once 'modules/search/classes/SearchEngineFactory.php';
 
@@ -115,7 +116,15 @@ if (isset($_GET['forumgo'])) {
                 </div>
             </div>
             <div class='form-group mt-4'>
-                <label for='forum_desc' class='col-sm-12 control-label-notes'>$langDescription</label>
+                " . ((new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR)
+                    ? AITextGeneratorService::renderGenerator([
+                        'type' => 'forum_description',
+                        'titleInput' => 'forum_name',
+                        'text_editor' => 'forum_desc',
+                        'label' => $langDescription,
+                        'tooltip' => $langAIGenerateDescription,
+                        'info' => $langAITextNotesHelp])
+                    : "<label for='forum_desc' class='col-sm-12 control-label-notes'>$langDescription</label>") . "
                 <div class='col-sm-12'>
                     <textarea class='form-control' name='forum_desc' id='forum_desc' rows='3'></textarea>
                 </div>
@@ -176,7 +185,15 @@ elseif (isset($_GET['forumgoedit'])) {
                     </div>
                 </div>
                 <div class='form-group mt-4'>
-                    <label for='forum_desc' class='col-sm-12 control-label-notes'>$langDescription</label>
+                    " . ((new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR)
+                        ? AITextGeneratorService::renderGenerator([
+                            'type' => 'forum_description',
+                            'titleInput' => 'forum_name',
+                            'text_editor' => 'forum_desc',
+                            'label' => $langDescription,
+                            'tooltip' => $langAIGenerateDescription,
+                            'info' => $langAITextNotesHelp])
+                        : "<label for='forum_desc' class='col-sm-12 control-label-notes'>$langDescription</label>") . "
                     <div class='col-sm-12'>
                         <textarea name='forum_desc' id='forum_desc' class='form-control' cols='47' rows='3'>" . q($forum_desc) . "</textarea>
                     </div>

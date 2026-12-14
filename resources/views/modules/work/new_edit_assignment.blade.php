@@ -66,7 +66,18 @@
                                                                     </div>
                                                                 </div>
                                                                 <div class='row form-group mt-3'>
-                                                                    <label for='desc' class='col-12 control-label-notes mb-1'>{{ trans('langDescription') }}</label>
+                                                                    @if (!empty($aiTextGenerator))
+                                                                        @include('layouts.partials.ai_text_generator', [
+                                                                            'type' => 'assignment_description',
+                                                                            'titleInput' => 'title',
+                                                                            'text_editor' => 'desc',
+                                                                            'label' => trans('langDescription'),
+                                                                            'tooltip' => trans('langAIGenerateDescription'),
+                                                                            'info' => trans('langAITextNotesHelp')
+                                                                        ])
+                                                                    @else
+                                                                        <label for='desc' class='col-12 control-label-notes mb-1'>{{ trans('langDescription') }}</label>
+                                                                    @endif
                                                                     <div class='col-12'>
                                                                         {!! rich_text_editor('desc', 4, 20, $desc, options: array('id' => 'desc')) !!}
                                                                     </div>

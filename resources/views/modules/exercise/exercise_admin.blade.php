@@ -62,7 +62,18 @@
                                                                 <span class='help-block Accent-200-cl'>{{ Session::getError('exerciseTitle') }}</span>
                                                             </div>
                                                             <div class='form-group mt-4'>
-                                                                <label for='exerciseDescription' class='col-12 control-label-notes mb-2'>{{ trans('langDescription') }}</label>
+                                                                @if (!empty($aiTextGenerator))
+                                                                    @include('layouts.partials.ai_text_generator', [
+                                                                        'type' => 'exercise_description',
+                                                                        'titleInput' => 'exerciseTitle',
+                                                                        'text_editor' => 'exerciseDescription',
+                                                                        'label' => trans('langDescription'),
+                                                                        'tooltip' => trans('langAIGenerateDescription'),
+                                                                        'info' => trans('langAITextNotesHelp')
+                                                                    ])
+                                                                @else
+                                                                    <label for='exerciseDescription' class='col-12 control-label-notes mb-2'>{{ trans('langDescription') }}</label>
+                                                                @endif
                                                                 <div class='col-12'>
                                                                     {!! rich_text_editor('exerciseDescription', 4, 30, $exerciseDescription, options: array('id' => 'exerciseDescription')) !!}
                                                                 </div>

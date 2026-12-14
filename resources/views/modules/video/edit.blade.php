@@ -108,7 +108,18 @@
 
 
                                         <div class='form-group mt-4'>
-                                            <label for='Desc' class='col-sm-12 control-label-notes'>{{ trans('langDescription') }}</label>
+                                            @if (!empty($aiTextGenerator))
+                                                @include('layouts.partials.ai_text_generator', [
+                                                    'type' => 'multimedia_description',
+                                                    'titleInput' => 'Title',
+                                                    'text_editor' => 'Desc',
+                                                    'label' => trans('langDescription'),
+                                                    'tooltip' => trans('langAIGenerateDescription'),
+                                                    'info' => trans('langAITextNotesHelp')
+                                                ])
+                                            @else
+                                                <label for='Desc' class='col-sm-12 control-label-notes'>{{ trans('langDescription') }}</label>
+                                            @endif
                                             <div class='col-sm-12'>
                                                 <textarea id='Desc' class='form-control' placeholder="{{ trans('langGiveText') }}..." rows='3' name='description'>@if (isset($_GET['id']) && isset($_GET['table_edit'])){{ $edititem->description }}@endif</textarea>
                                             </div>

@@ -28,6 +28,7 @@ $helpTopic = 'chat';
 require_once '../../include/baseTheme.php';
 require_once 'functions.php';
 require_once 'include/log.class.php';
+require_once 'include/lib/ai/services/AITextGeneratorService.php';
 $coursePath = $webDir . '/courses/';
 
 $toolName = $langChat;
@@ -66,6 +67,7 @@ if ($is_editor) {
         }
         $data['html_option'] = $html_option;
         $data['rich_text_editor'] = rich_text_editor('description', 4, 20, '', options: array('id' => 'description'));
+        $data['aiTextGenerator'] = (new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR);
 
         view('modules.chat.edit', $data);
         exit;
@@ -164,6 +166,7 @@ if ($is_editor) {
         $conf = Database::get()->querySingle("SELECT * FROM conference WHERE conf_id = ?d", $conf_id);
         $data['conf_title'] = $conf->conf_title;
         $data['rich_text_editor'] = rich_text_editor('description', 4, 20, $conf->conf_description, options: array('id' => 'description'));
+        $data['aiTextGenerator'] = (new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR);
         $data['conf_chat_activity'] = $conf->chat_activity;
         $data['conf_status'] = $conf->status;
         $data['conf_user_id'] = $conf_user_id = $conf->user_id;
