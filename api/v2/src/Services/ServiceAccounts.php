@@ -100,6 +100,8 @@ final class ServiceAccounts
         'enrollments:write' => 'langApiScopeEnrollmentsWrite',
         'departments:read' => 'langApiScopeDepartmentsRead',
         'departments:create' => 'langApiScopeDepartmentsCreate',
+        'departments:update' => 'langApiScopeDepartmentsUpdate',
+        'departments:delete' => 'langApiScopeDepartmentsDelete',
         'system:read' => 'langApiScopeSystemRead',
         'ai:read' => 'langApiScopeAiRead',
     ];
