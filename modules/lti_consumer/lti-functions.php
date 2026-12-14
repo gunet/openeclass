@@ -97,10 +97,10 @@ function lti_version_field_wraps($lti_url = ''): void
  * @param string $lti_url_default
  */
 function new_lti_app($course_code, bool $is_template = false, string $lti_url_default = '') {
-    global $tool_content, $langAdd, $langUnitDescr, $langLTIProviderUrl, $langLTIProviderSecret,
+    global $tool_content, $langSubmit, $langUnitDescr, $langLTIProviderUrl, $langLTIProviderSecret,
            $langLTIProviderKey, $langNewLTIAppActive, $langNewLTIAppInActive, $langNewLTIAppStatus, $langTitle,
            $langLTIAPPlertTitle, $langLTIAPPlertURL, $langLTILaunchContainer, $langUseOfApp,
-           $langUseOfAppInfo, $langToAllCourses, $course_id,
+           $langUseOfAppInfo, $langToAllCourses, $course_id, $langCancel,
            $langImgFormsDes, $langForm, $langLTIVersion, $langLTIProviderPublicKeysetUrl, $langLTIProviderInitiateLoginUrl,
            $langLTIProviderRedirectionUri;
 
@@ -233,7 +233,10 @@ function new_lti_app($course_code, bool $is_template = false, string $lti_url_de
         $tool_content .= "
                                         <div class='form-group mt-5'>
                                             <div class='col-12 d-flex justify-content-end align-items-center'>
-                                                <input class='btn submitAdminBtn' type='submit' name='new_lti_app' value='$langAdd'>
+                                                <input class='btn submitAdminBtn' type='submit' name='new_lti_app' value='$langSubmit'>
+                                            </div>
+                                            <div class='col-12 d-flex justify-content-end align-items-center'>
+                                                <input class='btn cancelAdminBtn' type='submit' name='new_lti_app' value='$langCancel'>
                                             </div>
                                         </div>
                                     </fieldset>

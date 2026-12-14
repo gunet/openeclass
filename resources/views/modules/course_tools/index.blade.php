@@ -165,6 +165,10 @@
                                                                 !!}
                                                             @else
                                                                 {!! action_button([
+                                                                    [ 'title' => trans('langViewShow'),
+                                                                      'url' => "../lti_consumer/index.php?show_template=" . getIndirectReference($app->id),
+                                                                      'icon' => 'fa-eye',
+                                                                      'show' => $app->lti_version === LTI_VERSION_1_3 ],
                                                                     [ 'title' => trans('langEditChange'),
                                                                       'url' => $app->editUrl,
                                                                       'icon' => 'fa-edit' ],

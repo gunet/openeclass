@@ -41,7 +41,7 @@ $action = new action();
 $action->record(MODULE_ID_LTI_CONSUMER);
 /* * *********************************** */
 
-$toolName = $langCourseTools;
+$toolName = $langLtiConsumer;
 
 load_js('tools.js');
 load_js('bootstrap-datetimepicker');
@@ -60,7 +60,7 @@ if ($is_editor) {
         if (isset($_GET['id']) || isset($_GET['show_template'])) {
             $action_bar = action_bar(array(
                 array('title' => $langBack,
-                      'url' => "../course_tools/index.php?course=$course_code",
+                      'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code",
                       'icon' => 'fa-reply',
                       'level' => 'primary')));
         } else {
@@ -78,6 +78,7 @@ if ($is_editor) {
 
 if (isset($_GET['add'])) {
     $navigation[] = array('url' => "../course_tools/index.php?course=$course_code", 'name' => $langCourseTools);
+    $navigation[] = array('url' => "$_SERVER[SCRIPT_NAME]?course=$course_code", 'name' => $langLtiConsumer);
     new_lti_app(false, $course_code);
 }
 elseif(isset($_POST['update_lti_app']))
@@ -137,6 +138,7 @@ elseif(isset($_GET['choice']))
     $lti = Database::get()->querySingle("SELECT * FROM lti_apps WHERE id = ?d ", $appId);
     $tool_content .= create_table_for_show_lti_1_3($lti);
 } else {
+    $navigation[] = array('url' => "../course_tools/index.php?course=$course_code", 'name' => $langCourseTools);
     lti_app_details();
 }
 add_units_navigation(TRUE);
