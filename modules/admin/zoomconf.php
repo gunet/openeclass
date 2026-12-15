@@ -45,7 +45,7 @@ $head_content .= "<script type='text/javascript'>
         let selectedVals = $('#select-courses').val();
         let i = 0;
         let csvSelection = '';
-        
+
         // comma separate selection and update field
         while (i < selectedVals.length) {
             if (csvSelection.length > 0) {
@@ -56,7 +56,7 @@ $head_content .= "<script type='text/javascript'>
             i++;
         }
         $('#enabled-courses').val(csvSelection);
-        
+
         // remove allcourses selection when selected other courses
         if (selectedVals.length > 1) {
             let index = selectedVals.indexOf('0');
@@ -71,9 +71,9 @@ $head_content .= "<script type='text/javascript'>
             $('#select-courses').val(selectedVals).trigger('change');
         }
     }
-    
-    $(document).ready(function () {        
-        
+
+    $(document).ready(function () {
+
         $('#custom_zoom_url').change(function() {
             if($(this).prop('checked')) {
                 $('#default_zoom_url').prop('disabled', true);
@@ -81,12 +81,12 @@ $head_content .= "<script type='text/javascript'>
                 $('#default_zoom_url').prop('disabled', false);
             }
         });
-        
+
         slimSelectFun (
-            '#select-courses', 
-            '" . js_escape(trans('langSearch')) . "', 
-            '" . js_escape(trans('langWelcomeSelect')) . "', 
-            '" . js_escape(trans('langSelectAll')) . "', 
+            '#select-courses',
+            '" . js_escape(trans('langSearch')) . "',
+            '" . js_escape(trans('langWelcomeSelect')) . "',
+            '" . js_escape(trans('langSelectAll')) . "',
             '" . js_escape(trans('langListChoices')) . "'
         );
         $('#selectAll').click(function(e) {
@@ -119,8 +119,7 @@ if (isset($_POST['submit'])) {
             $param->setValue('');
             $param->persistValue();
         }
-        Session::flash('message', $langFileUpdatedSuccess);
-        Session::flash('alert-class', 'alert-info');
+        Session::Messages($langFileUpdatedSuccess, 'alert-info');
     } else {
         $result = $app->storeParams();
         if (isset($_POST['enabled'])) {
@@ -134,19 +133,19 @@ if (isset($_POST['submit'])) {
             $all_courses = 0;
         }
         if (isset($_POST['clientId']) && isset($_POST['clientSecret']) && isset($_POST['accountId'])) {
-            Database::get()->query("INSERT INTO tc_servers (`type`, hostname, api_url, enabled, all_courses, webapp, enable_recordings) 
+            Database::get()->query("INSERT INTO tc_servers (`type`, hostname, api_url, enabled, all_courses, webapp, enable_recordings)
                                     VALUES('zoom', ?s, ?s, ?s, ?s, ?s, true)
                                 ON DUPLICATE KEY UPDATE enabled = ?s, all_courses = ?s, webapp = ?s, enable_recordings = true",
                                 $app::ZOOMDEFAULTURL, $app::ZOOMDEFAULTURL, $enabled, $all_courses, $app::API, $enabled, $all_courses, $app::API);
             $zoomUserRepo->syncZoomUsersTable();
         } else {
-            Database::get()->query("INSERT INTO tc_servers (`type`, hostname, api_url, enabled, all_courses, webapp, enable_recordings) 
+            Database::get()->query("INSERT INTO tc_servers (`type`, hostname, api_url, enabled, all_courses, webapp, enable_recordings)
                                             VALUES('zoom', ?s, ?s, ?s, ?s, ?s, true)
                                         ON DUPLICATE KEY UPDATE enabled = ?s, all_courses = ?s, webapp = ?s, enable_recordings = true",
                 $app::ZOOMDEFAULTURL, $app::ZOOMDEFAULTURL, $enabled, $all_courses, $app::CUSTOM, $enabled, $all_courses, $app::CUSTOM);
         }
 
-        Database::get()->query("INSERT INTO tc_servers (`type`, hostname, api_url, enabled, all_courses) 
+        Database::get()->query("INSERT INTO tc_servers (`type`, hostname, api_url, enabled, all_courses)
                                             VALUES('zoom', ?s, ?s, ?s, ?s)
                                         ON DUPLICATE KEY UPDATE enabled = ?s, all_courses = ?s",
             $app::ZOOMURL, $app::ZOOMURL, $enabled, $all_courses, $enabled, $all_courses);
@@ -155,16 +154,14 @@ if (isset($_POST['submit'])) {
         Database::get()->query("DELETE FROM course_external_server WHERE external_server = ?d", $tc_id);
         if (($all_courses == 0) and count($_POST['tc_courses']) > 0) {
             foreach ($_POST['tc_courses'] as $tc_courses) {
-                Database::get()->query("INSERT INTO course_external_server (course_id, external_server) 
+                Database::get()->query("INSERT INTO course_external_server (course_id, external_server)
                                               VALUES (?d, ?d)", $tc_courses, $tc_id);
             }
         }
         if ($result) {
-            Session::flash('message', $result);
-            Session::flash('alert-class', 'alert-danger');
+            Session::Messages($result, 'alert-danger');
         } else {
-            Session::flash('message', $langFileUpdatedSuccess);
-            Session::flash('alert-class', 'alert-success');
+            Session::Messages($langFileUpdatedSuccess, 'alert-success');
         }
     }
     redirect_to_home_page($app->getConfigUrl());
@@ -308,8 +305,7 @@ if (isset($_POST['submit'])) {
 
 } elseif (isset($_GET['show_api_users'])) {
     if (!$zoomUserRepo->zoomApiEnabled()) {
-        Session::flash('message', $langNoApiCredentials);
-        Session::flash('alert-class', 'alert-danger');
+        Session::Messages($langNoApiCredentials, 'alert-danger');
         redirect_to_home_page($_SERVER['HTTP_REFERER'], true);
     }
     $apiUsers = $zoomUserRepo->listAllZoomUsers();
@@ -320,7 +316,7 @@ if (isset($_POST['submit'])) {
         <script>
             $(document).ready( function () {
                     $('#zoomTable').DataTable();
-                } 
+                }
             );
         </script>";
 
@@ -360,13 +356,11 @@ if (isset($_POST['submit'])) {
     $res = $zoomUserRepo->changeUserType($_GET['id'], $_GET['email'], $_GET['type']);
     if (!empty($res->fail_details)) {
         if (!empty($res->fail_details[0]->reason) && $res->fail_details[0]->reason == 'Not enough seats') {
-            Session::flash('message', $langNoEmptySeats);
-            Session::flash('alert-claass', 'alert-warning');
+            Session::Messages($langNoEmptySeats, 'alert-warning');
             redirect_to_home_page($_SERVER['HTTP_REFERER'], true);
         }
     }
-    Session::flash('message', $langQuotaSuccess);
-    Session::flash('alert-class', 'alert-success');
+    Session::Messages($langQuotaSuccess, 'alert-success');
     redirect_to_home_page($_SERVER['HTTP_REFERER'], true);
 } else {
     $tool_content .= "  <div class='row'>
@@ -378,8 +372,8 @@ if (isset($_POST['submit'])) {
                                     <div class='card-body'>
                                         <div class='d-flex justify-content-center align-items-center gap-3 flex-wrap'>
                                             <div class='col-12 d-flex justify-content-center align-items-center'><a href='".$urlServer."modules/admin/zoomconf.php?zoom_type_api=1' class='btn submitAdminBtn d-inline-flex'>$langZoomConnectViaApi</a></div>
-                                            <div class='col-12 d-flex justify-content-center align-items-center'><a href='".$urlServer."modules/admin/zoomconf.php?zoom_type_custom=1' class='btn submitAdminBtnDefault d-inline-flex'>$langZoomConnectNoApi</a></div>                                                
-                                        </div>                                                                                    
+                                            <div class='col-12 d-flex justify-content-center align-items-center'><a href='".$urlServer."modules/admin/zoomconf.php?zoom_type_custom=1' class='btn submitAdminBtnDefault d-inline-flex'>$langZoomConnectNoApi</a></div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

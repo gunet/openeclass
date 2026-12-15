@@ -33,7 +33,9 @@ use Session;
 class Repository
 {
     const ZOOM_API_BASE_URL =   'https://api.zoom.us';
-    const DATETIME_FORMAT   =   'Y-m-d\TH:i:s.000\Z';
+    const DATETIME_FORMAT   =   'Y-m-d\TH:i:s'; // local time, sent along with a `timezone` field
+    const MAX_AGENDA_LENGTH =   2000;
+    const REQUEST_TIMEOUT   =   10;
     const RECORDING_NONE    =   'none';
     const RECORDING_CLOUD   =   'cloud';
     const RECORDING_LOCAL   =   'local';
@@ -43,15 +45,10 @@ class Repository
      * @var Client
      */
     private $client;
-    /**
-     * @var DateTime
-     */
-    private $dateTime;
 
     public function __construct(Client $client)
     {
         $this->client = $client;
-        $this->dateTime = new DateTime();
     }
 
     public function createMeeting(ZoomUser $zoomUser, string $agenda, string $topic, string $date, string $auto_recording)
@@ -59,39 +56,27 @@ class Repository
         global $langZoomCreateMeetingError;
 
         $accessToken = $this->getAccessToken();
-        $record = self::RECORDING_NONE;
-        $this->dateTime->createFromFormat('Y-m-d H:i:s', $date);
 
-        if ($auto_recording === 'true') {
-            $record = self::RECORDING_CLOUD;
-        }
-
-        $headers = [
-            'Content-Type' => 'application/json',
-            'Authorization' => 'Bearer ' . $accessToken,
-        ];
-
-        $body = '{
-              "agenda": "'.$agenda.'",
-              "default_password": true,
-              "pre_schedule": false,
-              "settings": {
-                "auto_recording": "'.$record.'"
-              },
-              "start_time": "'.$this->dateTime->format(self::DATETIME_FORMAT).'",
-              "timezone": "Europe/Athens",
-              "topic": "'.$topic.'"
-        }';
+        $body = [
+            'default_password' => true,
+            'pre_schedule' => false,
+        ] + $this->meetingFields([
+            'title' => $topic,
+            'description' => $agenda,
+            'start_date' => $date,
+            'record' => $auto_recording,
+        ]);
 
         try {
             $res = $this->client->post(
-                'https://api.zoom.us/v2/users/'.$zoomUser->id.'/meetings',
+                self::ZOOM_API_BASE_URL . '/v2/users/' . $zoomUser->id . '/meetings',
                 [
-                    'headers' => $headers,
-                    'body' => $body
+                    'headers' => ['Authorization' => 'Bearer ' . $accessToken],
+                    'json' => $body
                 ]
             );
-        } catch (ClientException $e) {
+        } catch (GuzzleException $e) {
+            error_log('Zoom API: create meeting failed: ' . $e->getMessage());
             Session::flash('message', $langZoomCreateMeetingError);
             Session::flash('alert-class', 'alert-warning');
             redirect_to_home_page($_SERVER['HTTP_REFERER'], true);
@@ -101,10 +86,97 @@ class Repository
         return json_decode($responseDataJson);
     }
 
+    /**
+     * Update a meeting. Only the changed fields should be given, as Zoom
+     * replaces a start time that is in the past with the current time.
+     *
+     * @param string $meetingId
+     * @param array $changes any of title, description, start_date, record (as in table tc_session)
+     * @throws Exception
+     */
+    public function updateMeeting(string $meetingId, array $changes) : void
+    {
+        $this->client->patch(
+            self::ZOOM_API_BASE_URL . '/v2/meetings/' . $meetingId,
+            [
+                'headers' => ['Authorization' => 'Bearer ' . $this->fetchAccessToken()],
+                'json' => $this->meetingFields($changes),
+                'timeout' => self::REQUEST_TIMEOUT
+            ]
+        );
+    }
+
+    /**
+     * Delete a meeting. A meeting that no longer exists in Zoom is not an error.
+     *
+     * @throws Exception
+     */
+    public function deleteMeeting(string $meetingId) : void
+    {
+        $accessToken = $this->fetchAccessToken();
+        try {
+            $this->client->delete(
+                self::ZOOM_API_BASE_URL . '/v2/meetings/' . $meetingId,
+                [
+                    'headers' => ['Authorization' => 'Bearer ' . $accessToken],
+                    'timeout' => self::REQUEST_TIMEOUT
+                ]
+            );
+        } catch (ClientException $e) {
+            if ($e->getResponse()->getStatusCode() != 404) {
+                throw $e;
+            }
+        }
+    }
+
+    /**
+     * Convert tc_session fields to the corresponding Zoom meeting fields
+     */
+    private function meetingFields(array $session) : array
+    {
+        $fields = [];
+        if (isset($session['title'])) {
+            $fields['topic'] = $session['title'];
+        }
+        if (isset($session['description'])) {
+            $fields['agenda'] = mb_substr(trim(html2text($session['description'])), 0, self::MAX_AGENDA_LENGTH);
+        }
+        if (isset($session['start_date'])) {
+            $fields['start_time'] = (new DateTime($session['start_date']))->format(self::DATETIME_FORMAT);
+            $fields['timezone'] = date_default_timezone_get();
+        }
+        if (isset($session['record'])) {
+            $fields['settings'] = [
+                'auto_recording' => $session['record'] === 'true' ? self::RECORDING_CLOUD : self::RECORDING_NONE
+            ];
+        }
+        return $fields;
+    }
+
+    /**
+     * Get an access token, or redirect back with an error message
+     */
     public function getAccessToken() : string
     {
         global $langZoomAccessTokenError;
 
+        try {
+            return $this->fetchAccessToken();
+        } catch (Exception $e) {
+            error_log('Zoom API: access token failed: ' . $e->getMessage());
+            Session::flash('message', $langZoomAccessTokenError);
+            Session::flash('alert-class', 'alert-warning');
+            redirect_to_home_page($_SERVER['HTTP_REFERER'], true);
+        }
+    }
+
+    /**
+     * Get the stored access token, renewing it if needed
+     *
+     * @throws Exception
+     */
+    private function fetchAccessToken() : string
+    {
         $accessTokenCreated = $this->getAccessTokenCreation();
 
         if (
@@ -117,9 +189,7 @@ class Repository
         }
         $dbToken = Database::get()->querySingle("SELECT `value` FROM `config` WHERE `key` = 'zoomApiAccessToken'");
         if (empty($dbToken->value)) {
-            Session::flash('message', $langZoomAccessTokenError);
-            Session::flash('alert-class', 'alert-warning');
-            redirect_to_home_page($_SERVER['HTTP_REFERER'], true);
+            throw new Exception('no stored access token');
         }
         return $dbToken->value;
     }
@@ -134,10 +204,11 @@ class Repository
         );
     }
 
+    /**
+     * @throws Exception
+     */
     private function generateAccessToken() : string
     {
-        global $langZoomAccessTokenError;
-
         $clientId = $this->getClientId();
         $clientSecret = $this->getClientSecret();
         $accountId = $this->getAccountId();
@@ -147,22 +218,20 @@ class Repository
             'Authorization' => 'Basic ' . base64_encode($clientId.':'.$clientSecret),
         ];
 
-        try {
-            $res = $this->client->request(
-                'POST',
-                self::ZOOM_API_BASE_URL . '/oauth/token?grant_type=account_credentials&account_id=' . $accountId,
-                [
-                    'headers' => $headers
-                ]
-            );
-        } catch (Exception|GuzzleException $e) {
-            Session::flash('message', $langZoomAccessTokenError);
-            Session::flash('alert-class', 'alert-warning');
-            redirect_to_home_page($_SERVER['HTTP_REFERER'], true);
-        }
+        $res = $this->client->request(
+            'POST',
+            self::ZOOM_API_BASE_URL . '/oauth/token?grant_type=account_credentials&account_id=' . $accountId,
+            [
+                'headers' => $headers,
+                'timeout' => self::REQUEST_TIMEOUT
+            ]
+        );
 
         $responseDataJson = $res->getBody()->getContents();
         $responseData = json_decode($responseDataJson);
+        if (empty($responseData->access_token)) {
+            throw new Exception('no access_token in response');
+        }
         return $responseData->access_token;
     }
 

@@ -324,14 +324,12 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
                 $user = $db->querySingle("SELECT * FROM `user` WHERE id = " . $uid);
 
                 if (empty($user->email)) {
-                    Session::flash('message', $langZoomUserNotFound);
-                    Session::flaash('alert-class', 'alert-warning');
+                    Session::Messages($langZoomUserNotFound, 'alert-warning');
                     redirect_to_home_page("modules/tc/index.php?course=$course_code&zoom_not_registered=1");
                 }
 
                 if (!$zoomUserRepo->userExists($user->email)) {
-                    Session::flash('message', "$langZoomUserNotRegistered <strong>$user->email</strong>");
-                    Session::flash('alert-class', 'alert-warning');
+                    Session::Messages("$langZoomUserNotRegistered <strong>" . q($user->email) . "</strong>", 'alert-warning');
                     redirect_to_home_page("modules/tc/index.php?course=$course_code&zoom_not_registered=1");
                 }
             } else {
@@ -909,11 +907,108 @@ function register_zoom_user()
     $zoomUser = new ZoomUser(new ZoomUserRepository($client, new Repository($client)));
     $eclassUser = Database::get()->querySingle("SELECT * FROM `user` WHERE id = " . $uid);
     $zoomUser->create($eclassUser);
-    Session::flash('message', $langZoomSuccessRegister);
-    Session::flash('alert-class', 'alert-success');
+    Session::Messages($langZoomSuccessRegister, 'alert-success');
     redirect_to_home_page("modules/tc/index.php?course=$course_code");
 }
 
+/**
+ * @brief check if the Zoom meeting of a session was created via the Zoom API.
+ * Otherwise `meeting_id` is the meeting link entered by the user.
+ * @param object $session tc_session row
+ * @return bool
+ */
+function is_zoom_api_session($session): bool
+{
+    return ctype_digit((string) $session->meeting_id) && !empty($session->options);
+}
+
+/**
+ * @brief get the link by which participants (not hosts) join the Zoom meeting of a session
+ * @param string $hostname
+ * @param object $session tc_session row
+ * @return string
+ */
+function zoom_participant_link($hostname, $session): string
+{
+    if (is_zoom_api_session($session)) {
+        return rtrim($hostname, '/') . '/j/' . $session->meeting_id . '?pwd=' . $session->mod_pw;
+    }
+    return $session->meeting_id;
+}
+
+/**
+ * @brief get a Zoom API client for a session, if its meeting can be managed via the API
+ * @param object $session tc_session row
+ * @return Repository|null
+ */
+function zoom_session_repository($session): ?Repository
+{
+    if (!$session || !is_zoom_api_session($session)) {
+        return null;
+    }
+    $server = Database::get()->querySingle("SELECT `type` FROM tc_servers WHERE id = ?d", $session->running_at);
+    if (!$server || $server->type != 'zoom') {
+        return null;
+    }
+    $repository = new Repository(new Client());
+    return $repository->isEnabled() ? $repository : null;
+}
+
+/**
+ * @brief apply the changes of a session to its Zoom meeting. Does nothing for other session types.
+ * @param object $session tc_session row, as it was before the update
+ * @param array $new_values any of title, description, start_date, record
+ * @return bool false if Zoom could not be updated
+ */
+function update_zoom_meeting($session, $new_values): bool
+{
+    $repository = zoom_session_repository($session);
+    if (!$repository) {
+        return true;
+    }
+    $changes = [];
+    foreach ($new_values as $field => $value) {
+        $old_value = $session->$field;
+        if ($field == 'start_date') {
+            $changed = strtotime((string) $value) != strtotime((string) $old_value);
+        } else {
+            $changed = (string) $value !== (string) $old_value;
+        }
+        if ($changed) {
+            $changes[$field] = $value;
+        }
+    }
+    if (!$changes) {
+        return true;
+    }
+    try {
+        $repository->updateMeeting($session->meeting_id, $changes);
+        return true;
+    } catch (Exception $e) {
+        error_log("Zoom API: update of meeting $session->meeting_id failed: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * @brief delete the Zoom meeting of a session. Does nothing for other session types.
+ * @param object $session tc_session row
+ * @return bool false if the meeting could not be deleted from Zoom
+ */
+function delete_zoom_meeting($session): bool
+{
+    $repository = zoom_session_repository($session);
+    if (!$repository) {
+        return true;
+    }
+    try {
+        $repository->deleteMeeting($session->meeting_id);
+        return true;
+    } catch (Exception $e) {
+        error_log("Zoom API: deletion of meeting $session->meeting_id failed: " . $e->getMessage());
+        return false;
+    }
+}
 
 /**
  * @brief insert scheduled session data into database
@@ -938,6 +1033,7 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
 {
 
     global $langBBBScheduledSession, $langBBBScheduleSessionInfo, $langZoomErrorUserNotFound,
+           $langZoomUpdateMeetingError,
            $langBBBScheduleSessionInfo2, $langBBBScheduleSessionInfo3,
            $langBBBScheduleSessionInfoJoin, $langTheU, $langNotFound,
            $langDescription, $course_code, $course_id, $urlServer, $uid, $is_admin;
@@ -958,13 +1054,9 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
     }
 
     if (isset($update) and $update) { // update existing BBB session
-        if ($tc_type == 'zoom') {
-            $q = Database::get()->querySingle("SELECT options FROM tc_session
-                                                        WHERE id = " . $session_id);
-
-            if ($q && !empty($q->options)) {
-                $options = $q->options;
-            }
+        $old_session = Database::get()->querySingle("SELECT * FROM tc_session WHERE id = ?d", $session_id);
+        if ($tc_type == 'zoom' && !empty($old_session->options)) {
+            $options = $old_session->options;
         }
 
         Database::get()->querySingle("UPDATE tc_session SET title = ?s, description = ?s, start_date = ?t, end_date = ?t,
@@ -972,6 +1064,11 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
                                         participants = ?s, record = ?s, sessionUsers = ?d, options = ?s WHERE id=?d",
                                 $title, $desc, $start_session, $BBBEndDate, 1, $status, $minutes_before,
                                 $external_users, $r_group, $record, $sessionUsers, $options, $session_id);
+
+        if (!update_zoom_meeting($old_session, ['title' => $title, 'description' => $desc,
+                                                'start_date' => $start_session, 'record' => $record])) {
+            Session::Messages($langZoomUpdateMeetingError, 'alert-warning');
+        }
 
         // logging
         Log::record($course_id, MODULE_ID_TC, LOG_MODIFY, array('id' => $session_id,
@@ -1092,8 +1189,7 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
         } elseif ($tc_type == 'zoom') {
 
             if (!$is_admin && (empty(uid_to_email($uid)) || empty(uid_to_name($uid)))) {
-                Session::flash('message', "$langTheU $langNotFound");
-                Session::flash('alert-class', 'alert-danger');
+                Session::Messages("$langTheU $langNotFound", 'alert-danger');
                 redirect_to_home_page();
             }
 
@@ -1108,8 +1204,7 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
                 $zoomUser->get($uid);
 
             if (empty($zoomUser->id)) {
-                Session::flash('message', $langZoomErrorUserNotFound);
-                Session::flash('alert-class', 'alert-warning');
+                Session::Messages($langZoomErrorUserNotFound, 'alert-warning');
                 redirect_to_home_page($_SERVER['HTTP_REFERER'], true);
             }
 
@@ -1596,8 +1691,7 @@ function disable_tc_session($id)
 
     Database::get()->querySingle("UPDATE tc_session set active='0' WHERE id=?d",$id);
 
-    Session::flash('message',$langBBBUpdateSuccessful);
-    Session::flash('alert-class', 'alert-success');
+    Session::Messages($langBBBUpdateSuccessful, 'alert-success');
     redirect_to_home_page("modules/tc/index.php?course=$course_code");
 }
 
@@ -1612,8 +1706,7 @@ function enable_tc_session($id)
 
     Database::get()->querySingle("UPDATE tc_session SET active='1' WHERE id=?d",$id);
 
-    Session::flash('message',$langBBBUpdateSuccessful);
-    Session::flash('alert-class', 'alert-success');
+    Session::Messages($langBBBUpdateSuccessful, 'alert-success');
     redirect_to_home_page("modules/tc/index.php?course=$course_code");
 }
 
@@ -1625,15 +1718,18 @@ function enable_tc_session($id)
  */
 function delete_tc_session($id)
 {
-    global $langBBBDeleteSuccessful, $course_code, $course_id;
+    global $langBBBDeleteSuccessful, $langZoomDeleteMeetingError, $course_code, $course_id;
 
-    $tc_title = Database::get()->querySingle("SELECT title FROM tc_session WHERE id = ?d", $id)->title;
+    $tc_session = Database::get()->querySingle("SELECT * FROM tc_session WHERE id = ?d", $id);
+    $tc_title = $tc_session->title;
+    if (!delete_zoom_meeting($tc_session)) {
+        Session::Messages($langZoomDeleteMeetingError, 'alert-warning');
+    }
     Database::get()->querySingle("DELETE FROM tc_session WHERE id = ?d", $id);
     Log::record($course_id, MODULE_ID_TC, LOG_DELETE, array('id' => $id,
                                                             'title' => $tc_title));
 
-    Session::flash('message',$langBBBDeleteSuccessful);
-    Session::flash('alert-class', 'alert-success');
+    Session::Messages($langBBBDeleteSuccessful, 'alert-success');
     redirect_to_home_page("modules/tc/index.php?course=$course_code");
 }
 
@@ -1689,8 +1785,7 @@ function create_bbb_meeting($title, $meeting_id, $mod_pw, $att_pw, $record, $opt
         $run_to = -1; // no bbb server exists
     }
     if ($run_to == -1) {
-        Session::flash('message',$langBBBConnectionErrorOverload);
-        Session::flash('alert-class', 'alert-danger');
+        Session::Messages($langBBBConnectionErrorOverload, 'alert-danger');
         redirect_to_home_page("modules/tc/index.php?course=$course_code");
     } else { // create the meeting
         $res = Database::get()->querySingle("SELECT * FROM tc_servers WHERE id=?d AND `type`='bbb'", $run_to);
@@ -1756,13 +1851,11 @@ function create_bbb_meeting($title, $meeting_id, $mod_pw, $att_pw, $record, $opt
         // If it's all good, then we've interfaced with our BBB php api OK:
         if ($result == null) {
             // If we get a null response, then we're not getting any XML back from BBB.
-            Session::flash('message',$langBBBConnectionError);
-            Session::flash('alert-class', 'alert-danger');
+            Session::Messages($langBBBConnectionError, 'alert-danger');
             redirect_to_home_page("modules/tc/index.php?course=$course_code");
         }
         if ($result['returncode'] != 'SUCCESS') {
-            Session::flash('message',$langBBBCreationRoomError);
-            Session::flash('alert-class', 'alert-danger');
+            Session::Messages($langBBBCreationRoomError, 'alert-danger');
             redirect_to_home_page("modules/tc/index.php?course=$course_code");
         }
     }
@@ -2120,14 +2213,12 @@ function get_meeting_users($salt,$bbb_url,$meeting_id,$pw)
     // If it's all good, then we've interfaced with our BBB php api OK:
     if ($result == null) {
         // If we get a null response, then we're not getting any XML back from BBB.
-        Session::flash('message',$langBBBConnectionError);
-        Session::flash('alert-class', 'alert-danger');
+        Session::Messages($langBBBConnectionError, 'alert-danger');
         redirect("index.php?course=$course_code");
     } else {
         // We got an XML response, so let's see what it says:
         if (isset($result['messageKey'])) {
-            Session::flash('message',$langBBBGetUsersError);
-            Session::flash('alert-class', 'alert-danger');
+            Session::Messages($langBBBGetUsersError, 'alert-danger');
             redirect("index.php?course=$course_code");
         } else {
             return $result['participantCount'];
@@ -2561,7 +2652,7 @@ function get_tc_link($tc_id) {
                 if ($is_editor) {
                     $tc_link = unserialize($tc_session_data->options);
                 } else {
-                    $tc_link = rtrim($tc_server_data->hostname, '/') . '/j/'. $tc_session_data->meeting_id . '?pwd=' . $tc_session_data->mod_pw;
+                    $tc_link = zoom_participant_link($tc_server_data->hostname, $tc_session_data);
                 }
             } else {
                 $tc_link = $tc_session_data->meeting_id;

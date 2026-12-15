@@ -232,6 +232,11 @@ if(isset($_GET['del'])){
             Database::get()->query("DELETE FROM document WHERE id = ?d AND course_id = ?d AND subsystem = ?d",$q->res_id,$course_id,SESSION_REFERENCE);
         }
         if($q->type == 'tc'){
+            require_once 'modules/tc/functions.php';
+            $tc = Database::get()->querySingle("SELECT * FROM tc_session WHERE id = ?d AND course_id = ?d AND id_session = ?d",$q->res_id,$course_id,$sessionID);
+            if (!delete_zoom_meeting($tc)) {
+                Session::Messages($langZoomDeleteMeetingError, 'alert-warning');
+            }
             Database::get()->query("DELETE FROM tc_session WHERE id = ?d AND course_id = ?d AND id_session = ?d",$q->res_id,$course_id,$sessionID);
         }
         if($q->type == 'poll'){

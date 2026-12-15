@@ -87,10 +87,9 @@ if(isset($_POST['modify'])){
       $end_session = null;
     }
 
-    if(!is_null($start_session) && !is_null($end_session) && $end_session < $start_session){
-      Session::flash('message',$langAddInCorrectDateVal);
-      Session::flash('alert-class', 'alert-danger');
-      redirect_to_home_page("modules/session/new.php?course=".$course_code);
+    if (!is_null($start_session) && !is_null($end_session) && $end_session < $start_session){
+        Session::Messages($langAddInCorrectDateVal, 'alert-danger');
+        redirect_to_home_page("modules/session/new.php?course=".$course_code);
     }
 
     // By default the duration has to be at least 45 min
@@ -99,29 +98,27 @@ if(isset($_POST['modify'])){
     $duration_text = '+45 minutes';
     $endSessionDateDefaultDuration = date('d-m-Y H:i:s', strtotime($startSessionDate . $duration_text));
     if ($endSessionDate < $endSessionDateDefaultDuration) {
-      Session::flash('message', 'Η συνεδρία δεν ενημερώθηκε. Η διάρκεια της πρέπει να είναι τουλάχιστον 45 λεπτά.');
-      Session::flash('alert-class', 'alert-warning');
-      redirect_to_home_page("modules/session/index.php?course=$course_code");
+        Session::Messages($langSessionNotUpdatedTooShort, 'alert-warning');
+        redirect_to_home_page("modules/session/index.php?course=$course_code");
     }
 
     $creator = isset($_POST['creators']) ? $_POST['creators'] : 0;
     // Not allow consultant changes user ids
     if ($is_consultant && !$is_coordinator && $creator != $uid) {
-      Session::flash('message', $langForbidden);
-      Session::flash('alert-class', 'alert-warning');
-      redirect_to_home_page("modules/session/index.php?course=$course_code");
+        Session::Messages($langForbidden, 'alert-warning');
+        redirect_to_home_page("modules/session/index.php?course=$course_code");
     }
     // Participants must be users of the course. Checked before any update of the session.
-    if(isset($_POST['session_type']) and $_POST['session_type']=='one'){
-      if (!in_array($_POST['one_participant'], get_course_users($course_id))) {
-        forbidden();
-      }
-    }elseif(isset($_POST['session_type']) and $_POST['session_type']=='group'){
-      foreach($_POST['many_participants'] as $m){
-        if (!in_array($m, get_course_users($course_id))) {
-          forbidden();
+    if (isset($_POST['session_type']) and $_POST['session_type']=='one'){
+        if (!in_array($_POST['one_participant'], get_course_users($course_id))) {
+            forbidden();
         }
-      }
+    } elseif (isset($_POST['session_type']) and $_POST['session_type']=='group') {
+        foreach($_POST['many_participants'] as $m){
+            if (!in_array($m, get_course_users($course_id))) {
+                forbidden();
+            }
+        }
     }
     $title = isset($_POST['title']) ? q($_POST['title']) : '';
     $comments = isset($_POST['comments']) ? purify($_POST['comments']) : null;
@@ -133,27 +130,30 @@ if(isset($_POST['modify'])){
 
 
     // if the new date is different than the current session's date and exists a session by a consultant in the same time then do not continue.
-    if($is_coordinator){
-      $current_session_info = Database::get()->querySingle("SELECT * FROM mod_session WHERE id = ?d AND course_id = ?d", $_GET['session'], $course_id);
-      if($current_session_info->creator == $creator && $current_session_info->start != $test_start_session && $current_session_info->finish != $test_end_session){
-        $sessionExists = Database::get()->querySingle("SELECT * FROM mod_session 
-                                                        WHERE creator = ?d
-                                                        AND start = ?t
-                                                        AND finish = ?t
-                                                        AND course_id = ?d", $creator, $test_start_session, $test_end_session, $course_id);
-        if($sessionExists){
-          Session::flash('message',$langExistsTheSameSession);
-          Session::flash('alert-class', 'alert-danger');
-          redirect_to_home_page("modules/session/edit.php?course=".$course_code."&session=".$_GET['session']);
+    if ($is_coordinator) {
+        $current_session_info = Database::get()->querySingle("SELECT * FROM mod_session WHERE id = ?d AND course_id = ?d", $_GET['session'], $course_id);
+        if ($current_session_info->creator == $creator && $current_session_info->start != $test_start_session && $current_session_info->finish != $test_end_session){
+            $sessionExists = Database::get()->querySingle("SELECT * FROM mod_session
+                WHERE creator = ?d
+                AND start = ?t
+                AND finish = ?t
+                AND course_id = ?d", $creator, $test_start_session, $test_end_session, $course_id);
+            if ($sessionExists) {
+                Session::Messages($langExistsTheSameSession, 'alert-danger');
+                redirect_to_home_page("modules/session/edit.php?course=".$course_code."&session=".$_GET['session']);
+            }
         }
-      }
     }
 
 
     // Update dates on video teleconference
-    $tc_exists = Database::get()->querySingle("SELECT id FROM tc_session WHERE course_id = ?d AND id_session = ?d",$course_id,$_GET['session']);
-    if($tc_exists){
-      Database::get()->querySingle("UPDATE tc_session SET 
+    $tc_exists = Database::get()->querySingle("SELECT * FROM tc_session WHERE course_id = ?d AND id_session = ?d",$course_id,$_GET['session']);
+    if ($tc_exists) {
+      require_once 'modules/tc/functions.php';
+      if (!update_zoom_meeting($tc_exists, ['start_date' => $start_session])) {
+        Session::Messages($langZoomUpdateMeetingError, 'alert-warning');
+      }
+      Database::get()->querySingle("UPDATE tc_session SET
                                     start_date = ?t,
                                     end_date = ?t
                                     WHERE course_id = ?d
@@ -177,111 +177,111 @@ if(isset($_POST['modify'])){
 
     $old_users_ids = session_edit_participants_ids($_GET['session']);
     $willSendEmail = array();
-    if(isset($_POST['session_type']) and $_POST['session_type']=='one'){
-      if(count($old_users_ids) == 1){
-        $old_user = 0;
-        foreach($old_users_ids as $old){
-          $old_user = $old;
-        }
-        if(!in_array($_POST['one_participant'],$old_users_ids)){
-          if(isset($consent) && $consent){
-            $willSendEmail[] = $_POST['one_participant'];
-          }
-          user_badge_deletion($old_user,$_GET['session']);
-          $userfiles = Database::get()->queryArray("SELECT id,filename,path FROM document 
-                                                    WHERE course_id = ?d 
-                                                    AND subsystem_id = ?d 
-                                                    AND subsystem = ?d
-                                                    AND lock_user_id = ?d",$course_id,$_GET['session'],MYSESSIONS,$old_user);
+    if (isset($_POST['session_type']) and $_POST['session_type']=='one') {
+        if (count($old_users_ids) == 1) {
+            $old_user = 0;
+            foreach($old_users_ids as $old){
+                $old_user = $old;
+            }
+            if (!in_array($_POST['one_participant'],$old_users_ids)) {
+                if (isset($consent) && $consent) {
+                    $willSendEmail[] = $_POST['one_participant'];
+                }
+                user_badge_deletion($old_user,$_GET['session']);
+                $userfiles = Database::get()->queryArray("SELECT id,filename,path FROM document
+                    WHERE course_id = ?d
+                    AND subsystem_id = ?d
+                    AND subsystem = ?d
+                    AND lock_user_id = ?d",$course_id,$_GET['session'],MYSESSIONS,$old_user);
 
-          if(count($userfiles) > 0){
-              foreach($userfiles as $f){
-                  $user_doc = $old_user;
-                  $sessionID = $_GET['session'];
-                  $target_dir = "$webDir/courses/$course_code/session/session_$sessionID/$user_doc/";
-                  unlink($target_dir.$f->path);
-                  Database::get()->query("DELETE FROM document WHERE id = ?d",$f->id);
-              }
-          }
-          Database::get()->query("DELETE FROM session_resources WHERE session_id = ?d AND from_user = ?d",$_GET['session'],$old_user);
-          Database::get()->query("UPDATE mod_session_users SET 
-                                    session_id = ?d,
-                                    participants = ?d,
-                                    is_accepted = ?d
-                                    WHERE session_id = ?d 
-                                    AND participants = ?d", $_GET['session'], $_POST['one_participant'], $is_user_accepted, $_GET['session'], $old_user);
+                if(count($userfiles) > 0){
+                    foreach($userfiles as $f){
+                        $user_doc = $old_user;
+                        $sessionID = $_GET['session'];
+                        $target_dir = "$webDir/courses/$course_code/session/session_$sessionID/$user_doc/";
+                        unlink($target_dir.$f->path);
+                        Database::get()->query("DELETE FROM document WHERE id = ?d",$f->id);
+                    }
+                }
+                Database::get()->query("DELETE FROM session_resources WHERE session_id = ?d AND from_user = ?d",$_GET['session'],$old_user);
+                Database::get()->query("UPDATE mod_session_users SET
+                    session_id = ?d,
+                    participants = ?d,
+                    is_accepted = ?d
+                    WHERE session_id = ?d
+                    AND participants = ?d", $_GET['session'], $_POST['one_participant'], $is_user_accepted, $_GET['session'], $old_user);
+            }
+        } elseif(count($old_users_ids) > 1) {
+            if (isset($consent) && $consent) {
+                $willSendEmail[] = $_POST['one_participant'];
+            }
+            $deleted_users = array_diff($old_users_ids,$willSendEmail);
+            if (count($deleted_users) > 0) {
+                foreach($deleted_users as $del_u) {
+                    user_badge_deletion($del_u,$_GET['session']);
+                    $userfiles = Database::get()->queryArray("SELECT id,filename,path FROM document
+                        WHERE course_id = ?d
+                        AND subsystem_id = ?d
+                        AND subsystem = ?d
+                        AND lock_user_id = ?d",$course_id,$_GET['session'],MYSESSIONS,$del_u);
+
+                    if (count($userfiles) > 0) {
+                        foreach($userfiles as $f) {
+                            $user_doc = $del_u;
+                            $sessionID = $_GET['session'];
+                            $target_dir = "$webDir/courses/$course_code/session/session_$sessionID/$user_doc/";
+                            unlink($target_dir.$f->path);
+                            Database::get()->query("DELETE FROM document WHERE id = ?d",$f->id);
+                        }
+                    }
+                    Database::get()->query("DELETE FROM session_resources WHERE session_id = ?d AND from_user = ?d",$_GET['session'],$del_u);
+                    Database::get()->query("DELETE FROM mod_session_users WHERE session_id = ?d AND participants = ?d",$_GET['session'],$del_u);
+                }
+            }
+            $new_users_ids = session_edit_participants_ids($_GET['session']);
+            if (!in_array($_POST['one_participant'],$new_users_ids)) {
+                Database::get()->query("INSERT INTO mod_session_users SET
+                    session_id = ?d,
+                    participants = ?d,
+                    is_accepted = ?d", $_GET['session'], $_POST['one_participant'], $is_user_accepted);
+            }
         }
-      }elseif(count($old_users_ids) > 1){
-        if(isset($consent) && $consent){
-          $willSendEmail[] = $_POST['one_participant'];
-        }
-        $deleted_users = array_diff($old_users_ids,$willSendEmail);
-        if(count($deleted_users) > 0){
-          foreach($deleted_users as $del_u){
-            user_badge_deletion($del_u,$_GET['session']);
-            $userfiles = Database::get()->queryArray("SELECT id,filename,path FROM document 
-                                                      WHERE course_id = ?d 
-                                                      AND subsystem_id = ?d 
+    } elseif(isset($_POST['session_type']) and $_POST['session_type']=='group') {
+        $deleted_users = array_diff($old_users_ids,$_POST['many_participants']);
+        if (count($deleted_users) > 0) {
+            foreach($deleted_users as $del_u){
+                user_badge_deletion($del_u,$_GET['session']);
+                $userfiles = Database::get()->queryArray("SELECT id,filename,path FROM document
+                                                      WHERE course_id = ?d
+                                                      AND subsystem_id = ?d
                                                       AND subsystem = ?d
                                                       AND lock_user_id = ?d",$course_id,$_GET['session'],MYSESSIONS,$del_u);
 
-            if(count($userfiles) > 0){
-              foreach($userfiles as $f){
-                $user_doc = $del_u;
-                $sessionID = $_GET['session'];
-                $target_dir = "$webDir/courses/$course_code/session/session_$sessionID/$user_doc/";
-                unlink($target_dir.$f->path);
-                Database::get()->query("DELETE FROM document WHERE id = ?d",$f->id);
-              }
+                if (count($userfiles) > 0) {
+                    foreach ($userfiles as $f) {
+                        $user_doc = $del_u;
+                        $sessionID = $_GET['session'];
+                        $target_dir = "$webDir/courses/$course_code/session/session_$sessionID/$user_doc/";
+                        unlink($target_dir.$f->path);
+                        Database::get()->query("DELETE FROM document WHERE id = ?d",$f->id);
+                    }
+                }
+                Database::get()->query("DELETE FROM session_resources WHERE session_id = ?d AND from_user = ?d",$_GET['session'],$del_u);
+                Database::get()->query("DELETE FROM mod_session_users WHERE session_id = ?d AND participants = ?d",$_GET['session'],$del_u);
             }
-            Database::get()->query("DELETE FROM session_resources WHERE session_id = ?d AND from_user = ?d",$_GET['session'],$del_u);
-            Database::get()->query("DELETE FROM mod_session_users WHERE session_id = ?d AND participants = ?d",$_GET['session'],$del_u);
-          }
         }
         $new_users_ids = session_edit_participants_ids($_GET['session']);
-        if(!in_array($_POST['one_participant'],$new_users_ids)){
-          Database::get()->query("INSERT INTO mod_session_users SET
-                                  session_id = ?d,
-                                  participants = ?d,
-                                  is_accepted = ?d", $_GET['session'], $_POST['one_participant'], $is_user_accepted);
-        }
-      }
-    }elseif(isset($_POST['session_type']) and $_POST['session_type']=='group'){
-      $deleted_users = array_diff($old_users_ids,$_POST['many_participants']);
-      if(count($deleted_users) > 0){
-        foreach($deleted_users as $del_u){
-          user_badge_deletion($del_u,$_GET['session']);
-          $userfiles = Database::get()->queryArray("SELECT id,filename,path FROM document 
-                                                      WHERE course_id = ?d 
-                                                      AND subsystem_id = ?d 
-                                                      AND subsystem = ?d
-                                                      AND lock_user_id = ?d",$course_id,$_GET['session'],MYSESSIONS,$del_u);
-
-          if(count($userfiles) > 0){
-            foreach($userfiles as $f){
-              $user_doc = $del_u;
-              $sessionID = $_GET['session'];
-              $target_dir = "$webDir/courses/$course_code/session/session_$sessionID/$user_doc/";
-              unlink($target_dir.$f->path);
-              Database::get()->query("DELETE FROM document WHERE id = ?d",$f->id);
+        foreach ($_POST['many_participants'] as $m) {
+            if (!in_array($m,$new_users_ids)){
+                if (isset($consent) && $consent) {
+                    $willSendEmail[] = $m;
+                }
+                Database::get()->query("INSERT INTO mod_session_users SET
+                    session_id = ?d,
+                    participants = ?d,
+                    is_accepted = ?d", $_GET['session'], $m, $is_user_accepted);
             }
-          }
-          Database::get()->query("DELETE FROM session_resources WHERE session_id = ?d AND from_user = ?d",$_GET['session'],$del_u);
-          Database::get()->query("DELETE FROM mod_session_users WHERE session_id = ?d AND participants = ?d",$_GET['session'],$del_u);
         }
-      }
-      $new_users_ids = session_edit_participants_ids($_GET['session']);
-      foreach($_POST['many_participants'] as $m){
-        if(!in_array($m,$new_users_ids)){
-          if(isset($consent) && $consent){
-            $willSendEmail[] = $m;
-          }
-          Database::get()->query("INSERT INTO mod_session_users SET
-                                  session_id = ?d,
-                                  participants = ?d,
-                                  is_accepted = ?d", $_GET['session'], $m, $is_user_accepted);
-        }
-      }
     }
 
     // Update participants for teleconference.
@@ -289,17 +289,17 @@ if(isset($_POST['modify'])){
 
     // Send notification - email to the user - participant
     if(isset($consent) && $consent){
-      $course_title = course_id_to_title($course_id);
-      $creatorName = Database::get()->querySingle("SELECT givenname FROM user WHERE id = ?d",$creator)->givenname;
-      $creatorSurname = Database::get()->querySingle("SELECT surname FROM user WHERE id = ?d",$creator)->surname;
-      $dateFrom = format_locale_date(strtotime($start_session), 'short');
-      $dateEnd = format_locale_date(strtotime($end_session), 'short');
-      $is_remote_session = (isset($type_remote) && $type_remote) ? "$langRemote" : "$langNotRemote";
-      $sid = $_GET['session'];
-      $link_acceptance = $urlServer . "modules/session/session_acceptance.php?course=$course_code&session=$sid";
+        $course_title = course_id_to_title($course_id);
+        $creatorName = Database::get()->querySingle("SELECT givenname FROM user WHERE id = ?d",$creator)->givenname;
+        $creatorSurname = Database::get()->querySingle("SELECT surname FROM user WHERE id = ?d",$creator)->surname;
+        $dateFrom = format_locale_date(strtotime($start_session), 'short');
+        $dateEnd = format_locale_date(strtotime($end_session), 'short');
+        $is_remote_session = (isset($type_remote) && $type_remote) ? "$langRemote" : "$langNotRemote";
+        $sid = $_GET['session'];
+        $link_acceptance = $urlServer . "modules/session/session_acceptance.php?course=$course_code&session=$sid";
 
-      $emailHeader = "
-      <!-- Header Section -->
+        $emailHeader = "
+          <!-- Header Section -->
               <div id='mail-header'>
                   <br>
                   <div>
@@ -307,7 +307,7 @@ if(isset($_POST['modify'])){
                   </div>
               </div>";
 
-      $emailMain = "
+        $emailMain = "
       <!-- Body Section -->
           <div id='mail-body'>
               <br>
@@ -319,11 +319,11 @@ if(isset($_POST['modify'])){
                   </div>
                   <ul id='forum-category'>
                       <li>
-                        <span><b>$langTitle: </b></span> 
+                        <span><b>$langTitle: </b></span>
                         <span>$title</span>
                       </li>
                       <li>
-                        <span><b>$langConsultant: </b></span> 
+                        <span><b>$langConsultant: </b></span>
                         <span>" . q("$creatorName $creatorSurname") . "</span>
                       </li>
                       <li>
@@ -357,32 +357,31 @@ if(isset($_POST['modify'])){
 
       $emailPlainBody = html2text($emailbody);
 
-      if(isset($_POST['session_type']) and $_POST['session_type']=='one'){
-        if(count($willSendEmail) > 0){
-          foreach($willSendEmail as $m){
-            if(get_user_email_notification($m)){
-              $emailUser = Database::get()->querySingle("SELECT email FROM user WHERE id = ?d",$m)->email;
-              send_mail_multipart('', '', '', $emailUser, $emailsubject, $emailPlainBody, $emailbody);
-            }
+      if (isset($_POST['session_type']) and $_POST['session_type']=='one') {
+          if (count($willSendEmail) > 0) {
+              foreach($willSendEmail as $m) {
+                  if (get_user_email_notification($m)) {
+                      $emailUser = Database::get()->querySingle("SELECT email FROM user WHERE id = ?d",$m)->email;
+                      send_mail_multipart('', '', '', $emailUser, $emailsubject, $emailPlainBody, $emailbody);
+                  }
+              }
           }
-        }
-      }elseif(isset($_POST['session_type']) and $_POST['session_type']=='group'){
-        if(count($willSendEmail) > 0){
-          foreach($willSendEmail as $m){
-            if(get_user_email_notification($m)){
-              $emailUser = Database::get()->querySingle("SELECT email FROM user WHERE id = ?d",$m)->email;
-              send_mail_multipart('', '', '', $emailUser, $emailsubject, $emailPlainBody, $emailbody);
-            }
+      } elseif(isset($_POST['session_type']) and $_POST['session_type']=='group') {
+          if (count($willSendEmail) > 0) {
+              foreach ($willSendEmail as $m) {
+                  if (get_user_email_notification($m)) {
+                      $emailUser = Database::get()->querySingle("SELECT email FROM user WHERE id = ?d",$m)->email;
+                      send_mail_multipart('', '', '', $emailUser, $emailsubject, $emailPlainBody, $emailbody);
+                  }
+              }
           }
-        }
       }
     }
 
-    Session::flash('message',$langAddSessionCompleted);
-    Session::flash('alert-class', 'alert-success');
+    Session::Messages($langAddSessionCompleted, 'alert-success');
     redirect_to_home_page("modules/session/index.php?course=".$course_code);
 
-  }else{
+  } else {
     Session::flashPost()->Messages($langFormErrors)->Errors($v->errors());
     redirect_to_home_page("modules/session/edit.php?course=".$course_code."&session=".$_GET['session']);
   }
@@ -407,8 +406,8 @@ $data['withConsent'] = $session_info->consent;
 $users_participants = Database::get()->queryArray("SELECT participants FROM mod_session_users
                                                             WHERE session_id = ?d",$_GET['session']);
 $participants_arr = [];
-if(count($users_participants) > 0){
-    foreach($users_participants as $u){
+if (count($users_participants) > 0) {
+    foreach($users_participants as $u) {
         $participants_arr[] = $u->participants;
     }
 }
@@ -421,7 +420,7 @@ if($exists_tc){
   $data['tc_disabled'] = 'disabled';
 }
 $data['meeting_disabled'] = '';
-$exists_meeting = Database::get()->querySingle("SELECT id FROM badge_criterion 
+$exists_meeting = Database::get()->querySingle("SELECT id FROM badge_criterion
                                                 WHERE badge IN (SELECT id FROM badge WHERE course_id = ?d AND session_id = ?d)
                                                 AND activity_type = ?s",$course_id,$_GET['session'],'meeting-completed');
 if($exists_meeting){
@@ -430,38 +429,38 @@ if($exists_meeting){
 
 $data['tmp_coordinator'] = 0;
 if($is_coordinator){// is the tutor course
-  $data['tmp_coordinator'] = 1;
-  $data['creators'] = Database::get()->queryArray("SELECT course_user.user_id,user.givenname,user.surname FROM course_user
+    $data['tmp_coordinator'] = 1;
+    $data['creators'] = Database::get()->queryArray("SELECT course_user.user_id,user.givenname,user.surname FROM course_user
                                                     LEFT JOIN user ON course_user.user_id=user.id
                                                     WHERE course_user.editor = ?d
                                                     AND course_user.status = ?d
                                                     AND course_user.course_id = ?d
                                                     AND course_user.tutor = ?d", 0, USER_STUDENT, $course_id, 1);
 
-  $data['view_sessions'] = Database::get()->queryArray("SELECT mod_session.title,mod_session.creator,mod_session.start,mod_session.finish,user.givenname,user.surname FROM mod_session
+    $data['view_sessions'] = Database::get()->queryArray("SELECT mod_session.title,mod_session.creator,mod_session.start,mod_session.finish,user.givenname,user.surname FROM mod_session
                                                         LEFT JOIN user ON mod_session.creator = user.id
                                                         WHERE course_id = ?d",$course_id);
 
-}else{// is the consultant
-  $data['creators'] = Database::get()->queryArray("SELECT id,givenname,surname FROM user WHERE id = ?d",$uid);
+} else { // is the consultant
+    $data['creators'] = Database::get()->queryArray("SELECT id,givenname,surname FROM user WHERE id = ?d",$uid);
 }
 
 $sql = "";
-if($is_consultant && !$is_coordinator){
-  $data['tmp_coordinator'] = 0;
-  $consultant_as_tutor_group = Database::get()->queryArray("SELECT * FROM group_members 
+if ($is_consultant && !$is_coordinator) {
+    $data['tmp_coordinator'] = 0;
+    $consultant_as_tutor_group = Database::get()->queryArray("SELECT * FROM group_members
                                                             WHERE group_id IN (SELECT id FROM `group` WHERE course_id = $course_id)
-                                                            AND user_id = ?d 
+                                                            AND user_id = ?d
                                                             AND is_tutor = ?d", $uid, 1);
-  if(count($consultant_as_tutor_group) > 0){
-    $arr_g = [];
-    foreach ($consultant_as_tutor_group as $g) {
-      $arr_g[] = $g->group_id;
-    }
-    $arr_as_str = implode(',',$arr_g);
-    $sql = "AND course_user.user_id IN (SELECT user_id FROM group_members
+    if(count($consultant_as_tutor_group) > 0){
+        $arr_g = [];
+        foreach ($consultant_as_tutor_group as $g) {
+            $arr_g[] = $g->group_id;
+        }
+        $arr_as_str = implode(',',$arr_g);
+        $sql = "AND course_user.user_id IN (SELECT user_id FROM group_members
                                         WHERE group_id IN ($arr_as_str))";
-  }
+    }
 }
 $data['simple_users'] = Database::get()->queryArray("SELECT course_user.user_id,user.givenname,user.surname FROM course_user
                                                       LEFT JOIN user ON course_user.user_id=user.id

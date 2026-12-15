@@ -39,16 +39,16 @@ function coordinator_or_consultant_actions($sid):bool {
     return true;
 }
 
-function check_user_belongs_in_session($sid){
+function check_user_belongs_in_session($sid) {
     global $course_id, $course_code, $is_consultant, $is_coordinator, $is_simple_user, $uid, $langForbidden;
 
-    if($is_consultant && !$is_coordinator && !is_session_consultant(intval($sid), $course_id)){
+    if ($is_consultant && !$is_coordinator && !is_session_consultant(intval($sid), $course_id)) {
         Session::flash('message', $langForbidden);
         Session::flash('alert-class', 'alert-warning');
         redirect_to_home_page("modules/session/index.php?course=$course_code");
-    }elseif($is_simple_user){
+    } elseif ($is_simple_user) {
         $check = Database::get()->querySingle("SELECT id FROM mod_session_users WHERE session_id = ?d AND participants = ?d AND is_accepted = ?d", intval($sid), $uid, 1);
-        if(!$check){
+        if (!$check) {
             Session::flash('message', $langForbidden);
             Session::flash('alert-class', 'alert-warning');
             redirect_to_home_page("modules/session/index.php?course=$course_code");
@@ -58,7 +58,7 @@ function check_user_belongs_in_session($sid){
 
 function session_belongs_to_course($sid):bool {
     global $course_id;
-    
+
     $check = true;
     $res = Database::get()->querySingle("SELECT 1 FROM mod_session WHERE id = ?d AND course_id = ?d", $sid, $course_id);
     if (!$res) {
@@ -68,7 +68,7 @@ function session_belongs_to_course($sid):bool {
     return $check;
 }
 
-function is_session_type_course(){
+function is_session_type_course() {
     global $course_id, $course_code, $langCourseIsNotCollaborative;
 
     $t = Database::get()->querySingle("SELECT view_type FROM course WHERE id = ?d AND is_collaborative = ?d",$course_id,1);
@@ -79,18 +79,18 @@ function is_session_type_course(){
     }
 }
 
-function is_session_consultant($sid,$cid){
+function is_session_consultant($sid, $cid) {
     global $uid;
 
     $result = Database::get()->querySingle("SELECT creator FROM mod_session WHERE course_id = ?d AND id = ?d",$cid,$sid);
-    if($result->creator == $uid){
+    if ($result->creator == $uid) {
         return true;
-    }else{
+    } else {
         return false;
     }
 }
 
-function get_session_consultant($sid,$cid){
+function get_session_consultant($sid, $cid) {
     $result = Database::get()->querySingle("SELECT creator FROM mod_session WHERE course_id = ?d AND id = ?d",$cid,$sid);
     if($result){
         return $result->creator;
@@ -99,12 +99,12 @@ function get_session_consultant($sid,$cid){
     }
 }
 
-function title_session($cid,$sid){
+function title_session($cid, $sid) {
     $result = Database::get()->querySingle("SELECT title FROM mod_session WHERE id = ?d AND course_id = ?d",$sid,$cid);
     return $result->title;
 }
 
-function date_session($cid,$sid){
+function date_session($cid, $sid) {
     $s = Database::get()->querySingle("SELECT start FROM mod_session WHERE id = ?d AND course_id = ?d",$sid,$cid);
     $start = $s->start;
 
@@ -116,18 +116,18 @@ function date_session($cid,$sid){
     return $result;
 }
 
-function is_session_visible($cid,$sid){
+function is_session_visible($cid, $sid) {
     $res = Database::get()->querySingle("SELECT visible FROM mod_session WHERE id = ?d AND course_id = ?d",$sid,$cid);
     $start = $res->visible;
 
-    if(!$res->visible){
+    if (!$res->visible) {
         return false;
-    }else{
+    } else {
         return true;
     }
 }
 
-function session_activation($cid,$sid){
+function session_activation($cid, $sid) {
     $res = Database::get()->querySingle("SELECT start,finish FROM mod_session WHERE id = ?d AND course_id = ?d",$sid,$cid);
 
     if(date('Y-m-d H:i:s') < $res->start or date('Y-m-d H:i:s') > $res->finish){
@@ -137,7 +137,7 @@ function session_activation($cid,$sid){
     }
 }
 
-function session_is_running($cid,$sid){
+function session_is_running($cid, $sid) {
     $res = Database::get()->querySingle("SELECT start,finish FROM mod_session WHERE id = ?d AND course_id = ?d",$sid,$cid);
 
     if(date('Y-m-d H:i:s') > $res->start && date('Y-m-d H:i:s') < $res->finish){
@@ -147,43 +147,43 @@ function session_is_running($cid,$sid){
     }
 }
 
-function session_not_started($cid,$sid){
+function session_not_started($cid, $sid) {
     $res = Database::get()->querySingle("SELECT start FROM mod_session WHERE id = ?d AND course_id = ?d",$sid,$cid);
 
-    if(date('Y-m-d H:i:s') < $res->start){
+    if (date('Y-m-d H:i:s') < $res->start) {
         return true;
-    }else{
+    } else {
         return false;
     }
 }
 
-function session_has_expired($cid,$sid){
+function session_has_expired($cid, $sid) {
     $res = Database::get()->querySingle("SELECT finish FROM mod_session WHERE id = ?d AND course_id = ?d",$sid,$cid);
 
-    if(date('Y-m-d H:i:s') > $res->finish){
+    if (date('Y-m-d H:i:s') > $res->finish) {
         return true;
-    }else{
+    } else {
         return false;
     }
 }
 
-function is_remote_session($cid,$sid){
+function is_remote_session($cid, $sid) {
     $res = Database::get()->querySingle("SELECT type_remote FROM mod_session WHERE id = ?d AND course_id = ?d",$sid,$cid);
 
-    if($res->type_remote){
+    if ($res->type_remote) {
         return true;
-    }else{
+    } else {
         return false;
     }
 }
 
-function participant_name($userId){
+function participant_name($userId) {
     $name = Database::get()->querySingle("SELECT givenname FROM user WHERE id = ?d",$userId);
     $surname = Database::get()->querySingle("SELECT surname FROM user WHERE id = ?d",$userId);
     return $name->givenname . ' ' . $surname->surname;
 }
 
-function session_resource_info($rid,$sid){
+function session_resource_info($rid, $sid) {
     $resource = array();
     $resource = Database::get()->queryArray("SELECT * FROM session_resources WHERE id = ?d AND session_id = ?d",$rid,$sid);
     return $resource;
@@ -237,10 +237,10 @@ function session_participants_ids($sid){
  * @brief all participants ids in session where not accepted yet
  * @param integer $sid
  */
-function session_edit_participants_ids($sid){
+function session_edit_participants_ids($sid) {
     $users = array();
     $res = Database::get()->queryArray("SELECT participants FROM mod_session_users WHERE session_id = ?d",$sid);
-    if(count($res) > 0){
+    if (count($res) > 0) {
         foreach($res as $r){
             $users[] = $r->participants;
         }
@@ -252,13 +252,13 @@ function session_edit_participants_ids($sid){
  * @brief check if a user participates in a session
  * @param integer $sid
  */
-function participation_in_session($sid){
+function participation_in_session($sid) {
     global $uid;
 
     $res = Database::get()->queryArray("SELECT * FROM mod_session_users WHERE session_id = ?d AND participants = ?d AND is_accepted = ?d",$sid,$uid,1);
-    if(count($res) > 0){
+    if (count($res) > 0) {
         return true;
-    }else{
+    } else {
         return false;
     }
 
@@ -271,7 +271,7 @@ function participation_in_session($sid){
 function insert_session_docs($sid) {
     global $webDir, $course_id, $course_code, $group_sql, $subsystem, $subsystem_id, $basedir;
 
-    if(isset($_POST['document'])){
+    if (isset($_POST['document'])) {
         $order = Database::get()->querySingle("SELECT MAX(`order`) AS maxorder FROM session_resources WHERE session_id = ?d", $sid)->maxorder;
         foreach ($_POST['document'] as $file_id) {
             $order++;
@@ -327,7 +327,7 @@ function insert_session_tc($sid) {
  */
 function insert_session_work($sid) {
     global $course_code, $course_id;
-    if(isset($_POST['work'])){
+    if (isset($_POST['work'])) {
         $order = Database::get()->querySingle("SELECT MAX(`order`) AS maxorder FROM session_resources WHERE session_id = ?d", $sid)->maxorder;
         foreach ($_POST['work'] as $work_id) {
             $order++;
@@ -359,9 +359,9 @@ function insert_session_work($sid) {
 // delete all files and sub-folders from a folder
 function deleteAll($dir) {
     foreach(glob($dir . '/*') as $file) {
-        if(is_dir($file)){
+        if (is_dir($file)) {
             deleteAll($file);
-        }else{
+        } else {
             unlink($file);
         }
     }
@@ -372,7 +372,7 @@ function deleteAll($dir) {
  * @brief delete session from database
  * @param integer $sid
  */
-function delete_session($sid = 0){
+function delete_session($sid = 0) {
 
     global $course_code, $webDir, $course_id, $is_coordinator, $langForbidden;
 
@@ -392,13 +392,13 @@ function delete_session($sid = 0){
         redirect_to_home_page("modules/session/index.php?course=$course_code");
     }
 
-    if($sid){
+    if ($sid) {
         $sqlbadge = Database::get()->querySingle("SELECT id FROM badge WHERE course_id = ?d AND session_id = ?d", $course_id, $sid);
-        if($sqlbadge){
+        if ($sqlbadge) {
             $badge_id = $sqlbadge->id;
             $res = Database::get()->queryArray("SELECT id FROM badge_criterion WHERE badge = ?d",$badge_id);
-            if(count($res) > 0){
-                foreach($res as $r){
+            if (count($res) > 0) {
+                foreach ($res as $r) {
                     Database::get()->query("DELETE FROM user_badge_criterion WHERE badge_criterion = ?d",$r->id);
                 }
             }
@@ -413,12 +413,17 @@ function delete_session($sid = 0){
         }
         Database::get()->query("DELETE FROM document WHERE course_id = ?d AND subsystem = ?d AND subsystem_id = ?d",$course_id,MYSESSIONS,$sid);
         $tc_res = Database::get()->querySingle("SELECT res_id FROM session_resources WHERE session_id = ?d AND type = ?s",$sid,'tc');
-        if($tc_res){
+        if ($tc_res) {
+            require_once 'modules/tc/functions.php';
+            $tc = Database::get()->querySingle("SELECT * FROM tc_session WHERE id = ?d AND id_session = ?d",$tc_res->res_id,$sid);
+            if (!delete_zoom_meeting($tc)) {
+                Session::Messages($GLOBALS['langZoomDeleteMeetingError'], 'alert-warning');
+            }
             Database::get()->query("DELETE FROM tc_session WHERE id = ?d AND id_session = ?d",$tc_res->res_id,$sid);
         }
         Database::get()->query("DELETE FROM session_resources WHERE session_id = ?d",$sid);
         Database::get()->query("DELETE FROM mod_session WHERE id = ?d AND course_id = ?d",$sid,$course_id);
-    }else{
+    } else {
         redirect_to_home_page("modules/$course_code/");
     }
 
@@ -441,7 +446,7 @@ function show_session_resources($sid)
         $html = '';
 
         $visible_sql = "";
-        if($is_simple_user){
+        if ($is_simple_user) {
             $visible_sql = "AND visible = 1";
         }
 
@@ -2946,7 +2951,7 @@ function session_completion_without_resources($element, $element_id, $session_id
                                                 completed_criteria = ?d,
                                                 total_criteria = ?d",$p->participants,$element_id,1,1,1);
                     }
-                    
+
                     Database::get()->query("INSERT INTO user_{$element}_criterion SET
                                                 user = ?d,
                                                 created = " . DBHelper::timeAfter() . ",
@@ -3073,7 +3078,7 @@ function check_session_completion_by_meeting_completed($session_id = 0, $forUid 
         //                                                                     WHERE course_id = ?d
         //                                                                     AND session_id = ?d)
         //                                                     AND activity_type = ?s",$course_id, $session_id,'meeting-completed');
-    
+
         $badge_criterion = Database::get()->querySingle("
             SELECT bc.*
             FROM badge_criterion bc
@@ -3236,7 +3241,7 @@ function check_session_completion_by_tc_completed($session_id = 0, $forUid = 0){
 function display_session_available_polls($element, $element_id, $session_id = 0, int $session_resource_id = 0) {
 
     global $course_id, $course_code, $urlServer, $tool_content,
-            $langPollNone, $langQuestionnaire, $langChoice, 
+            $langPollNone, $langQuestionnaire, $langChoice,
             $langAddModulesButton, $langSelect, $langDescription;
 
     $element_name = ($element == 'certificate')? 'certificate_id' : 'badge_id';
@@ -3796,14 +3801,14 @@ function session_resource_exists($rid,$sid){
  */
 function session_completed_resources_by_user($sid,$cid,$user){
 
-    global $langResourceAsActivity, $langCompletedSessionMeeting, $langCompletedSessionWithoutActivity, 
+    global $langResourceAsActivity, $langCompletedSessionMeeting, $langCompletedSessionWithoutActivity,
             $langCommentsByConsultant, $langAttendance, $langAutomaticCompletion, $langWithAttendanceRegistrationByConsultant;
 
     $html = "";
     // $criteria = Database::get()->queryArray("SELECT * FROM badge_criterion
     //                                                     WHERE badge IN (SELECT id FROM badge
-    //                                                                 WHERE course_id = ?d AND session_id = ?d)",$cid,$sid);                  
-    
+    //                                                                 WHERE course_id = ?d AND session_id = ?d)",$cid,$sid);
+
     $criteria = Database::get()->queryArray("
         SELECT bc.*
         FROM badge_criterion bc
@@ -3926,7 +3931,7 @@ function session_completed_resources_by_user($sid,$cid,$user){
                 // $completed_cr = database::get()->querySingle("SELECT * FROM user_badge_criterion
                 //                                                 WHERE user = ?d
                 //                                                 AND badge_criterion = ?d
-                //                                                 AND user IN (SELECT uid FROM poll_user_record 
+                //                                                 AND user IN (SELECT uid FROM poll_user_record
                 //                                                                 WHERE session_id = ?d)", $user, $c->id, $sid);
 
                 $completed_cr = Database::get()->querySingle("
@@ -4352,7 +4357,7 @@ function check_session_completion_without_activities($session_id = 0){
     if ($session_id > 0) {
         // $badge = Database::get()->querySingle("SELECT id,badge FROM badge_criterion
         //                                         WHERE activity_type = ?s
-        //                                         AND badge IN (SELECT id FROM badge 
+        //                                         AND badge IN (SELECT id FROM badge
         //                                                         WHERE course_id = ?d AND session_id = ?d)",'noactivity',$course_id,$session_id);
 
         $badge = Database::get()->querySingle("
@@ -4373,11 +4378,11 @@ function check_session_completion_without_activities($session_id = 0){
                     $existUser = Database::get()->querySingle("SELECT id FROM user_badge_criterion WHERE user = ?d AND badge_criterion = ?d", $r->user, $badge_criterion_id);
                     if (!$existUser) {
                         Database::get()->query("INSERT INTO user_badge_criterion SET user = ?d, `created` = " . DBHelper::timeAfter() . ", badge_criterion = ?d", $r->user, $badge_criterion_id);
-                        Database::get()->query("UPDATE user_badge SET completed = 1, completed_criteria = 1, total_criteria = 1 
+                        Database::get()->query("UPDATE user_badge SET completed = 1, completed_criteria = 1, total_criteria = 1
                                                     WHERE user = ?d AND badge = ?d",$r->user, $badge_id);
                     }
                 }
-            }                                   
+            }
         }
     }
 }
@@ -4413,10 +4418,10 @@ function session_completion_automatically($element, $element_id, $session_id = 0
 function check_session_completion_with_expired_time($sid){
     global $course_id, $course_code;
 
-    if($sid){
+    if ($sid) {
         // $badge = Database::get()->querySingle("SELECT id,badge FROM badge_criterion
         //                                             WHERE activity_type = ?s
-        //                                             AND badge IN (SELECT id FROM badge 
+        //                                             AND badge IN (SELECT id FROM badge
         //                                                             WHERE course_id = ?d AND session_id = ?d)",'autocomplete',$course_id,$sid);
 
         $badge = Database::get()->querySingle("
@@ -4430,11 +4435,11 @@ function check_session_completion_with_expired_time($sid){
 
 
         $participants = session_participants_ids($sid);
-        if(session_has_expired($course_id,$sid)){
-            if(count($participants) > 0 && $badge){
+        if (session_has_expired($course_id,$sid)) {
+            if (count($participants) > 0 && $badge) {
                 $badge_id = $badge->badge;
                 $badge_criterion_id = $badge->id;
-                foreach($participants as $p){
+                foreach ($participants as $p) {
                     $result = Database::get()->queryArray("SELECT id FROM user_badge WHERE badge = ?d AND user = ?d", $badge_id, $p);
                     if (count($result) > 0) {
                         $existUser = Database::get()->querySingle("SELECT id FROM user_badge_criterion WHERE user = ?d AND badge_criterion = ?d", $p, $badge_criterion_id);
@@ -4445,11 +4450,11 @@ function check_session_completion_with_expired_time($sid){
                     }
                 }
             }
-        }else{
-            if(count($participants) > 0 && $badge){
+        } else {
+            if (count($participants) > 0 && $badge) {
                 $badge_id = $badge->badge;
                 $badge_criterion_id = $badge->id;
-                foreach($participants as $p){
+                foreach ($participants as $p) {
                     $result = Database::get()->queryArray("SELECT id FROM user_badge WHERE badge = ?d AND user = ?d", $badge_id, $p);
                     if (count($result) > 0) {
                         $existUser = Database::get()->querySingle("SELECT id FROM user_badge_criterion WHERE user = ?d AND badge_criterion = ?d", $p, $badge_criterion_id);
@@ -4461,7 +4466,7 @@ function check_session_completion_with_expired_time($sid){
                 }
             }
         }
-    }else{
+    } else {
         redirect_to_home_page("courses/$course_code/");
     }
 }
@@ -4475,16 +4480,16 @@ function update_tc_participants($sid){
     global $course_id;
 
     $existTc = Database::get()->querySingle("SELECT id FROM tc_session WHERE course_id = ?d AND id_session = ?d", $course_id, $sid);
-    if($existTc){
+    if ($existTc) {
         $participants = session_participants_ids($sid);
         $r_group = '';
-        if(count($participants) > 0){
+        if (count($participants) > 0) {
             foreach ($participants as $p) {
                 $r_group .= $p .',';
             }
             $r_group = mb_substr($r_group, 0, -1);
             Database::get()->querySingle("UPDATE tc_session SET participants = ?s WHERE course_id = ?d AND id_session = ?d", $r_group, $course_id, $sid);
-        }else{
+        } else {
             $r_group .= NULL;
             Database::get()->querySingle("UPDATE tc_session SET participants = ?s WHERE course_id = ?d AND id_session = ?d", $r_group, $course_id, $sid);
         }

@@ -93,32 +93,25 @@ class ZoomUserRepository
         $password = choose_password_strength();
         $password_encrypted = password_hash($password, PASSWORD_DEFAULT);
 
-        $headers = [
-            'Content-Type' => 'application/json',
-            'Authorization' => 'Bearer ' . $accessToken,
+        $body = [
+            'action' => self::ACTION_CREATE,
+            'user_info' => [
+                'email' => $eclassUser->email,
+                'first_name' => $eclassUser->givenname,
+                'last_name' => $eclassUser->surname,
+                'display_name' => $eclassUser->username,
+                'password' => $password_encrypted,
+                'type' => self::TYPE_BASIC,
+                'feature' => ['zoom_phone' => false],
+            ],
         ];
-
-        $body = '{
-          "action": "'.self::ACTION_CREATE.'",
-          "user_info": {
-            "email": "'.$eclassUser->email.'",
-            "first_name": "'.$eclassUser->givenname.'",
-            "last_name": "'.$eclassUser->surname.'",
-            "display_name": "'.$eclassUser->username.'",
-            "password": "'.$password_encrypted.'",
-            "type": '.self::TYPE_BASIC.',
-            "feature": {
-              "zoom_phone": false
-            }
-          }
-        }';
 
         try {
             $res = $this->client->post(
                 self::ZOOM_API_BASE_URL . '/v2/users',
                 [
-                    'headers' => $headers,
-                    'body' => $body
+                    'headers' => ['Authorization' => 'Bearer ' . $accessToken],
+                    'json' => $body
                 ]
             );
         } catch (ClientException $e) {
@@ -204,28 +197,20 @@ class ZoomUserRepository
 
         $accessToken = $this->zoomRepository->getAccessToken();
 
-        $headers = [
-            'Authorization' => 'Bearer ' . $accessToken,
-            'Content-Type' => 'application/json',
+        $body = [
+            'feature_type' => 'user_type',
+            'feature_value' => (string) $type,
+            'users' => [
+                ['id' => $id, 'email' => $email],
+            ],
         ];
-
-        $body = '{
-          "feature_type": "user_type",
-          "feature_value": "'.$type.'",
-          "users": [
-            {
-              "id": "'.$id.'",
-              "email": "'.$email.'"
-            }
-          ]
-        }';
 
         try {
             $res = $this->client->post(
                 self::ZOOM_API_BASE_URL . '/v2/users/features',
                 [
-                    'headers' => $headers,
-                    'body' => $body
+                    'headers' => ['Authorization' => 'Bearer ' . $accessToken],
+                    'json' => $body
                 ]
             );
         } catch (ClientException $e) {
@@ -247,14 +232,9 @@ class ZoomUserRepository
     {
         Database::get()->query("INSERT IGNORE INTO `zoom_user` 
                                             (`user_id`, `id`, `first_name`, `last_name`, `email`, `type`)
-                                            VALUES (
-                                                    ".$userId.", 
-                                                    '".$data->id."', 
-                                                    '".$data->first_name."', 
-                                                    '".$data->last_name."', 
-                                                    '".strtolower($data->email)."', 
-                                                    ".$data->type.")");
+                                            VALUES (?d, ?s, ?s, ?s, ?s, ?d)",
+            $userId, $data->id, $data->first_name, $data->last_name, strtolower($data->email), $data->type);
 
-        return Database::get()->querySingle("SELECT * FROM `zoom_user` where `user_id` = " . $userId);
+        return Database::get()->querySingle("SELECT * FROM `zoom_user` where `user_id` = ?d", $userId);
     }
 }

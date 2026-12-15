@@ -6088,6 +6088,8 @@ $langNoAvailableRecordings = "Δεν υπάρχουν καταγεγραμμέν
   Messages for Zoom API
  * ***************************************** */
 $langZoomCreateMeetingError = 'Προέκυψε σφάλμα κατά την δημιουργία του zoom meeting.';
+$langZoomUpdateMeetingError = "Η τηλεσυνεργασία αποθηκεύτηκε, αλλά δεν ήταν δυνατή η ενημέρωσή της στο Zoom.";
+$langZoomDeleteMeetingError = "Η τηλεσυνεργασία διαγράφηκε, αλλά δεν ήταν δυνατή η διαγραφή της από το Zoom.";
 $langZoomAccessTokenError = 'Σφάλμα κατά την δημιουργία zoom access token.';
 $langZoomUserCreateError = 'Σφάλμα κατά την δημιουργία χρήστη Zoom.';
 $langZoomListUsersError = 'Σφάλμα κατά την εμφάνιση των χρηστών του zoom λογαριασμού.';
@@ -7754,6 +7756,7 @@ $langSelectConsultant = "Επιλογή συμβούλου";
 $langAddSessionCompleted = "Η δημιουργία της συνεδρίας ολοκληρώθηκε με επιτυχία";
 $langAddSessionNotCompleted = "Η δημιουργία της συνεδρίας δεν ολοκληρώθηκε";
 $langAddInCorrectDateVal = "Έχετε καταχωρίσει λανθασμένη ημερομηνία λήξης.";
+$langSessionNotUpdatedTooShort = 'Η συνεδρία δεν ενημερώθηκε. Η διάρκεια της πρέπει να είναι τουλάχιστον 45 λεπτά.';
 $langStatement = "Κατάσταση";
 $langIndividualSessions = "Ατομικές συνεδρίες";
 $langGroupSessions = "Ομαδικές συνεδρίες";

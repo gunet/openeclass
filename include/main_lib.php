@@ -2184,6 +2184,15 @@ function delete_course($cid): void
     Database::get()->query("DELETE d FROM attendance_activities d,attendance s WHERE d.attendance_id=s.id AND s.course_id = ?d", $cid);
     Database::get()->query("DELETE d FROM attendance_users d,attendance s WHERE d.attendance_id=s.id AND s.course_id = ?d", $cid);
     Database::get()->query("DELETE FROM attendance WHERE course_id = ?d", $cid);
+    $zoom_sessions = Database::get()->queryArray("SELECT tc_session.* FROM tc_session
+                            JOIN tc_servers ON tc_session.running_at = tc_servers.id
+                            WHERE tc_servers.type = 'zoom' AND tc_session.course_id = ?d", $cid);
+    if ($zoom_sessions) {
+        require_once 'modules/tc/functions.php';
+        foreach ($zoom_sessions as $zoom_session) {
+            delete_zoom_meeting($zoom_session); // failures are only logged
+        }
+    }
     Database::get()->query("DELETE FROM tc_session WHERE course_id = ?d", $cid);
     Database::get()->query("DELETE FROM course_external_server WHERE course_id = ?d", $cid);
     Database::get()->query("DELETE FROM seb_courses WHERE course_id = ?d", $cid);

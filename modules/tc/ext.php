@@ -110,8 +110,9 @@ if ($server_type == 'bbb') { // bbb server
     $host = Database::get()->querySingle("SELECT hostname FROM tc_servers WHERE id = ?s", $server_id)->hostname;
     header("Location: " . $host . $meeting_id);
 } elseif ($server_type == 'zoom') { // zoom
-    header("Location: " . $meeting_id  . '/?pwd=' . $mod_pw);
-    } elseif ($server_type == 'webex') { // webex
+    $host = Database::get()->querySingle("SELECT hostname FROM tc_servers WHERE id = ?d", $server_id)->hostname;
+    header("Location: " . zoom_participant_link($host, $q));
+} elseif ($server_type == 'webex') { // webex
     header("Location: " . $meeting_id);
 }
 

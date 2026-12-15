@@ -63,6 +63,11 @@ if(isset($_POST['modify_resource'])){
 
         $typeRes = Database::get()->querySingle("SELECT res_id,type FROM session_resources WHERE id = ?d AND session_id = ?d",$_POST['resourceId'],$sessionID);
         if($typeRes && $typeRes->type == 'tc'){
+            require_once 'modules/tc/functions.php';
+            $tc = Database::get()->querySingle("SELECT * FROM tc_session WHERE id = ?d AND course_id = ?d AND id_session = ?d",$typeRes->res_id,$course_id,$sessionID);
+            if (!update_zoom_meeting($tc, ['title' => $_POST['title'], 'description' => purify($_POST['comments'])])) {
+                Session::Messages($langZoomUpdateMeetingError, 'alert-warning');
+            }
             Database::get()->query("UPDATE tc_session SET
                                     title = ?s,
                                     description = ?s

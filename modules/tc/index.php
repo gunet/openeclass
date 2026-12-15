@@ -505,7 +505,7 @@ if (isset($_GET['choice']) && $_GET['choice'] == "do_join") {
             if ($course_user && $course_user->editor) {
                 header("Location: " . unserialize($sess->options));
             } else {
-                header("Location: " . rtrim($serv->hostname, '/') . '/j/' . $sess->meeting_id . '?pwd=' . $sess->mod_pw);
+                header("Location: " . zoom_participant_link($serv->hostname, $sess));
             }
         } else {
             header("Location: " . $sess->meeting_id);
