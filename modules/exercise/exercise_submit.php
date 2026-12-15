@@ -135,31 +135,54 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
     }
      /* save audio recorded data */
     if (isset($_FILES['audio-blob'])) {
-        $courseCode = q($_GET['course']);
-        $questionId = intval($_POST['questionId']);
-        $eurID = intval($_GET['eurid']);
+        if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
+
+        $questionId = intval($_POST['questionId'] ?? 0);
+        $eurID = intval($_GET['eurid'] ?? 0);
+
+        // The attempt must be an active attempt of the current user, started in this session,
+        // on an exercise of the current course, and the question an oral question of that attempt
+        $recAttempt = Database::get()->querySingle("SELECT eur.eid FROM exercise_user_record eur
+                                                    JOIN exercise e ON e.id = eur.eid
+                                                    WHERE eur.eurid = ?d
+                                                    AND eur.uid = ?d
+                                                    AND eur.attempt_status = ?d
+                                                    AND e.course_id = ?d", $eurID, $uid, ATTEMPT_ACTIVE, $course_id);
+
+        $recQuestion = Database::get()->querySingle("SELECT type FROM exercise_question
+                                                     WHERE id = ?d AND course_id = ?d", $questionId, $course_id);
+                                                     
+        $recAttemptValue = $recAttempt ? array_search($eurID, array_map('intval', $_SESSION['exerciseUserRecordID'][$recAttempt->eid] ?? []), true) : false;
+        if (!$recAttempt || !$recQuestion || $recQuestion->type != ORAL || $recAttemptValue === false
+            || !in_array($questionId, array_map('intval', $_SESSION['questionList'][$recAttempt->eid][$recAttemptValue] ?? []), true)) {
+            forbidden();
+        }
+
         $filename = $_FILES['audio-blob']['name'];
-        $oldFilePath = q($_POST['oldFilePath']);
         validateUploadedFile($filename); // check file type
         $filename = add_ext_on_mime($filename);
-        $safe_filename = safe_filename(get_file_extension($filename));
-        $dir = "$webDir/courses/$courseCode/image";
-        if (!file_exists($dir)) {
-            mkdir("$webDir/courses/$courseCode/image", 0755, true);
+        if (get_file_extension($filename) !== 'mka') { // only audio recordings are accepted
+            forbidden();
         }
-        
-        $pathfile = "$webDir/courses/$courseCode/image/$safe_filename";
+        $safe_filename = safe_filename('mka');
+        $dir = "$webDir/courses/$course_code/image";
+        if (!file_exists($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $pathfile = "$dir/$safe_filename";
         if (move_uploaded_file($_FILES['audio-blob']['tmp_name'], $pathfile)) {
-            if (get_file_extension($filename) == 'svg') { // sanitize svg files
-                file_put_contents($pathfile, sanitizeSVGFile($pathfile));
-            }
             @chmod($pathfile, 0644);
-            $real_filename = $_FILES['audio-blob']['name'];
             $filepath = '/' . $safe_filename;
             $arrFileInfo = ['filename' => $filename, 'filepath' => $filepath];
             $info_file = serialize($arrFileInfo);
-            Database::get()->query("UPDATE exercise_answer_record SET answer = ?s WHERE eurid = ?d AND question_id = ?d", $info_file, $eurID, $questionId);
-            echo json_encode(['newFilePath' => $urlServer . "courses/$courseCode/image" . $filepath, 'info_file' => $info_file]);
+            $old_answer = Exercise::storeFileAnswer($eurID, $questionId, $info_file);
+            // remove the previous recording of this answer, if any
+            $old_file = $old_answer !== '' ? unserialize($old_answer, ['allowed_classes' => false]) : false;
+            if (is_array($old_file) && isset($old_file['filepath'])) {
+                Exercise::deleteAnswerFile($dir, $old_file['filepath'], 'mka');
+            }
+            echo json_encode(['newFilePath' => $urlServer . "courses/$course_code/image" . $filepath, 'info_file' => $info_file]);
         }
     }
 
@@ -241,7 +264,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['new_upload_file'])) {
         $filepath = '/' . $safe_filename;
         $arrFileInfo = ['filename' => $filename, 'filepath' => $filepath];
         $info_file = serialize($arrFileInfo);
-        Database::get()->query("UPDATE exercise_answer_record SET answer = ?s WHERE eurid = ?d AND question_id = ?d", $info_file, $u_rec, $question_id);
+        Exercise::storeFileAnswer($u_rec, $question_id, $info_file);
         echo json_encode([
             'success' => true,
             'fileInfo' => $info_file,

@@ -362,7 +362,7 @@ $html_content .= "</div>
                             // old file if exists
                             formData.append('oldFilePath', '{$oldFilePath}');
 
-                            var save_url = '{$submitUrl}&eurid={$eurid}';
+                            var save_url = '{$submitUrl}&eurid={$eurid}&" . generate_csrf_token_link_parameter() . "';
 
                             $.ajax({
                                 url: save_url,

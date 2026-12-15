@@ -1478,6 +1478,30 @@ class Exercise
     }
 
     /**
+     * @brief Stores server-side the answer (serialized file info) of an oral / upload file question.
+     * The answer record is created if it doesn't exist yet (e.g. in single page exercises
+     * answer records are created only on submission).
+     * @param int $eurid
+     * @param int $question_id
+     * @param string $answer
+     * @return string the previously stored answer ('' if none)
+     */
+    public static function storeFileAnswer($eurid, $question_id, $answer)
+    {
+        $old = Database::get()->querySingle("SELECT answer FROM exercise_answer_record
+                                             WHERE eurid = ?d AND question_id = ?d", $eurid, $question_id);
+        if ($old) {
+            Database::get()->query("UPDATE exercise_answer_record SET answer = ?s
+                                    WHERE eurid = ?d AND question_id = ?d", $answer, $eurid, $question_id);
+            return is_string($old->answer) ? $old->answer : '';
+        }
+        Database::get()->query("INSERT INTO exercise_answer_record
+                                (eurid, question_id, answer, answer_id, weight, is_answered, q_position)
+                                VALUES (?d, ?d, ?s, 0, NULL, 1, 1)", $eurid, $question_id, $answer);
+        return '';
+    }
+
+    /**
      * @brief Deletes a user answer file (oral recording / uploaded file) located directly in $dir.
      * Only the file name of $filepath is used, so a tampered path can't point outside $dir.
      * @param string $dir directory where the answer files are stored
