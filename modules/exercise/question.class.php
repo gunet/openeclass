@@ -446,8 +446,9 @@ class Question {
         if ($id) {
             Database::get()->query("UPDATE `exercise_question` SET question = ?s, description = ?s, feedback = ?s,
                                         weight = ?f, type = ?d, difficulty = ?d, category = ?d, copy_of_qid = ?d, options = ?s
-                                    WHERE course_id = $course_id AND id='$id'",
-                                $question, $description, $feedback, $weighting, $type, $difficulty, $category, $copy_of_qid, $options);
+                                    WHERE course_id = ?d AND id = ?d",
+                                $question, $description, $feedback, $weighting, $type, $difficulty, $category, $copy_of_qid, $options,
+                                $course_id, $id);
         }
         // creates a new question
         else {

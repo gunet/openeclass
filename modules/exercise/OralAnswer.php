@@ -156,8 +156,7 @@ $html_content .= "</div>
                             var qID = $(this).data('id');
                             var deleteData = new FormData();
                             deleteData.append('delete-recording', qID);
-                            deleteData.append('oldFilePath', '{$oldFilePath}');
-                            var del_url = '{$submitUrl}&eurid={$eurid}';
+                            var del_url = '{$submitUrl}&eurid={$eurid}&" . generate_csrf_token_link_parameter() . "';
                             $.ajax({
                                 url: del_url,
                                 data: deleteData,

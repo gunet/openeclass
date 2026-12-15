@@ -1478,6 +1478,31 @@ class Exercise
     }
 
     /**
+     * @brief Deletes a user answer file (oral recording / uploaded file) located directly in $dir.
+     * Only the file name of $filepath is used, so a tampered path can't point outside $dir.
+     * @param string $dir directory where the answer files are stored
+     * @param mixed $filepath the 'filepath' value of the stored answer
+     * @param string $extension if given, only files with this extension are deleted
+     * @return bool true if the file was deleted
+     */
+    public static function deleteAnswerFile($dir, $filepath, $extension = '')
+    {
+        if (!is_string($filepath) || $filepath === '') {
+            return false;
+        }
+        $filename = basename($filepath);
+        if ($extension !== '' && get_file_extension($filename) !== $extension) {
+            return false;
+        }
+        $base_Dir = realpath($dir);
+        $file = realpath("$dir/$filename");
+        if ($base_Dir === false || $file === false || dirname($file) !== $base_Dir || !is_file($file)) {
+            return false;
+        }
+        return unlink($file);
+    }
+
+    /**
      * @brief Purge exercise user results
      */
     public function purge()
@@ -1505,9 +1530,9 @@ class Exercise
 
             if (count($u_answers) > 0) {
                 foreach ($u_answers as $an) {
-                    $fileInfo = unserialize($an->answer, ['allowed_classes' => false]);  
-                    if (isset($fileInfo['filepath']) && file_exists("$webDir/courses/$course_code/image" . $fileInfo['filepath'])) {
-                        unlink("$webDir/courses/$course_code/image" . $fileInfo['filepath']);
+                    $fileInfo = unserialize($an->answer ?? '', ['allowed_classes' => false]);
+                    if (isset($fileInfo['filepath'])) {
+                        self::deleteAnswerFile("$webDir/courses/$course_code/image", $fileInfo['filepath'], 'mka');
                     }
                 }
             }
@@ -1523,9 +1548,9 @@ class Exercise
                                                       
             if (count($u_answers) > 0) {
                 foreach ($u_answers as $an) {
-                    $fileInfo = unserialize($an->answer, ['allowed_classes' => false]);  
-                    if (isset($fileInfo['filepath']) && file_exists("$webDir/courses/$course_code/exercise/$id$fileInfo[filepath]")) {
-                        unlink("$webDir/courses/$course_code/exercise/$id$fileInfo[filepath]");
+                    $fileInfo = unserialize($an->answer ?? '', ['allowed_classes' => false]);
+                    if (isset($fileInfo['filepath'])) {
+                        self::deleteAnswerFile("$webDir/courses/$course_code/exercise/$id", $fileInfo['filepath']);
                     }
                 }
             }
@@ -1572,9 +1597,9 @@ class Exercise
 
         if (count($u_answers_oral) > 0) {
             foreach ($u_answers_oral as $an) {
-                $fileInfo = unserialize($an->answer, ['allowed_classes' => false]);  
-                if (isset($fileInfo['filepath']) && file_exists("$webDir/courses/$course_code/image" . $fileInfo['filepath'])) {
-                    unlink("$webDir/courses/$course_code/image" . $fileInfo['filepath']);
+                $fileInfo = unserialize($an->answer ?? '', ['allowed_classes' => false]);
+                if (isset($fileInfo['filepath'])) {
+                    self::deleteAnswerFile("$webDir/courses/$course_code/image", $fileInfo['filepath'], 'mka');
                 }
             }
         }
@@ -1588,10 +1613,11 @@ class Exercise
                                                     AND eq.type = ?d", $eurid, UPLOAD_FILE);
                  
         if (count($u_answers_upload_file) > 0) {
+            $exercise_dir = "$webDir/courses/$course_code/exercise/$id";
             foreach ($u_answers_upload_file as $an) {
-                $fileInfo = unserialize($an->answer, ['allowed_classes' => false]);  
-                if (isset($fileInfo['filepath']) && file_exists("$webDir/courses/$course_code/exercise/$id$fileInfo[filepath]")) {
-                    unlink("$webDir/courses/$course_code/exercise/$id$fileInfo[filepath]");
+                $fileInfo = unserialize($an->answer ?? '', ['allowed_classes' => false]);
+                if (isset($fileInfo['filepath'])) {
+                    self::deleteAnswerFile($exercise_dir, $fileInfo['filepath']);
                 }
             }
         }

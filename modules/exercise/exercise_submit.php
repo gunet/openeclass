@@ -103,13 +103,35 @@ function unset_exercise_var($exerciseId) {
 if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
 
     if (isset($_POST['delete-recording'])) {
-        $courseCode = q($_GET['course']);
-        $questionId = intval($_POST['delete-recording']);
-        $eurID = intval($_GET['eurid']);
-        $oldFilePath = q($_POST['oldFilePath']);
+        if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
 
-        unlink("$webDir/courses/$courseCode/image" . $oldFilePath);
-        Database::get()->query("UPDATE exercise_answer_record SET answer = ?s WHERE eurid = ?d AND question_id = ?d", null, $eurID, $questionId);
+        $questionId = intval($_POST['delete-recording'] ?? 0);
+        $eurID = intval($_GET['eurid'] ?? 0);
+
+        // Check if the recording file belongs to the current user.
+        $recRecord = Database::get()->querySingle("SELECT ear.answer FROM exercise_answer_record ear
+                                                   JOIN exercise_user_record eur ON eur.eurid = ear.eurid
+                                                   JOIN exercise_question eq ON eq.id=ear.question_id
+                                                   WHERE eq.course_id = ?d
+                                                   AND eq.type = ?d
+                                                   AND ear.eurid = ?d
+                                                   AND ear.question_id = ?d
+                                                   AND eur.uid = ?d
+                                                   AND eur.attempt_status = ?d", $course_id, ORAL, $eurID, $questionId, $uid, ATTEMPT_ACTIVE);
+
+        if (!$recRecord || !is_string($recRecord->answer)) {
+            forbidden();
+        }
+
+        $arr_file = unserialize($recRecord->answer, ['allowed_classes' => false]);
+        if (is_array($arr_file) && isset($arr_file['filepath']) && is_string($arr_file['filepath'])) {
+            if (get_file_extension(basename($arr_file['filepath'])) !== 'mka') {
+                forbidden();
+            }
+            if (Exercise::deleteAnswerFile("$webDir/courses/$course_code/image", $arr_file['filepath'], 'mka')) {
+                Database::get()->query("UPDATE exercise_answer_record SET answer = ?s WHERE eurid = ?d AND question_id = ?d", null, $eurID, $questionId);
+            }
+        }
     }
      /* save audio recorded data */
     if (isset($_FILES['audio-blob'])) {
@@ -148,8 +170,7 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
         $exId = intval($_GET['exerciseId']);
         $u_rec_id = intval($_POST['u_record_id']);
         $qId = intval($_POST['question_id']);
-        $oldfilePath = $_POST['old_file_path'];
-        $file = "$webDir/courses/$course_code/exercise/{$exId}{$oldfilePath}";
+        $oldfilePath = $_POST['old_file_path'] ?? '';
 
         $checkURecord = Database::get()->querySingle("SELECT aer.answer FROM exercise_answer_record aer
                                                       JOIN exercise_user_record eur ON eur.eurid=aer.eurid
@@ -163,9 +184,8 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
         if ($checkURecord && is_string($checkURecord->answer)) {
             $arr_file = unserialize($checkURecord->answer, ["allowed_classes" => false]);
             if (is_array($arr_file) && isset($arr_file['filepath']) 
-                && is_string($arr_file['filepath']) && $arr_file['filepath'] == $oldfilePath 
-                && file_exists($file)) {
-                if (unlink($file)) {
+                && is_string($arr_file['filepath']) && $arr_file['filepath'] === $oldfilePath) {
+                if (Exercise::deleteAnswerFile("$webDir/courses/$course_code/exercise/$exId", $arr_file['filepath'])) {
                     Database::get()->query("UPDATE exercise_answer_record SET answer = ?s WHERE eurid = ?d AND question_id = ?d", null, $u_rec_id, $qId);
                 }
             }
