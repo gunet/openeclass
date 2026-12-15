@@ -126,7 +126,8 @@ if(isset($_GET['type'])){
     }elseif($_GET['type'] == 'doc_reference'){
         $type_resource = upload_file_reference($sessionID);
     }elseif($_GET['type'] == 'add_tc'){
-        $is_created_tc = session_tc_creation($sessionID,$course_id,'bbb',$_GET['token']);
+        $tc_type = isset($_GET['tc_type']) && $_GET['tc_type'] == 'webex' ? 'webex' : 'bbb';
+        $is_created_tc = session_tc_creation($sessionID, $course_id, $tc_type, $_GET['token']);
         if($is_created_tc){
             Session::flash('message',$langBBBAddSuccessful);
             Session::flash('alert-class', 'alert-success');

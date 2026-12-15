@@ -237,6 +237,9 @@ if(isset($_GET['del'])){
             if (!delete_zoom_meeting($tc)) {
                 Session::Messages($langZoomDeleteMeetingError, 'alert-warning');
             }
+            if (!delete_webex_meeting($tc)) {
+                Session::Messages($langWebexDeleteMeetingError, 'alert-warning');
+            }
             Database::get()->query("DELETE FROM tc_session WHERE id = ?d AND course_id = ?d AND id_session = ?d",$q->res_id,$course_id,$sessionID);
         }
         if($q->type == 'poll'){

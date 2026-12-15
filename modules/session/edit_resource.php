@@ -68,6 +68,9 @@ if(isset($_POST['modify_resource'])){
             if (!update_zoom_meeting($tc, ['title' => $_POST['title'], 'description' => purify($_POST['comments'])])) {
                 Session::Messages($langZoomUpdateMeetingError, 'alert-warning');
             }
+            if (!update_webex_meeting($tc, ['title' => q($_POST['title']), 'description' => purify($_POST['comments'])])) {
+                Session::Messages($langWebexUpdateMeetingError, 'alert-warning');
+            }
             Database::get()->query("UPDATE tc_session SET
                                     title = ?s,
                                     description = ?s

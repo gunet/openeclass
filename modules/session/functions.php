@@ -419,6 +419,9 @@ function delete_session($sid = 0) {
             if (!delete_zoom_meeting($tc)) {
                 Session::Messages($GLOBALS['langZoomDeleteMeetingError'], 'alert-warning');
             }
+            if (!delete_webex_meeting($tc)) {
+                Session::Messages($GLOBALS['langWebexDeleteMeetingError'], 'alert-warning');
+            }
             Database::get()->query("DELETE FROM tc_session WHERE id = ?d AND id_session = ?d",$tc_res->res_id,$sid);
         }
         Database::get()->query("DELETE FROM session_resources WHERE session_id = ?d",$sid);
@@ -1057,6 +1060,10 @@ function show_session_tc($title, $comments, $resource_id, $tc_id, $visibility) {
         $bbblink = $urlServer . "modules/tc/index.php?course=$course_code&amp;choice=do_join&amp;meeting_id=$new_meeting_id&amp;title=" . urlencode($new_title) . "&amp;att_pw=$new_att_pw";
         if ($is_consultant) {
             $bbblink .= '&amp;mod_pw=' . urlencode($tc->mod_pw);
+        }
+        require_once 'modules/tc/functions.php';
+        if (is_webex_api_session($tc)) {
+            $bbblink = q(get_tc_link($tc->id));
         }
         $tclink = "<a class='$locked' href='$bbblink' target='_blank' aria-label='$langOpenNewTab'>";
         if (!$module_visible) {
@@ -3523,7 +3530,17 @@ function get_cert_percentage_completion_by_user($element, $element_id, $userId) 
 }
 
 /**
- * @brief create tc link for current session using BBB
+ * @brief check if a Webex meeting can be created for the sessions of a course with the Webex API
+ * @param int $cid
+ * @return bool
+ */
+function session_webex_available($cid): bool {
+    require_once 'modules/tc/functions.php';
+    return get_config('ext_webex_enabled') && is_active_tc_server('webex', $cid) && webex_api_enabled();
+}
+
+/**
+ * @brief create tc link for current session using BBB or the Webex API
  * @param $sid
  * @param $cid
  * @param $tc_type
@@ -3531,9 +3548,11 @@ function get_cert_percentage_completion_by_user($element, $element_id, $userId) 
  */
 function session_tc_creation($sid,$cid,$tc_type,$token){
 
-    global $course_code, $langRemoteConference, $langExistsTc;
+    global $course_code, $langRemoteConference, $langExistsTc, $uid;
 
-    if ($tc_type == 'bbb') {
+    require_once 'modules/tc/functions.php';
+
+    if ($tc_type == 'bbb' || ($tc_type == 'webex' && is_remote_session($cid, $sid) && session_webex_available($cid))) {
 
         if (!isset($token) || !validate_csrf_token($token)) csrf_token_error();
 
@@ -3614,8 +3633,30 @@ function session_tc_creation($sid,$cid,$tc_type,$token){
             $r_group .= $group->participants .',';
         }
         $r_group = mb_substr($r_group, 0, -1);
-        if(count($participants_users) == 0){
+        if(count($participants_users) == 0 && $tc_type == 'bbb'){
             $r_group .= '0';
+        }
+
+        if ($tc_type == 'webex') {
+            $session_path = "modules/session/session_space.php?course=$course_code&session=$sid";
+            $webex_host = require_webex_host_email($uid, $session_path);
+            try {
+                [$meeting_id, $mod_pw, $options] = create_webex_meeting($uid, $webex_host, [
+                    'title' => html_entity_decode($title, ENT_QUOTES), // titles are stored as HTML
+                    'description' => $desc,
+                    'start_date' => $start,
+                    'end_date' => $end,
+                    'record' => $record]);
+            } catch (Exception $e) {
+                Session::Messages($e->getMessage(), 'alert-danger');
+                redirect_to_home_page($session_path);
+            }
+            $att_pw = '';
+        } else {
+            $end = null;
+            $meeting_id = generateRandomString();
+            $mod_pw = generateRandomString();
+            $att_pw = generateRandomString();
         }
         $q = Database::get()->query("INSERT INTO tc_session SET course_id = ?d,
                                                         title = ?s,
@@ -3635,8 +3676,8 @@ function session_tc_creation($sid,$cid,$tc_type,$token){
                                                         sessionUsers = ?s,
                                                         options = ?s,
                                                         id_session = ?d",
-            $cid, $title, $desc, $start, null, $status, $server_id,
-            generateRandomString(), generateRandomString(), generateRandomString(),
+            $cid, $title, $desc, $start, $end, $status, $server_id,
+            $meeting_id, $mod_pw, $att_pw,
             $minutes_before, $external_users, $r_group, $record, $sessionUsers, $options, $sid);
 
             //insert tc in session resourses

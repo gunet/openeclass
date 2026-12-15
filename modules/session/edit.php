@@ -147,17 +147,27 @@ if(isset($_POST['modify'])){
 
 
     // Update dates on video teleconference
-    $tc_exists = Database::get()->querySingle("SELECT * FROM tc_session WHERE course_id = ?d AND id_session = ?d",$course_id,$_GET['session']);
-    if ($tc_exists) {
-      require_once 'modules/tc/functions.php';
-      if (!update_zoom_meeting($tc_exists, ['start_date' => $start_session])) {
-        Session::Messages($langZoomUpdateMeetingError, 'alert-warning');
-      }
-      Database::get()->querySingle("UPDATE tc_session SET
-                                    start_date = ?t,
-                                    end_date = ?t
-                                    WHERE course_id = ?d
-                                    AND id_session = ?d", $start_session, null, $course_id, $_GET['session']);
+    $tc_sessions = Database::get()->queryArray("SELECT * FROM tc_session WHERE course_id = ?d AND id_session = ?d", $course_id, $_GET['session']);
+    if ($tc_sessions) {
+        require_once 'modules/tc/functions.php';
+        $webex_sessions = array_filter($tc_sessions, 'is_webex_api_session');
+        $error = $webex_sessions ? webex_dates_error($start_session, $end_session, false) : '';
+        if ($error) {
+            Session::Messages($error, 'alert-danger');
+            redirect_to_home_page("modules/session/edit.php?course=$course_code&session=" . intval($_GET['session']));
+        }
+        foreach ($tc_sessions as $tc_session) {
+            // only Webex meetings need an end date
+            $tc_end_date = is_webex_api_session($tc_session) ? $end_session : null;
+            if (!update_zoom_meeting($tc_session, ['start_date' => $start_session])) {
+                Session::Messages($langZoomUpdateMeetingError, 'alert-warning');
+            }
+            if (!update_webex_meeting($tc_session, ['start_date' => $start_session, 'end_date' => $tc_end_date])) {
+                Session::Messages($langWebexUpdateMeetingError, 'alert-warning');
+            }
+            Database::get()->query("UPDATE tc_session SET start_date = ?t, end_date = ?t WHERE id = ?d",
+                $start_session, $tc_end_date, $tc_session->id);
+        }
     }
 
 

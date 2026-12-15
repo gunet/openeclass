@@ -56,6 +56,16 @@
                                 'confirm_button' => trans('langSubmit'),
                                 'show' => (!is_module_disable(MODULE_ID_TC) && $is_consultant && is_remote_session($course_id,$sessionID) && !get_config('ext_zoom_enabled') && get_config('ext_bigbluebutton_enabled'))
                             ),
+                            array('title' => trans('langAdd') . ' ' . trans('langInsertTcMeetingSession') . ' (Webex)',
+                                'url' => $urlAppend . 'modules/session/resource.php?course=' . $course_code . '&session=' . $sessionID . '&type=add_tc&tc_type=webex' . '&token=' . $_SESSION['csrf_token'],
+                                'class' => "add-session",
+                                'data_action_class' => 'submitAdminBtn',
+                                'confirm' => trans('langAdd') . ' ' . trans('langInsertTcMeetingSession') . ' (Webex)',
+                                'icon' => 'fa-solid fa-users-rectangle',
+                                'confirm_title' => trans('langAddTcSession'),
+                                'confirm_button' => trans('langSubmit'),
+                                'show' => (!is_module_disable(MODULE_ID_TC) && $is_consultant && is_remote_session($course_id,$sessionID) && session_webex_available($course_id))
+                            ),
                             array('title' => trans('langAdd') . ' ' . trans('langInsertTcMeetingSession'),
                                 'url' => $urlAppend . 'modules/tc/index.php?course=' . $course_code . '&new=1' . '&for_session=' . $sessionID,
                                 'class' => "add-session",

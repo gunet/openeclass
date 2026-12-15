@@ -1130,9 +1130,10 @@ function webex_session_options($session): array
 /**
  * @brief get the e-mail by which a user is known to Webex, or redirect with an error message if it can't be used
  * @param int $user_id
+ * @param string $error_path page to redirect to, by default the list of sessions
  * @return string
  */
-function require_webex_host_email($user_id): string
+function require_webex_host_email($user_id, $error_path = ''): string
 {
     global $course_code, $urlAppend, $langWebexNoEmail, $langWebexEmailNotVerified;
 
@@ -1147,7 +1148,37 @@ function require_webex_host_email($user_id): string
         return $email;
     }
     Session::Messages($error, 'alert-warning');
-    redirect_to_home_page("modules/tc/index.php?course=$course_code");
+    redirect_to_home_page($error_path ?: "modules/tc/index.php?course=$course_code");
+}
+
+/**
+ * @brief create a Webex meeting hosted by a user
+ * @param int $user_id
+ * @param string $host_email as returned by require_webex_host_email()
+ * @param array $values title, description, start_date, end_date, record of the session
+ * @return array values for fields meeting_id, mod_pw and options of table tc_session
+ * @throws Exception with an error message to display (HTML)
+ */
+function create_webex_meeting($user_id, $host_email, $values): array
+{
+    global $langWebexHostNotFound, $langWebexCreateMeetingError;
+
+    $error = webex_dates_error($values['start_date'], $values['end_date'], true);
+    if ($error) {
+        throw new Exception($error);
+    }
+    try {
+        $meeting = (new WebexRepository(new Client()))->createMeeting($host_email, $values);
+    } catch (Exception $e) {
+        error_log('Webex API: creation of meeting failed: ' . $e->getMessage());
+        throw new Exception($e->getCode() == 404 ?
+            sprintf($langWebexHostNotFound, '<strong>' . q($host_email) . '</strong>') :
+            $langWebexCreateMeetingError . ' ' . q($e->getMessage()));
+    }
+    return [$meeting->id, $meeting->password ?? '', serialize([
+        'webexHost' => $host_email,
+        'webexHostUid' => $user_id,
+        'webexLink' => $meeting->webLink ?? ''])];
 }
 
 /**
@@ -1209,6 +1240,9 @@ function update_webex_meeting($session, $new_values): bool
     if (!$changed || strtotime($values['end_date']) <= time()) { // a session in the past can't be joined anyway
         return true;
     }
+    if ($session->id_session) { // the Sessions module stores titles as HTML
+        $values['title'] = html_entity_decode($values['title'], ENT_QUOTES);
+    }
     $repository = new WebexRepository(new Client());
     try {
         $repository->updateMeeting($session->meeting_id, webex_session_options($session)['webexHost'], $values);
@@ -1244,7 +1278,7 @@ function delete_webex_meeting($session): bool
  * @param object $session tc_session row
  * @param string $email
  * @param string $name
- * @param bool $as_host start the meeting or take over the host role. Only for course editors.
+ * @param bool $as_host start the meeting or take over the host role. Only for moderators.
  * @return string
  * @throws Exception
  */
@@ -1289,14 +1323,14 @@ function webex_participant_email($user_id): string
  * @brief join the Webex meeting of a session created via the API, as the current user.
  * Redirects to Webex, unless the user has to choose how to join.
  *
- * Course editors start the meeting under their own name. If it is already in progress, starting it
- * again takes the host role from whoever has it, so editors other than its owner are asked first.
+ * Moderators start the meeting under their own name. If it is already in progress, starting it
+ * again takes the host role from whoever has it, so moderators other than its owner are asked first.
  * @param object $session tc_session row
  * @return string page contents
  */
 function join_webex_session($session): string
 {
-    global $course_id, $course_code, $uid, $is_editor, $urlAppend, $langBBBDisabled,
+    global $course_id, $course_code, $uid, $urlAppend, $langBBBDisabled,
         $langBBBNotStarted, $langBBBHasEnded, $langNoAccessPrivilages, $langWebexInProgress,
         $langWebexJoinAsParticipant, $langWebexJoinAsHost;
 
@@ -1321,7 +1355,7 @@ function join_webex_session($session): string
     $options = webex_session_options($session);
     $role = $_GET['role'] ?? '';
     try {
-        if (!$is_editor || $role == 'participant') {
+        if (!is_tc_moderator($session) || $role == 'participant') {
             $as_host = false;
         } elseif ($role == 'host' || $uid == $options['webexHostUid']) {
             $as_host = true;
@@ -1347,17 +1381,35 @@ function join_webex_session($session): string
 }
 
 /**
- * @brief check if a session is addressed to the current user: they are an editor,
+ * @brief check if the current user can moderate a session: they are an editor,
+ * or the consultant of the session of the Sessions module it belongs to
+ * @param object $session tc_session row
+ * @return bool
+ */
+function is_tc_moderator($session): bool
+{
+    global $is_editor, $is_consultant, $uid;
+
+    if ($is_editor) {
+        return true;
+    }
+    return $is_consultant && $session->id_session &&
+        Database::get()->querySingle("SELECT id FROM mod_session WHERE id = ?d AND course_id = ?d AND creator = ?d",
+            $session->id_session, $session->course_id, $uid);
+}
+
+/**
+ * @brief check if a session is addressed to the current user: they are a moderator,
  * in its participants or in a participating group, or it is for all users
  * @param object $session tc_session row
  * @return bool
  */
 function is_tc_participant($session): bool
 {
-    global $is_editor, $course_code, $uid;
+    global $course_code, $uid;
 
     // Always allow access to editor switched to student view
-    if ($is_editor || (isset($_SESSION['student_view']) && $_SESSION['student_view'] == $course_code)) {
+    if (is_tc_moderator($session) || (isset($_SESSION['student_view']) && $_SESSION['student_view'] == $course_code)) {
         return true;
     }
     $participants = explode(',', $session->participants);
@@ -1396,8 +1448,7 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
 {
 
     global $langBBBScheduledSession, $langBBBScheduleSessionInfo, $langZoomErrorUserNotFound,
-           $langZoomUpdateMeetingError, $langWebexUpdateMeetingError, $langWebexCreateMeetingError,
-           $langWebexHostNotFound,
+           $langZoomUpdateMeetingError, $langWebexUpdateMeetingError,
            $langBBBScheduleSessionInfo2, $langBBBScheduleSessionInfo3,
            $langBBBScheduleSessionInfoJoin, $langTheU, $langNotFound,
            $langDescription, $course_code, $course_id, $urlServer, $uid, $is_admin;
@@ -1638,31 +1689,16 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
         } elseif ($tc_type == 'webex') {
             if (webex_api_enabled()) {
                 $webex_host = require_webex_host_email($uid);
-                $form_params = 'add=1&for_session=' . intval($session_module_id);
-                $error = webex_dates_error($start_session, $BBBEndDate, true);
-                if ($error) {
-                    redirect_to_webex_form($error, $form_params);
-                }
                 try {
-                    $meeting = (new WebexRepository(new Client()))->createMeeting($webex_host, [
+                    [$meeting_id, $meeting_password, $options] = create_webex_meeting($uid, $webex_host, [
                         'title' => $title,
                         'description' => $desc,
                         'start_date' => $start_session,
                         'end_date' => $BBBEndDate,
                         'record' => $record]);
                 } catch (Exception $e) {
-                    error_log('Webex API: creation of meeting failed: ' . $e->getMessage());
-                    $error = $e->getCode() == 404 ?
-                        sprintf($langWebexHostNotFound, '<strong>' . q($webex_host) . '</strong>') :
-                        $langWebexCreateMeetingError . ' ' . q($e->getMessage());
-                    redirect_to_webex_form($error, $form_params);
+                    redirect_to_webex_form($e->getMessage(), 'add=1&for_session=' . intval($session_module_id));
                 }
-                $meeting_id = $meeting->id;
-                $meeting_password = $meeting->password ?? '';
-                $options = serialize([
-                    'webexHost' => $webex_host,
-                    'webexHostUid' => $uid,
-                    'webexLink' => $meeting->webLink ?? '']);
             } else { // link entered by the user
                 $meeting_id = $options;
                 $meeting_password = '';
