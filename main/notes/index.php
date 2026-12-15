@@ -119,7 +119,11 @@ if (isset($_POST['submitNote'])) {
     if($v->validate()) {
         $newTitle = $_POST['newTitle'];
         $newContent = $_POST['newContent'];
-        $refobjid = ($_POST['refobjid'] == "0") ? $_POST['refcourse'] : $_POST['refobjid'];
+        if (isset($_POST['refobjid'])) {
+            $refobjid = ($_POST['refobjid'] == "0") ? $_POST['refcourse'] : $_POST['refobjid'];
+        } else {
+            $refobjid = null;
+        }
         if (!empty($_POST['id'])) { //existing note
             $id = intval(getDirectReference($_POST['id']));
             Notes::update_note($id, $newTitle, $newContent, $refobjid);
@@ -191,7 +195,7 @@ if (isset($_GET['addNote']) or isset($_GET['modify'])) {
                 <div class='form-group mt-4'>
                   <label for='refobjgentype' class='col-sm-12 control-label-notes'>$langReferencedObject</label>
                   <div class='col-sm-12'>
-                    ".References::build_object_referennce_fields($gen_type_selected, $course_selected, $type_selected, $object_selected). "
+                    ".References::build_object_reference_fields($gen_type_selected, $course_selected, $type_selected, $object_selected). "
                   </div>
                 </div>
                 <div class='form-group mt-5 d-flex justify-content-end align-items-center gap-2'>
@@ -324,7 +328,7 @@ if (isset($_GET['addNote']) or isset($_GET['modify'])) {
         }
         $tool_content .= "</b><br><small>" . format_locale_date(strtotime($note->date_time), '', false) . "</small>";
         if (!is_null($note->reference_obj_type)) {
-            $tool_content .= "<br><small>$langReferencedObject: " . References::item_link($note->reference_obj_module, $note->reference_obj_type, $note->reference_obj_id, $note->reference_obj_course) . "</small>";
+            $tool_content .= "<br><small>$langReferencedObject: " . References::item_link($note->reference_obj_type, $note->reference_obj_id, $note->reference_obj_course) . "</small>";
         }
         $tool_content .= "<div class = 'note-content' data-id= '" . getIndirectReference($note->id) . "'>$content</div>";
 

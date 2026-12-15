@@ -516,7 +516,7 @@ if ($displayForm and (isset($_GET['addEvent']) or ($is_admin && isset($_GET['add
                                                         <div class='form-group mt-4'>
                                                             <label class='col-sm-6 control-label-notes'>$langReferencedObject</label>
                                                             <div class='col-sm-12'>
-                                                                " . References::build_object_referennce_fields($gen_type_selected, $course_selected, $type_selected, $object_selected) . "
+                                                                " . References::build_object_reference_fields($gen_type_selected, $course_selected, $type_selected, $object_selected) . "
                                                             </div>
                                                         </div>";
                                                     } else {
@@ -826,7 +826,7 @@ if ($displayForm and (isset($_GET['addEvent']) or ($is_admin && isset($_GET['add
                                                             <div class='form-group mt-4'>
                                                                 <label for='refobjgentype' class='col-sm-6 control-label-notes mb-0'>$langReferencedObject</label>
                                                                 <div class='col-sm-12 mt-0'>
-                                                                    " . References::build_object_referennce_fields($gen_type_selected, $course_selected, $type_selected, $object_selected) . "
+                                                                    " . References::build_object_reference_fields($gen_type_selected, $course_selected, $type_selected, $object_selected) . "
                                                                 </div>
                                                             </div>";
                                                         } else {

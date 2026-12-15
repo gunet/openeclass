@@ -209,8 +209,8 @@
                         <div class="modal-body">
                             <div class='form-wrapper form-edit'>
                                 <form action='{{ $urlAppend }}main/notes/index.php' method='post'>
-                                    @if (isset($_SESSION['dbname'])) {{-- if we are inside a course --}}
-                                        <input type="hidden" name="refcourse" value="course:{{ course_code_to_id($_SESSION['dbname']) }}">
+                                    @if (isset($GLOBALS['course_code'])) {{-- if we are inside a course --}}
+                                        <input type="hidden" name="refcourse" value="course:{{ course_code_to_id($GLOBALS['course_code']) }}">
                                         <input type="hidden" name="refobjid" value="0">
                                     @endif
                                     <div class="mb-3">

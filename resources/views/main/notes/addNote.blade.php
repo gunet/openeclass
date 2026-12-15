@@ -39,7 +39,7 @@
                             <div class='form-group'>
                                 <label for='refobjgentype' class='col-sm-2 control-label-notes'>{{ trans('langReferencedObject') }}</label>
                                 <div class='col-sm-12'>
-                                    {!! $build_object_referennce_fields !!}
+                                    {!! $build_object_reference_fields !!}
                                 </div>
                             </div>
 

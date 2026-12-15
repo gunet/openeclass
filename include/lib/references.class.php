@@ -104,7 +104,7 @@ class References {
      * @param string $type_selected string with values: 'course'|'course_ebook'|'course_event'|'personalevent'|'course_assignment'|'course_document'|'course_link'|'course_exercise'|'course_learningpath'|'course_video'|'course_videolink'|'user' : the type of the referenced object
      * @param int $object_selected the id of the referenced object
      */
-    public static function build_object_referennce_fields($module_selected, $course_selected, $type_selected, $object_selected)
+    public static function build_object_reference_fields($module_selected, $course_selected, $type_selected, $object_selected): string
     {
         global $langSelectFromMenu;
 
@@ -169,7 +169,8 @@ class References {
      * @param int $objtype The object type (values from $ref_object_types). It contains the object type (from $ref_object_types) and object id (id in the corresponding db table), e.g., video_link:5
      * @return array of object type from $ref_object_types (i.e., array('objtable' => '', 'id_field' => '', 'title_field' => '', 'course_field' => ''))
      */
-    public static function get_module_from_objtype($objtype){
+    public static function get_module_from_objtype($objtype): array
+    {
         foreach(self::$ref_object_types as $gt => $m){
             foreach($m as $mid => $minfo){
                 if(array_key_exists($objtype, $minfo)){
@@ -185,15 +186,18 @@ class References {
      * @param int $oid The object id which is formed by the object type (from $ref_object_types) and the object id (id in the corresponding db table), e.g., video_link:5
      * @return array of object info from the object's DB table.
      */
-    public static function get_ref_obj_field_values($oid){
+    public static function get_ref_obj_field_values($oid): array
+    {
         $objtype = NULL;
         $objid = NULL;
         $objcourse = NULL;
         $objmodule = NULL;
-        if(stripos($oid,':') !== false){
-            list($objtype, $objid) = explode(':',$oid);
+        if (!is_null($oid)) {
+            if (stripos($oid, ':') !== false) {
+                list($objtype, $objid) = explode(':', $oid);
+            }
         }
-        if(!is_null($objtype)){
+        if(!is_null($objtype)) {
             $objmoduleinfo = self::get_module_from_objtype($objtype);
             if(!empty($objmoduleinfo)){
                 $objmodule = $objmoduleinfo['mid'];
@@ -210,7 +214,7 @@ class References {
      * Get list of current user courses (for the reference select list in the notes form)
      * @return array of course object ids and descriptions.
      */
-    public static function get_user_courselist(){
+    public static function get_user_courselist() {
         if (isset($_SESSION['uid']) AND $_SESSION['uid']) {
             $uc = Database::get()->queryArray("SELECT CONCAT('course:',c.id) id, CONCAT(c.title, ' (',c.code,')') name FROM course_user cu JOIN course c ON c.id=cu.course_id
                                              WHERE user_id = ?d", $_SESSION['uid']);
@@ -228,7 +232,7 @@ class References {
      * Get list of modules activated for the given course
      * @return array of course modules
      */
-    public static function get_course_modules($course){
+    public static function get_course_modules($course) {
         $modules = array();
         if (isset($_SESSION['uid']) AND $_SESSION['uid']) {
             $moduleIDs = Database::get()->queryArray("SELECT module_id FROM course_module cm JOIN course_user cu ON cm.course_id=cu.course_id
@@ -240,19 +244,6 @@ class References {
             }
         }
         return $modules;
-    }
-
-   /**
-    * Get list of modules not related with a specific course
-    * @return array of modules
-    */
-   public static function get_general_modules(){
-       $modules = array();
-       foreach(self::$ref_object_types['general'] as $mod){
-           $tempname = array_keys(self::$ref_object_types['general'][$mod->module_id]);
-           $modules[$mod->module_id] = isset($GLOBALS[self::$lang_vars[$mod->module_id]])? $GLOBALS[self::$lang_vars[$mod->module_id]]: $tempname[0];
-       }
-       return $modules;
     }
 
     /**
@@ -283,8 +274,9 @@ class References {
      * @param int $module the module id that the desired items are creted by
      * @return array of modules' items as object id and object description
      */
-    public static function get_module_items($module, $course){
-        if(is_null($course) || empty($course)){
+    public static function get_module_items($module, $course) {
+
+        if (empty($course)) {
             return self::get_general_module_items($module);
         }
         else{
@@ -294,11 +286,11 @@ class References {
 
     /**
      * Get list of course items created for a specific module (for the 2nd reference select list in the notes form)
-     * @param int $course the course that the desired items belong to
      * @param int $module the module id that the desired items are creted by
      * @return array of modules items as object id and object description
      */
-    public static function get_general_module_items($module){
+    public static function get_general_module_items($module): array
+    {
         $items = array();
         if (isset($_SESSION['uid']) && $_SESSION['uid']) {
             if(in_array($module, array_keys(self::$ref_object_types['general']))){
@@ -336,7 +328,8 @@ class References {
      * @param int $module the module id that the desired items are creted by
      * @return array of modules items as object id and object description
      */
-    public static function get_course_module_items($course, $module){
+    public static function get_course_module_items($course, $module): array
+    {
         if (isset($_SESSION['uid']) && $_SESSION['uid']) {
             $user_associated_to_course = Database::get()->querySingle("SELECT count(*) c FROM course_user WHERE course_id = ?d AND user_id = ?d", intval($course), intval($_SESSION['uid']))->c;
             if($user_associated_to_course == 1){
@@ -363,7 +356,8 @@ class References {
      * @param int $mgroup general or course modules group as defined in $ref_object_types
      * @return string with comma separated module ids
      */
-    public static function get_module_list($mgroup){
+    public static function get_module_list($mgroup): string
+    {
         if(isset(self::$ref_object_types[$mgroup])){
             $mlist = "";
             $sep = "";
@@ -380,17 +374,17 @@ class References {
 
     /**
      * Build link to referenced object by a note
-     * @param integer $module_id the module id
      * @param $item_type string with values: 'course'|'course_ebook'|'course_event'|'personalevent'|'course_assignment'|'course_document'|'course_link'|'course_exercise'|'course_learningpath'|'course_video'|'course_videolink'|'user'
      * @param integer $item_id the item id in the database
      * @param integer $course_id the course id
      * @return array of modules items as object id and object description
      */
-    public static function item_link($module_id, $item_type, $item_id, $course_id){
+    public static function item_link($item_type, $item_id, $course_id) {
 
         global $urlServer, $langOpenNewTab;
+
         $itemurl = $urlServer;
-        if(is_null($item_type) || empty($item_type)){
+        if (empty($item_type)) {
             return false;
         }
         $objprops = self::get_module_from_objtype($item_type);
@@ -432,8 +426,6 @@ class References {
             return $itemlink;
         }
         return false;
-
     }
-
     /*************************** References **********************************************************************/
 }
