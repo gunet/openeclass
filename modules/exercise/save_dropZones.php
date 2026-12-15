@@ -4,16 +4,26 @@ $require_current_course = TRUE;
 $require_editor = TRUE;
 require_once '../../include/baseTheme.php';
 
+// CSRF protection: token is sent as a POST field (delete marker)
+// or in the X-CSRF-Token header (JSON body when saving shapes)
+$csrfToken = $_POST['token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+if (!$csrfToken || !validate_csrf_token($csrfToken)) {
+    http_response_code(403);
+    header('Content-Type: application/json');
+    echo json_encode(['error' => 'Invalid CSRF token']);
+    exit;
+}
+
 // Path to the JSON file
-$course_code = $_GET['course_code'];
-$questionId = $_GET['questionId'];
+//$course_code = $_GET['course_code'];
+$questionId = intval($_GET['questionId'] ?? 0);
 
 // Delete marker id
 if (isset($_POST['deleteMarker']) && $_POST['deleteMarker'] == 1) {
     remove_json_marker_id_if_exists($_POST['marker_id'], $questionId);
-    Database::get()->query("UPDATE exercise_question SET options = ?s WHERE id = ?d", $_SESSION['data_shapes'][$questionId], $questionId);
+    Database::get()->query("UPDATE exercise_question SET options = ?s WHERE id = ?d AND course_id = ?d", $_SESSION['data_shapes'][$questionId], $questionId, $course_id);
     // Delete image if needs
-    $mId = $_POST['marker_id'];
+    $mId = intval($_POST['marker_id'] ?? 0);
     $filePath = "$webDir/courses/$course_code/image/answer-$questionId-$mId";
     if (file_exists($filePath)) {
         unlink($filePath);
@@ -44,7 +54,7 @@ foreach ($vertices as $item) {
 }
 $str_json = json_encode($assocArray ?? '');
 
-$_SESSION['data_shapes'][$questionId] = Database::get()->querySingle("SELECT options FROM exercise_question WHERE id = ?d", $questionId)->options;
+$_SESSION['data_shapes'][$questionId] = Database::get()->querySingle("SELECT options FROM exercise_question WHERE id = ?d AND course_id = ?d", $questionId, $course_id)->options;
 if (isset($_SESSION['data_shapes'][$questionId]) && !empty($_SESSION['data_shapes'][$questionId])) {
     remove_json_marker_id_if_exists($assocArray['marker_id'], $questionId);
     $_SESSION['data_shapes'][$questionId] .=  '|' . $str_json;
@@ -52,7 +62,7 @@ if (isset($_SESSION['data_shapes'][$questionId]) && !empty($_SESSION['data_shape
     $_SESSION['data_shapes'][$questionId] = $str_json;
 }
 
-$q = Database::get()->query("UPDATE exercise_question SET options = ?s WHERE id = ?d", $_SESSION['data_shapes'][$questionId], $questionId);
+$q = Database::get()->query("UPDATE exercise_question SET options = ?s WHERE id = ?d AND course_id = ?d", $_SESSION['data_shapes'][$questionId], $questionId, $course_id);
 if ($q) {
     $coordinatesXY = [];
     $dataJsonMarkers = explode('|', $_SESSION['data_shapes'][$questionId]);

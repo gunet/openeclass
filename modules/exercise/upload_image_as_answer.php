@@ -6,10 +6,13 @@ require_once '../../include/baseTheme.php';
 require_once 'include/lib/fileUploadLib.inc.php';
 
 if (isset($_GET['delete_image'])) {
-    $course_code = $_GET['course'];
-    $questionId = intval($_GET['questionId']);
-    $markerId = intval($_GET['markerId']);
-    $exerciseId = intval($_GET['exerciseId']);
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) {
+        csrf_token_error();
+    }
+    //$course_code = $_GET['course'];
+    $questionId = intval($_GET['questionId'] ?? 0);
+    $markerId = intval($_GET['markerId'] ?? 0);
+    $exerciseId = intval($_GET['exerciseId'] ?? 0);
     $htopic = DRAG_AND_DROP_MARKERS;
 
     $filePath = "$webDir/courses/$course_code/image/answer-$questionId-$markerId";
@@ -58,10 +61,15 @@ if (isset($_GET['delete_image'])) {
 
 // Upload images as predefined answers for each marker.
 if (isset($_FILES['image_as_answer'])) {
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+        http_response_code(403);
+        echo "Not allowed";
+        exit;
+    }
     $file = $_FILES['image_as_answer'];
-    $course_code = $_POST['courseCode-image'];
-    $qID = intval($_POST['questionId-image']);
-    $mID = intval($_POST['markerId-image']);
+    //$course_code = $_POST['courseCode-image'];
+    $qID = intval($_POST['questionId-image'] ?? 0);
+    $mID = intval($_POST['markerId-image'] ?? 0);
 
     // Set the directory where you want to save the uploaded images
     $targetDir = "$webDir/courses/$course_code/image/";

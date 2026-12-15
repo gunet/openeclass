@@ -583,6 +583,7 @@ function saveShape(vertices,qId,cCode) {
     $.ajax({
         url: 'save_dropZones.php?course_code='+cCode+'&questionId='+qId,
         type: 'POST',
+        headers: { 'X-CSRF-Token': $('.currentCsrfToken').val() },
         contentType: 'application/json',
         data: JSON.stringify(vertices),
         success: function(response) {
@@ -902,6 +903,7 @@ function shapesCreationProcess() {
                                     formData.append('questionId-image', questionId);
                                     formData.append('markerId-image', number);
                                     formData.append('courseCode-image', courseCode);
+                                    formData.append('token', $('.currentCsrfToken').val());
                                     fetch(urlAppend + 'modules/exercise/upload_image_as_answer.php', {
                                         method: 'POST',
                                         body: formData
@@ -941,7 +943,7 @@ function shapesCreationProcess() {
                 $.ajax({
                     url: 'save_dropZones.php?course_code='+courseCode+'&questionId='+questionId,
                     method: 'POST',
-                    data: { marker_id: number, deleteMarker: 1 },
+                    data: { marker_id: number, deleteMarker: 1, token: $('.currentCsrfToken').val() },
                     success: function(response) {
                         alert(lang.markerdeleted);
                         window.location.reload();

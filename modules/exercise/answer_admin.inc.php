@@ -1770,7 +1770,8 @@ if (isset($_GET['modifyAnswers'])) {
             load_js('drag-and-drop-shapes');
 
             $tool_content .= "<input type='hidden' class='currentQuestionId' value='{$questionId}'>
-                            <input type='hidden' class='currentCourseCode' value='{$course_code}'>";
+                            <input type='hidden' class='currentCourseCode' value='{$course_code}'>
+                            <input type='hidden' class='currentCsrfToken' value='" . q($_SESSION['csrf_token']) . "'>";
             $head_content .= "<script>
                                 document.addEventListener('DOMContentLoaded', function() {
                                     shapesCreationProcess();
@@ -1861,7 +1862,7 @@ if (isset($_GET['modifyAnswers'])) {
                                                 $exerciseId = $_GET['fromExercise'];
                                             }
                                             if (file_exists($anUploadImg)) {
-                                                $pathDel = $urlAppend . "modules/exercise/upload_image_as_answer.php?delete_image=true&course=$course_code&exerciseId=$exerciseId&modifyAnswers=$_GET[modifyAnswers]&htopic=$htopic&questionId=$questionId&markerId=$chAns";
+                                                $pathDel = $urlAppend . "modules/exercise/upload_image_as_answer.php?delete_image=true&course=$course_code&exerciseId=$exerciseId&modifyAnswers=$_GET[modifyAnswers]&htopic=$htopic&questionId=$questionId&markerId=$chAns&" . generate_csrf_token_link_parameter();
                                                 $delUploadImage .= ' <div class="col-sm-12 d-inline-flex justify-content-start align-items-center">
                                                                         <img id="imageUploaded-'.$chAns.'" src="../../courses/'.$course_code.'/image/answer-'.$questionId.'-'.$chAns.'" style="height:60px; width:60px;" alt="answer-'.$questionId.'-'.$chAns.'"> 
                                                                         <a class="link-color Accent-200-cl ms-1" href="'.$pathDel.'"><i class="fa-solid fa-xmark fa-lg"></i></a>
