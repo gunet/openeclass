@@ -4439,6 +4439,10 @@ function upgrade_to_4_5($tbl_options) : void
         ) $tbl_options");
     }
 
+    if (!DBHelper::fieldExists('mod_session_users', 'percentage')) {
+        Database::get()->query("ALTER TABLE `mod_session_users` ADD `percentage` INT NOT NULL DEFAULT 0");
+    }
+
     global $webDir;
     if (!is_dir("$webDir/courses/chatbot_context")) {
         make_dir("$webDir/courses/chatbot_context");

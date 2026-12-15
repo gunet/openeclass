@@ -3090,6 +3090,7 @@ $db->query("CREATE TABLE `mod_session_users` (
         `session_id` INT NOT NULL DEFAULT 0,
         `participants` INT NOT NULL DEFAULT 0,
         `is_accepted` INT NOT NULL DEFAULT 0,
+        `percentage` INT NOT NULL DEFAULT 0,
         PRIMARY KEY(id),
         FOREIGN KEY (session_id) REFERENCES mod_session(id) ON DELETE CASCADE)
     $tbl_options");
