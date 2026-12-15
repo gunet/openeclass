@@ -27,6 +27,7 @@ ModalBoxHelper::loadModalBox(false);
 $head_content .= '<link rel="stylesheet" type="text/css" href="css/wall.css">';
 
 load_js('waypoints-infinite');
+load_js('tools.js');
 load_js('screenfull/screenfull.min.js');
 load_js('suppressedWords/suppressedWords.js');
 
@@ -55,7 +56,7 @@ $head_content .= "<script>
                     e.preventDefault();
                     var fileURL = $(this).attr('href');
                     var downloadURL = $(this).prev('input').val();
-                    var fileTitle = $(this).attr('title');
+                    var fileTitle = q($(this).attr('title'));
                     var buttons = {};
                     if (downloadURL) {
                         buttons.download = {

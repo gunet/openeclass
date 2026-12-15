@@ -144,6 +144,7 @@
 </div>
 </main>
 
+<script src="{{ $urlAppend }}js/tools.js"></script>
 <script>
     $(function(){
         $('.fileModal').click(function (e)
@@ -151,7 +152,7 @@
             e.preventDefault();
             var fileURL = $(this).attr('href');
             var downloadURL = $(this).prev('input').val();
-            var fileTitle = $(this).attr('title');
+            var fileTitle = q($(this).attr('title'));
             bootbox.dialog({
                 size: 'large',
                 title: fileTitle,

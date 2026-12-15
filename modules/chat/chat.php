@@ -368,6 +368,7 @@ if (!$conference_activity) {
     }
 }
 
+load_js('tools.js');
 load_js('screenfull/screenfull.min.js');
 $head_content .= "<script>
     $(function(){
@@ -375,7 +376,7 @@ $head_content .= "<script>
         {
             e.preventDefault();
             var fileURL = $(this).attr('href');
-            var fileTitle = $(this).attr('title');
+            var fileTitle = q($(this).attr('title'));
 
             // BUTTONS declare
             var bts = {};

@@ -640,6 +640,7 @@ function display_activities($element, $id, $unit_id = 0) {
     require_once 'include/lib/modalboxhelper.class.php';
     ModalBoxHelper::loadModalBox(false);
 
+    load_js('tools.js');
     load_js('bootstrap-table');
     
     //fix for delete confirmation not showing due to bootstrap-table plugin
@@ -660,7 +661,7 @@ function display_activities($element, $id, $unit_id = 0) {
         $(document).on('click', '.fileModal', function (e) {
             e.preventDefault();
             var fileURL = $(this).attr('href');
-            var fileTitle = $(this).attr('title') || '';
+            var fileTitle = q($(this).attr('title') || '');
 
             // BUTTONS declare
             var bts = {
@@ -1120,7 +1121,7 @@ function display_activities($element, $id, $unit_id = 0) {
                                             $act_link_open  = "<div onclick=\"window.location.href='{$urlServer}{$act_url}'\" class='progress-activity-card-link' style='cursor:pointer;display:block;height:100%;'>";
                                             $act_link_close = "</div>";
                                         } else {
-                                            $act_link_open  = $act_url ? "<a class='progress-activity-card-link $typeResClass' href='{$urlServer}{$act_url}' title='$fileTitle' style='display:block;text-decoration:none;color:inherit;height:100%;'>" : '';
+                                            $act_link_open  = $act_url ? "<a class='progress-activity-card-link $typeResClass' href='{$urlServer}{$act_url}' title='" . q($fileTitle) . "' style='display:block;text-decoration:none;color:inherit;height:100%;'>" : '';
                                             $act_link_close = $act_url ? "</a>" : '';
                                         }
                                         $editor_btn_one = $is_editor ?

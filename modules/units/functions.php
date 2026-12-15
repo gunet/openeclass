@@ -502,7 +502,7 @@ function show_resources($unit_id)
                     e.preventDefault();
                     var fileURL = $(this).attr('href');
                     var downloadURL = $(this).prev('input').val();
-                    var fileTitle = $(this).attr('title');
+                    var fileTitle = q($(this).attr('title'));
                     var buttons = {};
                     if (downloadURL) {
                         buttons.download = {
@@ -733,7 +733,7 @@ function show_resources($unit_id)
                     e.preventDefault();
                     var fileURL = $(this).attr('href');
                     var downloadURL = $(this).prev('input').val();
-                    var fileTitle = $(this).attr('title');
+                    var fileTitle = q($(this).attr('title'));
                     var buttons = {};
                     if (downloadURL) {
                         buttons.download = {

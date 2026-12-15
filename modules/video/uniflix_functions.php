@@ -109,7 +109,7 @@ $(document).ready(function() {
         e.preventDefault();
 
         var fileURL = $(this).attr('href');
-        var fileTitle = $(this).attr('title');
+        var fileTitle = q($(this).attr('title'));
 
         bootbox.dialog({
             size: 'large',
