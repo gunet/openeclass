@@ -50,6 +50,15 @@ $head_content .= "{
     </style>
 }";
 
+$head_content .= "
+    <script>
+        $(function() {
+            document.querySelectorAll('[data-bs-toggle=popover]').forEach(function (el) {
+                bootstrap.Popover.getOrCreateInstance(el, { html: true, sanitize: false });
+            });
+        });
+    </script>";
+
 if (isset($_GET['htopic'])) { //new question
     $htopic = $_GET['htopic'];
 }

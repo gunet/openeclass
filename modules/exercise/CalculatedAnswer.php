@@ -102,7 +102,7 @@ class CalculatedAnswer extends \QuestionType
                     </div>";
             } elseif (count($answer_object_ids) == 1) { // unique answer with text
                 $html_content .= "<input type='hidden' name='answer_id_choice[$this->question_id]' value='{$answerId}'>";
-                $html_content .= "<input type='text' class='form-control input-text-calculated' name='choice[$this->question_id]' value='{$uniqueAnswer}' onclick='updateListenerCalculated({$question_number})' style='max-width:300px;'>";
+                $html_content .= "<input type='text' class='form-control input-text-calculated' name='choice[$this->question_id]' value='" . q($uniqueAnswer) . "' onclick='updateListenerCalculated({$question_number})' style='max-width:300px;'>";
             }
         }
 
@@ -191,7 +191,7 @@ class CalculatedAnswer extends \QuestionType
                     $html_content .= "&nbsp;<span class='text-danger text-nowrap'><small class='text-danger text-nowrap'>($langIncorrectS)</small></span>";
                 }
             } elseif (count($answer_object_ids) == 1) {// Get the user answer from input text
-                $html_content .= "<span>" . $this->answer_object->get_user_calculated_answer($questionId, $eurid) . "</span>";
+                $html_content .= "<span>" . q($this->answer_object->get_user_calculated_answer($questionId, $eurid)) . "</span>";
                 if ($answerCorrect) {
                     $html_content .= "&nbsp;<span class='text-success text-nowrap'><small class='text-success text-nowrap'>($langCorrectS)</small></span>";
                 } else {

@@ -1325,7 +1325,7 @@ class Exercise
                 Database::get()->query("INSERT INTO exercise_answer_record
                             (eurid, question_id, answer, answer_id, weight, is_answered, q_position)
                             VALUES (?d, ?d, ?s, ?d, ?f, ?d, ?d)",
-                            $eurid, $key, $user_answer, $answer_id, $user_got_grade, $as_answered, $q_position);
+                            $eurid, $key, q($user_answer ?? ''), $answer_id, $user_got_grade, $as_answered, $q_position);
             } elseif (is_numeric($value) && $value == 0) { // unaswered question from multiple predefined answers
                 Database::get()->query("INSERT INTO exercise_answer_record
                             (eurid, question_id, answer, answer_id, weight, is_answered, q_position)
