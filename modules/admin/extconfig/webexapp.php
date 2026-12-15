@@ -24,13 +24,20 @@ class WebexApp extends ExtApp
     const WEBEXURL = "url";
     const ENABLEDCOURSES = "enabledcourses";
     const WEBEXDEFAULURL = "https://webex.com/";
-    const WEBEXCUSTOMURL = 'custom_webex_url';
+    const CLIENT_ID = "clientId";
+    const CLIENT_SECRET = "clientSecret";
+    const SITE_URL = "siteUrl";
+    const API = 'api';
+    const CUSTOM = 'custom';
 
     public function __construct()
     {
         parent::__construct();
         $this->registerParam(new GenericRequiredParam($this->getName(), "WebEx URL", WebexApp::WEBEXURL, WebexApp::WEBEXDEFAULURL));
         $this->registerParam(new GenericRequiredParam($this->getName(), "Enabled courses", WebexApp::ENABLEDCOURSES, "0"));
+        $this->registerParam(new GenericParam($this->getName(), "Client ID", WebexApp::CLIENT_ID));
+        $this->registerParam(new GenericParam($this->getName(), "Client Secret", WebexApp::CLIENT_SECRET));
+        $this->registerParam(new GenericParam($this->getName(), "Webex site", WebexApp::SITE_URL));
     }
 
     public function getDisplayName()

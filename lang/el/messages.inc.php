@@ -6102,6 +6102,32 @@ $langShowZoomApiUsers = 'Εμφάνιση Χρηστών Zoom';
 $langZoomConnect = "Επιλογή τρόπου σύνδεσης με την υπηρεσία Zoom";
 $langZoomConnectViaApi = "Με χρήση του Zoom API";
 $langZoomConnectNoApi = "Χωρίς τη χρήση του Zoom API";
+$langWebexConnect = "Επιλογή τρόπου σύνδεσης με την υπηρεσία Webex";
+$langWebexConnectViaApi = "Με χρήση του Webex API: οι τηλεσυνεργασίες δημιουργούνται αυτόματα";
+$langWebexConnectNoApi = "Χωρίς τη χρήση του Webex API: οι εκπαιδευτικοί συμπληρώνουν το σύνδεσμο της τηλεσυνεργασίας";
+$langWebexApiInstructions = "
+<ol>
+  <li>Δημιουργήστε ένα Service App στο <a href='https://developer.webex.com/my-apps' target='_blank'>developer.webex.com</a> με τα παρακάτω scopes:
+    <ul>
+      <li><code class='text-reset'>meeting:admin_schedule_read</code></li>
+      <li><code class='text-reset'>meeting:admin_schedule_write</code></li>
+      <li><code class='text-reset'>meeting:admin_preferences_read</code></li>
+      <li><code class='text-reset'>meeting:schedules_read</code></li>
+    </ul>
+  </li>
+  <li>Στη συνέχεια, ζητήστε την έγκρισή του (Request Admin Authorization).</li>
+  <li>Ένας πλήρης διαχειριστής (Full Admin) του οργανισμού σας θα πρέπει να το εγκρίνει στο
+      <a href='https://admin.webex.com/' target='_blank'>Control Hub</a>, επιλέγοντας: Management > Apps > Service Apps.</li>
+  <li>Στη σελίδα του Service App, επιλέξτε τον οργανισμό σας στο Org Authorizations, δημιουργήστε τα tokens και αντιγράψτε εδώ το refresh token.</li>
+</ol>";
+$langWebexUnchangedSecret = "Αφήστε το κενό για να διατηρηθεί η αποθηκευμένη τιμή";
+$langWebexSite = "Webex site (προαιρετικό)";
+$langWebexSiteInfo = "Συμπληρώστε το αν ο οργανισμός σας έχει περισσότερα από ένα Webex sites. Αν είναι κενό, οι τηλεσυνεργασίες δημιουργούνται στο προεπιλεγμένο site κάθε διοργανωτή.";
+$langWebexMissingCredentials = "Συμπληρώστε τα Client ID, Client Secret και Refresh Token.";
+$langWebexInvalidSite = "Το Webex site δεν είναι έγκυρο.";
+$langWebexConnectionError = "Οι ρυθμίσεις δεν αποθηκεύτηκαν, καθώς απέτυχε η σύνδεση με το Webex:";
+$langWebexTokenExpires = "Η εξουσιοδότηση της πλατφόρμας στο Webex λήγει:";
+$langWebexTokenRenew = "Καταχώριση νέου refresh token";
 $langNoApiCredentials = "Δεν έχει ρυθμιστεί η πιστοποίηση μέσω API";
 $langEmptyParameter = "Κενή παράμετρος";
 $langNoEmptySeats = "Δεν υπάρχουν διαθέσιμες θέσεις";

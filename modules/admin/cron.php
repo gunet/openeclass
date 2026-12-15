@@ -17,6 +17,9 @@
  *  * ========================================================================
  *
  */
+use GuzzleHttp\Client;
+use modules\tc\Webex\Api\Repository;
+
 $require_admin = true;
 require_once '../../include/baseTheme.php';
 
@@ -37,8 +40,25 @@ ignore_user_abort(true);
 CronUtil::imgOut();
 CronUtil::flush();
 monthlycronjob();
+renewWebexTokens();
 CronUtil::unlock();
 error_log("cron END");
+
+/**
+ * @brief renew the Webex API tokens if needed, so that they don't expire when teleconferences are not used for long
+ */
+function renewWebexTokens() {
+    require_once 'modules/tc/Webex/Api/Repository.php';
+
+    $webexRepo = new Repository(new Client());
+    if (get_config('ext_webex_enabled') && $webexRepo->isEnabled()) {
+        try {
+            $webexRepo->getAccessToken(7 * 24 * 3600);
+        } catch (Exception $e) {
+            error_log('cron Webex API token renewal failed: ' . $e->getMessage());
+        }
+    }
+}
 
 /**
  * @brief run jobs once a month

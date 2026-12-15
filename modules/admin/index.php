@@ -18,6 +18,9 @@
  *
  */
 
+use GuzzleHttp\Client;
+use modules\tc\Webex\Api\Repository;
+
 $require_usermanage_user = true;
 
 require_once '../../include/baseTheme.php';
@@ -62,6 +65,18 @@ $data['siteName'] = $siteName;
 if (!check_stored_procedures()) {
     Session::flash('message', $langNoStoredProcedures);
     Session::flash('alert-class', 'alert-danger');
+}
+
+if ($is_admin && get_config('ext_webex_enabled')) {
+    require_once 'modules/tc/Webex/Api/Repository.php';
+    $webexRepo = new Repository(new Client());
+    if ($webexRepo->isEnabled()) {
+        $webexExpires = $webexRepo->getTokens()->refresh_token_expires;
+        if ($webexExpires && $webexExpires < time() + 14 * 24 * 3600) {
+            Session::Messages("$langWebexTokenExpires " . format_locale_date($webexExpires) .
+                " &ndash; <a href='webexconf.php'>$langWebexTokenRenew</a>", 'alert-warning');
+        }
+    }
 }
 
 $is_saek_admin  = $is_departmentmanage_user && !$is_admin;

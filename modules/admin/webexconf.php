@@ -17,6 +17,9 @@
  *
  */
 
+use GuzzleHttp\Client;
+use modules\tc\Webex\Api\Repository;
+
 $require_admin = true;
 $require_help = true;
 $helpTopic = 'external_tools';
@@ -24,11 +27,15 @@ $helpSubTopic = 'webex';
 require_once '../../include/baseTheme.php';
 require_once 'modules/admin/extconfig/externals.php';
 require_once 'modules/admin/extconfig/webexapp.php';
+require_once 'modules/tc/Webex/Api/Repository.php';
 
 $app = ExtAppManager::getApp('webex');
 $toolName = $langConfig . ' ' . $app->getDisplayName();
 $navigation[] = array('url' => 'index.php', 'name' => $langAdmin);
 $navigation[] = array('url' => 'extapp.php', 'name' => $langExtAppConfig);
+
+$webexRepo = new Repository(new Client());
+$webexTokens = $webexRepo->getTokens();
 
 load_js('tools.js');
 load_js('slimselect');
@@ -38,7 +45,7 @@ $head_content .= "<script type='text/javascript'>
         let selectedVals = $('#select-courses').val();
         let i = 0;
         let csvSelection = '';
-        
+
         // comma separate selection and update field
         while (i < selectedVals.length) {
             if (csvSelection.length > 0) {
@@ -49,7 +56,7 @@ $head_content .= "<script type='text/javascript'>
             i++;
         }
         $('#enabled-courses').val(csvSelection);
-        
+
         // remove 'all courses' selection when selected other courses
         if (selectedVals.length > 1) {
             let index = selectedVals.indexOf('0');
@@ -64,22 +71,18 @@ $head_content .= "<script type='text/javascript'>
             $('#select-courses').val(selectedVals).trigger('change');
         }
     }
-    
+
     $(document).ready(function () {
-        
-        $('#custom_webex_url').change(function() {
-            if($(this).prop('checked')) {
-                $('#default_webex_url').prop('disabled', true);
-            } else {
-                $('#default_webex_url').prop('disabled', false);
-            }
+
+        $('input[name=webapp]').change(function() {
+            $('#webex-api-settings').toggle($('#webapp-api').prop('checked'));
         });
-        
+
         slimSelectFun (
-            '#select-courses', 
-            '" . js_escape(trans('langSearch')) . "', 
-            '" . js_escape(trans('langWelcomeSelect')) . "', 
-            '" . js_escape(trans('langSelectAll')) . "', 
+            '#select-courses',
+            '" . js_escape(trans('langSearch')) . "',
+            '" . js_escape(trans('langWelcomeSelect')) . "',
+            '" . js_escape(trans('langSelectAll')) . "',
             '" . js_escape(trans('langListChoices')) . "'
         );
         $('#selectAll').click(function(e) {
@@ -112,9 +115,48 @@ if (isset($_POST['submit'])) {
             $param->setValue('');
             $param->persistValue();
         }
-        Session::flash('message', $langFileUpdatedSuccess);
-        Session::flash('alert-class', 'alert-info');
+        $webexRepo->storeTokens(null);
+        Database::get()->query("UPDATE tc_servers SET webapp = ?s WHERE `type` = 'webex'", $app::CUSTOM);
+        Session::Messages($langFileUpdatedSuccess, 'alert-info');
     } else {
+        $oldClientId = $app->getParam($app::CLIENT_ID)->value();
+        $oldClientSecret = $app->getParam($app::CLIENT_SECRET)->value();
+        if (isset($_POST['webapp']) && $_POST['webapp'] == $app::API) {
+            $webapp = $app::API;
+            $clientId = trim($_POST[$app::CLIENT_ID]);
+            // secrets are not displayed in the form: empty means unchanged
+            $clientSecret = trim($_POST[$app::CLIENT_SECRET]) ?: $oldClientSecret;
+            $refreshToken = trim($_POST['refreshToken']) ?: ($webexTokens->refresh_token ?? '');
+            $siteUrl = preg_replace('|^https?://|', '', strtolower(trim($_POST[$app::SITE_URL], " /")));
+
+            $error = '';
+            if (!$clientId || !$clientSecret || !$refreshToken) {
+                $error = $langWebexMissingCredentials;
+            } elseif ($siteUrl && !filter_var($siteUrl, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
+                $error = $langWebexInvalidSite;
+            } elseif ($clientId != $oldClientId || $clientSecret != $oldClientSecret || !empty($_POST['refreshToken'])) {
+                try {
+                    $webexRepo->storeTokens($webexRepo->requestTokens($clientId, $clientSecret, $refreshToken));
+                } catch (Exception $e) {
+                    $error = $langWebexConnectionError . ' ' . q($e->getMessage());
+                }
+            }
+            if ($error) { // keep the previous settings
+                Session::Messages($error, 'alert-danger');
+                Session::flash($app::CLIENT_ID, $clientId);
+                Session::flash($app::SITE_URL, $siteUrl);
+                Session::flash('webapp', $webapp);
+                redirect_to_home_page($app->getConfigUrl());
+            }
+            $_POST[$app::CLIENT_SECRET] = $clientSecret;
+            $_POST[$app::SITE_URL] = $siteUrl;
+        } else {
+            $webapp = $app::CUSTOM;
+            // keep the API settings, in case the admin switches back to the API
+            $_POST[$app::CLIENT_ID] = $oldClientId;
+            $_POST[$app::CLIENT_SECRET] = $oldClientSecret;
+            $_POST[$app::SITE_URL] = $app->getParam($app::SITE_URL)->value();
+        }
         $result = $app->storeParams();
         if (isset($_POST['enabled'])) {
             $enabled = 'true';
@@ -130,38 +172,81 @@ if (isset($_POST['submit'])) {
         $tc_sql = Database::get()->querySingle("SELECT id FROM tc_servers WHERE `type` = 'webex'");
         if ($tc_sql) {
             $tc_id = $tc_sql->id;
-            Database::get()->query("UPDATE tc_servers SET hostname = ?s, api_url = ?s, enabled = ?s, all_courses = ?s WHERE id = ?d",
-                $hostname, $hostname, $enabled, $all_courses, $tc_id);
+            Database::get()->query("UPDATE tc_servers SET enabled = ?s, all_courses = ?s, webapp = ?s WHERE id = ?d",
+                $enabled, $all_courses, $webapp, $tc_id);
         } else {
-            $tc_sql = Database::get()->query("INSERT INTO tc_servers (`type`, hostname, api_url, enabled, all_courses) 
-                                            VALUES('webex', ?s, ?s, ?s, ?s)",
-                $app::WEBEXDEFAULURL, $app::WEBEXDEFAULURL, $enabled, $all_courses);
+            $tc_sql = Database::get()->query("INSERT INTO tc_servers (`type`, hostname, api_url, enabled, all_courses, webapp)
+                                            VALUES('webex', ?s, ?s, ?s, ?s, ?s)",
+                $app::WEBEXDEFAULURL, $app::WEBEXDEFAULURL, $enabled, $all_courses, $webapp);
             $tc_id = $tc_sql->lastInsertID;
         }
 
         Database::get()->query("DELETE FROM course_external_server WHERE external_server = ?d", $tc_id);
         if (($all_courses == 0) and count($_POST['tc_courses']) > 0) {
             foreach ($_POST['tc_courses'] as $tc_courses) {
-                Database::get()->query("INSERT INTO course_external_server (course_id, external_server) 
+                Database::get()->query("INSERT INTO course_external_server (course_id, external_server)
                                               VALUES (?d, ?d)", $tc_courses, $tc_id);
             }
         }
         if ($result) {
-            Session::flash('message', $result);
-            Session::flash('alert-class', 'alert-danger');
+            Session::Messages($result, 'alert-danger');
         } else {
-            Session::flash('message', $langFileUpdatedSuccess);
-            Session::flash($result, 'alert-success');
+            Session::Messages($langFileUpdatedSuccess, 'alert-success');
         }
     }
     redirect_to_home_page($app->getConfigUrl());
+}
+
+$server = Database::get()->querySingle("SELECT webapp FROM tc_servers WHERE `type` = 'webex'");
+$webapp = Session::get('webapp') ?: ($server->webapp ?? $app::CUSTOM);
+$clientId = Session::get($app::CLIENT_ID) ?: $app->getParam($app::CLIENT_ID)->value();
+$siteUrl = Session::get($app::SITE_URL) ?: $app->getParam($app::SITE_URL)->value();
+$apiChecked = $webapp == $app::API ? 'checked' : '';
+$customChecked = $apiChecked ? '' : 'checked';
+$apiDisplay = $apiChecked ? '' : "style='display: none'";
+$secretPlaceholder = $app->getParam($app::CLIENT_SECRET)->value() ? q($langWebexUnchangedSecret) : '';
+$tokenPlaceholder = $webexTokens ? q($langWebexUnchangedSecret) : '';
+$tokenStatus = '';
+if (!empty($webexTokens->refresh_token_expires)) {
+    $tokenStatus = "<div class='help-block'>$langWebexTokenExpires " .
+        format_locale_date($webexTokens->refresh_token_expires) . "</div>";
 }
 
 $boolean_field = "";
 $tool_content .= "
     <div class='row extapp'><div class='col-lg-6 col-12'>
       <div class='form-wrapper form-edit border-0 px-0'>
-        <form class='form-horizontal' role='form' action='$_SERVER[SCRIPT_NAME]' method='post'>";
+        <form class='form-horizontal' role='form' action='$_SERVER[SCRIPT_NAME]' method='post'>
+          <fieldset class='form-group'>
+            <legend class='control-label-notes'>$langWebexConnect</legend>
+            <div class='radio mb-2'><label>
+                <input type='radio' id='webapp-custom' name='webapp' value='" . $app::CUSTOM . "' $customChecked> $langWebexConnectNoApi
+            </label></div>
+            <div class='radio mb-2'><label>
+                <input type='radio' id='webapp-api' name='webapp' value='" . $app::API . "' $apiChecked> $langWebexConnectViaApi
+            </label></div>
+          </fieldset>
+          <div id='webex-api-settings' $apiDisplay>
+            <div class='alert alert-info mt-4'><i class='fa-solid fa-circle-info fa-lg'></i><span>$langWebexApiInstructions</span></div>
+            <div class='form-group mt-4'>
+              <label for='clientId' class='col-12 control-label-notes'>Client ID</label>
+              <input id='clientId' class='form-control' type='text' name='" . $app::CLIENT_ID . "' value='" . q($clientId) . "'>
+            </div>
+            <div class='form-group mt-4'>
+              <label for='clientSecret' class='col-12 control-label-notes'>Client Secret</label>
+              <input id='clientSecret' class='form-control' type='password' name='" . $app::CLIENT_SECRET . "' placeholder='$secretPlaceholder' autocomplete='new-password'>
+            </div>
+            <div class='form-group mt-4'>
+              <label for='refreshToken' class='col-12 control-label-notes'>Refresh Token</label>
+              <input id='refreshToken' class='form-control' type='password' name='refreshToken' placeholder='$tokenPlaceholder' autocomplete='new-password'>
+              $tokenStatus
+            </div>
+            <div class='form-group mt-4'>
+              <label for='siteUrl' class='col-12 control-label-notes'>$langWebexSite</label>
+              <input id='siteUrl' class='form-control' type='text' name='" . $app::SITE_URL . "' value='" . q($siteUrl) . "' placeholder='example.webex.com'>
+              <div class='help-block'>$langWebexSiteInfo</div>
+            </div>
+          </div>";
 
 foreach ($app->getParams() as $param) {
     if ($param->getType() == ExtParam::TYPE_BOOLEAN) {

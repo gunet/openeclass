@@ -5705,6 +5705,31 @@ $langShowZoomApiUsers = "Show Zoom Api users";
 $langZoomConnect = "Choose how to connect to the Zoom service";
 $langZoomConnectViaApi = "Using the Zoom API";
 $langZoomConnectNoApi = "Without using the Zoom API";
+$langWebexConnect = "Choose how to connect to the Webex service";
+$langWebexConnectViaApi = "Using the Webex API: meetings are created automatically";
+$langWebexConnectNoApi = "Without using the Webex API: teachers enter the meeting link";
+$langWebexApiInstructions = "
+<ol>
+  <li>Create a Service App at <a href='https://developer.webex.com/my-apps' target='_blank'>developer.webex.com</a> with the scopes:
+    <ul>
+      <li><code class='text-reset'>meeting:admin_schedule_read</code></li>
+      <li><code class='text-reset'>meeting:admin_schedule_write</code></li>
+      <li><code class='text-reset'>meeting:admin_preferences_read</code></li>
+      <li><code class='text-reset'>meeting:schedules_read</code></li>
+    </ul
+  </li>
+  <li>Then, request admin authorization.</li>
+  <li>A full administrator of your organization will need to authorize it in <a href='https://admin.webex.com' target='_blank'>Control Hub</a>, under Management > Apps > Service Apps.</li>
+  <li>In the page of the Service App, select your organization under Org Authorizations, generate the tokens and copy the refresh token here.</li>
+</ol>";
+$langWebexUnchangedSecret = "Leave empty to keep the stored value";
+$langWebexSite = "Webex site (optional)";
+$langWebexSiteInfo = "Set it if your organization has more than one Webex site. If empty, meetings are created in the default site of each host.";
+$langWebexMissingCredentials = "Please fill in the Client ID, the Client Secret and the Refresh Token.";
+$langWebexInvalidSite = "The Webex site is not valid.";
+$langWebexConnectionError = "The settings were not saved, as the connection to Webex failed:";
+$langWebexTokenExpires = "The authorization of the platform in Webex expires on";
+$langWebexTokenRenew = "Enter a new refresh token";
 $langNoApiCredentials = "API authentication has not been set up";
 $langEmptyParameter = "Empty parameter";
 $langNoEmptySeats = "There are no available seats";
