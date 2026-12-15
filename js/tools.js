@@ -308,7 +308,7 @@ function exercise_init_countdown(params) {
         $.ajax({
             type: 'POST',
             url: '',
-            data: { action: 'endExerciseNoSubmit', eid: exerciseId, eurid: eurid },
+            data: { action: 'endExerciseNoSubmit', eid: exerciseId, eurid: eurid, token: params.token },
             async: false
         });
     });

@@ -263,14 +263,30 @@ if (isset($_POST['action']) and $_POST['action'] == 'refreshSession') {
 
 // POST request that cancels an active attempt (sent via onBeforeUnload)
 if (isset($_POST['action']) and $_POST['action'] == 'endExerciseNoSubmit') {
-    $exerciseId = $_POST['eid'];
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+
+    $exerciseId = intval($_POST['eid'] ?? 0);
+    $eurid = intval($_POST['eurid'] ?? 0);
+    // Only an active attempt of the current user, started in this session,
+    // on an exercise of the current course, can be canceled
+    $attempt = Database::get()->querySingle("SELECT e.title FROM exercise_user_record eur
+                                             JOIN exercise e ON e.id = eur.eid
+                                             WHERE eur.eurid = ?d
+                                             AND eur.eid = ?d
+                                             AND eur.uid = ?d
+                                             AND eur.attempt_status = ?d
+                                             AND e.course_id = ?d", $eurid, $exerciseId, $uid, ATTEMPT_ACTIVE, $course_id);
+                                             
+    $session_eurids = array_map('intval', $_SESSION['exerciseUserRecordID'][$exerciseId] ?? []);
+    if (!$attempt || !in_array($eurid, $session_eurids, true)) {
+        forbidden();
+    }
     $record_end_date = date('Y-m-d H:i:s', time());
-    $eurid = $_POST['eurid'];
     Database::get()->query("UPDATE exercise_user_record SET record_end_date = ?t, attempt_status = ?d, secs_remaining = ?d
-        WHERE eurid = ?d", $record_end_date, ATTEMPT_CANCELED, 0, $eurid);
-    Exercise::attemptChanged(intval($eurid));
+        WHERE eurid = ?d AND attempt_status = ?d", $record_end_date, ATTEMPT_CANCELED, 0, $eurid, ATTEMPT_ACTIVE);
+    Exercise::attemptChanged($eurid);
     Log::record($course_id, MODULE_ID_EXERCISE, LOG_MODIFY, [
-        'title' => $_SESSION['objExercise'][$exerciseId]->selectTitle(),
+        'title' => $attempt->title,
         'legend' => $langCancel,
         'eurid' => $eurid ]);
     unset_exercise_var($exerciseId);
@@ -1457,7 +1473,8 @@ if ($questionList) {
             answeredIds: ". json_encode($answeredIds) .",
             unansweredIds: ". json_encode($unansweredIds) .",
             attemptsAllowed: $exerciseAllowedAttempts,
-            eurid: $eurid
+            eurid: $eurid,
+            token: '" . js_escape($_SESSION['csrf_token']) . "'
         });
         $('.qNavButton').click(function (e) {
             e.preventDefault();
