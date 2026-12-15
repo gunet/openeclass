@@ -57,7 +57,7 @@
                                                 </div>
                                                 <div class='col-md-9 col-12 title-default-line-height'>
                                                     @if(!empty($r->title))
-                                                        {!! $r->title !!}
+                                                        {{ $r->title }}
                                                     @else
                                                         {{ trans('langNoInfoAvailable') }}
                                                     @endif
@@ -71,7 +71,7 @@
                                                 </div>
                                                 <div class='col-md-9 col-12 title-default-line-height'>
                                                     @if(!empty($r->comments))
-                                                        {!! $r->comments !!}
+                                                        {!! standard_text_escape($r->comments) !!}
                                                     @else
                                                         {{ trans('langNoInfoAvailable') }}
                                                     @endif
@@ -227,7 +227,7 @@
                                                                             'url' => "#",
                                                                             'icon' => 'fa-solid fa-comments',
                                                                             'icon-class' => "add-comments",
-                                                                            'icon-extra' => "data-bs-toggle='modal' data-bs-target='#doComments' data-id='{$doc->id}' data-fileTitle='{$doc->fileTitle}' data-fileCreator='{$doc->creator}' data-forUserId='{$doc->user_sender}' data-commentDoc='{$doc->deliverable_comment}'",
+                                                                            'icon-extra' => "data-bs-toggle='modal' data-bs-target='#doComments' data-id='{$doc->id}' data-fileTitle='" . q($doc->fileTitle) . "' data-fileCreator='" . q($doc->creator) . "' data-forUserId='{$doc->user_sender}' data-commentDoc='{$doc->deliverable_comment}'",
                                                                             'show' => $is_consultant
                                                                         ),
                                                                         array(
@@ -514,8 +514,8 @@
             var file_creator = $(this).attr('data-fileCreator');
             var user_sender = $(this).attr('data-forUserId');
             var comment_doc = $(this).attr('data-commentDoc');
-            document.getElementById("fileTitle").innerHTML = file_title;
-            document.getElementById("fileCreator").innerHTML = file_creator;
+            document.getElementById("fileTitle").textContent = file_title;
+            document.getElementById("fileCreator").textContent = file_creator;
             document.getElementById("forUserId").value = user_sender;
             document.getElementById("comment_deliverable").value = comment_doc;
         });
@@ -533,7 +533,7 @@
         e.preventDefault();
         var fileURL = $(this).attr('href');
         var downloadURL = $(this).prev('input').val();
-        var fileTitle = $(this).attr('title');
+        var fileTitle = q($(this).attr('title'));
 
         // BUTTONS declare
         var bts = {

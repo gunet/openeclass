@@ -53,7 +53,7 @@ function list_teleconferences($sid) {
                 $disabled = '';
             }
             if (!empty($entry['description'])) {
-                $description_text = "<div class='text-muted'>" . $entry['description'] . "</div>";
+                $description_text = "<div class='text-muted'>" . standard_text_escape($entry['description']) . "</div>";
             } else {
                 $description_text = '';
             }

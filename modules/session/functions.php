@@ -281,7 +281,7 @@ function insert_session_docs($sid) {
             if (empty($file->comment)) {
                 $comment = '';
             } else {
-                $comment = $file->comment;
+                $comment = purify($file->comment);
             }
 
             $q = Database::get()->query("INSERT INTO session_resources SET session_id = ?d, type='doc',
@@ -312,7 +312,7 @@ function insert_session_tc($sid) {
 
             $q =  Database::get()->query("INSERT INTO session_resources SET session_id = ?d, type='tc', title = ?s, comments = ?s,
                                         visible = 1, `order` = ?d, `date` = " . DBHelper::timeAfter() . ", res_id = ?d",
-                                            $sid, $tc->title, $tc->description, $order, $tc->id);
+                                            $sid, $tc->title, purify($tc->description), $order, $tc->id);
         }
 
     }
@@ -347,7 +347,7 @@ function insert_session_work($sid) {
                                     visible = ?d,
                                     `order` = ?d,
                                     `date` = " . DBHelper::timeAfter() . ",
-                                    res_id = ?d", $sid, $work->title, $work->description, $visibility, $order, $work->id);
+                                    res_id = ?d", $sid, $work->title, purify($work->description), $visibility, $order, $work->id);
         }
 
     }
@@ -487,7 +487,7 @@ function show_session_resources($sid)
                     e.preventDefault();
                     var fileURL = $(this).attr('href');
                     var downloadURL = $(this).prev('input').val();
-                    var fileTitle = $(this).attr('title');
+                    var fileTitle = q($(this).attr('title'));
                     var buttons = {};
                     if (downloadURL) {
                         buttons.download = {
@@ -828,7 +828,7 @@ function show_session_doc($title, $comments, $resource_id, $file_id) {
         } else {
             $image = choose_image('.' . $file->format);
             $download_hidden_link = '';
-            $link = "<a class='link-color' href='{$urlServer}modules/session/resource_space.php?course=$course_code&session=$sessionID&resource_id=$resource_id&file_id=$file_id'>$title</a>";
+            $link = "<a class='link-color' href='{$urlServer}modules/session/resource_space.php?course=$course_code&session=$sessionID&resource_id=$resource_id&file_id=$file_id'>" . q($title) . "</a>";
         }
     }
     $class_vis = ($status == '0' or $status == 'del') ? ' class="not_visible"' : '';
@@ -1031,8 +1031,6 @@ function show_session_tc($title, $comments, $resource_id, $tc_id, $visibility) {
             }
         }
 
-        $resourse_info = Database::get()->querySingle("SELECT title,comments FROM session_resources WHERE id = ?d",$resource_id);
-        $new_title = $resourse_info->title;
         $new_meeting_id = $tc->meeting_id;
         $new_att_pw = $tc->att_pw;
         $unlock_interval = $tc->unlock_interval;
@@ -1057,7 +1055,7 @@ function show_session_tc($title, $comments, $resource_id, $tc_id, $visibility) {
         if($is_consultant){
             $locked = '';
         }
-        $bbblink = $urlServer . "modules/tc/index.php?course=$course_code&amp;choice=do_join&amp;meeting_id=$new_meeting_id&amp;title=" . urlencode($new_title) . "&amp;att_pw=$new_att_pw";
+        $bbblink = $urlServer . "modules/tc/index.php?course=$course_code&amp;choice=do_join&amp;meeting_id=$new_meeting_id&amp;title=" . urlencode($title) . "&amp;att_pw=$new_att_pw";
         if ($is_consultant) {
             $bbblink .= '&amp;mod_pw=' . urlencode($tc->mod_pw);
         }
@@ -1069,11 +1067,11 @@ function show_session_tc($title, $comments, $resource_id, $tc_id, $visibility) {
         if (!$module_visible) {
             $tclink .= " <i>($langInactiveModule)</i>&nbsp;";
         }
-        $tclink .= "$new_title</a>";
+        $tclink .= q($title) . '</a>';
         $imagelink = icon('fa-exchange');
 
-        if (!empty($resourse_info->comments)) {
-            $comment_box = "&nbsp;$resourse_info->comments";
+        if (!empty($comments)) {
+            $comment_box = "&nbsp;$comments";
         }
     }
 
@@ -2153,7 +2151,7 @@ function display_session_activities($element, $id, $session_id = 0) {
                                                         $selected = Database::get()->querySingle("SELECT id FROM badge_criterion WHERE badge = ?d
                                                                                                         AND activity_type = ?d AND resource = ?d", $badge_id, $r->type, $r->res_id);
                                                         $tool_content .= "<tr>
-                                                                            <td>$r->title</td>
+                                                                            <td>" . q($r->title) . "</td>
                                                                             <td class='text-center'>$iconCompletion</td>
                                                                             <td>
                                                                                 <div class='d-flex justify-content-end'>
@@ -2275,7 +2273,7 @@ function display_session_activities($element, $id, $session_id = 0) {
                                                                                     $resource_data = get_resource_details($element, $details->id, $session_id);
                                                                                     $tool_content .= "
                                                                                     <tr>
-                                                                                        <td>".$resource_data['title']."</td>
+                                                                                        <td>" . q($resource_data['title']) . "</td>
                                                                                         <td>". $resource_data['type']."</td>";
 
                                                                                     $tool_content .= "<td class='text-end'>".
@@ -3885,12 +3883,12 @@ function session_completed_resources_by_user($sid,$cid,$user){
                     }
                     $resource_info = "<div class='d-flex justify-content-start align-items-start gap-2'>
                                             <div class='Success-200-cl'>&#10004;</div>" .
-                                            "<div>" . $info_cr->title . $comments_by_consultant . "</div>
+                                            "<div>" . q($info_cr->title) . $comments_by_consultant . "</div>
                                       </div>";
                 } else {
                     $resource_info = "<div class='d-flex justify-content-start align-items-start gap-2'>
                                             <div class='Accent-200-cl'>&#x2718;</div>" .
-                                            "<div>" . $info_cr->title . $comments_by_consultant . "</div>
+                                            "<div>" . q($info_cr->title) . $comments_by_consultant . "</div>
                                       </div>";
                 }
 
@@ -3907,12 +3905,12 @@ function session_completed_resources_by_user($sid,$cid,$user){
                 if($completed_cr){
                     $resource_info = "  <div class='d-flex justify-content-start align-items-start gap-2'>
                                             <div class='Success-200-cl'>&#10004;</div>" .
-                                            "<div>" . $info_cr->title . "</div>
+                                            "<div>" . q($info_cr->title) . "</div>
                                         </div>";
                 }else{
                     $resource_info = "  <div class='d-flex justify-content-start align-items-start gap-2'>
                                             <div class='Accent-200-cl'>&#x2718;</div>" .
-                                            "<div>" . $info_cr->title . "</div>
+                                            "<div>" . q($info_cr->title) . "</div>
                                         </div>";
                 }
 
@@ -4058,7 +4056,7 @@ function show_completed_resources($sid,$cid,$user){
                                                                 AND type = ?s
                                                                 AND is_completed = ?d",$sid,$c->resource,$user,'doc',1);
 
-                    $resource_info = Database::get()->querySingle("SELECT title FROM session_resources WHERE res_id = ?d",$info_cr->doc_id)->title;
+                    $resource_info = q(Database::get()->querySingle("SELECT title FROM session_resources WHERE res_id = ?d",$info_cr->doc_id)->title);
 
                 }elseif($c->activity_type == 'tc-completed'){
                     $info_cr = database::get()->querySingle("SELECT title FROM session_resources
@@ -4069,7 +4067,7 @@ function show_completed_resources($sid,$cid,$user){
                                                                 AND is_completed = ?d
                                                                 AND res_id = ?d",$sid,0,0,'tc',0,$c->resource);
 
-                    $resource_info = $info_cr->title;
+                    $resource_info = q($info_cr->title);
 
                 }elseif($c->activity_type == 'meeting-completed'){
                     $resource_info = "$langCompletedSessionMeeting";
@@ -4131,11 +4129,11 @@ function informConsultantAboutDeliverable($sid,$fromSimpleUser,$aboutDeliverable
                         <ul id='forum-category'>
                             <li>
                                 <span><b>$langStudent: </b></span>
-                                <span>$simpleUsertInfo->givenname&nbsp;$simpleUsertInfo->surname</span>
+                                <span>" . q($simpleUsertInfo->givenname) . "&nbsp;" . q($simpleUsertInfo->surname) . "</span>
                             </li>
                             <li>
                                 <span><b>$langAboutDeliverable: </b></span>
-                                <span>$deliverableInfo->title</span>
+                                <span>" . q($deliverableInfo->title) . "</span>
                             </li>
                         </ul>
                     </div>

@@ -144,7 +144,7 @@ if ($is_consultant) {
                                 } else {
                                     $titleR = "$langWithAttendanceRegistrationByConsultant";
                                 }
-                                $message_q .= "<ul style='margin-bottom: 0px;'><li>$langTheResource&nbsp;<strong>$titleR</strong>&nbsp;$langAlreadyUsedSession</li></ul>";
+                                $message_q .= "<ul style='margin-bottom: 0px;'><li>$langTheResource&nbsp;<strong>" . q($titleR) . "</strong>&nbsp;$langAlreadyUsedSession</li></ul>";
                             }
                         }
                     } else {
@@ -190,7 +190,7 @@ if ($is_consultant) {
                         } else {
                             $titleR = "$langWithAttendanceRegistrationByConsultant";
                         }
-                        $message_q .= "<ul style='margin-bottom: 0px;'><li>$langTheResource&nbsp;<strong>$titleR</strong>&nbsp;$langAlreadyUsedSession</li></ul>";
+                        $message_q .= "<ul style='margin-bottom: 0px;'><li>$langTheResource&nbsp;<strong>" . q($titleR) . "</strong>&nbsp;$langAlreadyUsedSession</li></ul>";
                     }
                 }
             }

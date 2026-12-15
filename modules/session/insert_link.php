@@ -151,7 +151,7 @@ function insert_session_link($sid) {
             $link = Database::get()->querySingle("SELECT * FROM link WHERE course_id = ?d AND id = ?d", $course_id, $link_id);
             $q = Database::get()->query("INSERT INTO session_resources SET session_id = ?d, type = 'link', title = ?s,
                                         comments = ?s, visible = 1, `order` = ?d, `date` = " . DBHelper::timeAfter() . ", res_id = ?d",
-                            $sid, $link->title, $link->description, $order, $link->id);
+                            $sid, $link->title, purify($link->description), $order, $link->id);
         }
     }
 

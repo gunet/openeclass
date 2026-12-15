@@ -1453,6 +1453,8 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
            $langBBBScheduleSessionInfoJoin, $langTheU, $langNotFound,
            $langDescription, $course_code, $course_id, $urlServer, $uid, $is_admin;
 
+    $desc = purify($desc);
+
     // Groups of participants per session
     $r_group = '';
     if (isset($_POST['groups']) and count($_POST['groups']) > 0) {

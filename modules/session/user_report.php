@@ -498,7 +498,7 @@ if (isset($_GET['u'])) { //  stats per user
                 if($c->activity_type == 'document-submit'){
                     $tDoc = Database::get()->querySingle("SELECT * FROM session_resources WHERE res_id = ?d AND session_id = ?d",$c->resource,$sid);
                     if($tDoc){
-                        $titleDoc = $tDoc->title ?? $langTools." : ".$titleSession;
+                        $titleDoc = q($tDoc->title ?? $langTools." : ".$titleSession);
                         $titleCr = $titleDoc;
                         $completion = Database::get()->querySingle("SELECT is_completed,deliverable_comments FROM session_resources 
                                                                     WHERE doc_id = ?d AND from_user = ?d AND session_id = ?d",$c->resource, $u, $sid);
@@ -510,7 +510,7 @@ if (isset($_GET['u'])) { //  stats per user
                 }elseif($c->activity_type == 'tc-completed'){
                     $tc = Database::get()->querySingle("SELECT * FROM session_resources WHERE res_id = ?d",$c->resource);
                     if($tc){
-                        $titleTc = $tc->title ?? $langTools." : ".$titleSession;
+                        $titleTc = q($tc->title ?? $langTools." : ".$titleSession);
                         $titleCr = $titleTc;
                         $completion = Database::get()->querySingle("SELECT id FROM user_badge_criterion 
                                                                     WHERE user = ?d AND badge_criterion = ?d", $u, $c->id);

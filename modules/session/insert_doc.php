@@ -226,7 +226,7 @@ function upload_file($sid){
                                                             <select class='form-select' name='refers_to_resource' id='refers_to_resource'>";
                                                                 foreach($resources as $r){
                                                                     $tool_content .= "
-                                                                    <option value='$r->res_id'>$r->title</option>";
+                                                                    <option value='$r->res_id'>" . q($r->title) . "</option>";
                                                                 }
                                         $tool_content .= "  </select>
                                                         </div>
