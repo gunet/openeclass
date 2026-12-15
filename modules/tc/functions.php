@@ -1269,6 +1269,23 @@ function webex_join_error_message($session): string
 }
 
 /**
+ * @brief get the e-mail to give to Webex for a user joining a meeting. Webex requires one, so a neutral address
+ * is used if the user has none, or if it isn't verified and so may belong to someone else.
+ * @param int $user_id
+ * @return string
+ */
+function webex_participant_email($user_id): string
+{
+    global $urlServer;
+
+    $email = uid_to_email($user_id);
+    if ($email && (!get_config('email_verification_required') || get_mail_ver_status($user_id) == EMAIL_VERIFIED)) {
+        return $email;
+    }
+    return "user$user_id@" . parse_url($urlServer, PHP_URL_HOST);
+}
+
+/**
  * @brief join the Webex meeting of a session created via the API, as the current user.
  * Redirects to Webex, unless the user has to choose how to join.
  *
@@ -1279,7 +1296,7 @@ function webex_join_error_message($session): string
  */
 function join_webex_session($session): string
 {
-    global $course_id, $course_code, $uid, $is_editor, $urlServer, $urlAppend, $langBBBDisabled,
+    global $course_id, $course_code, $uid, $is_editor, $urlAppend, $langBBBDisabled,
         $langBBBNotStarted, $langBBBHasEnded, $langNoAccessPrivilages, $langWebexInProgress,
         $langWebexJoinAsParticipant, $langWebexJoinAsHost;
 
@@ -1320,9 +1337,7 @@ function join_webex_session($session): string
         } else {
             $as_host = true;
         }
-        // Webex requires an e-mail, but the user may not have one
-        $email = $_SESSION['email'] ?: "user$uid@" . parse_url($urlServer, PHP_URL_HOST);
-        $link = webex_join_link($session, $email, "$_SESSION[givenname] $_SESSION[surname]", $as_host);
+        $link = webex_join_link($session, webex_participant_email($uid), "$_SESSION[givenname] $_SESSION[surname]", $as_host);
     } catch (Exception $e) {
         error_log("Webex API: joining meeting $session->meeting_id failed: " . $e->getMessage());
         return "<div class='col-12'><div class='alert alert-warning'><i class='fa-solid fa-triangle-exclamation fa-lg'></i><span>" .
