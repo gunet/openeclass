@@ -116,7 +116,7 @@ if (isset($_POST['submit'])) {
             $param->persistValue();
         }
         $webexRepo->storeTokens(null);
-        Database::get()->query("UPDATE tc_servers SET webapp = ?s WHERE `type` = 'webex'", $app::CUSTOM);
+        Database::get()->query("UPDATE tc_servers SET webapp = ?s, enable_recordings = 'false' WHERE `type` = 'webex'", $app::CUSTOM);
         Session::Messages($langFileUpdatedSuccess, 'alert-info');
     } else {
         $oldClientId = $app->getParam($app::CLIENT_ID)->value();
@@ -163,6 +163,7 @@ if (isset($_POST['submit'])) {
         } else {
             $enabled = 'false';
         }
+        $recordings = $webapp == $app::API ? 'true' : 'false';
         if ($_POST['enabledcourses'] == 0) {
             $all_courses = 1;
         } else {
@@ -172,12 +173,12 @@ if (isset($_POST['submit'])) {
         $tc_sql = Database::get()->querySingle("SELECT id FROM tc_servers WHERE `type` = 'webex'");
         if ($tc_sql) {
             $tc_id = $tc_sql->id;
-            Database::get()->query("UPDATE tc_servers SET enabled = ?s, all_courses = ?s, webapp = ?s WHERE id = ?d",
-                $enabled, $all_courses, $webapp, $tc_id);
+            Database::get()->query("UPDATE tc_servers SET enabled = ?s, all_courses = ?s, webapp = ?s, enable_recordings = ?s WHERE id = ?d",
+                $enabled, $all_courses, $webapp, $recordings, $tc_id);
         } else {
-            $tc_sql = Database::get()->query("INSERT INTO tc_servers (`type`, hostname, api_url, enabled, all_courses, webapp)
-                                            VALUES('webex', ?s, ?s, ?s, ?s, ?s)",
-                $app::WEBEXDEFAULURL, $app::WEBEXDEFAULURL, $enabled, $all_courses, $webapp);
+            $tc_sql = Database::get()->query("INSERT INTO tc_servers (`type`, hostname, api_url, enabled, all_courses, webapp, enable_recordings)
+                                            VALUES('webex', ?s, ?s, ?s, ?s, ?s, ?s)",
+                $app::WEBEXDEFAULURL, $app::WEBEXDEFAULURL, $enabled, $all_courses, $webapp, $recordings);
             $tc_id = $tc_sql->lastInsertID;
         }
 

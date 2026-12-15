@@ -112,6 +112,14 @@ if ($server_type == 'bbb') { // bbb server
 } elseif ($server_type == 'zoom') { // zoom
     $host = Database::get()->querySingle("SELECT hostname FROM tc_servers WHERE id = ?d", $server_id)->hostname;
     header("Location: " . zoom_participant_link($host, $q));
+} elseif ($server_type == 'webex' && is_webex_api_session($q)) { // webex, using the API
+    $email = $_GET['username'];
+    try {
+        header('Location: ' . webex_join_link($q, $email, !empty($names[$email]) ? $names[$email] : $email));
+    } catch (Exception $e) {
+        error_log("Webex API: joining meeting $meeting_id failed: " . $e->getMessage());
+        display_message(webex_join_error_message($q));
+    }
 } elseif ($server_type == 'webex') { // webex
     header("Location: " . $meeting_id);
 }

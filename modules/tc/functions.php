@@ -23,11 +23,13 @@ use modules\tc\Zoom\Api\Service;
 use modules\tc\Zoom\Api\Repository;
 use modules\tc\Zoom\User\ZoomUser;
 use modules\tc\Zoom\User\ZoomUserRepository;
+use modules\tc\Webex\Api\Repository as WebexRepository;
 require_once 'bbb-api.php';
 require_once 'modules/tc/Zoom/Api/Service.php';
 require_once 'modules/tc/Zoom/Api/Repository.php';
 require_once 'modules/tc/Zoom/User/ZoomUser.php';
 require_once 'modules/tc/Zoom/User/ZoomUserRepository.php';
+require_once 'modules/tc/Webex/Api/Repository.php';
 
 
 /**
@@ -112,8 +114,8 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
         $langGoToWebexLink, $urlServer, $langZoomUserNotFound, $langImgFormsDes,
         $langSelect, $langForm, $langOpenNewTab, $langBasicItems, $langTcBasicInfo,
         $langWorkDates, $langTcScheduleInfo, $langTcSettings, $langTcSettingsInfo,
-        $langTcParticipantsInfo, $langTcExternalUsersInfo, $langTcBBBOptions, $langTcBBBOptionsInfo;
-
+        $langTcParticipantsInfo, $langTcExternalUsersInfo, $langTcBBBOptions, $langTcBBBOptionsInfo,
+        $langWebexMeetingInfo, $langWebexDurationInfo, $langWebexEndInPast;
 
     $BBBEndDate = Session::has('BBBEndDate') ? Session::get('BBBEndDate') : "";
     $enableEndDate = Session::has('enableEndDate') ? Session::get('enableEndDate') : ($BBBEndDate ? 1 : 0);
@@ -244,6 +246,32 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
             return;
     }
 
+    // Is this a session whose meeting is managed via the Webex API?
+    $webex_api = $tc_type == 'webex' && ($session_id > 0 ? is_webex_api_session($row) : webex_api_enabled());
+    $webex_host = '';
+    if ($webex_api) {
+        if ($session_id > 0) {
+            $webex_host = webex_session_options($row)['webexHost'] ?? '';
+        } else {
+            $webex_host = require_webex_host_email($uid);
+            $record = false;
+            $BBBEndDate = (clone $start_date)->modify('+1 hour')->format('d-m-Y H:i');
+        }
+        $posted = Session::get('tc_session_form');
+        if ($posted) { // the form was submitted but could not be saved
+            $value_title = q($posted['title']);
+            $textarea = rich_text_editor('desc', 4, 20, $posted['desc'], options: ['id' => 'desc']);
+            $start_session = q($posted['start_session']);
+            $BBBEndDate = q($posted['BBBEndDate'] ?? '');
+            $unlock_interval = $posted['minutes_before'];
+            $status = $posted['status'];
+            $record = ($posted['record'] ?? '') == 'true';
+            $value_session_users = q($posted['sessionUsers']);
+            $r_group = $posted['groups'] ?? [];
+            $data_external_users = json_decode($posted['external_users'] ?? '') ?: [];
+        }
+    }
+
     if (isset($_GET['choice']) and $_GET['choice'] == 'edit') {
         $disabled = 'disabled';
     } else {
@@ -346,7 +374,10 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
             }
         }
 
-        if ($tc_type == 'webex') { // webex
+        if ($webex_api) { // webex, using the API
+            $tool_content .= "<div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><span>" .
+                sprintf($langWebexMeetingInfo, '<strong>' . q($webex_host) . '</strong>') . "</span></div>";
+        } elseif ($tc_type == 'webex') { // webex, using a link entered by the user
             if (isset($_GET['add'])) {
                 $tool_content .= "<div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><span>$langGoToWebexLink</span></div>";
                 $tool_content .= "<div class='form-group col-sm-12 d-flex justify-content-center'><a class='btn submitAdminBtn' href='$hostname' target='_blank' aria-label='$langOpenNewTab'>$langGoToWebexLinkText</a></div>";
@@ -372,28 +403,40 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
             </div>
         </div>
         $accordion_item_end
-        " . $accordion_item('tcSchedule', 'fa-regular fa-calendar', $langWorkDates, $langTcScheduleInfo) . "
+        " . $accordion_item('tcSchedule', 'fa-regular fa-calendar', $langWorkDates, $langTcScheduleInfo, $webex_api ? 'show' : '') . "
         <div class='form-group'>
             <label for='start_session' class='col-sm-12 control-label-notes'>$langStart</label>
             <div class='col-sm-12'>
                 <input class='form-control' type='text' name='start_session' id='start_session' value='$start_session'>
             </div>
         </div>";
-        $tool_content .= "<div class='input-append date form-group".(Session::getError('BBBEndDate') ? " has-error" : "")." mt-4' id='enddatepicker' data-date='$BBBEndDate' data-date-format='dd-mm-yyyy'>
-            <label for='BBBEndDate' class='col-sm-12 control-label-notes'>$langNewBBBSessionEnd</label>
-            <div class='col-sm-12'>
-                <div class='input-group'>
-                    <span class='input-group-addon'>
-                        <label class='label-container' aria-label='$langSelect'>
-                        <input class='mt-0' type='checkbox' id='enableEndDate' name='enableEndDate' value='1'".($enableEndDate ? ' checked' : '').">
-                        <span class='checkmark'></span></label>
-                    </span>
-                    <span class='add-on2'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
-                    <input class='form-control mt-0' name='BBBEndDate' id='BBBEndDate' type='text' value='$BBBEndDate'".($enableEndDate ? '' : ' disabled').">
+        if ($webex_api) { // end date is required
+            $tool_content .= "<div class='form-group mt-4'>
+                <label for='BBBEndDate' class='col-sm-12 control-label-notes'>$langNewBBBSessionEnd <span class='asterisk Accent-200-cl'>(*)</span></label>
+                <div class='col-sm-12'>
+                    <input type='hidden' name='enableEndDate' value='1'>
+                    <input class='form-control' name='BBBEndDate' id='BBBEndDate' type='text' value='$BBBEndDate' aria-describedby='webexDurationInfo' aria-required='true'>
+                    <span class='help-block' id='webexDurationInfo'>$langWebexDurationInfo</span>
                 </div>
-                <span class='help-block'>".(Session::hasError('BBBEndDate') ? Session::getError('BBBEndDate') : "&nbsp;&nbsp;&nbsp;<i class='fa fa-share fa-rotate-270'></i> $langBBBEndHelpBlock")."</span>
-            </div>
-        </div>
+            </div>";
+        } else {
+            $tool_content .= "<div class='input-append date form-group".(Session::getError('BBBEndDate') ? " has-error" : "")." mt-4' id='enddatepicker' data-date='$BBBEndDate' data-date-format='dd-mm-yyyy'>
+                <label for='BBBEndDate' class='col-sm-12 control-label-notes'>$langNewBBBSessionEnd</label>
+                <div class='col-sm-12'>
+                    <div class='input-group'>
+                        <span class='input-group-addon'>
+                            <label class='label-container' aria-label='$langSelect'>
+                            <input class='mt-0' type='checkbox' id='enableEndDate' name='enableEndDate' value='1'".($enableEndDate ? ' checked' : '').">
+                            <span class='checkmark'></span></label>
+                        </span>
+                        <span class='add-on2'><i class='fa-regular fa-calendar Neutral-600-cl'></i></span>
+                        <input class='form-control mt-0' name='BBBEndDate' id='BBBEndDate' type='text' value='$BBBEndDate'".($enableEndDate ? '' : ' disabled').">
+                    </div>
+                    <span class='help-block'>".(Session::hasError('BBBEndDate') ? Session::getError('BBBEndDate') : "&nbsp;&nbsp;&nbsp;<i class='fa fa-share fa-rotate-270'></i> $langBBBEndHelpBlock")."</span>
+                </div>
+            </div>";
+        }
+        $tool_content .= "
         <div class='form-group mt-4'>
             <label for='minutes_before' class='col-sm-12 control-label-notes'>$langBBBSessionAvailable</label>
             <div class='col-sm-12'>" . selection(array(10 => '10', 15 => '15', 30 => '30'), 'minutes_before', $unlock_interval, "id='minutes_before'") . "
@@ -418,7 +461,7 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
             </div>
         </div>";
         $en_recordings = has_enable_recordings($server_id);
-        if ($en_recordings == 'true') {
+        if ($en_recordings == 'true' && ($tc_type != 'webex' || $webex_api)) {
             $tool_content .= "<div class='form-group mt-4'>
                 <div class='col-sm-12 control-label-notes mb-2'>$langBBBRecord</div>
                 <div class='col-sm-12'>
@@ -706,6 +749,48 @@ function tc_session_form($session_id = 0, $tc_type = 'bbb') {
             chkValidator.addValidation('title', 'req', '".js_escape($langBBBAlertTitle)."');
             chkValidator.addValidation('sessionUsers', 'req', '".js_escape($langBBBAlertMaxParticipants)."');
             chkValidator.addValidation('sessionUsers', 'numeric', '".js_escape($langBBBAlertMaxParticipants)."');
+
+            " . ($webex_api ? "
+            // Webex limits: the end date is required and the duration is limited
+            (function () {
+                const parseDate = function (value) {
+                    const m = /^(\d{1,2})-(\d{1,2})-(\d{4}) (\d{1,2}):(\d{2})\$/.exec(value.trim());
+                    return m ? new Date(m[3], m[2] - 1, m[1], m[4], m[5]) : null;
+                };
+                const formatDate = function (date) {
+                    const pad = n => String(n).padStart(2, '0');
+                    return pad(date.getDate()) + '-' + pad(date.getMonth() + 1) + '-' + date.getFullYear() +
+                        ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+                };
+                const startInput = $('#start_session'), endInput = $('#BBBEndDate');
+                let start = parseDate(startInput.val());
+                // keep the duration when the start changes
+                startInput.on('change', function () {
+                    const newStart = parseDate(startInput.val()), end = parseDate(endInput.val());
+                    if (newStart && start && end && end > start) {
+                        endInput.val(formatDate(new Date(end.getTime() + (newStart - start))));
+                        endInput.datetimepicker('update');
+                    }
+                    start = newStart || start;
+                });
+                chkValidator.addAddnlValidationFunction(function () {
+                    const from = parseDate(startInput.val()), to = parseDate(endInput.val());
+                    const minutes = from && to ? (to - from) / 60000 : 0;
+                    let message = '';
+                    if (minutes < " . WebexRepository::MIN_DURATION . " || minutes > " . WebexRepository::MAX_DURATION . ") {
+                        message = '" . js_escape($langWebexDurationInfo) . "';
+                    } else if (" . ($session_id > 0 ? 'false' : 'to <= new Date()') . ") {
+                        message = '" . js_escape($langWebexEndInPast) . "';
+                    }
+                    if (message) {
+                        $('#tcSchedule').collapse('show');
+                        alert(message);
+                        return false;
+                    }
+                    return true;
+                });
+            })();
+            " : '') . "
 
             // Set input with id #external_users with user data from sql
             let usrDataArray = " . json_encode($data_external_users) . ";
@@ -1011,6 +1096,269 @@ function delete_zoom_meeting($session): bool
 }
 
 /**
+ * @brief check if new Webex sessions are created via the Webex API
+ * @return bool
+ */
+function webex_api_enabled(): bool
+{
+    return (new WebexRepository(new Client()))->isEnabled();
+}
+
+/**
+ * @brief check if the Webex meeting of a session was created via the Webex API.
+ * Otherwise `meeting_id` is the meeting link entered by the user.
+ * @param object $session tc_session row
+ * @return bool
+ */
+function is_webex_api_session($session): bool
+{
+    return preg_match('/^[0-9a-f]{32}$/', (string) $session->meeting_id)
+        && isset(webex_session_options($session)['webexHost']);
+}
+
+/**
+ * @brief get the details of a meeting created via the Webex API
+ * @param object $session tc_session row
+ * @return array webexHost: e-mail of the host, webexHostUid: their user id, webexLink: generic link of the meeting
+ */
+function webex_session_options($session): array
+{
+    $options = $session->options ? @unserialize($session->options, ['allowed_classes' => false]) : [];
+    return is_array($options) ? $options : [];
+}
+
+/**
+ * @brief get the e-mail by which a user is known to Webex, or redirect with an error message if it can't be used
+ * @param int $user_id
+ * @return string
+ */
+function require_webex_host_email($user_id): string
+{
+    global $course_code, $urlAppend, $langWebexNoEmail, $langWebexEmailNotVerified;
+
+    $email = uid_to_email($user_id);
+    if (!$email) {
+        $error = $langWebexNoEmail;
+    } elseif (get_config('email_verification_required') && get_mail_ver_status($user_id) != EMAIL_VERIFIED) {
+        // otherwise they could create meetings in the name of someone else
+        $error = sprintf($langWebexEmailNotVerified, '<strong>' . q($email) . '</strong>',
+            "{$urlAppend}modules/auth/mail_verify_change.php?from_profile=true");
+    } else {
+        return $email;
+    }
+    Session::Messages($error, 'alert-warning');
+    redirect_to_home_page("modules/tc/index.php?course=$course_code");
+}
+
+/**
+ * @brief check the dates of a session against the limits of Webex meetings
+ * @param string|null $start_date
+ * @param string|null $end_date
+ * @param bool $is_new
+ * @return string error message, empty if they are valid
+ */
+function webex_dates_error($start_date, $end_date, $is_new): string
+{
+    global $langWebexDurationInfo, $langWebexEndInPast;
+
+    $minutes = $end_date ? (strtotime($end_date) - strtotime($start_date)) / 60 : 0;
+    if ($minutes < WebexRepository::MIN_DURATION || $minutes > WebexRepository::MAX_DURATION) {
+        return $langWebexDurationInfo;
+    }
+    return $is_new && strtotime($end_date) <= time() ? $langWebexEndInPast : '';
+}
+
+/**
+ * @brief return to the session form with an error message, keeping the submitted data
+ * @param string $error
+ * @param string $form_params
+ */
+function redirect_to_webex_form($error, $form_params)
+{
+    global $course_code;
+
+    Session::Messages($error, 'alert-danger');
+    Session::flash('tc_session_form', $_POST);
+    redirect_to_home_page("modules/tc/index.php?course=$course_code&tc_type=webex&$form_params");
+}
+
+/**
+ * @brief apply the changes of a session to its Webex meeting. Does nothing for other session types.
+ * @param object $session tc_session row, as it was before the update
+ * @param array $new_values any of title, description, start_date, end_date, record
+ * @return bool false if Webex could not be updated
+ */
+function update_webex_meeting($session, $new_values): bool
+{
+    if (!$session || !is_webex_api_session($session)) {
+        return true;
+    }
+    $values = [];
+    $changed = false;
+    foreach (['title', 'description', 'start_date', 'end_date', 'record'] as $field) {
+        $values[$field] = $old_value = (string) $session->$field;
+        if (array_key_exists($field, $new_values)) {
+            $values[$field] = (string) $new_values[$field];
+            if (str_ends_with($field, '_date')) {
+                $changed = $changed || strtotime($values[$field]) != strtotime($old_value);
+            } else {
+                $changed = $changed || $values[$field] !== $old_value;
+            }
+        }
+    }
+    if (!$changed || strtotime($values['end_date']) <= time()) { // a session in the past can't be joined anyway
+        return true;
+    }
+    $repository = new WebexRepository(new Client());
+    try {
+        $repository->updateMeeting($session->meeting_id, webex_session_options($session)['webexHost'], $values);
+        return true;
+    } catch (Exception $e) {
+        error_log("Webex API: update of meeting $session->meeting_id failed: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * @brief delete the Webex meeting of a session. Does nothing for other session types.
+ * @param object $session tc_session row
+ * @return bool false if the meeting could not be deleted from Webex
+ */
+function delete_webex_meeting($session): bool
+{
+    if (!$session || !is_webex_api_session($session)) {
+        return true;
+    }
+    $repository = new WebexRepository(new Client());
+    try {
+        $repository->deleteMeeting($session->meeting_id, webex_session_options($session)['webexHost']);
+        return true;
+    } catch (Exception $e) {
+        error_log("Webex API: deletion of meeting $session->meeting_id failed: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * @brief get a personal link for joining the Webex meeting of a session. The caller must have checked the user's access.
+ * @param object $session tc_session row
+ * @param string $email
+ * @param string $name
+ * @param bool $as_host start the meeting or take over the host role. Only for course editors.
+ * @return string
+ * @throws Exception
+ */
+function webex_join_link($session, $email, $name, $as_host = false): string
+{
+    return (new WebexRepository(new Client()))->getJoinLink($session->meeting_id,
+        webex_session_options($session)['webexHost'], $session->mod_pw, $email, $name, $as_host);
+}
+
+/**
+ * @brief message for users who can't get a personal link because of a problem with the Webex API,
+ * with the details they need to join without it. The caller must have checked the user's access.
+ * @param object $session tc_session row
+ * @return string
+ */
+function webex_join_error_message($session): string
+{
+    global $langWebexJoinError;
+
+    $link = q(webex_session_options($session)['webexLink'] ?? '');
+    return sprintf($langWebexJoinError, "<a href='$link'>$link</a>", '<strong>' . q($session->mod_pw) . '</strong>');
+}
+
+/**
+ * @brief join the Webex meeting of a session created via the API, as the current user.
+ * Redirects to Webex, unless the user has to choose how to join.
+ *
+ * Course editors start the meeting under their own name. If it is already in progress, starting it
+ * again takes the host role from whoever has it, so editors other than its owner are asked first.
+ * @param object $session tc_session row
+ * @return string page contents
+ */
+function join_webex_session($session): string
+{
+    global $course_id, $course_code, $uid, $is_editor, $urlServer, $urlAppend, $langBBBDisabled,
+        $langBBBNotStarted, $langBBBHasEnded, $langNoAccessPrivilages, $langWebexInProgress,
+        $langWebexJoinAsParticipant, $langWebexJoinAsHost;
+
+    $now = date('Y-m-d H:i:s');
+    $can_join = false;
+    if ($session->course_id != $course_id || !is_tc_participant($session)) {
+        $error = $langNoAccessPrivilages;
+    } elseif ($session->active != '1' || !is_active_tc_server('webex', $course_id)) {
+        $error = $langBBBDisabled;
+    } elseif (date_diff_in_minutes($session->start_date, $now) > $session->unlock_interval) {
+        $error = $langBBBNotStarted;
+    } elseif ($session->end_date && strtotime($session->end_date) < time()) {
+        $error = $langBBBHasEnded;
+    } else {
+        $can_join = true;
+    }
+    if (!$can_join) {
+        Session::Messages($error, 'alert-danger');
+        redirect_to_home_page("modules/tc/index.php?course=$course_code");
+    }
+
+    $options = webex_session_options($session);
+    $role = $_GET['role'] ?? '';
+    try {
+        if (!$is_editor || $role == 'participant') {
+            $as_host = false;
+        } elseif ($role == 'host' || $uid == $options['webexHostUid']) {
+            $as_host = true;
+        } elseif ((new WebexRepository(new Client()))->isMeetingInProgress($session->meeting_id, $options['webexHost'])) {
+            $url = "{$urlAppend}modules/tc/index.php?course=$course_code&amp;choice=do_join&amp;meeting_id=$session->meeting_id&amp;role=";
+            return "<div class='col-12'>
+                <div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><span>$langWebexInProgress</span></div>
+                <div class='d-flex gap-2 flex-wrap'>
+                    <a class='btn submitAdminBtn' href='{$url}participant'>$langWebexJoinAsParticipant</a>
+                    <a class='btn cancelAdminBtn' href='{$url}host'>$langWebexJoinAsHost</a>
+                </div>
+            </div>";
+        } else {
+            $as_host = true;
+        }
+        // Webex requires an e-mail, but the user may not have one
+        $email = $_SESSION['email'] ?: "user$uid@" . parse_url($urlServer, PHP_URL_HOST);
+        $link = webex_join_link($session, $email, "$_SESSION[givenname] $_SESSION[surname]", $as_host);
+    } catch (Exception $e) {
+        error_log("Webex API: joining meeting $session->meeting_id failed: " . $e->getMessage());
+        return "<div class='col-12'><div class='alert alert-warning'><i class='fa-solid fa-triangle-exclamation fa-lg'></i><span>" .
+            webex_join_error_message($session) . "</span></div></div>";
+    }
+    redirect($link);
+}
+
+/**
+ * @brief check if a session is addressed to the current user: they are an editor,
+ * in its participants or in a participating group, or it is for all users
+ * @param object $session tc_session row
+ * @return bool
+ */
+function is_tc_participant($session): bool
+{
+    global $is_editor, $course_code, $uid;
+
+    // Always allow access to editor switched to student view
+    if ($is_editor || (isset($_SESSION['student_view']) && $_SESSION['student_view'] == $course_code)) {
+        return true;
+    }
+    $participants = explode(',', $session->participants);
+    if (in_array('0', $participants) || in_array("$uid", $participants)) {
+        return true;
+    }
+    $groups = Database::get()->queryArray("SELECT group_id FROM group_members WHERE user_id = ?d", $uid);
+    foreach ($groups as $group) {
+        if (in_array("_$group->group_id", $participants)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * @brief insert scheduled session data into database
  * @param string $tc_type
  * @param type $title
@@ -1033,7 +1381,8 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
 {
 
     global $langBBBScheduledSession, $langBBBScheduleSessionInfo, $langZoomErrorUserNotFound,
-           $langZoomUpdateMeetingError,
+           $langZoomUpdateMeetingError, $langWebexUpdateMeetingError, $langWebexCreateMeetingError,
+           $langWebexHostNotFound,
            $langBBBScheduleSessionInfo2, $langBBBScheduleSessionInfo3,
            $langBBBScheduleSessionInfoJoin, $langTheU, $langNotFound,
            $langDescription, $course_code, $course_id, $urlServer, $uid, $is_admin;
@@ -1057,6 +1406,12 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
         $old_session = Database::get()->querySingle("SELECT * FROM tc_session WHERE id = ?d", $session_id);
         if ($tc_type == 'zoom' && !empty($old_session->options)) {
             $options = $old_session->options;
+        } elseif (is_webex_api_session($old_session)) {
+            $options = $old_session->options;
+            $error = webex_dates_error($start_session, $BBBEndDate, false);
+            if ($error) {
+                redirect_to_webex_form($error, 'choice=edit&id=' . getIndirectReference($session_id));
+            }
         }
 
         Database::get()->querySingle("UPDATE tc_session SET title = ?s, description = ?s, start_date = ?t, end_date = ?t,
@@ -1068,6 +1423,10 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
         if (!update_zoom_meeting($old_session, ['title' => $title, 'description' => $desc,
                                                 'start_date' => $start_session, 'record' => $record])) {
             Session::Messages($langZoomUpdateMeetingError, 'alert-warning');
+        }
+        if (!update_webex_meeting($old_session, ['title' => $title, 'description' => $desc, 'record' => $record,
+                                                 'start_date' => $start_session, 'end_date' => $BBBEndDate])) {
+            Session::Messages($langWebexUpdateMeetingError, 'alert-warning');
         }
 
         // logging
@@ -1262,7 +1621,39 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
             }
 
         } elseif ($tc_type == 'webex') {
-            $meeting_id = $options;
+            if (webex_api_enabled()) {
+                $webex_host = require_webex_host_email($uid);
+                $form_params = 'add=1&for_session=' . intval($session_module_id);
+                $error = webex_dates_error($start_session, $BBBEndDate, true);
+                if ($error) {
+                    redirect_to_webex_form($error, $form_params);
+                }
+                try {
+                    $meeting = (new WebexRepository(new Client()))->createMeeting($webex_host, [
+                        'title' => $title,
+                        'description' => $desc,
+                        'start_date' => $start_session,
+                        'end_date' => $BBBEndDate,
+                        'record' => $record]);
+                } catch (Exception $e) {
+                    error_log('Webex API: creation of meeting failed: ' . $e->getMessage());
+                    $error = $e->getCode() == 404 ?
+                        sprintf($langWebexHostNotFound, '<strong>' . q($webex_host) . '</strong>') :
+                        $langWebexCreateMeetingError . ' ' . q($e->getMessage());
+                    redirect_to_webex_form($error, $form_params);
+                }
+                $meeting_id = $meeting->id;
+                $meeting_password = $meeting->password ?? '';
+                $options = serialize([
+                    'webexHost' => $webex_host,
+                    'webexHostUid' => $uid,
+                    'webexLink' => $meeting->webLink ?? '']);
+            } else { // link entered by the user
+                $meeting_id = $options;
+                $meeting_password = '';
+                $record = 'false';
+                $options = null;
+            }
             $q = Database::get()->query("INSERT INTO tc_session
                 SET course_id = ?d,
                     title = ?s,
@@ -1274,16 +1665,17 @@ function add_update_tc_session($tc_type, $title, $desc, $start_session, $BBBEndD
                     running_at = ?d,
                     meeting_id = ?s,
                     mod_pw = ?s,
-                    att_pw = ?s,
+                    att_pw = '',
                     unlock_interval = ?s,
                     external_users = ?s,
                     participants = ?s,
-                    record = 'false',
-                    sessionUsers = ?s",
+                    record = ?s,
+                    sessionUsers = ?s,
+                    options = ?s,
+                    id_session = ?d",
                 $course_id, $title, $desc, $start_session, $BBBEndDate,
-                $status, $server_id,
-                $meeting_id, '', '',
-                $minutes_before, $external_users, $r_group, $sessionUsers);
+                $status, $server_id, $meeting_id, $meeting_password,
+                $minutes_before, $external_users, $r_group, $record, $sessionUsers, $options, $session_module_id);
         }
 
         // logging
@@ -1457,7 +1849,6 @@ function tc_session_details() {
 
     load_js('trunk8');
 
-    $myGroups = Database::get()->queryArray("SELECT group_id FROM group_members WHERE user_id=?d", $_SESSION['uid']);
     $activeClause = $is_editor? '': "AND active = '1'";
     $result = Database::get()->queryArray("SELECT * FROM tc_session WHERE course_id = ?s $activeClause
                                                 ORDER BY start_date DESC", $course_id);
@@ -1621,25 +2012,7 @@ function tc_session_details() {
                             )) .
                     "</td></tr>";
             } else {
-                $access = FALSE;
-                // Allow access to session only if user is in participant group or session is scheduled for everyone
-                $r_group = explode(",", $row->participants);
-                if (in_array('0', $r_group)) { // all users
-                    $access = TRUE;
-                } else {
-                    if (in_array("$uid", $r_group)) { // user search
-                        $access = TRUE;
-                    } else {
-                        foreach ($myGroups as $user_gid) { // group search
-                            if (in_array("_$user_gid->group_id", $r_group)) {
-                                $access = TRUE;
-                            }
-                        }
-                    }
-                }
-
-                // Always allow access to editor switched to student view
-                $access = $access || (isset($_SESSION['student_view']) and $_SESSION['student_view'] == $course_code);
+                $access = is_tc_participant($row);
 
                 if ($access) {
                     if (!$headingsSent) {
@@ -1718,12 +2091,15 @@ function enable_tc_session($id)
  */
 function delete_tc_session($id)
 {
-    global $langBBBDeleteSuccessful, $langZoomDeleteMeetingError, $course_code, $course_id;
+    global $langBBBDeleteSuccessful, $langZoomDeleteMeetingError, $langWebexDeleteMeetingError, $course_code, $course_id;
 
     $tc_session = Database::get()->querySingle("SELECT * FROM tc_session WHERE id = ?d", $id);
     $tc_title = $tc_session->title;
     if (!delete_zoom_meeting($tc_session)) {
         Session::Messages($langZoomDeleteMeetingError, 'alert-warning');
+    }
+    if (!delete_webex_meeting($tc_session)) {
+        Session::Messages($langWebexDeleteMeetingError, 'alert-warning');
     }
     Database::get()->querySingle("DELETE FROM tc_session WHERE id = ?d", $id);
     Log::record($course_id, MODULE_ID_TC, LOG_DELETE, array('id' => $id,
@@ -2640,6 +3016,12 @@ function get_tc_link($tc_id) {
 
     switch ($tc_type) {
         case 'webex':
+            if (is_webex_api_session($tc_session_data)) {
+                $tc_link = $urlServer . "modules/tc/index.php?course=$course_code&choice=do_join&meeting_id=$tc_session_data->meeting_id";
+            } else {
+                $tc_link = $tc_session_data->meeting_id;
+            }
+            break;
         case 'googlemeet':
         case 'microsoftteams':
             $tc_link = $tc_session_data->meeting_id;

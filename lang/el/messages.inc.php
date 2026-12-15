@@ -5982,6 +5982,7 @@ $langBBBlockSettingsHideUserList = "Απόκρυψη λίστας χρηστών
 $langBBBHideParticipants = "Απόκρυψη συμμετεχόντων";
 $langBBBEnableRecordings = 'Δυνατότητα καταγραφής βιντεοδιαλέξεων';
 
+$langBBBDisabled = "Η τηλεσυνεργασία δεν είναι ενεργή";
 $langBBBNotStarted = "Η τηλεσυνεργασία δεν έχει ξεκινήσει ακόμα";
 $langBBBHasEnded = "Η τηλεσυνεργασία έχει ολοκληρωθεί";
 $langNoBBBSesssions = "Δεν υπάρχουν προγραμματισμένες τηλεσυνεργασίες";
@@ -6128,6 +6129,19 @@ $langWebexInvalidSite = "Το Webex site δεν είναι έγκυρο.";
 $langWebexConnectionError = "Οι ρυθμίσεις δεν αποθηκεύτηκαν, καθώς απέτυχε η σύνδεση με το Webex:";
 $langWebexTokenExpires = "Η εξουσιοδότηση της πλατφόρμας στο Webex λήγει:";
 $langWebexTokenRenew = "Καταχώριση νέου refresh token";
+$langWebexMeetingInfo = "Η συνάντηση δημιουργείται αυτόματα στο Webex, στον λογαριασμό %s, ο οποίος πρέπει να έχει άδεια host. Μπορούν να την ξεκινήσουν όλοι οι $langsTeachers του $langsOfCourse, με το δικό τους όνομα ο καθένας.";
+$langWebexDurationInfo = "Οι συναντήσεις Webex πρέπει να έχουν ημερομηνία λήξης και διάρκεια από 10 λεπτά έως 23 ώρες και 59 λεπτά.";
+$langWebexEndInPast = "Η ημερομηνία λήξης της τηλεσυνεργασίας πρέπει να είναι μελλοντική.";
+$langWebexNoEmail = "Για να δημιουργήσετε τηλεσυνεργασίες Webex, προσθέστε στο προφίλ σας τη διεύθυνση e-mail του λογαριασμού σας στο Webex.";
+$langWebexEmailNotVerified = "Για να δημιουργήσετε τηλεσυνεργασίες Webex, πρέπει πρώτα να <a href='%2\$s'>επαληθεύσετε τη διεύθυνση e-mail σας</a> (%1\$s).";
+$langWebexHostNotFound = "Δεν βρέθηκε λογαριασμός Webex με άδεια host για τη διεύθυνση %s. Παρακαλώ επικοινωνήστε με τους διαχειριστές της πλατφόρμας.";
+$langWebexCreateMeetingError = "Η τηλεσυνεργασία δεν δημιουργήθηκε, καθώς παρουσιάστηκε σφάλμα στο Webex:";
+$langWebexUpdateMeetingError = "Η τηλεσυνεργασία αποθηκεύτηκε, αλλά η συνάντηση δεν μπόρεσε να ενημερωθεί στο Webex. Το Webex δεν επιτρέπει αλλαγές όσο μια συνάντηση είναι σε εξέλιξη. Οι συμμετέχοντες μπορούν να συνδεθούν κανονικά.";
+$langWebexDeleteMeetingError = "Η τηλεσυνεργασία διαγράφηκε, αλλά η συνάντηση δεν μπόρεσε να διαγραφεί από το Webex, πιθανώς επειδή είναι σε εξέλιξη. Μπορείτε να τη διαγράψετε από τον λογαριασμό σας στο Webex.";
+$langWebexJoinError = "Υπάρχει πρόβλημα στη σύνδεση με το Webex. Μπορείτε να συμμετέχετε στη συνάντηση στη διεύθυνση %s με τον κωδικό %s";
+$langWebexInProgress = "Η συνάντηση είναι ήδη σε εξέλιξη. Αν συνδεθείτε ως host, ο τρέχων host θα χάσει τον ρόλο αυτό.";
+$langWebexJoinAsParticipant = "Σύνδεση ως συμμετέχων";
+$langWebexJoinAsHost = "Σύνδεση ως host";
 $langNoApiCredentials = "Δεν έχει ρυθμιστεί η πιστοποίηση μέσω API";
 $langEmptyParameter = "Κενή παράμετρος";
 $langNoEmptySeats = "Δεν υπάρχουν διαθέσιμες θέσεις";

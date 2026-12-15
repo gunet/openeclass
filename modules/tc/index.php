@@ -238,7 +238,7 @@ if ($is_editor) {
         $display = false;
         if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
         $tc_type = $_GET['tc_type'];
-        if (isset($_POST['enableEndDate']) and ($_POST['enableEndDate'])) {
+        if (isset($_POST['enableEndDate']) and ($_POST['enableEndDate']) and !empty($_POST['BBBEndDate'])) {
             $endDate_obj = DateTime::createFromFormat('d-m-Y H:i', $_POST['BBBEndDate']);
             $end = $endDate_obj->format('Y-m-d H:i:s');
         } else {
@@ -416,7 +416,7 @@ if ($is_editor) {
                 $options = $_POST['zoom_link'];
             }
         } elseif ($tc_type == 'webex') {
-            $options = "$_POST[webex_link]";
+            $options = $_POST['webex_link'] ?? ''; // not used with the Webex API
         }
 
         $bbb_max_part_per_room = get_config('bbb_max_part_per_room', 0);
@@ -454,6 +454,9 @@ if ($is_editor) {
 if (isset($_GET['choice']) && $_GET['choice'] == "do_join") {
     //get info
     $sess = Database::get()->querySingle("SELECT * FROM tc_session WHERE meeting_id=?s", $_GET['meeting_id']);
+    if (!$sess) {
+        redirect_to_home_page("modules/tc/index.php?course=$course_code");
+    }
     $serv = Database::get()->querySingle("SELECT * FROM tc_servers WHERE id=?d", $sess->running_at);
     if ($serv->type == 'bbb') { // if tc server is `bbb`
         $mod_pw = $sess->mod_pw;
@@ -510,6 +513,9 @@ if (isset($_GET['choice']) && $_GET['choice'] == "do_join") {
         } else {
             header("Location: " . $sess->meeting_id);
         }
+    } elseif ($serv->type == 'webex' && is_webex_api_session($sess)) { // Webex, using the API
+        $display = false;
+        $tool_content .= join_webex_session($sess);
     } elseif ($serv->type == 'webex' or $serv->type == 'googlemeet' or $serv->type == 'microsoftteams') { // WebEx or 'Google Meet' or 'Microsoft Teams'
         header("Location: " . $sess->meeting_id);
     }
