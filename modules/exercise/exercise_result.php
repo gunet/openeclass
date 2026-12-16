@@ -71,10 +71,14 @@ load_js('tools.js');
 
 $user = null;
 if (isset($_GET['eurId'])) {
-    $eurid = $_GET['eurId'];
-    $exercise_user_record = Database::get()->querySingle("SELECT *, DATE_FORMAT(record_start_date, '%Y-%m-%d %H:%i') AS record_start_date,
-                                                                      TIME_TO_SEC(TIMEDIFF(record_end_date, record_start_date)) AS time_duration
-                                                                    FROM exercise_user_record WHERE eurid = ?d", $eurid);
+    $eurid = intval($_GET['eurId']);
+    // the attempt must belong to an exercise of the current course
+    $exercise_user_record = Database::get()->querySingle("SELECT eur.*, DATE_FORMAT(eur.record_start_date, '%Y-%m-%d %H:%i') AS record_start_date,
+                                                                      TIME_TO_SEC(TIMEDIFF(eur.record_end_date, eur.record_start_date)) AS time_duration
+                                                                    FROM exercise_user_record eur
+                                                                    JOIN exercise e ON e.id = eur.eid
+                                                                    WHERE eur.eurid = ?d
+                                                                    AND e.course_id = ?d", $eurid, $course_id);
     $exercise_question_ids = Database::get()->queryArray("SELECT question_id, q_position, MAX(answer_record_id) as answer_record_id FROM exercise_answer_record WHERE eurid = ?d GROUP BY question_id, q_position ORDER BY q_position", $eurid);
     if (!$exercise_user_record) {
         // No record matches with this exercise user record id
