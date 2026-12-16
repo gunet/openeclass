@@ -183,12 +183,14 @@ function displayForm() {
 function submitForm() {
     global $course_id, $course_code, $webDir, $langModifDone;
 
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+        csrf_token_error();
+    }
     // handle uploaded files
     $fileData = array();
     foreach (CourseXMLConfig::$binaryFields as $bkey) {
         if (in_array($bkey, CourseXMLConfig::$multipleFields) || in_array($bkey, CourseXMLConfig::$arrayFields)) {
-            if (isset($_FILES[$bkey]) && isset($_FILES[$bkey]['tmp_name']) && isset($_FILES[$bkey]['type'])
-                    && is_array($_FILES[$bkey]['tmp_name'])) {
+            if (isset($_FILES[$bkey]['tmp_name']) && isset($_FILES[$bkey]['type']) && is_array($_FILES[$bkey]['tmp_name'])) {
                 for ($i = 0; $i < count($_FILES[$bkey]['tmp_name']); $i++) {
                     if (is_uploaded_file($_FILES[$bkey]['tmp_name'][$i])
                             && isValidImage($_FILES[$bkey]['type'][$i])) {

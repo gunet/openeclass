@@ -99,6 +99,7 @@ class CourseXMLElement extends SimpleXMLElement {
         $out .= "</div>
                  <p class='right'><input class='btn submitAdminBtn' type='submit' name='submit' value='$langSubmit'></p>
                  </div>
+                  " .  generate_csrf_token_form_field() . "    
                  </form>
                  <div class='right smaller'>$langRequiredFields</div>";
         return $out;
