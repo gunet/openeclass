@@ -75,8 +75,17 @@ if ($is_editor && isset($_GET['purgeAttempID'])) {
 }
 
 if ($is_editor && isset($_GET['modifyAttempID'])) {
-    $eurid = $_GET['modifyAttempID'];
-    $status = $_GET['status'];
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
+    $eurid = intval($_GET['modifyAttempID']);
+    $status = intval($_GET['status']);
+    // check if the attempt belongs to the current course.
+    $res = Database::get()->querySingle("SELECT ex.course_id FROM exercise_user_record eur
+                                         JOIN exercise ex ON ex.id=eur.eid
+                                         WHERE eur.eurid = ?d", $eurid);
+    if (!$res || $res->course_id != $course_id) {
+        forbidden();
+    }
+
     $objExercise->modifyAttempt($eurid, $status);
     Session::flash('message',$langChangeAttemptStatus);
     Session::flash('alert-class', 'alert-success');
@@ -348,7 +357,7 @@ foreach ($result as $row) {
                             ),
                             array(
                                 'title' => "$langAuthChangeto $langAttemptCompleted",
-                                'url' => "results.php?course=$course_code&exerciseId=$exerciseId&modifyAttempID=$row2->eurid&status=" . ATTEMPT_COMPLETED . "",
+                                'url' => "results.php?course=$course_code&exerciseId=$exerciseId&modifyAttempID=$row2->eurid&status=" . ATTEMPT_COMPLETED . "&" . generate_csrf_token_link_parameter(),
                                 'icon' => "fa-solid fa-check",
                                 'show' => $allow_change_status,
                                 'class' => 'warning-delete',
@@ -358,7 +367,7 @@ foreach ($result as $row) {
                             ),
                             array(
                                 'title' => "$langAuthChangeto $langAttemptPaused",
-                                'url' => "results.php?course=$course_code&exerciseId=$exerciseId&modifyAttempID=$row2->eurid&status=" . ATTEMPT_PAUSED . "",
+                                'url' => "results.php?course=$course_code&exerciseId=$exerciseId&modifyAttempID=$row2->eurid&status=" . ATTEMPT_PAUSED . "&" . generate_csrf_token_link_parameter(),
                                 'icon' => "fa-solid fa-hourglass-half",
                                 'class' => 'warning-delete',
                                 'show' => $row2->attempt_status == ATTEMPT_ACTIVE ||
