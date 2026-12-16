@@ -67,8 +67,17 @@ if (isset($_SESSION['objExercise'][$exerciseId])) {
 
 if ($is_editor && isset($_GET['purgeAttempID'])) {
     if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
-    $eurid = $_GET['purgeAttempID'];
-    $objExercise->purgeAttempt($exerciseIdIndirect, $eurid);
+    $eurid = intval($_GET['purgeAttempID']);
+    // The attempt must belong to an exercise of the current course.
+    $res = Database::get()->querySingle("SELECT eur.eid FROM exercise_user_record eur
+                                         JOIN exercise ex ON ex.id = eur.eid
+                                         WHERE eur.eurid = ?d
+                                         AND ex.course_id = ?d", $eurid, $course_id);
+             
+    if (!$res || $exerciseIdIndirect != $res->eid) {
+        forbidden();
+    }
+    $objExercise->purgeAttempt(intval($exerciseIdIndirect), $eurid);
     Session::flash('message',$langPurgeExerciseResultsSuccess);
     Session::flash('alert-class', 'alert-success');
     redirect_to_home_page("modules/exercise/results.php?course=$course_code&exerciseId=" . getIndirectReference($_GET['exerciseId']));
