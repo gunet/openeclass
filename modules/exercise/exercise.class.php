@@ -929,6 +929,19 @@ class Exercise
      */
     public function record_answers($choice, $certainty, $exerciseResult, $record_type = 'insert')
     {
+        if (!is_array($choice)) {
+            return $exerciseResult;
+        }
+        // Only answers to questions of the current attempt are accepted
+        $attempt_value = $_POST['attempt_value'] ?? '';
+        $attemptQuestions = array_map('intval', $_SESSION['questionList'][$this->id][$attempt_value] ?? []);
+        $choice = array_filter($choice, function ($k) use ($attemptQuestions) {
+            return in_array(intval($k), $attemptQuestions, true);
+        }, ARRAY_FILTER_USE_KEY);
+        if (count($choice) == 0) {
+            return $exerciseResult;
+        }
+
         // Special case for the calculated questions.
         $choice_key = array_keys($choice);
         if (count($choice_key) > 0) {
