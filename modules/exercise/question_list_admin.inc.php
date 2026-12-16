@@ -26,7 +26,11 @@ require_once 'include/lib/ai/services/AIQuestionBankService.php';
 
 $aiService = new AIQuestionBankService($course_id, $uid);
 $aiAvailable = $aiService->isAvailable() && $aiService->isEnabledForCourse(AI_MODULE_QUESTION_POOL);
-$exerciseId = $_GET['exerciseId'];
+$exerciseId = intval($_GET['exerciseId'] ?? 0);
+// The exercise must belong to the current course.
+if (!$exerciseId || intval($objExercise->selectId()) !== $exerciseId) {
+    forbidden();
+}
 
 if(!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') { // ajax request
     if (isset($_POST['toReorder'])) {
@@ -110,6 +114,8 @@ if(!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
                                           LIMIT ?d", $query_vars);
 
             $q_ids_count = count($q_ids);
+            $values = '';
+            $insert_query_vars = [];
             $i=1;
             foreach ($q_ids as $q_id) {
                 $values .= "(?d, ?d)";
@@ -118,7 +124,9 @@ if(!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
                 $insert_query_vars[] = $exerciseId;
                 $i++;
             }
-            Database::get()->query("INSERT INTO exercise_with_questions (question_id, exercise_id) VALUES $values", $insert_query_vars);
+            if ($q_ids_count > 0) {
+                Database::get()->query("INSERT INTO exercise_with_questions (question_id, exercise_id) VALUES $values", $insert_query_vars);
+            }
         }
         $data = array('success' => true);
     } else {
@@ -161,7 +169,7 @@ foreach ($q_cats as $qcat) {
 
 // deletes a question from the exercise
 if (isset($_GET['deleteQuestion'])) {
-    $deleteQuestion = $_GET['deleteQuestion'];
+    $deleteQuestion = intval($_GET['deleteQuestion']);
     $objQuestionTmp = new Question();
     // if the question exists and it is not random
     if ($objQuestionTmp->read($deleteQuestion)) {

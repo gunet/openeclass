@@ -340,7 +340,7 @@
                                             qnum: qnumValue
                                         },
                                         success: function(data){
-                                            window.location.href = '{!! $_SERVER['REQUEST_URI'] !!}';
+                                            window.location.href = {!! json_encode($_SERVER['REQUEST_URI'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!};
                                         },
                                         error: function(xhr, textStatus, error){
                                             console.log(xhr.statusText);
@@ -406,7 +406,7 @@
                                         questionRandomDrawn: questionRandomDrawnValue
                                     },
                                     success: function(data) {
-                                        window.location.href = '{!! $_SERVER['REQUEST_URI'] !!}';
+                                        window.location.href = {!! json_encode($_SERVER['REQUEST_URI'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!};
                                     },
                                     error: function(xhr, textStatus, error){
                                         console.log(xhr.statusText);
