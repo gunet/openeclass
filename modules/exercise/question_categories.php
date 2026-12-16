@@ -35,9 +35,9 @@ if (isset($_POST['submitCat'])) {
     if($v->validate()) {
         $q_cat_name = $_POST['questionCatName'];
         if(isset($_GET['modifyCat'])) {
-            $q_cat_id = $_GET['modifyCat'];
+            $q_cat_id = intval($_GET['modifyCat']);
             Database::get()->query("UPDATE exercise_question_cats SET question_cat_name = ?s "
-                    . "WHERE question_cat_id = ?d", $q_cat_name, $q_cat_id);
+                    . "WHERE question_cat_id = ?d AND course_id = ?d", $q_cat_name, $q_cat_id, $course_id);
             Session::flash('message',$langEditCatSuccess);
             Session::flash('alert-class', 'alert-success');
         } else {
@@ -67,7 +67,10 @@ if (isset($_POST['submitCat'])) {
     $form_action_url = "$_SERVER[SCRIPT_NAME]?course=$course_code";
     $form_action_url .= isset($_GET['modifyCat']) ? "&modifyCat=".intval($_GET['modifyCat']) : "&newCat=yes";
     if (isset($_GET['modifyCat'])){
-        $q_cat = Database::get()->querySingle("SELECT * FROM exercise_question_cats WHERE question_cat_id = ?d", $_GET['modifyCat']);
+        $q_cat = Database::get()->querySingle("SELECT * FROM exercise_question_cats WHERE question_cat_id = ?d AND course_id = ?d", intval($_GET['modifyCat']), $course_id);
+        if (!$q_cat) {
+            forbidden();
+        }
     }
     $questionCatName = Session::has('questionCatName') ? Session::get('questionCatName') : (isset($q_cat) ? $q_cat->question_cat_name : '');
     $tool_content .= action_bar(array(
@@ -102,7 +105,7 @@ if (isset($_POST['submitCat'])) {
     </div>
 </div>";
 } elseif (isset($_GET['deleteCat'])) {
-    $q_cat_id = $_GET['deleteCat'];
+    $q_cat_id = intval($_GET['deleteCat']);
     if (Database::get()->query("DELETE FROM exercise_question_cats WHERE question_cat_id = ?d AND course_id = ?d", $q_cat_id, $course_id)->affectedRows > 0) {
         Database::get()->query("UPDATE exercise_question SET category = ?d WHERE category = ?d AND course_id = ?d", 0, $q_cat_id, $course_id);
         Session::flash('message',$langDelCatSuccess);

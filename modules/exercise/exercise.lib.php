@@ -258,7 +258,7 @@ function display_exercise($exercise_id): void
                 $number = key($qid);
                 $category = $qid[$number];
                 $tool_content .= "<tr><td>";
-                $tool_content .= "<span class='fa fa-random' style='margin-right:10px; color: grey'></span><em>$number $langFromRandomCategoryQuestions '" . $question->selectCategoryName($category) . "'</em>";
+                $tool_content .= "<span class='fa fa-random' style='margin-right:10px; color: grey'></span><em>$number $langFromRandomCategoryQuestions '" . q($question->selectCategoryName($category)) . "'</em>";
                 $tool_content .= "</td></tr>";
             }  else if ($qid['criteria'] == 'difficultycategory') {
                 next($qid);
@@ -267,7 +267,7 @@ function display_exercise($exercise_id): void
                 $category = $qid[$number][1];
                 $tool_content .= "<tr><td>";
                 $tool_content .= "<span class='fa fa-random' style='margin-right:10px; color: grey'></span>
-                    <em>$number $langFromRandomDifficultyQuestions '" . $question->selectDifficultyLegend($difficulty) . "' $langFrom2 '" . $question->selectCategoryName($category) . "'</em>";
+                    <em>$number $langFromRandomDifficultyQuestions '" . $question->selectDifficultyLegend($difficulty) . "' $langFrom2 '" . q($question->selectCategoryName($category)) . "'</em>";
                 $tool_content .= "</td></tr>";
             }
         } else {

@@ -289,7 +289,7 @@ $tool_content .= "</div>
                                         $number = key($id);
                                         $category = $id[$number];
                                         $tool_content .= "<tr><td>";
-                                        $tool_content .= "<span class='fa fa-random' style='margin-right:10px; color: grey'></span><em>$number $langFromRandomCategoryQuestions '" . $objQuestionTmp->selectCategoryName($category) . "'</em>";
+                                        $tool_content .= "<span class='fa fa-random' style='margin-right:10px; color: grey'></span><em>$number $langFromRandomCategoryQuestions '" . q($objQuestionTmp->selectCategoryName($category)) . "'</em>";
                                         $tool_content .= "</td></tr>";
                                     }  else if ($id['criteria'] == 'difficultycategory') {
                                         next($id);
@@ -298,7 +298,7 @@ $tool_content .= "</div>
                                         $category = $id[$number][1];
                                         $tool_content .= "<tr><td>";
                                         $tool_content .= "<span class='fa fa-random' style='margin-right:10px; color: grey'></span>
-                                                <em>$number $langFromRandomDifficultyQuestions '" . $objQuestionTmp->selectDifficultyLegend($difficulty) . "' $langFrom2 '" . $objQuestionTmp->selectCategoryName($category) . "'</em>";
+                                                <em>$number $langFromRandomDifficultyQuestions '" . $objQuestionTmp->selectDifficultyLegend($difficulty) . "' $langFrom2 '" . q($objQuestionTmp->selectCategoryName($category)) . "'</em>";
                                         $tool_content .= "</td></tr>";
                                     }
                                 } else {

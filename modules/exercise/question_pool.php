@@ -192,7 +192,7 @@ $q_cats = Database::get()->queryArray("SELECT * FROM exercise_question_cats WHER
 $q_cat_options = "<option value='-1' ".(isset($categoryId) && $categoryId == -1 ? "selected": "").">-- $langQuestionAllCats --</option>\m
                   <option value='0' ".(isset($categoryId) && $categoryId == 0 ? "selected": "").">-- $langQuestionWithoutCat --</option>\n";
 foreach ($q_cats as $q_cat) {
-    $q_cat_options .= "<option value='" . $q_cat->question_cat_id . "' ".(isset($categoryId) && $categoryId == $q_cat->question_cat_id ? "selected":"").">$q_cat->question_cat_name</option>\n";
+    $q_cat_options .= "<option value='" . $q_cat->question_cat_id . "' ".(isset($categoryId) && $categoryId == $q_cat->question_cat_id ? "selected":"").">" . q($q_cat->question_cat_name) . "</option>\n";
 }
 
 //START OF BUILDING QUERIES AND QUERY VARS
@@ -277,7 +277,7 @@ foreach ($result as $row) {
     $questionWeight = $question_temp->selectWeighting();
     $question_title = q_math($question_temp->selectTitle());
     $question_difficulty_legend = $question_temp->selectDifficultyIcon($question_temp->selectDifficulty());
-    $question_category_legend = $question_temp->selectCategoryName($question_temp->selectCategory());
+    $question_category_legend = q($question_temp->selectCategoryName($question_temp->selectCategory()));
     $question_type = $question_temp->selectType();
     $question_type_legend = $question_temp->selectTypeLegend($question_type);
     $exercise_ids = $question_temp->selectExerciseList();

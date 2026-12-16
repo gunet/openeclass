@@ -353,7 +353,7 @@ function questionLegend($id, $exerciseId) {
     $questionWeight = $objQuestionTmp->selectWeighting();
     $aType = $objQuestionTmp->selectType();
     $question_difficulty_legend = $objQuestionTmp->selectDifficultyIcon($objQuestionTmp->selectDifficulty());
-    $question_category_legend = $objQuestionTmp->selectCategoryName($objQuestionTmp->selectCategory());
+    $question_category_legend = q($objQuestionTmp->selectCategoryName($objQuestionTmp->selectCategory()));
     $addon = "&htopic=" . $aType;
     if (!is_array($id)) {
         $editUrl = "$_SERVER[SCRIPT_NAME]?course=$course_code&exerciseId=$exerciseId&modifyAnswers=$id$addon";
@@ -375,7 +375,7 @@ function questionLegend($id, $exerciseId) {
             $category = $id[$number];
             $available_questions = Database::get()->querySingle("SELECT COUNT(*) AS cnt FROM `exercise_question` WHERE course_id = ?d AND category = ?d", $course_id, $category)->cnt;
             $color = ($available_questions <= $number)? "red" : "";
-            $legend = "<span class='fa fa-random' style='margin-right:10px; color: grey'></span><em>$number $langFromRandomCategoryQuestions '" . $objQuestionTmp->selectCategoryName($category) . "'
+            $legend = "<span class='fa fa-random' style='margin-right:10px; color: grey'></span><em>$number $langFromRandomCategoryQuestions '" . q($objQuestionTmp->selectCategoryName($category)) . "'
                         (<span style='color: $color;'>$langFrom2 $available_questions $langAvailable</span>)</em>";
         } else if ($id['criteria'] == 'difficultycategory') {
             next($id);
@@ -385,7 +385,7 @@ function questionLegend($id, $exerciseId) {
             $available_questions = Database::get()->querySingle("SELECT COUNT(*) AS cnt FROM `exercise_question` WHERE course_id = ?d AND difficulty = ?d AND category = ?d", $course_id, $difficulty, $category)->cnt;
             $color = ($available_questions <= $number)? "red" : "";
             $legend = "<span class='fa fa-random' style='margin-right:10px; color: grey'></span>
-                    <em>$number $langFromRandomDifficultyQuestions '" . $objQuestionTmp->selectDifficultyLegend($difficulty) ."' $langFrom2 '" . $objQuestionTmp->selectCategoryName($category) . "'
+                    <em>$number $langFromRandomDifficultyQuestions '" . $objQuestionTmp->selectDifficultyLegend($difficulty) ."' $langFrom2 '" . q($objQuestionTmp->selectCategoryName($category)) . "'
                     (<span style='color: $color;'>$langFrom2 $available_questions $langAvailable</span>)</em>";
         }
     } else {

@@ -152,7 +152,7 @@ foreach ($result as $row) {
     if ($question_difficulty_legend) {
         $question_difficulty_legend = "<span class='label'>$langQuestionDiffGrade:</span> $question_difficulty_legend ($question_difficulty)<br>";
     }
-    $question_category_legend = $question->selectCategoryName($question->selectCategory());
+    $question_category_legend = q($question->selectCategoryName($question->selectCategory()));
     if ($question_category_legend) {
         if ($last_category_legend != $question_category_legend) {
             $tool_content .= "<h2 class='text-heading-h3' style='margin-top: 2em'>$langQuestionCat: $question_category_legend</h2>";
