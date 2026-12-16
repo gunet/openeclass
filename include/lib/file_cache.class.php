@@ -57,7 +57,7 @@ class FileCache {
         if (file_exists($this->cachefile) && time() - $this->ttl < filemtime($this->cachefile)) {
             $data = file_get_contents($this->cachefile);
             if ($data === false) return false;
-            $ret = unserialize($data);
+            $ret = unserialize($data, ['allowed_classes' => [stdClass::class]]);
         }
         return $ret;
     }
