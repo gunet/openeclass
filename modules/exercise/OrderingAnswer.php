@@ -287,16 +287,18 @@ class OrderingAnswer extends \QuestionType
             $loop++;
         }
 
+        // user answers are escaped for display; the raw values are kept for the comparison
+        $arrDisplay = array_map('q', $arr);
         if (count($ordering_answers) == count($arr) && count($arr) == count($arrGrade)) {
             for ($i = 1; $i <= count($ordering_answers); $i++) {
                 if ($ordering_answers[$i] != $arr[$i]) {
-                    $arr[$i] = "<span class='text-danger TextBold'><s>" . $arr[$i] . "</s></span>";
+                    $arrDisplay[$i] = "<span class='text-danger TextBold'><s>" . $arrDisplay[$i] . "</s></span>";
                     if ($arrGrade[$i] < 0) { // Negative grade
                         $questionScore -= $arrGrade[$i];
                         $grade = $arrGrade[$i];
                     }
                 } else {
-                    $arr[$i] = "<span class='text-success TextBold'>" . $arr[$i] . "</span>";
+                    $arrDisplay[$i] = "<span class='text-success TextBold'>" . $arrDisplay[$i] . "</span>";
                     $questionScore += $arrGrade[$i];
                     $grade = $arrGrade[$i];
                 }
@@ -309,8 +311,8 @@ class OrderingAnswer extends \QuestionType
             }
         }
 
-        $correct = implode(' -> ', $ordering_answers);
-        $str = implode(' -> ', $arr);
+        $correct = implode(' -> ', array_map('q', $ordering_answers));
+        $str = implode(' -> ', $arrDisplay);
 
         $html_content .= "<tr><td><strong>$langCorrectOrdering: </strong> $correct</td></tr>";
         $html_content .= "<tr><td><strong>$langYourOwnAnswerIs: </strong> $str</td></tr>";

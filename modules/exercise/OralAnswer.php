@@ -41,7 +41,7 @@ class OralAnswer extends QuestionType
             $arrInfoFile = unserialize($exerciseResult[$questionId], ['allowed_classes' => false]);
             if (isset($arrInfoFile['filename']) && isset($arrInfoFile['filepath'])) {
                 $filename = 'recording-file';
-                $filePath = $oldFilePath = $arrInfoFile['filepath'];
+                $filePath = $oldFilePath = '/' . basename($arrInfoFile['filepath']);
                 $url = $urlServer. "courses/$course_code/image" . $filePath;
             }
             
@@ -78,7 +78,7 @@ class OralAnswer extends QuestionType
         </ul>
         <div class='tab-content fade mt-4' id='myTabContent_{$questionId}'>
             <div class='tab-pane fade show active' id='oral_{$questionId}' role='tabpanel' aria-labelledby='oral-tab_{$questionId}'>
-                <input type='hidden' name='choice[$questionId]' id='hidden-recording-{$questionId}' value='{$filenameRecording}'>
+                <input type='hidden' name='choice[$questionId]' id='hidden-recording-{$questionId}' value='" . q($filenameRecording) . "'>
                 <div class='col-12 d-flex gap-3'>
                     <button class='btn submitAdminBtnDefault' id='button-start-recording-{$questionId}'>$langStart</button>                    
                     <button class='btn deleteAdminBtn' id='button-stop-recording-{$questionId}' disabled>$langStopRecording</button>                    
@@ -99,7 +99,7 @@ $html_content .= "<div id='recording_file_container_{$questionId}' class='col-12
                                 <div class='modal-body'>
                                     <audio id='audio_{$questionId}' controls>";
                                     if (!empty($url)) {
-                                        $html_content .= "<source id = 'audioSource_{$questionId}' src = " . htmlspecialchars($url) . " type = 'audio/mpeg'>";
+                                        $html_content .= "<source id = 'audioSource_{$questionId}' src='" . q($url) . "' type='audio/mpeg'>";
                                     }
                                     $html_content .= "</audio>
                                 </div>
@@ -359,8 +359,6 @@ $html_content .= "</div>
                             formData.append('userFile', file.name);
                             // for question id
                             formData.append('questionId', '{$questionId}');
-                            // old file if exists
-                            formData.append('oldFilePath', '{$oldFilePath}');
 
                             var save_url = '{$submitUrl}&eurid={$eurid}&" . generate_csrf_token_link_parameter() . "';
 
@@ -430,19 +428,19 @@ $html_content .= "</div>
             $arrInfoFile = unserialize($oral, ['allowed_classes' => false]);
             if (isset($arrInfoFile['filename']) && isset($arrInfoFile['filepath'])) {
                 $filename = 'recording-file';
-                $filepath = $arrInfoFile['filepath'];
+                $filepath = '/' . basename($arrInfoFile['filepath']);
                 $url = $urlServer. "courses/$course_code/image" . $filepath;
             }
         }
        
         if (!empty($oral) && !empty($url) && !empty($filename)) {
-            $html_content .= "<tr><td><a id='recording-link-{$questionId}' class='TextBold' href='#' data-bs-toggle='modal' data-bs-target='#recording_AudioModal_{$questionId}'>$filename</a></td></tr>";
+            $html_content .= "<tr><td><a id='recording-link-{$questionId}' class='TextBold' href='#' data-bs-toggle='modal' data-bs-target='#recording_AudioModal_{$questionId}'>" . q($filename) . "</a></td></tr>";
             $html_content .= "<div class='modal fade' id='recording_AudioModal_{$questionId}' tabindex='-1'>
                                 <div class='modal-dialog modal-dialog-centered'>
                                     <div class='modal-content'>
                                         <div class='modal-body'>
                                             <audio controls>
-                                                <source src=" . htmlspecialchars($url) . " type='audio/mpeg'>
+                                                <source src='" . q($url) . "' type='audio/mpeg'>
                                             </audio>
                                         </div>
                                     </div>
