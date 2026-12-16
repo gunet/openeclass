@@ -2,93 +2,59 @@
 @extends('layouts.default')
 
 @section('content')
-
-<div class="row back-navbar-eclass"></div>
-<div class="row back-navbar-eclass2"></div>
-
-
-   <script type="text/javascript" src="{{ $urlAppend }}js/notes_color_header.js"></script>
-   <div class="pb-5">
-        <div class="container-fluid notes_container">
-            <div class="row">
-                <div class="col-xl-12 col-lg-8 col-md-12 col-sm-6 col-xs-6 justify-content-center">
-                    <div class="row p-lg-5 p-md-5 ps-1 pe-1 pt-5 pb-5" style="margin-top:-20px;">
-
+    <main id="main" class="col-12 main-section">
+        <div class='{{ $container }} main-container'>
+            <div class="row m-auto">
+                <div class="col_maincontent_active">
+                    @include('layouts.common.breadcrumbs', ['breadcrumbs' => $breadcrumbs])
                     @include('layouts.partials.legend_view')
+                    @include('layouts.partials.show_alert')
+                </div>
 
-                        <div class="row p-2"></div>
-                        <div class="row p-2"></div>
-                        <div class="row p-2"></div>
-
-                        <form class="form_fieldset_addnotes" action="{{ $urlAppend }}main/notes/index.php" method="POST">
-
-                            <div class="form-group">
-                                <label for="newTitle" class="col-sm-2 control-label-notes">{{ trans('langTitle') }}</label>
-                                <div class="col-sm-12">
-                                    <input name="newTitle" type="text" class="form-control" id="newTitle" value="{{ trans('titleToModify') }}" placeholder="{{ trans('langTitle') }}">
-                                    <span class='help-block'><?php echo Session::getError('newTitle') ?></span>
+                <div class='row'>
+                    <div class='col-lg-6 col-12'>
+                        <div class='form-wrapper form-edit rounded border-0 px-0'>
+                            <form class='form-horizontal' role='form' method='post' action='{{ $_SERVER['SCRIPT_NAME'] }}' onsubmit="return checkrequired(this, 'antitle');">
+                                <legend class='mb-0' aria-label='{{ trans('langForm') }}'></legend>
+                                <div class='form-group' @class(['has-error' => Session::getError('newTitle') ])>
+                                    <label for='newTitle' class='col-sm-12 control-label-notes'>{{ trans('langTitle') }} <span class='asterisk Accent-200-cl'>(*)</span></label>
+                                    <div class='col-sm-12'>
+                                        <input name='newTitle' type='text' class='form-control' id='newTitle' @if (isset($note)) value='{{ $note->title }}' @endif placeholder='{{ trans('langTitle') }}'>
+                                        @if (Session::hasError('newTitle'))
+                                            <span class="help-block Accent-200-cl">{{ Session::getError('newTitle') }}</span>
+                                        @endif
+                                    </div>
                                 </div>
-                            </div>
-
-
-                            <div class="row p-2"></div>
-                            <div class="row p-2"></div>
-                            <div class="row p-2"></div>
-
-
-                            <div class='form-group'>
-                                <label for='refobjgentype' class='col-sm-2 control-label-notes'>{{ trans('langReferencedObject') }}</label>
-                                <div class='col-sm-12'>
-                                    {!! $build_object_reference_fields !!}
+                                <div class='form-group mt-4'>
+                                    <label for='newContent' class='col-sm-12 control-label-notes'>{{ trans('langNoteBody') }}</label>
+                                    <div class='col-sm-12'>
+                                        {!! $rich_text_editor !!}
+                                    </div>
                                 </div>
-                            </div>
-
-
-                            <div class="row p-2"></div>
-                            <div class="row p-2"></div>
-                            <div class="row p-2"></div>
-
-                            <div class='form-group'>
-                                <label class='col-sm-2 control-label-notes'>{{ trans('langNoteBody') }}</label>
-                                <div class='col-sm-12'>
-                                    {!! $rich_text_editor !!}
+                                <div class='form-group mt-4'>
+                                    <label for='refobjgentype' class='col-sm-12 control-label-notes'>{{ trans('langReferencedObject') }}</label>
+                                    <div class='col-sm-12'>
+                                        {!! References::build_object_reference_fields(isset($note) ? $note->reference_obj_module : null, isset($note) ? $note->reference_obj_course : null, isset($note) ? $note->reference_obj_type : null, isset($note) ? $note->reference_obj_id : null) !!}
+                                    </div>
                                 </div>
-                            </div>
-
-
-                            <div class="row p-2"></div>
-
-
-                            <div class='form-group'>
-
-                                    <!-- <div class="col-md-4">
-                                        <input class='add_btn btn btn-success' type='submit' name='submitNote' value="{{ trans('langAdd') }}">
-                                    </div>  -->
-
-                                    <div class="col-xxl-10 col-lx-10 col-lg-10 col-md-10 col-sm-6" style="margin-left:12px;">
-                                        <div class="row">
-                                            <input class='add_btn btn btn-success' type='submit' name='submitNote' value="{{ trans('langAdd') }}">
-                                            <a class='cancel_btn btn btn-secondary' style="margin-left:5px" href='$_SERVER[SCRIPT_NAME]'>{{ trans('langCancel') }}</a>
-                                        </div>
-                                     </div>
-                            </div>
-
-
-                            @if(!empty($contentToModify))
-                                <?php $note = Database::get()->querySingle("SELECT * FROM `note` WHERE `note`.`content`='{$contentToModify}' ");?>
-                                <input type="hidden" name="id" value="{{$note->id}}"/>
-                            @endif
-
-
-                        </form>
-
+                                <div class='form-group mt-5 d-flex justify-content-end align-items-center gap-2'>
+                                    <input class='btn submitAdminBtn' type='submit' name='submitNote' value='{{ trans('langAdd') }}'>
+                                    <a class='btn cancelAdminBtn' href='{{ $_SERVER['SCRIPT_NAME'] }}'>{{ trans('langCancel') }}</a>
+                                </div>
+                                @if (isset($note))
+                                    <input type='hidden' name='id' value='{{ getIndirectReference($note->id) }}'>
+                                @endif
+                                {!! generate_csrf_token_form_field() !!}
+                            </form>
+                        </div>
+                    </div>
+                    <div class='col-lg-6 col-12 d-none d-md-none d-lg-block text-end'>
+                        <img class='form-image-modules' src='{!! get_form_image() !!}' alt='{{ trans('langImgFormsDes') }}'>
                     </div>
                 </div>
+
             </div>
         </div>
-    </div>
-
-
-
+    </main>
 
 @endsection
