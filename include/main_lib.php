@@ -3336,11 +3336,11 @@ function get_admin_rights($user_id) {
 }
 
 /**
- * @brief check if we have rights to connect as user with uid = $user_id
+ * @brief check if we have rights to change another user profile
  * @param $user_id
  * @return bool
  */
-function change_user_rights($user_id): bool
+function can_change_user($user_id): bool
 {
 
     $admin_rights = get_admin_rights($user_id);

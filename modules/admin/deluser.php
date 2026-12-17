@@ -23,10 +23,10 @@ $require_usermanage_user = true;
 include '../../include/baseTheme.php';
 
 // get the incoming values and initialize them
-if (isset($_GET['u'])) {
+if (isset($_GET['u']) && can_change_user($_GET['u'])) {
     $data['user'] = $user = $_GET['u'];
 } else {
-    forbidden();
+    redirect_to_home_page('modules/admin/listusers.php');
 }
 
 if ($user) {
@@ -41,20 +41,14 @@ if ($user) {
 if (isset($_POST['doit'])) {
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
     checkSecondFactorChallenge();
-    if (get_admin_rights($user) > 0) {
-        Session::flash('message', $langTryDeleteAdmin);
-        Session::flash('alert-class', 'alert-danger');
-        redirect_to_home_page("modules/admin/deluser.php?u=$user");
+    if (deleteUser($user, true)) {
+        Session::flash('message',"$langWithUsername \"$u_account\" ($u_realname) $langWasDeleted.");
+        Session::flash('alert-class', 'alert-info');
     } else {
-        if (deleteUser($user, true)) {
-            Session::flash('message',"$langWithUsername \"$u_account\" ($u_realname) $langWasDeleted.");
-            Session::flash('alert-class', 'alert-info');
-        } else {
-            Session::flash('message',$langErrorDelete);
-            Session::flash('alert-class', 'alert-danger');
-        }
-        redirect_to_home_page('modules/admin/listusers.php');
+        Session::flash('message',$langErrorDelete);
+        Session::flash('alert-class', 'alert-danger');
     }
+    redirect_to_home_page('modules/admin/listusers.php');
 }
 
 $toolName = $langUnregUser;

@@ -417,9 +417,7 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
                 break;
         }
 
-        if ($myrow->id == 1) { // don't display actions for admin user
-            $icon_content = "&mdash;&nbsp;";
-        } else {
+        if (can_change_user($myrow->id)) {
             $iuid = getIndirectReference($myrow->id);
             $changetip = q("$langChangeUserAs $myrow->username");
 
@@ -436,6 +434,7 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
             $profileUrl = $urlAppend .
                 "main/profile/display_profile.php?id=$myrow->id&amp;token=" .
                 token_generate($myrow->id, true);
+
             $icon_content = action_button(array(
                 array(
                     'title' => $langEditChange,
@@ -452,7 +451,7 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
                     'icon' => 'fa-key',
                     'url' => 'change_user.php?username=' . urlencode($myrow->username),
                     'class' => 'change-user-link',
-                    'show' => change_user_rights($myrow->id)
+                    'show' => can_change_user($myrow->id)
                 ),
                 array(
                     'title' => $langActions,
@@ -476,7 +475,10 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
                     'url' => "deluser.php?u=$myrow->id"
                 )
             ));
+        } else {
+            $icon_content = "&mdash;&nbsp;";
         }
+
         $data['aaData'][] = array(
             '0' => '<div class="text-nowrap">' . q(sanitize_utf8($myrow->surname)) . '</div>',
             '1' => '<div class="text-nowrap">' . q(sanitize_utf8($myrow->givenname)) . '</div>',
@@ -492,7 +494,7 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
 }
 
 // activate - deactivate user
-if (isset($_GET['action']) and isset($_GET['u'])) {
+if (isset($_GET['action']) && isset($_GET['u']) && can_change_user($_GET['u'])) {
     if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     switch ($_GET['action']) {
         case 'deactivate':

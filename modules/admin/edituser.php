@@ -56,9 +56,10 @@ $pageName = "$langEditUser: " . uid_to_name($u);
 
 $u_submitted = $_POST['u_submitted'] ?? '';
 
-if ($u) {
-    if (isDepartmentAdmin())
+if ($u && can_change_user($u)) {
+    if (isDepartmentAdmin()) {
         validateUserNodes(intval($u), true);
+    }
 
     $data['info'] = $info = Database::get()->querySingle("SELECT surname, givenname, username, password, email,
                               phone, registered_at, expires_at, status, am, lang,
@@ -151,7 +152,7 @@ if ($u) {
                 'icon' => 'fa-sign-in',
                 'level' => 'primary',
                 'button-class' => 'btn-default change-user-link',
-                'show' => change_user_rights($u)
+                'show' => can_change_user($u)
             ),
             array(
                 'title' => $langEditAuth,

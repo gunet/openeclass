@@ -31,10 +31,10 @@ require_once 'include/lib/user.class.php';
 require_once 'include/lib/hierarchy.class.php';
 require_once 'modules/admin/hierarchy_validations.php';
 
-if (isset($_REQUEST['userid'])) {
+if (isset($_REQUEST['userid']) && can_change_user($_REQUEST['userid'])) {
     $userid = intval($_REQUEST['userid']);
 } else {
-    forbidden();
+    redirect_to_home_page('modules/admin/listusers.php');
 }
 
 if (isDepartmentAdmin()) {
