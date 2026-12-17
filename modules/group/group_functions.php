@@ -318,13 +318,6 @@ function showgroupsofcategory($catid) {
 
 /**
  * @brief submit new group category
- * @global type $course_id
- * @global type $langCategoryAdded
- * @global type $langCategoryModded
- * @global type $categoryname
- * @global type $description
- * @global type $langFormErrors
- * @global type $course_code
  */
 function submit_group_category() {
     global $course_id, $langTheFieldIsRequired,

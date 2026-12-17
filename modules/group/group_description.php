@@ -30,6 +30,17 @@ $navigation[] = array("url" => "index.php?course=$course_code", "name" => $langG
 $group_id = isset($_REQUEST['group_id']) ? intval($_REQUEST['group_id']) : '';
 
 $userID = $uid;
+// make sure that we are in course group
+$res = Database::get()->querySingle("SELECT * FROM group_members LEFT JOIN `group` 
+                    ON group_members.group_id = `group`.id 
+                WHERE group_id = ?d 
+                AND user_id = ?d 
+                AND `group`.course_id = ?d", $group_id, $userID, $course_id);
+
+if (!$res) {
+    redirect_to_home_page("modules/group/index.php?course=$course_code");
+}
+
 if (isset($_GET['editByEditor'])) {
     $submit_url = $urlAppend . "modules/group/group_description.php?course=$course_code&amp;editByEditor=1";
     $return_url = "modules/group/group_space.php?course=$course_code&group_id=$group_id";
@@ -50,7 +61,7 @@ if (isset($_GET['delete'])) {
     redirect_to_home_page($return_url);
 } else if (isset($_POST['submit'])) {
     $sql = Database::get()->query("UPDATE group_members SET description = ?s
-            WHERE group_id = ?d AND user_id = ?d", $_POST['group_desc'], $group_id, $_POST['u_id']);
+            WHERE group_id = ?d AND user_id = ?d", purify($_POST['group_desc']), $group_id, $_POST['u_id']);
     if ($sql->affectedRows > 0) {
         Session::Messages($langRegDone, 'alert-success');
     } else {
@@ -58,40 +69,21 @@ if (isset($_GET['delete'])) {
     }
     redirect_to_home_page($return_url);
 } else { // display form
-    $description = Database::get()->querySingle("SELECT description FROM group_members
+    $data['description'] = $description = Database::get()->querySingle("SELECT description FROM group_members
             WHERE group_id = ?d AND user_id = ?d", $group_id, $userID)->description;
-    $tool_content .= action_bar(array(
-        array(
-            'title' => $langBack,
-            'icon' => 'fa-reply',
-            'url' => "index.php?course=$course_code",
-            'level' => 'primary'
-        )
-    ))."
-    <div class='d-lg-flex gap-4 mt-4'>
-        <div class='flex-grow-1'><div class='form-wrapper form-edit rounded'>
-        <form class='form-horizontal' role='form' method='post' action='$submit_url'>
-            <input type='hidden' name='group_id' value='$group_id'>
-            <input type='hidden' name='u_id' value='$userID'>
-            <div class='form-group'>
-                <div class='col-sm-12'>$langGroupDescInfo</div>
-            </div>
-            <div class='form-group mt-4'>
-              <label for='group_desc' class='col-sm-6 control-label-notes'>$langDescription</label>
-              <div class='col-sm-12'>
-                <textarea class='form-control' name='group_desc' id='group_desc' rows='10'>" . @$description . "</textarea>
-              </div>
-            </div>
-            <div class='form-group mt-5'>
-                <div class='col-12 d-flex justify-content-end align-items-center gap-2'>
-                    <input class='btn submitAdminBtn' type='submit' name='submit' value='" . q($langAddModify) . "'>
-                    <a class='btn cancelAdminBtn' href='index.php?course=$course_code'>$langCancel</a>
-                </div>
-            </div>
-        </form>
-    </div></div><div class='d-none d-lg-block'>
-    <img class='form-image-modules' src='".get_form_image()."' alt='$langImgFormsDes'>
-</div>
-</div>";
+
+    $data['action_bar'] = action_bar(array(
+            array(
+                'title' => $langBack,
+                'icon' => 'fa-reply',
+                'url' => "index.php?course=$course_code",
+                'level' => 'primary'
+            )
+        ));
+
+    $data['userID'] = $userID;
+    $data['submit_url'] = $submit_url;
+    $data['group_id'] = $group_id;
+
+    view('modules.group.group_description', $data);
 }
-draw($tool_content, 2);
