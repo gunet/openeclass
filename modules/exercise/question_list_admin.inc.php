@@ -169,6 +169,7 @@ foreach ($q_cats as $qcat) {
 
 // deletes a question from the exercise
 if (isset($_GET['deleteQuestion'])) {
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     $deleteQuestion = intval($_GET['deleteQuestion']);
     $objQuestionTmp = new Question();
     // if the question exists and it is not random
@@ -357,7 +358,7 @@ function questionLegend($id, $exerciseId) {
     $addon = "&htopic=" . $aType;
     if (!is_array($id)) {
         $editUrl = "$_SERVER[SCRIPT_NAME]?course=$course_code&exerciseId=$exerciseId&modifyAnswers=$id$addon";
-        $deleteUrl = "?course=$course_code&exerciseId=$exerciseId&deleteQuestion=$id";
+        $deleteUrl = "?course=$course_code&exerciseId=$exerciseId&deleteQuestion=$id&" . generate_csrf_token_link_parameter();
     }
 
     if (is_array($id)) {
@@ -445,7 +446,7 @@ function questionLegend($id, $exerciseId) {
         $content .=
             action_button(array(
                 array('title' => $langDelete,
-                    'url' => "?course=$course_code&exerciseId=$exerciseId&deleteQuestion=$ewq_id",
+                    'url' => "?course=$course_code&exerciseId=$exerciseId&deleteQuestion=$ewq_id&" . generate_csrf_token_link_parameter(),
                     'icon' => 'fa-xmark',
                     'class' => 'delete',
                     'confirm' => $langConfirmYourChoice,

@@ -211,7 +211,7 @@
                             label: '{{ trans('langCreateDuplicate') }}',
                             className: 'submitAdminBtn',
                             callback: function (d) {
-                                $('#clone_pool_form').attr('action', '{{ $_SERVER['SCRIPT_NAME'] }}?course={{ $course_code }}&clone_pool=1');
+                                $('#clone_pool_form').attr('action', '{{ $_SERVER['SCRIPT_NAME'] }}?course={{ $course_code }}&clone_pool=1' + '&{{ generate_csrf_token_link_parameter() }}');
                                 $('#clone_pool_form').submit();
                             }
                         }

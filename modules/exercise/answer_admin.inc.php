@@ -62,6 +62,10 @@ $head_content .= "
 if (isset($_GET['htopic'])) { //new question
     $htopic = $_GET['htopic'];
 }
+// saving answers or AI configuration changes data, so it requires a CSRF token
+if (isset($_POST['submitAnswers']) || isset($_POST['submitAIConfig'])) {
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+}
 if (isset($_POST['submitAnswers'])) {
     $submitAnswers = $_POST['submitAnswers'];
 }
@@ -1341,7 +1345,7 @@ if (isset($_GET['modifyAnswers'])) {
             }
 
             $tool_content .= "
-                <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code".((isset($exerciseId))? "&amp;exerciseId=$exerciseId" : "")."&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>
+                <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code".((isset($exerciseId))? "&amp;exerciseId=$exerciseId" : "")."&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>" . generate_csrf_token_form_field() . "
                 <input type='hidden' name='formSent' value='1'>
                 <input type='hidden' name='nbrAnswers' value='$nbrAnswers'>
                 <fieldset><legend class='mb-0' aria-label='$langForm'></legend>
@@ -1418,7 +1422,7 @@ if (isset($_GET['modifyAnswers'])) {
                 </table></div>";
         } elseif ($answerType == FILL_IN_BLANKS || $answerType == FILL_IN_BLANKS_TOLERANT || $answerType == FILL_IN_FROM_PREDEFINED_ANSWERS) {
              $setId = isset($exerciseId)? "&amp;exerciseId=$exerciseId" : '';
-             $tool_content .= "<form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code$setId&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>";
+             $tool_content .= "<form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code$setId&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>" . generate_csrf_token_form_field() . "";
              $tempSW = isset($_POST['setWeighting']) ? $_POST['setWeighting'] : '';
              $tool_content .= "
                    <input type='hidden' name='formSent' value='1' />
@@ -1494,7 +1498,7 @@ if (isset($_GET['modifyAnswers'])) {
          }
 
          $tool_content .= "
-         <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code".((isset($exerciseId))? "&amp;exerciseId=$exerciseId" : "")."&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>
+         <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code".((isset($exerciseId))? "&amp;exerciseId=$exerciseId" : "")."&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>" . generate_csrf_token_form_field() . "
              <input type='hidden' name='formSent' value='1'>
              <input type='hidden' name='nbrOptions' value='$nbrOptions'>
              <input type='hidden' name='nbrMatches' value='$nbrMatches'>
@@ -1606,7 +1610,7 @@ if (isset($_GET['modifyAnswers'])) {
          $tool_content .= "</table>";
      } elseif ($answerType == TRUE_FALSE) {
          $tool_content .= "
-                     <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code".((isset($exerciseId))? "&amp;exerciseId=$exerciseId" : "")."&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>
+                     <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code".((isset($exerciseId))? "&amp;exerciseId=$exerciseId" : "")."&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>" . generate_csrf_token_form_field() . "
                      <input type='hidden' name='formSent' value='1'>
                      <input type='hidden' name='nbrAnswers' value='$nbrAnswers'>
                      <fieldset><legend class='mb-0' aria-label='$langForm'></legend>";
@@ -1681,7 +1685,7 @@ if (isset($_GET['modifyAnswers'])) {
                                 </div>";
 
             $tool_content .= "
-                            <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code$setId&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>
+                            <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code$setId&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>" . generate_csrf_token_form_field() . "
                                 <fieldset><legend class='mb-0' aria-label='$langForm'></legend>
                                 <input type='hidden' name='nbrAnswers' value='$nbrAnswers'>
                                 <label for='drag_and_drop_questionTEXT' class='form-label mt-4'>$langCompleteTheTextOfTheQuestion <span class='Accent-200-cl'>(*)</span></label>
@@ -1831,7 +1835,7 @@ if (isset($_GET['modifyAnswers'])) {
             ";
 
             $tool_content .= "
-                            <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code$setId&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>
+                            <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code$setId&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>" . generate_csrf_token_form_field() . "
                                 <fieldset><legend class='mb-0' aria-label='$langForm'></legend>
                                 <input type='hidden' name='nbrAnswers' value='$nbrAnswers'>
                                 <input type='hidden' id='insertedMarkersAsJson' value='{$DataMarkersToJson}'>
@@ -1952,7 +1956,7 @@ if (isset($_GET['modifyAnswers'])) {
                 $invalid_posted = '&invalid_val=true';
             }
             $setId = isset($exerciseId)? "&amp;exerciseId=$exerciseId" : '';
-            $tool_content .= " <form id='calculatedFormId' method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code$setId&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "$invalid_posted'>
+            $tool_content .= " <form id='calculatedFormId' method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code$setId&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "$invalid_posted'>" . generate_csrf_token_form_field() . "
                                     <fieldset><legend class='mb-0' aria-label='$langForm'></legend>
                                     <input type='hidden' name='nbrAnswers' value='$nbrAnswers'>";
 
@@ -2194,7 +2198,7 @@ if (isset($_GET['modifyAnswers'])) {
                                 </script>";
 
             $setId = isset($exerciseId)? "&amp;exerciseId=$exerciseId" : '';
-            $tool_content .= " <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code$setId&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>
+            $tool_content .= " <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code$setId&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>" . generate_csrf_token_form_field() . "
                                     <fieldset><legend class='mb-0' aria-label='$langForm'></legend>
                                     <input type='hidden' name='nbrAnswers' value='$nbrAnswers'>";
 
@@ -2384,7 +2388,7 @@ $(document).ready(function() {
                            <h2 class='text-heading-h3'>$langAIEvaluation</h2>
                        </div>
                        <div class='card-body'>
-                           <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code" . ((isset($exerciseId)) ? "&amp;exerciseId=$exerciseId" : "") . "&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>
+                           <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code" . ((isset($exerciseId)) ? "&amp;exerciseId=$exerciseId" : "") . "&amp;modifyAnswers=" . urlencode($_GET['modifyAnswers']) . "'>" . generate_csrf_token_form_field() . "
                                <input type='hidden' name='formSent' value='1'>
                                <fieldset><legend class='mb-0' aria-label='$langForm'></legend>
                                

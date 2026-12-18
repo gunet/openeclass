@@ -79,6 +79,7 @@ if (isset($_GET['answerType'])) {
 
 // deletes a question from the database and all exercises
 if (isset($_GET['delete'])) {
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     $delete = intval($_GET['delete']);
     // construction of the Question object
     $objQuestionTmp = new Question();
@@ -93,6 +94,7 @@ if (isset($_GET['delete'])) {
 }
 // gets an existing question and copies it into a new exercise
 elseif (isset($_GET['recup']) and $fromExercise) {
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     $recup = intval($_GET['recup']);
     // construction of the Question object
     $objQuestionTmp = new Question();
@@ -105,11 +107,13 @@ elseif (isset($_GET['recup']) and $fromExercise) {
     }
     redirect_to_home_page("modules/exercise/question_pool.php?course=$course_code" . ($fromExercise? "&fromExercise=$fromExercise": '') . "&exerciseId=$exerciseId");
 } elseif (isset($_REQUEST['clone_pool'])) {
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     clone_question_pool($_POST['clone_pool_to_course_id']);
     Session::flash('message',$langCopySuccess);
     Session::flash('alert-class', 'alert-success');
     redirect_to_home_page("modules/exercise/index.php?course=$course_code");
 } elseif (isset($_REQUEST['purge'])) {
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     purge_question_pool($course_id);
     Session::flash('message',$langQuestionPoolPurgeSuccess);
     Session::flash('alert-class', 'alert-success');
@@ -143,7 +147,7 @@ if ($fromExercise) {
           'modal-class' => 'warnDup',
           'button-class' => 'btn-success' ],
         [ 'title' => $langQuestionPoolPurge,
-          'url' => "question_pool.php?course=$course_code&amp;purge=yes",
+          'url' => "question_pool.php?course=$course_code&amp;purge=yes&amp;" . generate_csrf_token_link_parameter(),
           'icon' => 'fa-eraser',
           'class' => 'delete',
           'confirm' => $langConfirmQuestionPoolPurge ],
@@ -328,12 +332,12 @@ foreach ($result as $row) {
                   'show' => !$fromExercise ],
                 [ 'title' => $langReuse,
                   'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;recup=$row->id&amp;fromExercise=$fromExercise" .
-                     "&amp;exerciseId=$exerciseId",
+                     "&amp;exerciseId=$exerciseId&amp;" . generate_csrf_token_link_parameter(),
                   'level' => 'primary',
                   'icon' => 'fa-plus-square',
                   'show' => $fromExercise ],
                 [ 'title' => $langDelete,
-                  'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;exerciseId=$exerciseId&amp;delete=$row->id",
+                  'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;exerciseId=$exerciseId&amp;delete=$row->id&amp;" . generate_csrf_token_link_parameter(),
                   'icon' => 'fa-xmark',
                   'class' => 'delete',
                   'confirm' => $warning_message,

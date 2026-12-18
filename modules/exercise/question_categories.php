@@ -27,6 +27,7 @@ $helpSubTopic = 'question_categories';
 include '../../include/baseTheme.php';
 
 if (isset($_POST['submitCat'])) {
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
     $v = new Valitron\Validator($_POST);
     $v->rule('required', array('questionCatName'));
     $v->labels(array(
@@ -86,6 +87,7 @@ if (isset($_POST['submitCat'])) {
    <div class='flex-grow-1'>
         <div class='form-wrapper form-edit rounded'>
             <form class='form-horizontal' role='form' action='$form_action_url' method='post'>
+                " . generate_csrf_token_form_field() . "
                 <div class='row form-group ".(Session::getError('questionCatName') ? "has-error" : "")."'>
                     <label for='questionCatName' class='col-12 control-label-notes mb-1'>$langTitle <span class='asterisk Accent-200-cl'>(*)</span></label>
                     <div class='col-12'>
@@ -105,6 +107,7 @@ if (isset($_POST['submitCat'])) {
     </div>
 </div>";
 } elseif (isset($_GET['deleteCat'])) {
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
     $q_cat_id = intval($_GET['deleteCat']);
     if (Database::get()->query("DELETE FROM exercise_question_cats WHERE question_cat_id = ?d AND course_id = ?d", $q_cat_id, $course_id)->affectedRows > 0) {
         Database::get()->query("UPDATE exercise_question SET category = ?d WHERE category = ?d AND course_id = ?d", 0, $q_cat_id, $course_id);
@@ -154,7 +157,7 @@ if (isset($_POST['submitCat'])) {
                 ),
                 array(
                     'title' => $langDelete,
-                    'url' => "question_categories.php?course=$course_code&deleteCat=$q_cat->question_cat_id",
+                    'url' => "question_categories.php?course=$course_code&deleteCat=$q_cat->question_cat_id&" . generate_csrf_token_link_parameter(),
                     'icon' => 'fa-xmark',
                     'confirm' => $langQuestionCatDelConfirrm,
                     'class' => 'delete'

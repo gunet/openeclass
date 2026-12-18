@@ -61,7 +61,7 @@
                                                 <td>
                                                     <div class='line-height-default'><a href='admin.php?course={{ $course_code }}&amp;exerciseId={{ $row->id }}&amp;preview=1'>{{ $row->title }}</a>
                                                         @if (!$row->public)
-                                                            &nbsp;{{ icon('fa-lock', trans('langNonPublicFile')) }}
+                                                            &nbsp;{!! icon('fa-lock', trans('langNonPublicFile')) !!}
                                                         @endif
                                                         @if (dateToObject($row->end_date) and dateToObject($row->end_date) < $currentDate)
                                                             {{-- exercise has expired --}}
@@ -166,10 +166,10 @@
                                                                     'show' => false), // to be fixed !!
                                                                     //'show' => $TotalExercises),
                                                             array('title' => $row->active?  trans('langViewHide') : trans('langViewShow'),
-                                                                    'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;".($row->active ? "choice=disable" : "choice=enable")."&amp;exerciseId=" . $row->id,
+                                                                    'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;".($row->active ? "choice=disable" : "choice=enable")."&amp;exerciseId=" . $row->id . "&amp;" . generate_csrf_token_link_parameter(),
                                                                     'icon' => $row->active ? 'fa-eye-slash' : 'fa-eye' ),
                                                             array('title' => $row->public ? trans('langResourceAccessLock') : trans('langResourceAccessUnlock'),
-                                                                    'url' => "$_SERVER[SCRIPT_NAME]?course={{ $course_code }}&amp;".($row->public ? "choice=limited" : "choice=public")."&amp;exerciseId=$row->id",
+                                                                    'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;".($row->public ? "choice=limited" : "choice=public")."&amp;exerciseId=$row->id" . "&amp;" . generate_csrf_token_link_parameter(),
                                                                     'icon' => $row->public ? 'fa-lock' : 'fa-unlock',
                                                                     'show' => course_status($course_id) == COURSE_OPEN),
                                                             array('title' => trans('langUsage'),
@@ -188,7 +188,7 @@
                                                                     'icon' => 'fa-eraser',
                                                                     'confirm' => trans('langConfirmPurgeExerciseResults')),
                                                             array('title' => trans('langDelete'),
-                                                                    'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;choice=delete&amp;exerciseId=$row->id",
+                                                                    'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;choice=delete&amp;exerciseId=$row->id" . "&amp;" . generate_csrf_token_link_parameter(),
                                                                     'icon' => 'fa-xmark',
                                                                     'class' => 'delete',
                                                                     'confirm' => trans('langConfirmPurgeExercise'))
@@ -220,7 +220,7 @@
                                                                        href='exercise_submit.php?course={{ $course_code }}&exerciseId={{ $row->id }}'> {{ $row->title }}</a>
                                                                 @endif
                                                                 @if (!$row->public)
-                                                                    &nbsp;{{ icon('fa-lock', trans('langNonPublicFile')) }}
+                                                                    &nbsp;{!! icon('fa-lock', trans('langNonPublicFile')) !!}
                                                                 @endif
                                                                 @if (!hasExerciseAnswers($row->id) or isset($row->password_lock) or isset($row->ip_lock))
                                                                     &nbsp;&nbsp;<span class='fas fa-exclamation-triangle space-after-icon' data-bs-toggle='tooltip' data-bs-placement='bottom' data-bs-html='true'
@@ -251,14 +251,14 @@
                                                             {{-- exercise has not yet started --}}
                                                             <td class='not_visible'>{{ $row->title }}
                                                                 @if (!$row->public)
-                                                                    &nbsp;{{ icon('fa-lock', trans('langNonPublicFile')) }}
+                                                                    &nbsp;{!! icon('fa-lock', trans('langNonPublicFile')) !!}
                                                                 @endif
                                                                 &nbsp;&nbsp;
                                                         @else
                                                             {{-- exercise has expired --}}
                                                             <td> {{ $row->title }})
                                                                 @if (!$row->public)
-                                                                    &nbsp;{{ icon('fa-lock', trans('langNonPublicFile')) }}
+                                                                    &nbsp;{!! icon('fa-lock', trans('langNonPublicFile')) !!}
                                                                 @endif
                                                                 &nbsp;&nbsp;(<span
                                                                         class='asterisk Accent-200-cl'>{{ trans('langHasExpiredS') }}</span>)
@@ -453,7 +453,7 @@
                             label: '{{ js_escape(trans('langCreateDuplicate')) }}',
                             className: 'submitAdminBtn position-center',
                             callback: function (d) {
-                                $('#clone_form').attr('action', 'index.php?course={{ $course_code }}&choice=clone&exerciseId=' + exerciseid);
+                                $('#clone_form').attr('action', 'index.php?course={{ $course_code }}&choice=clone&exerciseId=' + exerciseid + '&{{ generate_csrf_token_link_parameter() }}');
                                 $('#clone_form').submit();
                             }
                         }

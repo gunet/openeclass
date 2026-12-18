@@ -95,6 +95,7 @@ if ($is_editor) {
             $searchEngine = SearchEngineFactory::create();
             switch ($_GET['choice']) {
                 case 'delete': // deletes an exercise
+                    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
                     if (!resource_belongs_to_progress_data(MODULE_ID_EXERCISE, $exerciseId)) {
                         $objExerciseTmp->delete();
                         $searchEngine->indexResource(ConstantsUtil::REQUEST_REMOVE, ConstantsUtil::RESOURCE_EXERCISE, $exerciseId);
@@ -120,12 +121,14 @@ if ($is_editor) {
                     }
                     break;
                 case 'enable':  // enables an exercise
+                    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
                     $objExerciseTmp->enable();
                     $objExerciseTmp->save();
                     $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_EXERCISE, $exerciseId);
                     redirect_to_home_page('modules/exercise/index.php?course=' . $course_code);
                     break;
                 case 'disable': // disables an exercise
+                    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
                     if (!resource_belongs_to_progress_data(MODULE_ID_EXERCISE, $exerciseId)) {
                         $objExerciseTmp->disable();
                         $objExerciseTmp->save();
@@ -137,18 +140,21 @@ if ($is_editor) {
                     }
                     break;
                 case 'public':  // make exercise public
+                    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
                     $objExerciseTmp->makepublic();
                     $objExerciseTmp->save();
                     $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_EXERCISE, $exerciseId);
                     redirect_to_home_page('modules/exercise/index.php?course=' . $course_code);
                     break;
                 case 'limited':  // make exercise limited
+                    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
                     $objExerciseTmp->makelimited();
                     $objExerciseTmp->save();
                     $searchEngine->indexResource(ConstantsUtil::REQUEST_STORE, ConstantsUtil::RESOURCE_EXERCISE, $exerciseId);
                     redirect_to_home_page('modules/exercise/index.php?course=' . $course_code);
                     break;
                 case 'clone':  // make exercise limited
+                    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
                     $objExerciseTmp->duplicate();
                     Session::flash('message', $langCopySuccess);
                     Session::flash('alert-class', 'alert-success');

@@ -144,7 +144,7 @@ $(function() {
     $('.deletePicture').on('click', function () {
         var eid = $(this).attr('data-exercise-id');
         var qid = $(this).attr('data-question-id');
-        let baseUrl = '{$urlServer}modules/exercise/admin.php?course={$course_code}&exerciseId=' + eid + '&modifyQuestion=' + qid + '&deletePicture=1';
+        let baseUrl = '{$urlServer}modules/exercise/admin.php?course={$course_code}&exerciseId=' + eid + '&modifyQuestion=' + qid + '&deletePicture=1&" . generate_csrf_token_link_parameter() . "';
         if (confirm('$langConfirmDelete')) {
             window.location.href = baseUrl;
         }
@@ -156,13 +156,18 @@ $(function() {
 
 // Delete image of question
 if (isset($_GET['deletePicture']) && isset($_GET['modifyQuestion'])) {
-    $objQuestion->read($_GET['modifyQuestion']);
-    $objQuestion->removePicture();
-    redirect_to_home_page("$_SERVER[SCRIPT_NAME]?course=$course_code&exerciseId=$_GET[exerciseId]&modifyQuestion=$_GET[modifyQuestion]");
+    if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
+    $modifyQuestion = intval($_GET['modifyQuestion']);
+    // read() checks that the question belongs to the current course
+    if ($objQuestion->read($modifyQuestion)) {
+        $objQuestion->removePicture();
+    }
+    redirect_to_home_page("modules/exercise/admin.php?course=$course_code&exerciseId=" . intval($_GET['exerciseId'] ?? 0) . "&modifyQuestion=$modifyQuestion");
 }
 
 // the question form has been submitted
 if (isset($_POST['submitQuestion'])) {
+    if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
     $v = new Valitron\Validator($_POST);
     $v->rule('required', array('questionName'));
     $v->labels(array(
@@ -392,7 +397,8 @@ if (isset($_GET['newQuestion']) || isset($_GET['modifyQuestion'])) {
     $tool_content .= "
         <div class='d-lg-flex gap-4 mt-4'>
         <div class='flex-grow-1'><div class='form-wrapper form-edit rounded'>
-            <form class='form-horizontal' role='form' enctype='multipart/form-data' method='post' action='$form_submit_action'> 
+            <form class='form-horizontal' role='form' enctype='multipart/form-data' method='post' action='$form_submit_action'>
+            " . generate_csrf_token_form_field() . "
             <fieldset>
             <legend class='mb-0' aria-label='$langForm'></legend>                             
             <div class='row form-group " . (Session::getError('questionName') ? "has-error" : "") . "'>
@@ -497,7 +503,7 @@ if (isset($_GET['newQuestion']) || isset($_GET['modifyQuestion'])) {
                     <div class='row form-group mt-4'>
                         <div class='col-12 d-flex justify-content-start align-items-center gap-2'>
                             <img style='max-height:100px;max-width:150px;' src='../../$picturePath/quiz-$questionId'>
-                            <a data-question-id='$_GET[modifyQuestion]' data-exercise-id='$_GET[exerciseId]' class='btn deleteAdminBtn deletePicture'>$langDeletePicture</a>
+                            <a data-question-id='" . intval($_GET['modifyQuestion'] ?? 0) . "' data-exercise-id='" . intval($_GET['exerciseId'] ?? 0) . "' class='btn deleteAdminBtn deletePicture'>$langDeletePicture</a>
                         </div>
                     </div>
                 ";
