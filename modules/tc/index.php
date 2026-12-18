@@ -111,12 +111,12 @@ $head_content .= "<script type='text/javascript'>
             return false;
         });
 
-        
+
         slimSelectFun (
-            '#select-groups', 
-            '" . js_escape(trans('langSearch')) . "', 
-            '" . js_escape(trans('langWelcomeSelect')) . "', 
-            '" . js_escape(trans('langSelectAll')) . "', 
+            '#select-groups',
+            '" . js_escape(trans('langSearch')) . "',
+            '" . js_escape(trans('langWelcomeSelect')) . "',
+            '" . js_escape(trans('langSelectAll')) . "',
             '" . js_escape(trans('langParticipants')) . "'
         );
         $('#selectAll').click(function(e) {
@@ -143,18 +143,18 @@ $head_content .= "<script type='text/javascript'>
 
     function onChangeTag(input,tag) {
         alert('Changed a tag: ' + tag);
-    }       
+    }
 </script>
 ";
 
 if ($is_editor) {
     if (isset($_GET['new'])) {
         $pageName = $langChooseTCServer;
-        $action_bar = action_bar(array(
-            array('title' => $langBack,
-                'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code",
-                'icon' => 'fa-reply',
-                'level' => 'primary')));
+        $action_bar = action_bar([
+            [ 'title' => $langBack,
+              'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code",
+              'icon' => 'fa-reply',
+              'level' => 'primary' ]]);
         $tool_content .= $action_bar;
     } elseif (isset($_GET['add']) or isset($_GET['choice'])) {
         if (isset($_GET['add'])) {
@@ -162,19 +162,19 @@ if ($is_editor) {
         } elseif ((isset($_GET['choice'])) and $_GET['choice'] == 'edit') {
             $pageName = $langModify;
         }
-        $action_bar = action_bar(array(
-            array('title' => $langBack,
-                'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code",
-                'icon' => 'fa-reply',
-                'level' => 'primary')));
+        $action_bar = action_bar([
+            [ 'title' => $langBack,
+              'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code",
+              'icon' => 'fa-reply',
+              'level' => 'primary' ]]);
         $tool_content .= $action_bar;
     } else {
         if (isset($_GET['id']) || isset($_GET['zoom_not_registered'])) {
-            $action_bar = action_bar(array(
-                array('title' => $langBack,
-                    'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code",
-                    'icon' => 'fa-reply',
-                    'level' => 'primary')));
+            $action_bar = action_bar([
+                [ 'title' => $langBack,
+                  'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code",
+                  'icon' => 'fa-reply',
+                  'level' => 'primary' ]]);
             $tool_content .= $action_bar;
         } else {
             /* find enabled tc servers */
@@ -200,32 +200,32 @@ if ($is_editor) {
                 }
             }
             $action_bar = action_bar([
-                ['title' => $langNewBBBSession,
-                    'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;new=1",
-                    'icon' => 'fa-plus-circle',
-                    'button-class' => 'btn-success',
-                    'level' => 'primary-label',
-                    'show' => count($servers) > 1],
-                ['title' => $langNewBBBSession,
-                    'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;add=1&amp;tc_type=$tc_server_type",
-                    'icon' => 'fa-plus-circle',
-                    'button-class' => 'btn-success',
-                    'level' => 'primary-label',
-                    'show' => !empty($tc_server_type)],
-                ['title' => $langActivateParticipation,
-                    'url' => "tc_attendance.php?course=$course_code",
-                    'icon' => 'fa-user-group',
-                    'level' => 'primary-label',
-                    'link-attrs' => "id=popupattendance1",
-                    'show' => !$tc_cron_running && is_active_tc_server('bbb', $course_id)],
-                ['title' => $langParticipate,
-                    'url' => "tcuserduration.php?course=$course_code",
-                    'icon' => 'fa-clock',
-                    'level' => 'primary-label'],
-                ['title' => $langUserDuration,
-                    'url' => "tcuserduration.php?course=$course_code&amp;per_user=true",
-                    'icon' => 'fa-user-clock',
-                    'level' => 'primary-label'],
+                [ 'title' => $langNewBBBSession,
+                  'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;new=1",
+                  'icon' => 'fa-plus-circle',
+                  'button-class' => 'btn-success',
+                  'level' => 'primary-label',
+                  'show' => count($servers) > 1 ],
+                [ 'title' => $langNewBBBSession,
+                  'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;add=1&amp;tc_type=$tc_server_type",
+                  'icon' => 'fa-plus-circle',
+                  'button-class' => 'btn-success',
+                  'level' => 'primary-label',
+                  'show' => !empty($tc_server_type) ],
+                [ 'title' => $langActivateParticipation,
+                  'url' => "tc_attendance.php?course=$course_code",
+                  'icon' => 'fa-user-group',
+                  'level' => 'primary-label',
+                  'link-attrs' => "id=popupattendance1",
+                  'show' => !$tc_cron_running && is_active_tc_server('bbb', $course_id)],
+                [ 'title' => $langParticipate,
+                  'url' => "tcuserduration.php?course=$course_code",
+                  'icon' => 'fa-clock',
+                  'level' => 'primary-label' ],
+                [ 'title' => $langUserDuration,
+                  'url' => "tcuserduration.php?course=$course_code&amp;per_user=true",
+                  'icon' => 'fa-user-clock',
+                  'level' => 'primary-label' ],
             ]);
             $tool_content .= $action_bar;
         }
@@ -312,8 +312,7 @@ if ($is_editor) {
 
         // update existing BBB session
         add_update_tc_session($tc_type, $_POST['title'], $_POST['desc'], $start, $end, $_POST['status'], $notifyUsers, $notifyExternalUsers, $addAnnouncement, $_POST['minutes_before'], $ext_users, $record, $sessionUsers, $options, true, getDirectReference($_POST['id']));
-        Session::flash('message', $langBBBAddSuccessful);
-        Session::flash('alert-class', 'alert-success');
+        Session::Messages($langBBBAddSuccessful, 'alert-success');
         redirect("index.php?course=$course_code");
 
     } elseif (isset($_GET['choice'])) {
@@ -427,8 +426,7 @@ if ($is_editor) {
 
         // new TC session
         add_update_tc_session($tc_type, $_POST['title'], $_POST['desc'], $start, $end, $_POST['status'], $notifyUsers, $notifyExternalUsers, $addAnnouncement, $_POST['minutes_before'], $external_users, $record, $sessionUsers, $options, false);
-        Session::flash('message', $langBBBAddSuccessful);
-        Session::flash('alert-class', 'alert-success');
+        Session::Messages($langBBBAddSuccessful, 'alert-success');
         redirect_to_home_page("modules/tc/index.php?course=$course_code");
     } elseif (isset($_GET['new'])) {
         $display = false;
@@ -441,13 +439,23 @@ if ($is_editor) {
         register_zoom_user();
     }
 } else {
-    $action_bar = action_bar(array(
-        array('title' => $langParticipate,
-            'url' => "tcuserduration.php?course=$course_code&amp;u=$_SESSION[uid]",
-            'icon' => 'fa-clock',
-            'level' => 'primary-label')
-    ));
-    $tool_content .= $action_bar;
+    $tool_content .= action_bar([
+        [ 'title' => $langParticipate,
+          'url' => "tcuserduration.php?course=$course_code&amp;u=$uid",
+          'icon' => 'fa-clock',
+          'level' => 'primary-label',
+          'show' => !$is_course_reviewer ],
+        [ 'title' => $langParticipate,
+          'url' => "tcuserduration.php?course=$course_code",
+          'icon' => 'fa-clock',
+          'level' => 'primary-label',
+          'show' => $is_course_reviewer ],
+        [ 'title' => $langUserDuration,
+          'url' => "tcuserduration.php?course=$course_code&amp;per_user=true",
+          'icon' => 'fa-user-clock',
+          'level' => 'primary-label',
+          'show' => $is_course_reviewer ],
+    ]);
 }
 
 // join teleconference
@@ -473,16 +481,13 @@ if (isset($_GET['choice']) && $_GET['choice'] == "do_join") {
             }
             $now = date('Y-m-d H:i:s');
             if ($sess->active <> '1') {
-                Session::flash('message', $langBBBDisabled);
-                Session::flash('alert-class', 'alert-danger');
+                Session::Messages($langBBBDisabled, 'alert-danger');
                 redirect("index.php?course=$course_code");
             } else if (date_diff_in_minutes($sess->start_date, $now) > $sess->unlock_interval) {
-                Session::flash('message', $langBBBNotStarted);
-                Session::flash('alert-class', 'alert-danger');
+                Session::Messages($langBBBNotStarted, 'alert-danger');
                 redirect("index.php?course=$course_code");
             } else if (!empty($sess->end_date) and date_diff_in_minutes($now, $sess->end_date) > 0) {
-                Session::flash('message', $langBBBHasEnded);
-                Session::flash('alert-class', 'alert-danger');
+                Session::Messages($langBBBHasEnded, 'alert-danger');
                 redirect("index.php?course=$course_code");
             } else {
                 create_bbb_meeting($title_meeting, $_GET['meeting_id'], $mod_pw, $_GET['att_pw'], $record, $options);
@@ -499,7 +504,7 @@ if (isset($_GET['choice']) && $_GET['choice'] == "do_join") {
             }
         }
     } elseif ($serv->type == 'jitsi') { // if tc server is `jitsi`
-        header("Location: " . $serv->hostname . $sess->meeting_id);
+        header('Location: ' . $serv->hostname . $sess->meeting_id);
     } elseif ($serv->type == 'zoom') { // zoom
         $course_user = Database::get()->querySingle("SELECT * FROM course_user
                                                             WHERE user_id = " . $uid . "

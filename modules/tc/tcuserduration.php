@@ -59,18 +59,25 @@ if (isset($_GET['per_user'])) {
 
 $navigation[] = array('url' => 'index.php?course=' . $course_code, 'name' => $langBBB);
 
+// users other than course reviewers may only see their own participation
+$u = isset($_GET['u']) ? intval($_GET['u']) : 0;
+if (!$is_course_reviewer and ($u != $uid or isset($_GET['per_user']) or isset($_GET['id']))) {
+    redirect_to_home_page();
+}
+
 if (isset($_GET['id'])) {
-    $meetingid = get_tc_meeting_id($_GET['id']);
+    $id = intval($_GET['id']);
+    $meetingid = get_tc_meeting_id($id);
     if (!isset($_GET['pdf']) and !isset($_GET['xls'])) {
         $action_bar = action_bar(array(
             array('title' => $langDumpPDF,
-                'url' => "tcuserduration.php?course=$course_code&amp;id=$_GET[id]&amp;pdf=true",
+                'url' => "tcuserduration.php?course=$course_code&amp;id=$id&amp;pdf=true",
                 'icon' => 'fa-file-pdf',
                 'link-attrs' => "target='_blank'",
                 'level' => 'primary-label',
                 'show' => $is_course_reviewer),
             array('title' => $langDumpExcel,
-                'url' => "tcuserduration.php?course=$course_code&amp;id=$_GET[id]&amp;xls=true",
+                'url' => "tcuserduration.php?course=$course_code&amp;id=$id&amp;xls=true",
                 'icon' => 'fa-file-excel',
                 'level' => 'primary-label',
                 'show' => $is_course_reviewer)
@@ -84,8 +91,8 @@ if (isset($_GET['id'])) {
             $xls_url = "tcuserduration.php?course=$course_code&per_user=true&xls=true";
             $back_url = "index.php?course=$course_code";
         } else if (isset($_GET['u'])) {
-            $url = "tcuserduration.php?course=$course_code&u=$_GET[u]&pdf=true";
-            $xls_url = "tcuserduration.php?course=$course_code&u=$_GET[u]&xls=true";
+            $url = "tcuserduration.php?course=$course_code&u=$u&pdf=true";
+            $xls_url = "tcuserduration.php?course=$course_code&u=$u&xls=true";
             $back_url = "tcuserduration.php?course=$course_code&per_user=true";
         } else {
             $url = "tcuserduration.php?course=$course_code&pdf=true";
@@ -121,16 +128,7 @@ if (isset($_GET['id'])) {
 }
 
 if (isset($_GET['per_user']) or isset($_GET['u'])) { // all-users participation in meetings
-    if (!$is_course_reviewer and isset($_GET['per_user'])) { // security check
-        redirect_to_home_page();
-    }
-
-    if (isset($_GET['u']) and $_GET['u']) { // participation for a specific user
-        if (!$is_course_reviewer and $_GET['u'] != $_SESSION['uid']) { // security check
-            redirect_to_home_page();
-        }
-
-        $u = $_GET['u'];
+    if ($u) { // participation for a specific user
         $bbb_name = uid_to_name($u, 'username');
 
 
@@ -180,7 +178,7 @@ if (isset($_GET['per_user']) or isset($_GET['u'])) { // all-users participation 
             }
             foreach ($result as $row) {
                 $tool_content .= "<tr>";
-                $tool_content .= "<td>$row->title</td>";
+                $tool_content .= "<td>" . q($row->title) . "</td>";
                 if (isset($_GET['pdf'])) {
                     $tool_content .= "<td>" . format_locale_date(strtotime($row->date), 'full', false) . "</td>";
                 } else {
@@ -235,7 +233,7 @@ if (isset($_GET['per_user']) or isset($_GET['u'])) { // all-users participation 
 
             $tool_content .= "<tr>                            
                         <td>"  . q($user->surname) . " " .q($user->givenname) . "</td>
-                        <td>$user->am</td>
+                        <td>" . q($user->am) . "</td>
                         <td>" . $grp_name . "</td>                            
                         <td>" . format_time_duration(0 + 60 * $result->totaltime, 24, false) . "</td>
                         <td>" . icon('fa-line-chart', $langDetails, $link_to_user) . "</td>
@@ -283,7 +281,7 @@ if (isset($_GET['per_user']) or isset($_GET['u'])) { // all-users participation 
                 if (!$first) {
                     $tool_content .= "<tr><td colspan='4'><hr></td></tr>"; // blank line
                 }
-                $tool_content .= "<tr><td colspan='4' class='list-header text-left'><strong>$row->title</strong></td></tr>";
+                $tool_content .= "<tr><td colspan='4' class='list-header text-left'><strong>" . q($row->title) . "</strong></td></tr>";
                 $tool_content .= "<thead><tr class='list-header'>
                                   <th class='ps-3'>$langSurnameName</th>
                                   <th>$langBBB</th>";
@@ -299,8 +297,8 @@ if (isset($_GET['per_user']) or isset($_GET['u'])) { // all-users participation 
             }
             $user_full_name = Database::get()->querySingle("SELECT fullName FROM tc_log
                             WHERE tc_log.bbbuserid = ?s ORDER BY id DESC LIMIT 1", $row->bbbuserid)->fullName;
-            $tool_content .= "<tr><td>$user_full_name</td>                            
-                            <td>$row->title</td>";
+            $tool_content .= "<tr><td>" . q($user_full_name) . "</td>
+                            <td>" . q($row->title) . "</td>";
             if (isset($_GET['pdf'])) {
                 $tool_content .= "<td>" . format_locale_date(strtotime($row->date), 'full', false) . "</td>";
             } else {
