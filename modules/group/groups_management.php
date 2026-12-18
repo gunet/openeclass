@@ -24,8 +24,9 @@
  * @brief Page in order to manage groups
  */
 
-$require_login = true;
 $require_current_course = true;
+$require_editor = true;
+
 $require_help = true;
 $helpTopic = 'groups';
 
@@ -40,42 +41,10 @@ $pageName = $langGroupsManagment;
 
 load_js('tools.js');
 load_js('slimselect');
-//load_js('select2');
 
 $head_content .= "
 <script>
-    $(function () {
-
-    // $('#group-name').select2({
-        //     minimumInputLength: 2,
-        //     tags: true,
-        //     tokenSeparators: [','],
-        //     width: '100%',
-        //     selectOnClose: true,
-        //     createSearchChoice: function(term, data) {
-        //       if ($(data).filter(function() {
-        //         return this.text.localeCompare(term) === 0;
-        //       }).length === 0) {
-        //         return {
-        //           id: term,
-        //           text: term
-        //         };
-        //       }
-        //     },
-        //     ajax: {
-        //         url: 'searchGroup.php?course=$course_id',
-        //         dataType: 'json',
-        //         data: function(term, page) {
-        //             return {
-        //                 q: term
-        //             };
-        //         },
-        //         processResults: function(data, page) {
-        //             return {results: data};
-        //         }
-        //     }
-        // });
-
+    $(function () {   
         slimSelectFun(
             '#group-name',
             '" . js_escape(trans('langSearch')) . "', 
