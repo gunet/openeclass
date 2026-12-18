@@ -251,12 +251,20 @@ class UnitController
                 $errors['title'][] = 'The title must be at most 255 characters';
             }
 
-            $assign = (int)$body['assign_to_specific'] ?? null;
-            if (!in_array($assign, [0, 1, 2], true)) {
-                $errors['assign_to_specific'][] = 'Must be one of: 0 (all), 1 (specific users), 2 (specific groups)';
+            $assign = array_key_exists('assign_to_specific', $body) ? $this->parseAssign($body['assign_to_specific']) : null;
+            if ($assign === null) {
+                $errors['assign_to_specific'][] = 'Required; must be one of: 0 (all), 1 (specific users), 2 (specific groups)';
             }
 
-            $comments = is_string($body['comments'] ?? null) ? $body['comments'] : '';
+            // Rich text: sanitize on input, as the web editors do for unit content.
+            $comments = '';
+            if (($body['comments'] ?? null) !== null) {
+                if (!is_string($body['comments'])) {
+                    $errors['comments'][] = 'Must be a string';
+                } else {
+                    $comments = $this->purifyHtml($body['comments']);
+                }
+            }
             $startWeek = $this->normalizeDate($body['start_week'] ?? null, 'start_week', $errors);
             $finishWeek = $this->normalizeDate($body['finish_week'] ?? null, 'finish_week', $errors);
             $visible = array_key_exists('visible', $body) ? (filter_var($body['visible'], FILTER_VALIDATE_BOOLEAN) ? 1 : 0) : 1;
@@ -502,19 +510,39 @@ class UnitController
 
             // Store the title raw; escaping is the responsibility of the output
             // layer (q() on render), exactly as the web unit editor does.
-            $title = is_string($body['title'] ?? null) ? trim($body['title']) : $unit->title;
-            if ($title === '') {
-                $errors['title'][] = 'The title field is required';
-            } elseif (mb_strlen($title) > 255) {
-                $errors['title'][] = 'The title must be at most 255 characters';
+            $title = $unit->title;
+            if (array_key_exists('title', $body)) {
+                if (!is_string($body['title'])) {
+                    $errors['title'][] = 'Must be a string';
+                } else {
+                    $title = trim($body['title']);
+                    if ($title === '') {
+                        $errors['title'][] = 'The title field is required';
+                    } elseif (mb_strlen($title) > 255) {
+                        $errors['title'][] = 'The title must be at most 255 characters';
+                    }
+                }
             }
 
-            $assign = $body['assign_to_specific'] ?? (int)$unit->assign_to_specific;
-            if (!in_array($assign, [0, 1, 2], true)) {
-                $errors['assign_to_specific'][] = 'Must be one of: 0 (all), 1 (specific users), 2 (specific groups)';
+            $assign = (int)$unit->assign_to_specific;
+            if (array_key_exists('assign_to_specific', $body)) {
+                $assign = $this->parseAssign($body['assign_to_specific']);
+                if ($assign === null) {
+                    $errors['assign_to_specific'][] = 'Must be one of: 0 (all), 1 (specific users), 2 (specific groups)';
+                }
             }
 
-            $comments = is_string($body['comments'] ?? null) ? $body['comments'] : $unit->comments;
+            // Rich text: sanitize on input, as the web editors do for unit content.
+            $comments = $unit->comments;
+            if (array_key_exists('comments', $body)) {
+                if ($body['comments'] === null) {
+                    $comments = '';
+                } elseif (!is_string($body['comments'])) {
+                    $errors['comments'][] = 'Must be a string';
+                } else {
+                    $comments = $this->purifyHtml($body['comments']);
+                }
+            }
             $startWeek = array_key_exists('start_week', $body)
                             ? $this->normalizeDate($body['start_week'] ?? null, 'start_week', $errors)
                             : $unit->start_week;
@@ -863,8 +891,9 @@ class UnitController
         description: "Place one or more resource ids from the course modules into "
             . "a course unit. Requires course editor rights. The resource ids must "
             . "belong to the course. If the resource type is text or dvdr then you have to set ids: [0]"
-            . "About the text resource type, you have to fill in the comments property."
-            . "For other resource types, comments property must be empty.",
+            . " The comments property is required for the text resource type and optional "
+            . "for every other type: when sent, it replaces the source item's description "
+            . "(HTML allowed, sanitized). It is ignored for dvdr.",
         operationId: "addUnitResources",
         tags: ["Units"],
         parameters: [
@@ -878,7 +907,7 @@ class UnitController
                 properties: [
                     new OA\Property(property: "resource_type", type: "string", enum: ["doc", "exercise", "work", "text", "dvdr", "link", "lp", "video", "videolink", "videolinkcategory", "forum", "h5p", "poll", "wiki", "chat", "blog", "tc", "ebook"], description: "The resource type that will be added to the course unit", example: "doc"),
                     new OA\Property(property: "ids", type: "array", items: new OA\Items(type: "integer"), description: "Resource ids from the course modules", example: [12, 34]),
-                    new OA\Property(property: "comments", type: "string", description: "Comments for text resource type", example: "<p>Reading for the first week.</p>"),
+                    new OA\Property(property: "comments", type: "string", description: "Resource comments (HTML). Required for text; optional for other types, where it replaces the source description; ignored for dvdr", example: "<p>Reading for the first week.</p>"),
                 ]
             )
         ),
@@ -943,6 +972,20 @@ class UnitController
                 $errors['resource_type'][] = 'Must be one of: ' . implode(', ', array_keys(self::RESOURCE_MODULES));
             }
 
+            // 6. Validate comments: optional for every type (sanitized like the web
+            //    does with purify()), required for text resources.
+            $textComments = '';
+            if (($raw['comments'] ?? null) !== null) {
+                if (!is_string($raw['comments'])) {
+                    $errors['comments'][] = 'Must be a string';
+                } else {
+                    $textComments = trim($this->purifyHtml($raw['comments']));
+                }
+            }
+            if (!isset($errors['comments']) && $type === 'text' && $textComments === '') {
+                $errors['comments'][] = 'The comments field is required for text resources';
+            }
+
             $ids = [];
             if (!$errors) {
                 $ids = array_values(array_unique(array_filter(
@@ -950,9 +993,9 @@ class UnitController
                     // id 0 is allowed only for the types that have no source item like text or divider.
                     fn($x) => $x > 0 || ($x === 0 && in_array($type, self::ID_LESS_TYPES, true))
                 )));
-                // Check if resource id exists
+                // Check if the resource is already placed in this unit.
                 foreach ($ids as $id) {
-                    $check = \Database::get()->querySingle("SELECT 1 FROM unit_resources WHERE res_id = ?d AND `type` = ?s AND `type` NOT IN (?s,?s)", $id, $type, ...self::ID_LESS_TYPES);
+                    $check = \Database::get()->querySingle("SELECT 1 FROM unit_resources WHERE unit_id = ?d AND res_id = ?d AND `type` = ?s AND `type` NOT IN (?s,?s)", $unitId, $id, $type, ...self::ID_LESS_TYPES);
                     if ($check) {
                         $errors['id'][] = 'Resource with id ' . $id . ' exists.';
                     }
@@ -967,7 +1010,7 @@ class UnitController
             if (!$errors) {
                 // Keep only ids that actually belong to this course.
                 $table = self::RESOURCE_MODULES[$type];
-                $rows = $this->fetchCourseItems($table, $courseId, $ids, $type, $raw['comments'] ?? '');
+                $rows = $this->fetchCourseItems($table, $courseId, $ids, $type, $textComments);
                 $found = array_keys($rows);
                 $unknown = array_diff($ids, $found);
                 if ($unknown) {
@@ -981,7 +1024,7 @@ class UnitController
 
             // 5. Insert the unit_resources rows, preserving input order.
             $created = [];
-            \Database::get()->transaction(function () use ($unitId, $type, $ids, $rows, &$created) {
+            \Database::get()->transaction(function () use ($unitId, $type, $ids, $rows, $textComments, &$created) {
                 $order = (int) \Database::get()->querySingle(
                     "SELECT COALESCE(MAX(`order`), 0) AS maxorder FROM unit_resources WHERE unit_id = ?d",
                     $unitId
@@ -990,6 +1033,11 @@ class UnitController
                 foreach ($ids as $srcId) {
                     $src = $rows[$srcId];
                     [$title, $comments, $visible] = $this->mapResourceFields($type, $src);
+                    // Comments sent by the caller replace the source item's
+                    // description. The divider keeps its fixed markup.
+                    if ($textComments !== '' && $type !== 'dvdr') {
+                        $comments = $textComments;
+                    }
                     $order++;
                     $res = \Database::get()->query(
                         "INSERT INTO unit_resources SET unit_id = ?d, type = ?s, title = ?s,
@@ -1026,6 +1074,241 @@ class UnitController
         } catch (\Exception $e) {
             error_log('Add unit resources failed (course ' . $courseId . ', unit ' . $unitId . '): ' . $e->getMessage());
             return $this->jsonError($response, 500, ErrorResponse::internalError('Failed to add resources'));
+        }
+    }
+
+    #[OA\Patch(
+        path: "/courses/{id}/units/{unit_id}/resources/{resource_id}",
+        summary: "Update a unit resource",
+        description: "Update the title and/or comments of a resource placed in a course "
+            . "unit (unit_resources row), as the web unit editor does. Requires course "
+            . "editor rights. At least one of title or comments must be sent; a field "
+            . "that is not sent keeps its current value. Text resources have no title, "
+            . "so only comments may be sent for them. Comments are sanitized HTML.",
+        operationId: "updateUnitResource",
+        tags: ["Units"],
+        parameters: [
+            new OA\Parameter(name: "id", in: "path", required: true, description: "Course ID", schema: new OA\Schema(type: "integer", example: 123)),
+            new OA\Parameter(name: "unit_id", in: "path", required: true, description: "Unit ID", schema: new OA\Schema(type: "integer", example: 42)),
+            new OA\Parameter(name: "resource_id", in: "path", required: true, description: "Unit resource ID (the `id` of the unit_resources row, not its res_id)", schema: new OA\Schema(type: "integer", example: 501))
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: "title", type: "string", maxLength: 255, description: "Resource title (not allowed for text resources)", example: "Lecture 1 slides"),
+                    new OA\Property(property: "comments", type: "string", description: "Resource description/comments (HTML allowed)", example: "<p>Read before the lecture.</p>"),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Unit resource updated", content: new OA\JsonContent(properties: [
+                new OA\Property(property: "data", ref: "#/components/schemas/UnitResource"),
+                new OA\Property(property: "meta", ref: "#/components/schemas/Meta")
+            ])),
+            new OA\Response(response: 403, description: "Access denied - editor rights required", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 404, description: "Course, Unit or Resource not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 422, description: "Validation failed", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 500, description: "Failed to update resource", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
+        ],
+        security: [["bearerAuth" => ["units:update"]]]
+    )]
+    public function updateResource(Request $request, Response $response, array $args): Response
+    {
+        $courseId = (int)$args['id'];
+        $unitId = (int)$args['unit_id'];
+        $resourceId = (int)$args['resource_id'];
+        $user = $request->getAttribute('user');
+
+        try {
+            // 1. Course must exist and be active.
+            $course = \Database::get()->querySingle(
+                "SELECT id FROM course WHERE id = ?d AND visible != ?d",
+                $courseId, COURSE_INACTIVE
+            );
+            if (!$course) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Course', $courseId));
+            }
+
+            // 2. Unit must exist in this course.
+            $unit = \Database::get()->querySingle(
+                "SELECT id FROM course_units WHERE id = ?d AND course_id = ?d",
+                $unitId, $courseId
+            );
+            if (!$unit) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Unit', $unitId));
+            }
+
+            // 3. Only course editors may change content.
+            if (!$this->isCourseEditor($user, $courseId)) {
+                return $this->jsonError($response, 403, ErrorResponse::forbidden('Editor rights required for this course'));
+            }
+
+            // 4. The resource must be placed in this unit.
+            $resource = \Database::get()->querySingle(
+                "SELECT id, type, title, comments FROM unit_resources WHERE id = ?d AND unit_id = ?d",
+                $resourceId, $unitId
+            );
+            if (!$resource) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Resource', $resourceId));
+            }
+
+            // 5. Validate the payload.
+            $body = $request->getParsedBody();
+            if (!is_array($body)) {
+                $body = [];
+            }
+
+            $errors = [];
+            $hasTitle = array_key_exists('title', $body);
+            $hasComments = array_key_exists('comments', $body);
+
+            if (!$hasTitle && !$hasComments) {
+                $errors['body'][] = 'At least one of title or comments is required';
+            }
+
+            // Title is stored raw (escaped on output), as the web unit editor does.
+            $title = $resource->title;
+            if ($hasTitle) {
+                if ($resource->type === 'text') {
+                    $errors['title'][] = 'Text resources have no title; send comments only';
+                } elseif (!is_string($body['title'])) {
+                    $errors['title'][] = 'Must be a string';
+                } else {
+                    $title = trim($body['title']);
+                    if (mb_strlen($title) > 255) {
+                        $errors['title'][] = 'The title must be at most 255 characters';
+                    }
+                }
+            }
+
+            // Comments are rich text: sanitize them like purify() in the web editor.
+            $comments = $resource->comments;
+            if ($hasComments) {
+                if (!is_string($body['comments'])) {
+                    $errors['comments'][] = 'Must be a string';
+                } else {
+                    $comments = $this->purifyHtml($body['comments']);
+                }
+            }
+
+            if ($errors) {
+                return $this->jsonError($response, 422, ErrorResponse::validationError('Resource data is invalid', $errors));
+            }
+
+            // 6. Update the row (mirrors edit_res_submit in modules/units/functions.php).
+            \Database::get()->query(
+                "UPDATE unit_resources SET title = ?s, comments = ?s WHERE id = ?d AND unit_id = ?d",
+                $title, $comments, $resourceId, $unitId
+            );
+
+            // 7. Return the updated resource.
+            $row = \Database::get()->querySingle(
+                "SELECT id, type, title, comments, visible, `order`, res_id FROM unit_resources WHERE id = ?d",
+                $resourceId
+            );
+
+            $responseData = [
+                'data' => $this->formatUnitResource($row),
+                'meta' => [
+                    'version' => Version::API,
+                    'generated_at' => date('c')
+                ]
+            ];
+
+            $response->getBody()->write(json_encode($responseData));
+            return $response->withStatus(200)->withHeader('Content-Type', 'application/json');
+
+        } catch (\Exception $e) {
+            error_log('Update unit resource failed (course ' . $courseId . ', unit ' . $unitId . ', resource ' . $resourceId . '): ' . $e->getMessage());
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Failed to update resource'));
+        }
+    }
+
+    #[OA\Delete(
+        path: "/courses/{id}/units/{unit_id}/resources/{resource_id}",
+        summary: "Remove a resource from a unit",
+        description: "Remove a resource (unit_resources row) from a course unit. Only the "
+            . "placement is removed; the source item in its course module (document, "
+            . "exercise, assignment, ...) is kept. Requires course editor rights.",
+        operationId: "deleteUnitResource",
+        tags: ["Units"],
+        parameters: [
+            new OA\Parameter(name: "id", in: "path", required: true, description: "Course ID", schema: new OA\Schema(type: "integer", example: 123)),
+            new OA\Parameter(name: "unit_id", in: "path", required: true, description: "Unit ID", schema: new OA\Schema(type: "integer", example: 42)),
+            new OA\Parameter(name: "resource_id", in: "path", required: true, description: "Unit resource ID (the `id` of the unit_resources row, not its res_id)", schema: new OA\Schema(type: "integer", example: 501))
+        ],
+        responses: [
+            new OA\Response(response: 204, description: "Resource removed from the unit (no content)"),
+            new OA\Response(response: 403, description: "Access denied - editor rights required", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 404, description: "Course, Unit or Resource not found", content: new OA\JsonContent(ref: "#/components/schemas/Error")),
+            new OA\Response(response: 500, description: "Failed to remove resource", content: new OA\JsonContent(ref: "#/components/schemas/Error"))
+        ],
+        security: [["bearerAuth" => ["units:update"]]]
+    )]
+    public function deleteResource(Request $request, Response $response, array $args): Response
+    {
+        $courseId = (int)$args['id'];
+        $unitId = (int)$args['unit_id'];
+        $resourceId = (int)$args['resource_id'];
+        $user = $request->getAttribute('user');
+
+        try {
+            // 1. Course must exist and be active.
+            $course = \Database::get()->querySingle(
+                "SELECT id FROM course WHERE id = ?d AND visible != ?d",
+                $courseId, COURSE_INACTIVE
+            );
+            if (!$course) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Course', $courseId));
+            }
+
+            // 2. Unit must exist in this course.
+            $unit = \Database::get()->querySingle(
+                "SELECT id FROM course_units WHERE id = ?d AND course_id = ?d",
+                $unitId, $courseId
+            );
+            if (!$unit) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Unit', $unitId));
+            }
+
+            // 3. Only course editors may remove content.
+            if (!$this->isCourseEditor($user, $courseId)) {
+                return $this->jsonError($response, 403, ErrorResponse::forbidden('Editor rights required for this course'));
+            }
+
+            // 4. The resource must be placed in this unit.
+            $resource = \Database::get()->querySingle(
+                "SELECT id, type, res_id FROM unit_resources WHERE id = ?d AND unit_id = ?d",
+                $resourceId, $unitId
+            );
+            if (!$resource) {
+                return $this->jsonError($response, 404, ErrorResponse::notFound('Resource', $resourceId));
+            }
+
+            // 5. Remove the placement. An extrepo placement owns its external_resource
+            //    row (1:1 model), so it goes too, as the web unit editor does.
+            \Database::get()->transaction(function () use ($resource, $resourceId, $unitId) {
+                \Database::get()->query(
+                    "DELETE FROM unit_resources WHERE id = ?d AND unit_id = ?d",
+                    $resourceId, $unitId
+                );
+                if ($resource->type === 'extrepo' && !empty($resource->res_id)) {
+                    \Database::get()->query(
+                        "DELETE FROM external_resource WHERE id = ?d",
+                        $resource->res_id
+                    );
+                }
+
+                return \Database::TRANSACTION_SUCCESS;
+            });
+
+            // 204 nothing to return.
+            return $response->withStatus(204);
+
+        } catch (\Exception $e) {
+            error_log('Delete unit resource failed (course ' . $courseId . ', unit ' . $unitId . ', resource ' . $resourceId . '): ' . $e->getMessage());
+            return $this->jsonError($response, 500, ErrorResponse::internalError('Failed to remove resource'));
         }
     }
 
@@ -1067,7 +1350,7 @@ class UnitController
      * @param int[] $ids
      * @return array<int,object> rows that exist in the course, keyed by their id
      */
-    private function fetchCourseItems(string $table, int $courseId, array $ids, string $type, string $text_comments = null): array
+    private function fetchCourseItems(string $table, int $courseId, array $ids, string $type, ?string $text_comments = null): array
     {
         if ($ids === []) {
             return [];
@@ -1157,8 +1440,9 @@ class UnitController
                 return [$title, $comments, $visible];
             case 'link':
                 $title = $src->title;
-                $comments = '';
+                $comments = $src->description;
                 $visible = 1;
+                return [$title, $comments, $visible];
             case 'lp':
                 $title = $src->name;
                 $comments = '';
@@ -1166,12 +1450,12 @@ class UnitController
                 return [$title, $comments, $visible];
             case 'video':
                 $title = $src->title;
-                $comments = '';
+                $comments = $src->description;
                 $visible = $src->visible;
                 return [$title, $comments, $visible];
             case 'videolink':
                 $title = $src->title;
-                $comments = '';
+                $comments = $src->description;
                 $visible = $src->visible;
                 return [$title, $comments, $visible];
             case 'videolinkcategory':
@@ -1296,10 +1580,67 @@ class UnitController
         return $value;
     }
 
+    /**
+     * Parse assign_to_specific: an integer (or digit string) 0, 1 or 2.
+     * Returns null for anything else.
+     */
+    private function parseAssign($value): ?int
+    {
+        if (is_string($value) && preg_match('/^\d$/', $value)) {
+            $value = (int)$value;
+        }
+        return (is_int($value) && in_array($value, [0, 1, 2], true)) ? $value : null;
+    }
+
     private function jsonError(Response $response, int $status, array $error): Response
     {
         $response->getBody()->write(json_encode($error));
         return $response->withStatus($status)->withHeader('Content-Type', 'application/json');
+    }
+
+    /**
+     * Copy of CourseController::purifyHtml(). Keep the HTML5 elements: the
+     * definition is cached under HTML.DefinitionID and shared with the web UI.
+     * Keep in sync with include/init.php.
+     */
+    private function purifyHtml(string $text): string
+    {
+        global $purifier, $webDir;
+
+        if (!isset($purifier)) {
+            require_once 'include/HTMLPurifier_Filter_MyIframe.php';
+            $purifier = new \HTMLPurifier();
+            $purifier->config->set('Cache.SerializerPath', $webDir . '/courses/temp');
+            $purifier->config->set('Attr.AllowedFrameTargets', ['_blank']);
+            $purifier->config->set('HTML.SafeObject', true);
+            $purifier->config->set('Output.FlashCompat', true);
+            $purifier->config->set('HTML.FlashAllowFullScreen', true);
+            $purifier->config->set('Filter.Custom', [new \HTMLPurifier_Filter_MyIframe()]);
+            $purifier->config->set('HTML.DefinitionID', 'html5-definitions');
+            if (($def = $purifier->config->maybeGetRawHTMLDefinition())) {
+                $def->addElement('video', 'Block', 'Optional: (source, Flow) | (Flow, source) | Flow', 'Common', array(
+                    'src' => 'URI',
+                    'type' => 'Text',
+                    'width' => 'Length',
+                    'height' => 'Length',
+                    'poster' => 'URI',
+                    'preload' => 'Enum#auto,metadata,none',
+                    'controls' => 'Text',
+                ));
+                $def->addElement('audio', 'Block', 'Optional: (source, Flow) | (Flow, source) | Flow', 'Common', array(
+                    'src' => 'URI',
+                    'type' => 'Text',
+                    'preload' => 'Enum#auto,metadata,none',
+                    'controls' => 'Text',
+                ));
+                $def->addElement('source', 'Block', 'Flow', 'Common', array(
+                    'src' => 'URI',
+                    'type' => 'Text',
+                ));
+            }
+        }
+
+        return $purifier->purify($text);
     }
 
     /**
