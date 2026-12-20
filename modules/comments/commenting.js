@@ -68,7 +68,6 @@ function xmlhttpPost(strURL, action, rid, rtype, confirmmsg, cid) {
 	        		if (response[0] == 'OK') {
 	        			document.getElementById('textarea-'+rid).value = "";
 	        			document.getElementById('commentsNum-'+rid).textContent = parseInt(document.getElementById('commentsNum-'+rid).textContent)+1;
-	        			numDivs = document.getElementById('comments-'+rid).childNodes.length;
 	        			var container = document.getElementById('comments-' + rid);
 						container.insertAdjacentHTML('beforeend', response[1] + response[3]);
 						var successMessage = document.getElementById('comment-' + response[2]).previousElementSibling;

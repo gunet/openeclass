@@ -44,10 +44,17 @@ if ($_GET['rtype'] == 'blogpost') {
 
 if ($is_link || $is_wallpost || setting_get($setting_id, $course_id) == 1) {
     if (Rating::permRate($is_editor, $uid, $course_id, $_GET['rtype'])) {
-        $widget = $_GET['widget'];
+        $widget = $_GET['widget'] ?? null;
+        $value = $_GET['value'] ?? null;
+
+        if (!Rating::isValidRating($widget, $value)) {
+            http_response_code(400);
+            exit;
+        }
+
         $rtype = $_GET['rtype'];
         $rid = intval($_GET['rid']);
-        $value = intval($_GET['value']);
+        $value = intval($value);
 
         //response array
         $response = array();

@@ -109,12 +109,36 @@ Class Rating {
     }
 
     /**
+     * Check if a rating value is valid for specific widget
+     * @param widget the name of the rating widget
+     * @param value the rating value
+     * @return boolean
+     */
+    public static function isValidRating($widget, $value) {
+        $allowedValues = [
+            'up_down' => ['-1', '1'],
+            'thumbs_up' => ['1'],
+            'fivestar' => ['0', '1', '2', '3', '4', '5']
+        ];
+
+        if (!is_string($widget) || !isset($allowedValues[$widget]) || (!is_string($value) && !is_int($value))) {
+            return false;
+        }
+
+        return in_array((string) $value, $allowedValues[$widget], true);
+    }
+
+    /**
      * Cast a new rating (or delete an old one)
      * @param value the rating value
      * @param user_id the user id
      * @return string the action that took place
      */
     public function castRating($value, $user_id) {
+        if (!self::isValidRating($this->widget, $value)) {
+            return false;
+        }
+
         if ($this->widget == 'up_down') {
             if ($user_id == 0) {//anonymous user
                 $sql = "SELECT COUNT(`rate_id`) as `c` FROM `rating` WHERE `rid`=?d AND `rtype`=?s AND `widget`=?s AND `user_id`=?d AND `value`=?d AND `rating_source`=?s AND `time` >= DATE_SUB(NOW(), INTERVAL 1 DAY)";
@@ -367,7 +391,7 @@ Class Rating {
             $res = Database::get()->querySingle($sql, $this->rid, $this->rtype, 'fivestar', $user_id);
         }
 
-        return round($res->value,1);
+        return $res ? round($res->value, 1) : 0;
     }
 
     public function put($isEditor, $uid, $courseId) {
@@ -549,7 +573,7 @@ Class Rating {
                 }
 
                 if ($num_ratings['fivestar'] == 1) {
-                    $out .= '<small class="text-muted">&nbsp;&nbsp;|&nbsp;&nbsp;'.$num_ratings['fivestar'].$langRatingVote.'hg </small></div>';
+                    $out .= '<small class="text-muted">&nbsp;&nbsp;|&nbsp;&nbsp;'.$num_ratings['fivestar'].$langRatingVote.'</small></div>';
                 } else {
                     $out .= '<small class="text-muted">&nbsp;&nbsp;|&nbsp;&nbsp;'.$num_ratings['fivestar'].$langRatingVotes.'</small></div>';
                 }

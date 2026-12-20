@@ -25,10 +25,17 @@ require_once 'modules/rating/class.rating.php';
 if (get_config('personal_blog_rating') == 1) {
 
     if (isset($_SESSION['uid'])) {
-        $widget = $_GET['widget'];
+        $widget = $_GET['widget'] ?? null;
+        $value = $_GET['value'] ?? null;
+
+        if (!Rating::isValidRating($widget, $value)) {
+            http_response_code(400);
+            exit;
+        }
+
         $rtype = $_GET['rtype'];
         $rid = intval($_GET['rid']);
-        $value = intval($_GET['value']);
+        $value = intval($value);
 
         //response array
         $response = array();
