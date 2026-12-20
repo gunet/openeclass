@@ -85,7 +85,7 @@ Class Commenting {
                                 &nbsp;|&nbsp;
                                 <a class='course_commenting vsmall-text text-decoration-underline' data-bs-toggle='modal' href='#commentArea-$this->rid' role='button'>
                                     $langComments
-                                    <span id='commentsNum-$this->rid'>($commentsNum)</span> 
+                                    (<span id='commentsNum-$this->rid'>$commentsNum</span>) 
                                     
                                 </a>";
             $out = "$comments_title

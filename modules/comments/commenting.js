@@ -53,47 +53,41 @@ function xmlhttpPost(strURL, action, rid, rtype, confirmmsg, cid) {
 	    xmlHttpReq.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
 	    xmlHttpReq.onreadystatechange = function() {
 	        if (xmlHttpReq.readyState == 4 && xmlHttpReq.status == 200) {
+				var response = JSON.parse(xmlHttpReq.responseText);
+				if (response[0] == 'ERROR') {
+    				var container = action == 'new' ? document.getElementById('comments-' + rid) : document.getElementById('comment-' + cid);
+
+    				if (container) {
+        				container.insertAdjacentHTML('beforeend', response[1]);
+        				var errorMessage = container.lastElementChild; setTimeout(function() {fade(errorMessage);}, 3000);
+    				}
+    				return;
+				}
+
 	        	if (action == 'new') {
-	        		response = JSON.parse(xmlHttpReq.responseText);
 	        		if (response[0] == 'OK') {
 	        			document.getElementById('textarea-'+rid).value = "";
 	        			document.getElementById('commentsNum-'+rid).textContent = parseInt(document.getElementById('commentsNum-'+rid).textContent)+1;
 	        			numDivs = document.getElementById('comments-'+rid).childNodes.length;
-	        			var addedDiv = document.createElement('div');
-	        			addedDiv.id = 'comment-'+response[2];
-	        			addedDiv.className = 'comment';
-	        			addedDiv.innerHTML = response[1]+response[3];
-	        			document.getElementById('comments-'+rid).appendChild(addedDiv);
-	        			setTimeout(function(){fade(document.getElementById('comment-'+response[2]).childNodes[0])}, 3000);
-	        		} else if (response[0] == 'ERROR') {
-
-	        		}
+	        			var container = document.getElementById('comments-' + rid);
+						container.insertAdjacentHTML('beforeend', response[1] + response[3]);
+						var successMessage = document.getElementById('comment-' + response[2]).previousElementSibling;
+						setTimeout(function() {fade(successMessage);}, 3000);
+					}
 	        	} else if (action == 'delete') {
-	        		response = JSON.parse(xmlHttpReq.responseText);
 	        		if (response[0] == 'OK') {
 	        			document.getElementById('comment-'+cid).innerHTML = response[1];
 	        			document.getElementById('commentsNum-'+rid).textContent = parseInt(document.getElementById('commentsNum-'+rid).textContent)-1;
 	        			setTimeout(function(){fade(document.getElementById('comment-'+cid).childNodes[0])}, 3000);
-	        		} else if (response[0] == 'ERROR') {
-	        			document.getElementById('comment-'+cid).innerHTML += response[1];
-	        			setTimeout(function(){fade(document.getElementById('comment-'+cid).childNodes[0])}, 3000);
 	        		}
 	        	} else if (action == 'editLoad') {
-	        		response = JSON.parse(xmlHttpReq.responseText);
 	        		if (response[0] == 'OK') {
 	        			document.getElementById('comment_content-'+cid).innerHTML = response[2];
-	        		} else if (response[0] == 'ERROR') {
-	        			document.getElementById('comment-'+cid).innerHTML += response[1];
-	        			setTimeout(function(){fade(document.getElementById('comment-'+cid).childNodes[0])}, 3000);
 	        		}
 	        	} else if (action == 'editSave') {
-	        		response = JSON.parse(xmlHttpReq.responseText);
 	        		if (response[0] == 'OK') {
 	        			document.getElementById('comment_content-'+cid).innerHTML = response[1]+response[2];
 	        			setTimeout(function(){fade(document.getElementById('comment_content-'+cid).childNodes[0])}, 3000);
-	        		} else if (response[0] == 'ERROR') {
-	        			document.getElementById('comment-'+cid).innerHTML += response[1];
-	        			setTimeout(function(){fade(document.getElementById('comment-'+cid).childNodes[0])}, 3000);
 	        		}
 	        	}
 	        }
