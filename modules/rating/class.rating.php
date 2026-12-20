@@ -526,7 +526,7 @@ Class Rating {
                     $userRating = 'data-rateit-value="'.$this->getFivestarUserRating($uid).'"';
                 }
                 $out .= '<div class="hideratewidget" id="rateitwidgetdiv-'.$this->rtype.'-'.$this->rid.'">';
-                $out .= '<div class="rateit" id="rateit-'.$this->rtype.'-'.$this->rid.'" '.$userRating.'></div>';
+                $out .= '<div class="rateit" data-rateit-step="1" id="rateit-'.$this->rtype.'-'.$this->rid.'" '.$userRating.'></div>';
                 $out .= '</div>';
 
                 $out .= '<script type="text/javascript">';
