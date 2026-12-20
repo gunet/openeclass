@@ -40,6 +40,12 @@ if (get_config('personal_blog_rating') == 1) {
         //response array
         $response = array();
 
+        if (!Rating::resourceBelongsToPersonalBlog($rtype, $rid)) {
+            http_response_code(403);
+            exit;
+        }
+
+
         $rating = new Rating($widget, $rtype, $rid);
         $had_rated = $rating->userHasRated($uid);
         $action = $rating->castRating($value, $uid);

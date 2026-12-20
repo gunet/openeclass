@@ -674,4 +674,21 @@ Class Rating {
         return (bool) Database::get()->querySingle($sql, $rid, $courseId);
     }
 
+    /**
+     * Check if a resource to get rated belongs is a personal blog post
+     * @param rtype string the resource type
+     * @param rid int the resource id
+     * @return boolean
+     */
+    public static function resourceBelongsToPersonalBlog($rtype, $rid) {
+
+        if ($rtype !== 'blogpost' || $rid <= 0) {
+            return false;
+        }
+
+        $sql = "SELECT id FROM blog_post WHERE id = ?d AND course_id = 0";
+
+        return (bool) Database::get()->querySingle($sql, $rid);
+    }
+
 }
