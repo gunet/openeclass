@@ -59,6 +59,11 @@ if ($is_link || $is_wallpost || setting_get($setting_id, $course_id) == 1) {
         //response array
         $response = array();
 
+        if (!Rating::resourceBelongsToCourse($rtype, $rid, $course_id)) {
+            http_response_code(403);
+            exit;
+        }
+        
         $rating = new Rating($widget, $rtype, $rid);
         $had_rated = $rating->userHasRated($uid);
         $action = $rating->castRating($value, $uid);

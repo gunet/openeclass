@@ -408,13 +408,13 @@ Class Rating {
             if (!is_null($isEditor)) {
                 //disable icons when user hasn't permission to vote
                 if (Rating::permRate($isEditor, $uid, $courseId, $this->rtype)) {
-                    $onclick_up = "onclick=\"Rate('".$this->widget."',".$this->rid.",'".$this->rtype."',1,'".$urlServer."modules/rating/rate.php')\"";
-                    $onclick_down = "onclick=\"Rate('".$this->widget."',".$this->rid.",'".$this->rtype."',-1,'".$urlServer."modules/rating/rate.php')\"";
+                    $onclick_up = "onclick=\"RateUpDown('".$this->widget."',".$this->rid.",'".$this->rtype."',1,'".$urlServer."modules/rating/rate.php')\"";
+                    $onclick_down = "onclick=\"RateUpDown('".$this->widget."',".$this->rid.",'".$this->rtype."',-1,'".$urlServer."modules/rating/rate.php')\"";
                 }
             } else { //ratings in personal blog
                 if (isset($_SESSION['uid'])) {
-                    $onclick_up = "onclick=\"Rate('".$this->widget."',".$this->rid.",'".$this->rtype."',1,'".$urlServer."modules/rating/rate_perso_blog.php')\"";
-                    $onclick_down = "onclick=\"Rate('".$this->widget."',".$this->rid.",'".$this->rtype."',-1,'".$urlServer."modules/rating/rate_perso_blog.php')\"";
+                    $onclick_up = "onclick=\"RateUpDown('".$this->widget."',".$this->rid.",'".$this->rtype."',1,'".$urlServer."modules/rating/rate_perso_blog.php')\"";
+                    $onclick_down = "onclick=\"RateUpDown('".$this->widget."',".$this->rid.",'".$this->rtype."',-1,'".$urlServer."modules/rating/rate_perso_blog.php')\"";
                 }
             }
 
@@ -455,7 +455,7 @@ Class Rating {
 
             //disable icons when user hasn't permission to vote
             if (Rating::permRate($isEditor, $uid, $courseId, $this->rtype)) {
-                $onclick_up = "onclick=\"Rate('".$this->widget."',".$this->rid.",'".$this->rtype."',1,'".$urlServer."modules/rating/rate.php')\"";
+                $onclick_up = "onclick=\"RateThumbsUp('".$this->widget."',".$this->rid.",'".$this->rtype."',1,'".$urlServer."modules/rating/rate.php')\"";
             }
 
             $has_rated = $this->userHasRated($uid);
@@ -628,6 +628,50 @@ Class Rating {
         		return false;
         	}
         }
+    }
+
+    /**
+     * Check if a resource to get rated belongs to a specific course
+     * @param rtype string the resource type
+     * @param rid int the resource id
+     * @param courseId int the course id
+     * @return boolean
+     */
+    public static function resourceBelongsToCourse($rtype, $rid, $courseId) {
+
+        if ($rid <= 0 || $courseId <= 0) {
+            return false;
+        }
+
+        switch ($rtype) {
+
+            case 'blogpost':
+                $sql = "SELECT id FROM blog_post WHERE id = ?d AND course_id = ?d";
+                break;
+
+            case 'wallpost':
+                $sql = "SELECT id FROM wall_post WHERE id = ?d AND course_id = ?d";
+                break;
+
+            case 'course':
+                return (int) $rid === (int) $courseId;
+
+            case 'forum_post':
+                $sql = "SELECT fp.id FROM forum_post fp
+                            INNER JOIN forum_topic ft ON fp.topic_id = ft.id
+                            INNER JOIN forum f ON ft.forum_id = f.id
+                        WHERE fp.id = ?d AND f.course_id = ?d";
+                break;
+
+            case 'link':
+                $sql = "SELECT id FROM link WHERE id = ?d AND course_id = ?d";
+                break;
+
+            default:
+                return false;
+        }
+
+        return (bool) Database::get()->querySingle($sql, $rid, $courseId);
     }
 
 }

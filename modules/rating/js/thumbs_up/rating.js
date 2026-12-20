@@ -16,7 +16,8 @@
  *
  */
 
-function Rate(widget, rid, rtype, value, url) {
+function RateThumbsUp(widget, rid, rtype, value, url) {
+    var xmlhttp;
     if (window.XMLHttpRequest){
         // code for IE7+, Firefox, Chrome, Opera, Safari
         xmlhttp=new XMLHttpRequest();
@@ -26,7 +27,7 @@ function Rate(widget, rid, rtype, value, url) {
     }
     xmlhttp.onreadystatechange = function() {
         if (xmlhttp.readyState == 4 && xmlhttp.status == 200) {
-            response = JSON.parse(xmlhttp.responseText);
+            var response = JSON.parse(xmlhttp.responseText);
             document.getElementById('rate_'+rid+'_up').innerHTML = response[0];
             document.getElementById('rate_'+rid+'_img').src = response[3];
             if (response[1] == 'ins') {
