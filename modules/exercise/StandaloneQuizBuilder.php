@@ -38,7 +38,7 @@ class StandaloneQuizBuilder {
      */
     public static function supportedTypes(): array {
         return [UNIQUE_ANSWER, MULTIPLE_ANSWER, FILL_IN_BLANKS, MATCHING, TRUE_FALSE, FILL_IN_BLANKS_TOLERANT,
-                FILL_IN_FROM_PREDEFINED_ANSWERS, DRAG_AND_DROP_TEXT];
+                FILL_IN_FROM_PREDEFINED_ANSWERS, DRAG_AND_DROP_TEXT, CALCULATED];
     }
 
     /**
@@ -284,6 +284,8 @@ window.eclassQuiz = ' . $json . ';
      *   - FILL_IN_BLANKS, FILL_IN_BLANKS_TOLERANT: 'blanks' => [['answers' => [text, ...], 'weight'], ...]
      *   - FILL_IN_FROM_PREDEFINED_ANSWERS: 'blanks' => [['correct' (option number or null), 'weight'], ...]
      *   - DRAG_AND_DROP_TEXT: 'blanks' => [['number' (gap number), 'correct' => [option number, ...], 'weight'], ...]
+     *   - CALCULATED: several stored answers 'answers' => [['id', 'weight' (points when chosen)], ...],
+     *     one stored answer 'results' => [['kind', 'value', 'weight'], ...] (see calculatedQuestion())
      *
      * Texts are shown as the exercise module shows them to a student (title escaped, rich text purified),
      * except that math is shown as its source text and glossary terms are not expanded.
@@ -320,7 +322,8 @@ window.eclassQuiz = ' . $json . ';
 <div class="card-body">
 <p class="fw-bold" id="' . $input . '_title">' . q($question->selectTitle()) . '</p>
 ';
-        $description = self::richText($question->selectDescription());
+        // a calculated question stores its description together with its expression, shown with its answers below
+        $description = $type == CALCULATED ? '' : self::richText($question->selectDescription());
         if (trim($description) !== '') {
             $html .= '<div class="mb-3">' . $description . "</div>\n";
         }
@@ -379,6 +382,32 @@ window.eclassQuiz = ' . $json . ';
         } elseif ($type == DRAG_AND_DROP_TEXT) {
             $data['blanks'] = [];
             $html .= '<div class="lh-lg">' . self::dragDropGaps($qid, $input, $data['blanks']) . "</div>\n";
+        } elseif ($type == CALCULATED) {
+            // as CalculatedAnswer::AnswerQuestion(): description, expression with the wildcard values, then a
+            // text box (one stored answer) or one radio button per stored answer, in the stored order
+            $calc = self::calculatedQuestion($qid);
+            foreach (['description', 'expression'] as $part) {
+                if (trim($calc[$part]) !== '') {
+                    $html .= '<div class="mb-3">' . $calc[$part] . "</div>\n";
+                }
+            }
+            if ($calc['shape'] == 'text') {
+                $data['results'] = [];
+                foreach ($calc['results'] as $result) {
+                    $data['results'][] = self::calculatedResult($result['value']) + ['weight' => $result['weight']];
+                }
+                $html .= '<input type="text" class="form-control w-auto mw-100" name="' . $input . '" size="20"'
+                    . ' aria-label="' . q($langAnswer) . '">' . "\n";
+            } else {
+                $data['answers'] = [];
+                foreach ($calc['answers'] as $choice) {
+                    $data['answers'][] = ['id' => $choice['id'], 'weight' => $choice['weight']];
+                    $elementId = $input . '_' . $choice['id'];
+                    $html .= '<div class="form-check">'
+                        . '<input class="form-check-input" type="radio" name="' . $input . '" id="' . $elementId . '" value="' . $choice['id'] . '">'
+                        . '<label class="form-check-label" for="' . $elementId . '">' . $choice['label'] . "</label></div>\n";
+                }
+            }
         } elseif ($type == MATCHING) {
             // as MatchingAnswer::AnswerQuestion(): answers with correct = 0 are the options (A, B, ...),
             // the others are the items to match, each pointing to its option, the value is the option id
@@ -652,6 +681,238 @@ window.eclassQuiz = ' . $json . ';
     }
 
     /**
+     * @brief a "calculated" question as the platform shows and grades it, from its stored data
+     *
+     * Stored by the editor (statement_admin.inc.php, answer_admin.inc.php):
+     *  - exercise_question.description: serialize(['question_description' => rich text,
+     *    'arithmetic_expression' => text with {wildcards}]), both purified,
+     *  - exercise_question.options: JSON [['item' => name, 'value' => value, 'type' => 1 (random) or 2
+     *    (constant), ...], ...], NULL without wildcards,
+     *  - one exercise_answer row per answer: serialize([['expression' => ..., 'result' => result]]), the result
+     *    as evaluated (int, float, bool, null if the expression failed) or, without wildcards, the text the
+     *    teacher wrote after '||'. A weight above 0 marks a right answer, any number of answers may be right.
+     * When a student is shown the question, updateWildCardsWithRandomVariables() gives the random wildcards new
+     * values and the answers new results and writes them there, for everybody. So the stored state is that of
+     * the last display, or of the last save in the editor if the question was never shown (values and results
+     * are then computed when saving). The page shows and grades that state, it evaluates no expression.
+     * Description, wildcard values and answers are read in one statement, so they come from one moment: the
+     * page cannot combine the values of one write with the results of a later one. The platform itself writes
+     * the values first and then each answer, and stops at the first expression it cannot evaluate or that
+     * fails its division check, so a stored state may hold new values with older results. Neither the
+     * platform nor the page can tell, both show and grade that state as it is.
+     *
+     * Display (CalculatedAnswer::AnswerQuestion()): the description and the expression with each {name}
+     * replaced by its value as replaceItemsBracesWithWildCards() does, here purified and with the values
+     * escaped. One stored answer gives a text box, several give radio buttons in the stored order (answer id
+     * 1, 2, ... as on the platform), each labelled with the result of its answer's last entry.
+     * Grading (Exercise::record_answers(), insert_answer_records(), Answer::get_user_answer_grade()): see
+     * calculatedPoints(). Rows or entries of another shape (on which the platform stops with an error) are
+     * left out, an entry without a result counts as a null result, as on the platform.
+     *
+     * @param int $questionId
+     * @return array ['description' => html, 'expression' => html,
+     *                'shape' => 'text' (one stored answer) or 'radios' (none or several),
+     *                'answers' => [['id', 'label' (html), 'weight' (points when chosen)], ...] (radios),
+     *                'results' => [['value' (as stored), 'weight' (points of its answer)], ...]
+     *                             every readable result, in the order the platform compares them,
+     *                'readable' => whether any stored answer could be read]
+     */
+    private static function calculatedQuestion(int $questionId): array {
+        $calc = ['description' => '', 'expression' => '', 'shape' => 'radios', 'answers' => [], 'results' => [],
+                 'readable' => false];
+        // one statement: the question's text and values and its answers, in the order of the platform's
+        // grading query (by id, as its index on question_id returns them)
+        $rows = Database::get()->queryArray("SELECT q.description, q.options, a.id, a.answer, a.weight, a.r_position
+                FROM exercise_question q LEFT JOIN exercise_answer a ON a.question_id = q.id
+                WHERE q.id = ?d ORDER BY a.id", $questionId);
+        if (!$rows) {
+            return $calc;
+        }
+
+        // description and expression, read as CalculatedAnswer::AnswerQuestion() reads them
+        $stored = is_string($rows[0]->description) ? @unserialize($rows[0]->description, ['allowed_classes' => false]) : false;
+        $text = [];
+        foreach (['description' => 'question_description', 'expression' => 'arithmetic_expression'] as $key => $part) {
+            $text[$key] = is_array($stored) && isset($stored[$part]) && is_scalar($stored[$part]) ? (string) $stored[$part] : '';
+        }
+        $calc['description'] = self::richText($text['description']);
+
+        // wildcard values, collected and substituted in the order of replaceItemsBracesWithWildCards().
+        // The expression is purified with markers in place of the values, which are then inserted escaped.
+        $values = [];
+        $options = is_string($rows[0]->options) ? json_decode($rows[0]->options, true) : null;
+        if (is_array($options)) {
+            foreach ($options as $item) {
+                if (is_array($item) and isset($item['item']) and (is_string($item['item']) or is_int($item['item']))
+                        and array_key_exists('value', $item) and (is_scalar($item['value']) or $item['value'] === null)) {
+                    $values[$item['item']] = $item['value'];
+                }
+            }
+        }
+        $marker = 'eclassquizvalue' . bin2hex(random_bytes(8)) . '_';
+        $shown = [];
+        $expression = $text['expression'];
+        foreach ($values as $name => $value) {
+            $expression = str_replace('{' . $name . '}', $marker . count($shown) . '_', $expression);
+            $shown[] = self::calculatedString($value);
+        }
+        $calc['expression'] = preg_replace_callback('/' . $marker . '(\d+)_/', function ($m) use ($shown) {
+            return q($shown[$m[1]]);
+        }, self::richText($expression));
+
+        // the answers: results in the platform's order, labels in the order of Answer::read() (r_position)
+        $answers = [];
+        foreach ($rows as $row) {
+            if ($row->id === null) {
+                continue;   // no stored answer
+            }
+            $entries = is_string($row->answer) ? @unserialize($row->answer, ['allowed_classes' => false]) : false;
+            $answers[] = ['position' => $row->r_position, 'id' => $row->id, 'entries' => is_array($entries) ? $entries : null];
+            if (!is_array($entries)) {
+                continue;
+            }
+            $calc['readable'] = true;
+            foreach ($entries as $entry) {
+                if (!is_array($entry)) {
+                    continue;
+                }
+                $result = $entry['result'] ?? null;
+                if (is_scalar($result) or $result === null) {
+                    $calc['results'][] = ['value' => $result, 'weight' => self::points($row->weight)];
+                }
+            }
+        }
+        if (count($answers) == 1) {
+            $calc['shape'] = 'text';
+        }
+        usort($answers, function ($a, $b) {
+            return ($a['position'] <=> $b['position']) ?: ($a['id'] <=> $b['id']);
+        });
+        foreach ($answers as $i => $answer) {
+            if ($answer['entries'] === null or $calc['shape'] == 'text') {
+                continue;
+            }
+            $label = null;
+            foreach ($answer['entries'] as $entry) {
+                if (is_array($entry) and (!isset($entry['result']) or is_scalar($entry['result']))) {
+                    $label = $entry['result'] ?? null;
+                }
+            }
+            // the radio's value as the platform writes it, value='label|id', and what a browser posts for it
+            $value = self::calculatedString($label) . '|' . ($i + 1);
+            $apostrophe = strpos($value, "'");
+            $posted = html_entity_decode($apostrophe === false ? $value : substr($value, 0, $apostrophe),
+                                         ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $calc['answers'][] = [
+                'id' => $i + 1,
+                // a result the editor wrote is purified text, shown through standard_text_escape() by the platform
+                'label' => is_string($label) ? self::richText($label) : q(self::calculatedString($label)),
+                'weight' => self::calculatedPoints($posted, $calc['results']),
+            ];
+        }
+        return $calc;
+    }
+
+    /**
+     * @brief the points the platform gives for a calculated question, from the value it records for it
+     *
+     * Exercise::record_answers() appends '|' and the answer id to a typed answer that is not empty, a radio
+     * button posts 'result|answer id'. insert_answer_records() then counts '' and '0' as no answer, gives 0 if
+     * the value does not split on '|' into two parts, and otherwise compares fix_float() of the first part
+     * (trimmed, ',' replaced by '.', null if blank, 0.0 for '0') with every stored result using PHP's ==
+     * (Answer::get_user_answer_grade()): the weight of the last answer whose result is equal counts, whether
+     * it is the answer chosen or not.
+     *
+     * @param string $value the value recorded: typed text . '|1' or what a radio button posts
+     * @param array $results calculatedQuestion()'s 'results'
+     * @return float
+     */
+    private static function calculatedPoints(string $value, array $results): float {
+        if ($value === '' or $value === '0') {
+            return 0.0;
+        }
+        $parts = explode('|', $value);
+        if (count($parts) != 2) {
+            return 0.0;     // the platform records no weight
+        }
+        $user = fix_float($parts[0]);
+        $points = 0.0;
+        foreach ($results as $result) {
+            // NAN is equal to nothing (and PHP warns when it compares it with a string)
+            if (!(is_float($result['value']) and is_nan($result['value'])) and $user == $result['value']) {
+                $points = $result['weight'];
+            }
+        }
+        return $points;
+    }
+
+    /**
+     * @brief whether some typed answer earns points in a calculated question with a text box, judged on the
+     *        texts a student would type for each stored result and on '0' and a blank, graded as on the platform
+     * @param array $calc calculatedQuestion()
+     * @return bool
+     */
+    private static function calculatedTextCanScore(array $calc): bool {
+        $typed = ['0', ' ', 'INF', '-INF'];
+        foreach ($calc['results'] as $result) {
+            $value = $result['value'];
+            $typed[] = is_float($value) && is_finite($value) ? var_export($value, true) : self::calculatedString($value);
+        }
+        foreach ($typed as $text) {
+            // a text box left empty records nothing, a blank one is tried with ' '
+            if ($text !== '' and self::calculatedPoints($text . '|1', $calc['results']) > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @brief a wildcard value or a result as the platform turns it into text (str_replace(), "{$value}"):
+     *        null and false give '', true gives '1', a float is written with PHP's precision setting
+     * @param mixed $value scalar or null
+     * @return string
+     */
+    private static function calculatedString($value): string {
+        if ($value === null or $value === false) {
+            return '';
+        }
+        if (is_float($value) and is_nan($value)) {
+            return 'NAN';
+        }
+        return (string) $value;
+    }
+
+    /**
+     * @brief a stored result for the data block, so that the engine can compare a typed answer with it as PHP does:
+     *        'kind' => 'int' (value: its digits), 'float' (value: its shortest exact text, 'INF', '-INF' or 'NAN'),
+     *        'string', 'bool' or 'null' (value: as stored)
+     * @param mixed $value scalar or null
+     * @return array ['kind', 'value']
+     */
+    private static function calculatedResult($value): array {
+        if (is_int($value)) {
+            return ['kind' => 'int', 'value' => (string) $value];
+        }
+        if (is_float($value)) {
+            if (is_nan($value)) {
+                return ['kind' => 'float', 'value' => 'NAN'];
+            }
+            if (is_infinite($value)) {
+                return ['kind' => 'float', 'value' => $value > 0 ? 'INF' : '-INF'];
+            }
+            return ['kind' => 'float', 'value' => var_export($value, true)];
+        }
+        if (is_bool($value)) {
+            return ['kind' => 'bool', 'value' => $value];
+        }
+        if (is_string($value)) {
+            return ['kind' => 'string', 'value' => $value];
+        }
+        return ['kind' => 'null', 'value' => null];
+    }
+
+    /**
      * @brief the copy of a question's picture that goes with the page
      *
      * The platform stores the picture as courses/<course code>/image/quiz-<question id>, without an
@@ -808,6 +1069,24 @@ window.eclassQuiz = ' . $json . ';
             }
             foreach ($blanks as $blank) {
                 if ($blank['correct'] and $blank['weight'] > 0) {
+                    return null;
+                }
+            }
+            return 'no_correct';
+        }
+
+        if ($type == CALCULATED) {
+            // judged on what the page shows: a radio button that earns points, or a text box for which some
+            // typed answer earns points
+            $calc = self::calculatedQuestion(intval($question->selectId()));
+            if (!$calc['readable']) {
+                return 'no_answers';
+            }
+            if ($calc['shape'] == 'text') {
+                return self::calculatedTextCanScore($calc) ? null : 'no_correct';
+            }
+            foreach ($calc['answers'] as $choice) {
+                if ($choice['weight'] > 0) {
                     return null;
                 }
             }

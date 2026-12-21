@@ -52,9 +52,18 @@
  *        the weight, empty if none does)
  *        inputs: one select per gap name=input + '_' + k, k = 1, 2, ... in page order, every select offers
  *        the same options, value = option number 1, 2, ... ('0' = nothing chosen)
- *  Weights are points and may be negative for choices and drag and drop gaps. Accepted fill-in answers may be given as the
- *  teacher wrote the blank: 'colour | color' is split into alternatives as the platform splits it,
- *  and case, accents and spaces are handled by the comparison below.
+ *   T = 11 (calculated), several stored answers: answers as for T = 1, weight = the points the platform
+ *        gives when that answer is chosen (not always the answer's own weight, see GRADING)
+ *        inputs: radio buttons name=input, value = answer id
+ *   T = 11 (calculated), one stored answer: results: [{kind: 'int', value: '42', weight: 2}, ...]
+ *        (every stored result in the platform's order, the weight is that of its answer. kind and value:
+ *        'int' with its digits, 'float' with its shortest exact text or 'INF', '-INF', 'NAN', 'string'
+ *        with the stored text, 'bool' with true or false, 'null' with null)
+ *        inputs: one text box name=input
+ *  Weights are points and may be negative for choices, drag and drop gaps and calculated answers.
+ *  Accepted fill-in answers may be given as the teacher wrote the blank: 'colour | color' is split
+ *  into alternatives as the platform splits it, and case, accents and spaces are handled by the
+ *  comparison below.
  *
  * GRADING mirrors the platform (Exercise::insert_answer_records(), calculate_total_score()):
  *  - every weight counts with 2 decimals, rounded as the platform's database stores it (round2),
@@ -67,6 +76,13 @@
  *  - fill in from predefined answers: weight of each blank whose chosen value is its correct value,
  *  - drag and drop text: weight of each gap number whose chosen value is one of its correct values,
  *    a number with several gaps on the page counts once, decided by its last gap,
+ *  - calculated, radio buttons: weight of the chosen answer, 0 if none,
+ *  - calculated, text box: 0 if empty or if the text contains '|'. Otherwise the text is trimmed
+ *    (PHP's trim()), a blank text counts as null, '0' as the number 0, any other text has each ','
+ *    replaced by '.' (fixFloat, the platform's fix_float()). It is then compared with every result
+ *    using PHP 8's == (calcEquals, numeric strings compare as numbers, NAN equals nothing), and the
+ *    weight of the last equal result counts. So the platform's exact equality holds: 1,75 and 1.750
+ *    equal 1.75, 0.333 does not equal 1/3,
  *  - the total is the sum of the questions' points, a negative total counts as 0.
  *
  * THE RESULT
@@ -323,6 +339,88 @@
         return round2(sum);
     }
 
+    /* fix_float() of include/main_lib.php: PHP's trim(), null if nothing is left, the number 0 for '0',
+       otherwise the text with each ',' replaced by '.' */
+    function fixFloat(s) {
+        s = String(s).replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, '');
+        if (s === '') {
+            return null;
+        }
+        return s === '0' ? 0 : s.split(',').join('.');
+    }
+
+    /* a stored float result as a number */
+    function calcFloat(v) {
+        return v === 'INF' ? Infinity : v === '-INF' ? -Infinity : v === 'NAN' ? NaN : Number(v);
+    }
+
+    /* PHP 8's user == result, user being what fixFloat() returns, result a {kind, value} of the data block */
+    function calcEquals(user, r) {
+        var kind = r.kind, v = r.value, n;
+        if (kind === 'float' && v === 'NAN') {
+            return false;
+        }
+        if (user === null || user === 0) {
+            // null and the number 0 against null, a boolean or a number: compared as booleans or numbers
+            if (kind === 'null') {
+                return true;
+            }
+            if (kind === 'bool') {
+                return v === false;
+            }
+            if (kind === 'int' || kind === 'float') {
+                return calcFloat(String(v)) === 0;
+            }
+            if (kind !== 'string') {
+                return false;
+            }
+            // against a string: null equals '' only, the number 0 equals a numeric string of value 0
+            if (user === null) {
+                return v === '';
+            }
+            n = phpNumber(String(v));
+            return n !== null && n.d === 0;
+        }
+        // a text
+        if (kind === 'bool') {
+            return v === true;
+        }
+        if (kind === 'float') {
+            n = phpNumber(user);
+            // a text that is not numeric is compared with the float as PHP writes it, which only INF can equal
+            return n === null ? (user === v && (v === 'INF' || v === '-INF')) : n.d === calcFloat(v);
+        }
+        if (kind === 'int') {
+            // as integers if the text is one PHP can hold, otherwise as floats, a text that is not numeric
+            // is compared with the integer's digits
+            n = phpNumber(user);
+            var m = phpNumber(String(v));
+            if (n === null || m === null) {
+                return user === String(v);
+            }
+            return (n.isLong && m.isLong) ? n.l === m.l : n.d === m.d;
+        }
+        return kind === 'string' && looseEq(user, String(v));
+    }
+
+    /* calculated (11): radio buttons as unique answer, or one text box graded as the platform grades it */
+    function gradeCalculated(q, doc) {
+        if (!q.results) {
+            return gradeChoice(q, doc);
+        }
+        var typed = valueOf(doc, q.input, ''), points = 0;
+        if (typed === '' || typed.indexOf('|') !== -1) {
+            return 0;
+        }
+        var user = fixFloat(typed);
+        for (var i = 0; i < q.results.length; i++) {
+            if (calcEquals(user, q.results[i])) {
+                points = round2(q.results[i].weight);
+            }
+        }
+        return points;
+    }
+
     /* grader per question type */
     var graders = {
         1: gradeChoice,
@@ -332,7 +430,8 @@
         5: gradeChoice,
         7: gradeFill,
         8: gradePredefined,
-        9: gradeDragDrop
+        9: gradeDragDrop,
+        11: gradeCalculated
     };
 
     /* grade the answers given in doc, returns the result passed to eclassQuizOnResult() */
@@ -465,6 +564,8 @@
         canonWs: canonWs,
         removeAccents: removeAccents,
         looseEq: looseEq,
-        round2: round2
+        round2: round2,
+        fixFloat: fixFloat,
+        calcEquals: calcEquals
     };
 })(window);
