@@ -64,6 +64,41 @@
  *    passed: false,                          // percent >= rawToPass
  *    questions: [{id, n (1-based position), type, weight, points}, ...]
  *  }
+ *  The result describes this submission only, what the LMS keeps is decided by the rules below.
+ *
+ * REPORTING TO THE LMS (once per page, before the hook or alert, through APIWrapper.js)
+ *  The score is always the percent: raw = result.percent (an integer 0..100), min 0, max 100, and in
+ *  SCORM 2004 also scaled = percent / 100. Points never reach the LMS. A page is "graded" when its
+ *  total is above 0. Before writing, the engine reads the stored raw score and the stored status
+ *  (2004: cmi.score.raw, cmi.success_status. 1.2: cmi.core.score.raw, cmi.core.lesson_status).
+ *  An empty or non-numeric stored raw counts as no score, the stored raw is compared as a number,
+ *  whatever produced it.
+ *  - Best score wins: the score elements are written together (min, max, raw[, scaled]) only when the
+ *    page is graded and there is no stored score or percent > stored raw, otherwise none is written.
+ *  - A pass is never lost: the status reported is "passed" when this submission passes or the stored
+ *    status is "passed", otherwise "failed".
+ *  - SCORM 2004, graded: SetValue cmi.score.min 0, max 100, raw, scaled (if the score is written),
+ *    then cmi.progress_measure 1, then cmi.completion_status "completed", then cmi.success_status
+ *    "passed" or "failed".
+ *  - SCORM 2004, total 0: cmi.progress_measure 1 and cmi.completion_status "completed" only: no score
+ *    and no success status, except that a stored "passed" is written again after it (see below).
+ *  - Progress: every SCORM 2004 submission is a finished attempt, so progress_measure is always 1
+ *    (never a lower value), whether it passes, fails or has nothing to grade. SCORM 1.2 has no such
+ *    element, an LMS that shows progress for 1.2 derives it from status and score.
+ *  - SCORM 1.2, graded: SetValue cmi.core.score.min 0, max 100, raw (if the score is written), then
+ *    cmi.core.lesson_status "passed" or "failed".
+ *  - SCORM 1.2, total 0: cmi.core.lesson_status "completed" unless the stored status is "passed"
+ *    (then nothing), no score.
+ *  - Review and browse: when cmi.mode (2004) or cmi.core.lesson_mode (1.2) is "review" or "browse",
+ *    neither score, progress nor status is written.
+ *  - Every case then sets the session time (computeTime()), commits and terminates (LMSFinish).
+ *  The order completion_status, success_status matters in eClass's own player: it keeps both in one
+ *  field, so the last one written is what it stores, a stored "passed" is written again after
+ *  completion_status for that reason. The rules apply within what the LMS treats as one attempt:
+ *  an LMS that starts a new attempt with empty data gets a first submission (eClass's player reuses
+ *  the module's progress row of the current learning path attempt). The package's manifest carries
+ *  no mastery score and no completion threshold, so the LMS takes both statuses from the page
+ *  (with a threshold, a SCORM 2004 LMS would derive completion from progress_measure 1: completed).
  *
  * window.eclassQuizEngine exposes quizGrade(data, doc), the graders and the comparison helpers.
  */
@@ -278,50 +313,76 @@
         return typeof window[name] === 'function';
     }
 
-    /* what is reported to the LMS, per flavorm, needs the package's APIWrapper.js */
+    /* a score read back from the LMS as a number, null when empty or not a number */
+    function storedNumber(v) {
+        var s = (v === null || v === undefined) ? '' : String(v).replace(/^\s+|\s+$/g, '');
+        var n = s === '' ? NaN : Number(s);
+        return isFinite(n) ? n : null;
+    }
+
+    /* what this submission reports, given what the LMS holds (see REPORTING TO THE LMS) */
+    function reportPlan(result, oldRaw, oldStatus) {
+        var graded = Number(result.total) > 0;
+        var old = storedNumber(oldRaw);
+        var oldPassed = String(oldStatus || '').toLowerCase() === 'passed';
+        return {
+            graded: graded,
+            writeScore: graded && (old === null || result.percent > old),
+            passed: graded && (result.passed || oldPassed),
+            oldPassed: oldPassed
+        };
+    }
+
+    function reviewing(mode) {
+        return mode === 'review' || mode === 'browse';
+    }
+
+    /* what is reported to the LMS, per flavor, needs the package's APIWrapper.js */
     var adapters = {
-        '2004': function (result, data) {
+        '2004': function (result) {
             if (!defined('doSetValue')) {
                 return;
             }
-            var score = result.percent;
-            var oldScore = window.doGetValue('cmi.score.raw');
-            window.doSetValue('cmi.score.max', result.total);
-            window.doSetValue('cmi.score.min', 0);
+            if (!reviewing(window.doGetValue('cmi.mode'))) {
+                var plan = reportPlan(result, window.doGetValue('cmi.score.raw'), window.doGetValue('cmi.success_status'));
+                if (plan.writeScore) {
+                    window.doSetValue('cmi.score.min', 0);
+                    window.doSetValue('cmi.score.max', 100);
+                    window.doSetValue('cmi.score.raw', result.percent);
+                    window.doSetValue('cmi.score.scaled', result.percent / 100);
+                }
+                // a submission is a finished attempt, passed, failed or ungraded
+                window.doSetValue('cmi.progress_measure', 1);
+                // eClass's player stores both statuses in one field, the last one written wins
+                window.doSetValue('cmi.completion_status', 'completed');
+                if (plan.graded) {
+                    window.doSetValue('cmi.success_status', plan.passed ? 'passed' : 'failed');
+                } else if (plan.oldPassed) {
+                    window.doSetValue('cmi.success_status', 'passed');
+                }
+            }
             window.computeTime();
-            if (score > oldScore) { // Update only if score is better than the previous time.
-                window.doSetValue('cmi.score.raw', result.points);
-            }
-            var oldStatus = window.doGetValue('cmi.success_status');
-            if (score >= data.rawToPass) {
-                window.doSetValue('cmi.success_status', 'passed');
-            } else if (oldStatus != 'passed') { // If passed once, never mark it as failed.
-                window.doSetValue('cmi.success_status', 'failed');
-            }
             window.doCommit();
             window.doTerminate();
         },
-        '1.2': function (result, data) {
+        '1.2': function (result) {
             if (!defined('doLMSSetValue')) {
                 return;
             }
-            var score = result.percent;
-            var oldScore = window.doLMSGetValue('cmi.core.score.raw');
-            window.doLMSSetValue('cmi.core.score.max', result.total);
-            window.doLMSSetValue('cmi.core.score.min', 0);
-            window.computeTime();
-            if (score > oldScore) { // Update only if score is better than the previous time.
-                window.doLMSSetValue('cmi.core.score.raw', result.points);
-            }
-            var mode = window.doLMSGetValue('cmi.core.lesson_mode');
-            if (mode != 'review' && mode != 'browse') {
-                var oldStatus = window.doLMSGetValue('cmi.core.lesson_status');
-                if (score >= data.rawToPass) {
-                    window.doLMSSetValue('cmi.core.lesson_status', 'passed');
-                } else if (oldStatus != 'passed') { // If passed once, never mark it as failed.
-                    window.doLMSSetValue('cmi.core.lesson_status', 'failed');
+            if (!reviewing(window.doLMSGetValue('cmi.core.lesson_mode'))) {
+                var plan = reportPlan(result, window.doLMSGetValue('cmi.core.score.raw'), window.doLMSGetValue('cmi.core.lesson_status'));
+                if (plan.writeScore) {
+                    window.doLMSSetValue('cmi.core.score.min', 0);
+                    window.doLMSSetValue('cmi.core.score.max', 100);
+                    window.doLMSSetValue('cmi.core.score.raw', result.percent);
+                }
+                if (plan.graded) {
+                    window.doLMSSetValue('cmi.core.lesson_status', plan.passed ? 'passed' : 'failed');
+                } else if (!plan.oldPassed) {
+                    window.doLMSSetValue('cmi.core.lesson_status', 'completed');
                 }
             }
+            window.computeTime();
             window.doLMSCommit();
             window.doLMSFinish();
         }
@@ -337,7 +398,7 @@
         }
         var result = quizGrade(data, window.document);
         if (adapters.hasOwnProperty(String(data.flavor))) {
-            adapters[String(data.flavor)](result, data);
+            adapters[String(data.flavor)](result);
         }
         submitted = true;
         if (defined('eclassQuizOnResult')) {
