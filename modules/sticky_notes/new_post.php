@@ -8,12 +8,6 @@ require_once '../../include/baseTheme.php';
 $backUrl  = $urlAppend . 'modules/sticky_notes/index.php?course=' . $course_code;
 $isEdit   = isset($_POST['post_id']) && intval($_POST['post_id']) > 0;
 $toolName = $isEdit ? $langEditStickyNote : $langNewStickyNote;
-?>
-
-<link rel="stylesheet" type="text/css" href="<?= $urlServer; ?>/modules/sticky_notes/style.css" />
-<script type="text/javascript" src="<?= $urlServer; ?>modules/sticky_notes/script.js"></script>
-
-<?php
 
 $availableColors = [
     '#fff9c4' => $langStickyColorYellow,

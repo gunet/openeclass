@@ -1,5 +1,13 @@
 @extends('layouts.default')
 
+@push('head_styles')
+    <link rel="stylesheet" type="text/css" href="{{ $urlAppend }}/modules/sticky_notes/style.css" />
+@endpush
+
+@push('head_scripts')
+    <script type="text/javascript" src="{{ $urlAppend }}modules/sticky_notes/script.js"></script>
+@endpush
+
 @section('content')
 
 <div class='{{ $container }} module-container py-lg-0'>
@@ -32,8 +40,9 @@
                                 <form class='form-horizontal' action='{{ $targetUrl }}' method='post'>
 
                                     @if($isEdit && $post)
-                                    <input type='hidden' name='post_id' value='{{ $post->id }}'>
+                                        <input type='hidden' name='post_id' value='{{ $post->id }}'>
                                     @endif
+
                                     <input type='hidden' name='topic_id' value='{{ $topicId }}'>
 
                                     {{-- Creator --}}

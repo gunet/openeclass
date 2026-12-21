@@ -1,5 +1,9 @@
 @extends('layouts.default')
 
+@push('head_scripts')
+    <script type="text/javascript" src="{{ $urlAppend }}modules/sticky_notes/script.js"></script>
+@endpush
+
 @section('content')
 
 <div class='{{ $container }} module-container py-lg-0'>
