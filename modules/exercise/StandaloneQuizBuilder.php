@@ -38,7 +38,7 @@ class StandaloneQuizBuilder {
      */
     public static function supportedTypes(): array {
         return [UNIQUE_ANSWER, MULTIPLE_ANSWER, FILL_IN_BLANKS, MATCHING, TRUE_FALSE, FILL_IN_BLANKS_TOLERANT,
-                FILL_IN_FROM_PREDEFINED_ANSWERS];
+                FILL_IN_FROM_PREDEFINED_ANSWERS, DRAG_AND_DROP_TEXT];
     }
 
     /**
@@ -283,6 +283,7 @@ window.eclassQuiz = ' . $json . ';
      *   - MATCHING: 'items' => [['id', 'correct' (option id), 'weight'], ...]
      *   - FILL_IN_BLANKS, FILL_IN_BLANKS_TOLERANT: 'blanks' => [['answers' => [text, ...], 'weight'], ...]
      *   - FILL_IN_FROM_PREDEFINED_ANSWERS: 'blanks' => [['correct' (option number or null), 'weight'], ...]
+     *   - DRAG_AND_DROP_TEXT: 'blanks' => [['number' (gap number), 'correct' => [option number, ...], 'weight'], ...]
      *
      * Texts are shown as the exercise module shows them to a student (title escaped, rich text purified),
      * except that math is shown as its source text and glossary terms are not expanded.
@@ -375,6 +376,9 @@ window.eclassQuiz = ' . $json . ';
         } elseif ($type == FILL_IN_FROM_PREDEFINED_ANSWERS) {
             $data['blanks'] = [];
             $html .= '<div class="lh-lg">' . self::predefinedBlanks($answer, $input, $data['blanks']) . "</div>\n";
+        } elseif ($type == DRAG_AND_DROP_TEXT) {
+            $data['blanks'] = [];
+            $html .= '<div class="lh-lg">' . self::dragDropGaps($qid, $input, $data['blanks']) . "</div>\n";
         } elseif ($type == MATCHING) {
             // as MatchingAnswer::AnswerQuestion(): answers with correct = 0 are the options (A, B, ...),
             // the others are the items to match, each pointing to its option, the value is the option id
@@ -506,6 +510,145 @@ window.eclassQuiz = ' . $json . ';
             }
             return $select . '</select>';
         });
+    }
+
+    /**
+     * @brief the stored answer of a "drag and drop text" question, read as Answer::get_drag_and_drop_text(),
+     *        get_drag_and_drop_answer_text() and get_drag_and_drop_answer_grade() read it, but without creating
+     *        objects and without a warning
+     *
+     * answer_admin.inc.php stores one answer row: serialize([['pr_text' => text, 'pr_answers' =>
+     * serialize([['index' => i, 'choice_answer' => word, 'choice_grade' => weight], ...])]]), text and words
+     * purified. Word i (counted from 0) is the answer of the gap [i + 1] of the text, a word whose gap is not
+     * in the text only adds to the pool. Entries of another shape are left out.
+     *
+     * @param int $questionId
+     * @return array|null [text, words in the order of their index (counted from 0, as the platform's pool
+     *                    lists them), weights by index], null if there is no stored answer or it cannot be read
+     */
+    private static function dragDropAnswer(int $questionId): ?array {
+        // the platform's own query: one answer row, without an order
+        $row = Database::get()->querySingle("SELECT answer FROM exercise_answer WHERE question_id = ?d", $questionId);
+        if (!$row or !is_string($row->answer)) {
+            return null;
+        }
+        $stored = @unserialize($row->answer, ['allowed_classes' => false]);
+        if (!is_array($stored) or !isset($stored[0]) or !is_array($stored[0])) {
+            return null;
+        }
+        $text = isset($stored[0]['pr_text']) && is_string($stored[0]['pr_text']) ? $stored[0]['pr_text'] : '';
+        $entries = $stored[0]['pr_answers'] ?? null;
+        $entries = is_string($entries) ? @unserialize($entries, ['allowed_classes' => false]) : null;
+        $words = $weights = [];
+        if (is_array($entries)) {
+            foreach ($entries as $entry) {
+                if (!is_array($entry) or !isset($entry['index'], $entry['choice_answer'])
+                        or !(is_int($entry['index']) or is_string($entry['index'])) or !is_string($entry['choice_answer'])) {
+                    continue;
+                }
+                $words[$entry['index']] = $entry['choice_answer'];
+                $weights[$entry['index']] = $entry['choice_grade'] ?? 0;
+            }
+        }
+        ksort($words);
+        return [$text, array_values($words), $weights];
+    }
+
+    /**
+     * @brief what the platform's page posts for a word of the pool dropped into a gap
+     *
+     * DragAndDropTextAnswer::AnswerQuestion() writes the stored word unescaped into data-word='...', and
+     * user_answers_calculation() (js/drag-and-drop-shapes.js) posts that attribute's value. A browser ends
+     * the value at the word's first apostrophe and decodes character references, so a word with an
+     * apostrophe is posted cut short, and a word stored with &amp; &lt; &gt; is posted decoded.
+     *
+     * @param string $word stored word
+     * @return string
+     */
+    private static function dragDropPosted(string $word): string {
+        $apostrophe = strpos($word, "'");
+        return html_entity_decode($apostrophe === false ? $word : substr($word, 0, $apostrophe),
+                                  ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    /**
+     * @brief the text of a "drag and drop text" question with one select per gap, standing in for the
+     *        platform's pool of words to drag (DragAndDropTextAnswer::AnswerQuestion()), graded as
+     *        Exercise::insert_answer_records() grades what that page posts
+     *
+     * Each [number] of the stored text becomes a select (as replaceBracketsWithBlanks(), [0] and a number
+     * without a word included), a [number] inside a tag stays as written. Every select offers the whole pool
+     * (the gaps' words and the words of no gap), each different word once, sorted by the text shown, value
+     * 1, 2, ... in that order, after a first entry "--- Select ---" with value 0. The platform lists the pool
+     * in the order of the gaps, which would give the answers away in a select.
+     * A select earns the weight of its gap number N when the word chosen is one the platform scores for N:
+     * what its page posts for the word (dragDropPosted()) is not == 0, not empty and == word N, PHP's
+     * comparisons. As on the platform, a word may go into any number of gaps, and when a number appears
+     * more than once in the text, its last gap decides.
+     * Option texts are shown as the text the stored word stands for, escaped once.
+     *
+     * @param int $questionId
+     * @param string $input name of the question's inputs, select k is named $input . '_' . k
+     * @param array $blanks receives the data block entry of each select, in page order:
+     *                      ['number' => gap number, 'correct' => [values that earn the weight],
+     *                       'weight' => points of the gap's word]
+     * @return string|null the purified text with its selects, null if the stored answer cannot be read
+     */
+    private static function dragDropGaps(int $questionId, string $input, array &$blanks): ?string {
+        global $langAnswer, $langSelect;
+
+        $stored = self::dragDropAnswer($questionId);
+        if ($stored === null) {
+            return null;
+        }
+        list($text, $words, $weights) = $stored;
+
+        $options = [];      // [shown text, stored word] in select order
+        foreach (array_unique($words) as $word) {
+            $options[] = [html_entity_decode(strip_tags($word), ENT_QUOTES | ENT_HTML5, 'UTF-8'), $word];
+        }
+        usort($options, function ($a, $b) {
+            return strcmp(mb_strtolower($a[0], 'UTF-8'), mb_strtolower($b[0], 'UTF-8'))
+                ?: strcmp($a[0], $b[0]) ?: strcmp($a[1], $b[1]);
+        });
+        $optionsHtml = '<option value="0">--- ' . q($langSelect) . ' ---</option>';
+        foreach ($options as $i => $option) {
+            $optionsHtml .= '<option value="' . ($i + 1) . '">' . q($option[0]) . '</option>';
+        }
+
+        // the gaps are marked before the text is purified, so that a gap inside math is found as the platform finds it
+        $marker = 'eclassquizgap' . bin2hex(random_bytes(8)) . '_';
+        $numbers = [];
+        $text = preg_replace_callback('/\[(\d+)\]/', function ($m) use (&$numbers, $marker) {
+            $numbers[] = $m[1];
+            return $marker . (count($numbers) - 1) . '_';
+        }, $text);
+        $html = self::richText($text);
+
+        return preg_replace_callback('/<[^>]*>|' . $marker . '(\d+)_/',
+            function ($m) use ($marker, $numbers, $words, $weights, $options, $optionsHtml, $input, &$blanks, $langAnswer) {
+                if ($m[0][0] === '<') {
+                    return preg_replace_callback('/' . $marker . '(\d+)_/', function ($g) use ($numbers) {
+                        return '[' . $numbers[$g[1]] . ']';
+                    }, $m[0]);
+                }
+                $number = (int) $numbers[$m[1]];
+                $correct = [];
+                foreach ($options as $i => $option) {
+                    $posted = self::dragDropPosted($option[1]);
+                    // Exercise::insert_answer_records(): a posted value == 0 counts as no word
+                    if ($posted != 0 and $number > 0 and !empty($posted)
+                            and array_key_exists($number - 1, $words) and $words[$number - 1] == $posted) {
+                        $correct[] = $i + 1;
+                    }
+                }
+                $weight = $weights[$number - 1] ?? 0;
+                $blanks[] = ['number' => $number, 'correct' => $correct,
+                             'weight' => self::points(is_scalar($weight) ? $weight : 0)];
+                $k = count($blanks);
+                return '<select class="form-select form-select-sm d-inline-block w-auto mw-100" name="' . $input . '_' . $k . '"'
+                    . ' aria-label="' . q($langAnswer) . ' ' . $k . '">' . $optionsHtml . '</select>';
+            }, $html);
     }
 
     /**
@@ -647,6 +790,24 @@ window.eclassQuiz = ' . $json . ';
             }
             foreach ($blanks as $blank) {
                 if ($blank['correct'] !== null and $blank['weight'] > 0) {
+                    return null;
+                }
+            }
+            return 'no_correct';
+        }
+
+        if ($type == DRAG_AND_DROP_TEXT) {
+            // judged on the selects the page shows: a select earns points if one of its words is scored
+            // for its gap and the gap's weight is above 0
+            $blanks = [];
+            if (self::dragDropGaps(intval($question->selectId()), 'q', $blanks) === null) {
+                return 'no_answers';
+            }
+            if (!$blanks) {
+                return 'no_blanks';
+            }
+            foreach ($blanks as $blank) {
+                if ($blank['correct'] and $blank['weight'] > 0) {
                     return null;
                 }
             }

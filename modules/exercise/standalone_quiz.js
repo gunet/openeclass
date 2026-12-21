@@ -47,7 +47,12 @@
  *        (correct = the value of the option that earns the weight, null if no option does)
  *        inputs: one select per blank name=input + '_' + k, k = 1, 2, ... in blank order,
  *        value = option number 1, 2, ... in the order the teacher wrote them ('0' = nothing chosen)
- *  Weights are points and may be negative for choices. Accepted fill-in answers may be given as the
+ *   T = 9 (drag and drop text): blanks: [{number: 1, correct: [3], weight: 1}, {number: 2, correct: [], weight: 0.5}, ...]
+ *        (number = the gap's number in the teacher's text, correct = the values of the options that earn
+ *        the weight, empty if none does)
+ *        inputs: one select per gap name=input + '_' + k, k = 1, 2, ... in page order, every select offers
+ *        the same options, value = option number 1, 2, ... ('0' = nothing chosen)
+ *  Weights are points and may be negative for choices and drag and drop gaps. Accepted fill-in answers may be given as the
  *  teacher wrote the blank: 'colour | color' is split into alternatives as the platform splits it,
  *  and case, accents and spaces are handled by the comparison below.
  *
@@ -60,6 +65,8 @@
  *    whitespace (canonWs), type 7 also upper-cases and strips accents (removeAccents), equality
  *    is PHP's loose string comparison, so "00" equals "0" (looseEq),
  *  - fill in from predefined answers: weight of each blank whose chosen value is its correct value,
+ *  - drag and drop text: weight of each gap number whose chosen value is one of its correct values,
+ *    a number with several gaps on the page counts once, decided by its last gap,
  *  - the total is the sum of the questions' points, a negative total counts as 0.
  *
  * THE RESULT
@@ -294,6 +301,28 @@
         return round2(sum);
     }
 
+    /* drag and drop text (9): one select per gap. The platform keeps one word per gap number, the last
+       one posted, so a number that has several gaps is decided by the last of them */
+    function gradeDragDrop(q, doc) {
+        var points = {}, numbers = [], blanks = q.blanks || [], sum = 0, k, i;
+        for (k = 0; k < blanks.length; k++) {
+            var key = 'n' + blanks[k].number, chosen = valueOf(doc, q.input + '_' + (k + 1), '0'), right = false;
+            for (i = 0; i < (blanks[k].correct || []).length; i++) {
+                if (String(blanks[k].correct[i]) === chosen) {
+                    right = true;
+                }
+            }
+            if (!Object.prototype.hasOwnProperty.call(points, key)) {
+                numbers.push(key);
+            }
+            points[key] = right ? round2(blanks[k].weight) : 0;
+        }
+        for (i = 0; i < numbers.length; i++) {
+            sum += points[numbers[i]];
+        }
+        return round2(sum);
+    }
+
     /* grader per question type */
     var graders = {
         1: gradeChoice,
@@ -302,7 +331,8 @@
         4: gradeMatching,
         5: gradeChoice,
         7: gradeFill,
-        8: gradePredefined
+        8: gradePredefined,
+        9: gradeDragDrop
     };
 
     /* grade the answers given in doc, returns the result passed to eclassQuizOnResult() */
