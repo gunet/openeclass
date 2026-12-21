@@ -37,7 +37,8 @@ class StandaloneQuizBuilder {
      * @return int[]
      */
     public static function supportedTypes(): array {
-        return [UNIQUE_ANSWER, MULTIPLE_ANSWER, FILL_IN_BLANKS, MATCHING, TRUE_FALSE, FILL_IN_BLANKS_TOLERANT];
+        return [UNIQUE_ANSWER, MULTIPLE_ANSWER, FILL_IN_BLANKS, MATCHING, TRUE_FALSE, FILL_IN_BLANKS_TOLERANT,
+                FILL_IN_FROM_PREDEFINED_ANSWERS];
     }
 
     /**
@@ -281,6 +282,7 @@ window.eclassQuiz = ' . $json . ';
      *   - UNIQUE_ANSWER, TRUE_FALSE, MULTIPLE_ANSWER: 'answers' => [['id', 'weight'], ...]
      *   - MATCHING: 'items' => [['id', 'correct' (option id), 'weight'], ...]
      *   - FILL_IN_BLANKS, FILL_IN_BLANKS_TOLERANT: 'blanks' => [['answers' => [text, ...], 'weight'], ...]
+     *   - FILL_IN_FROM_PREDEFINED_ANSWERS: 'blanks' => [['correct' (option number or null), 'weight'], ...]
      *
      * Texts are shown as the exercise module shows them to a student (title escaped, rich text purified),
      * except that math is shown as its source text and glossary terms are not expanded.
@@ -370,6 +372,9 @@ window.eclassQuiz = ' . $json . ';
                     . $size . ' aria-label="' . q($langAnswer) . ' ' . $k . '">';
             });
             $html .= '<div class="lh-lg">' . $textHtml . "</div>\n";
+        } elseif ($type == FILL_IN_FROM_PREDEFINED_ANSWERS) {
+            $data['blanks'] = [];
+            $html .= '<div class="lh-lg">' . self::predefinedBlanks($answer, $input, $data['blanks']) . "</div>\n";
         } elseif ($type == MATCHING) {
             // as MatchingAnswer::AnswerQuestion(): answers with correct = 0 are the options (A, B, ...),
             // the others are the items to match, each pointing to its option, the value is the option id
@@ -428,6 +433,79 @@ window.eclassQuiz = ' . $json . ';
         $html .= "</div>\n</div>\n";
 
         return ['data' => $data, 'html' => $html, 'files' => $files];
+    }
+
+    /**
+     * @brief the stored answer of a "fill in from predefined answers" question, as answer_admin.inc.php
+     *        writes it into its first answer: serialize([text, [correct option of each blank], [weight of each blank]]),
+     *        both lists counted from 0, a correct option is the option's number in its blank (1 = first).
+     *        Read without creating objects and without a warning.
+     * @param mixed $stored
+     * @return array|null [text, correct options, weights], the lists empty if they are not lists,
+     *                    null if the text cannot be read
+     */
+    private static function predefinedAnswer($stored): ?array {
+        if (!is_string($stored)) {
+            return null;
+        }
+        $value = @unserialize($stored, ['allowed_classes' => false]);
+        if (!is_array($value) or !isset($value[0]) or !is_string($value[0])) {
+            return null;
+        }
+        return [$value[0],
+                isset($value[1]) && is_array($value[1]) ? $value[1] : [],
+                isset($value[2]) && is_array($value[2]) ? $value[2] : []];
+    }
+
+    /**
+     * @brief the text of a "fill in from predefined answers" question with one select per blank,
+     *        as FillInPredefinedAnswer::AnswerQuestion() shows it and Exercise::insert_answer_records() grades it
+     *
+     * Each [...] of the purified text becomes a select: a first entry "--- Select ---" with value 0
+     * (nothing chosen), then the blank's options in the written order (no shuffling), value 1, 2, ...
+     * The options are split as the platform splits them: brackets replaced by spaces, then split on '|'.
+     * Select k (counted from 1 in the purified text) earns the k-th stored weight when its value equals
+     * the k-th stored correct option as PHP's == compares them, as the platform grades the posted value.
+     * Option texts are shown as the text their piece of purified HTML stands for, escaped once.
+     *
+     * @param Answer $answer
+     * @param string $input name of the question's inputs, select k is named $input . '_' . k
+     * @param array $blanks receives the data block entry of each select, in page order:
+     *                      ['correct' => value that earns the weight (0 = nothing chosen) or null if none does,
+     *                       'weight' => points]
+     * @return string the purified text with its selects, '' if the stored answer cannot be read
+     *                (the platform then shows no text either)
+     */
+    private static function predefinedBlanks(Answer $answer, string $input, array &$blanks): string {
+        global $langAnswer, $langSelect;
+
+        $stored = self::predefinedAnswer($answer->getTitle(1));
+        if ($stored === null) {
+            return '';
+        }
+        list($text, $right, $weights) = $stored;
+        return self::richText($text, function ($m) use ($input, $right, $weights, &$blanks, $langAnswer, $langSelect) {
+            $k = count($blanks) + 1;
+            $options = explode('|', str_replace(['[', ']'], ' ', $m[0]));
+            $correct = null;
+            if (isset($right[$k - 1]) and is_scalar($right[$k - 1])) {
+                for ($value = 0; $value <= count($options); $value++) {
+                    if ((string) $value == $right[$k - 1]) {
+                        $correct = $value;
+                        break;
+                    }
+                }
+            }
+            $weight = $weights[$k - 1] ?? 0;
+            $blanks[] = ['correct' => $correct, 'weight' => self::points(is_scalar($weight) ? $weight : 0)];
+            $select = '<select class="form-select form-select-sm d-inline-block w-auto mw-100" name="' . $input . '_' . $k . '"'
+                . ' aria-label="' . q($langAnswer) . ' ' . $k . '"><option value="0">--- ' . q($langSelect) . ' ---</option>';
+            foreach ($options as $i => $option) {
+                $select .= '<option value="' . ($i + 1) . '">'
+                    . q(html_entity_decode($option, ENT_QUOTES | ENT_HTML5, 'UTF-8')) . '</option>';
+            }
+            return $select . '</select>';
+        });
     }
 
     /**
@@ -550,6 +628,25 @@ window.eclassQuiz = ' . $json . ';
             }
             foreach (explode(',', $weights) as $weight) {
                 if (floatval($weight) > 0) {
+                    return null;
+                }
+            }
+            return 'no_correct';
+        }
+
+        if ($type == FILL_IN_FROM_PREDEFINED_ANSWERS) {
+            // judged on the selects the page shows: a select earns points if one of its values is the
+            // stored correct option and its weight is above 0
+            if (self::predefinedAnswer($answer->getTitle(1)) === null) {
+                return 'no_answers';
+            }
+            $blanks = [];
+            self::predefinedBlanks($answer, 'q', $blanks);
+            if (!$blanks) {
+                return 'no_blanks';
+            }
+            foreach ($blanks as $blank) {
+                if ($blank['correct'] !== null and $blank['weight'] > 0) {
                     return null;
                 }
             }

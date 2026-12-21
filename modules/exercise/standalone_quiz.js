@@ -43,6 +43,10 @@
  *        inputs: one select per item name=input + '_' + item id, value = option id ('0' = none)
  *   T = 3 (fill in, strict), 7 (fill in, tolerant): blanks: [{answers: ['colour', 'color'], weight: 1}, ...]
  *        inputs: one text box per blank name=input + '_' + k, k = 1, 2, ... in blank order
+ *   T = 8 (fill in from predefined answers): blanks: [{correct: 2, weight: 1}, {correct: null, weight: 0.5}, ...]
+ *        (correct = the value of the option that earns the weight, null if no option does)
+ *        inputs: one select per blank name=input + '_' + k, k = 1, 2, ... in blank order,
+ *        value = option number 1, 2, ... in the order the teacher wrote them ('0' = nothing chosen)
  *  Weights are points and may be negative for choices. Accepted fill-in answers may be given as the
  *  teacher wrote the blank: 'colour | color' is split into alternatives as the platform splits it,
  *  and case, accents and spaces are handled by the comparison below.
@@ -55,6 +59,7 @@
  *  - fill in: weight of each blank whose text equals one of its answers after canonicalizing
  *    whitespace (canonWs), type 7 also upper-cases and strips accents (removeAccents), equality
  *    is PHP's loose string comparison, so "00" equals "0" (looseEq),
+ *  - fill in from predefined answers: weight of each blank whose chosen value is its correct value,
  *  - the total is the sum of the questions' points, a negative total counts as 0.
  *
  * THE RESULT
@@ -276,6 +281,19 @@
         return round2(sum);
     }
 
+    /* fill in from predefined answers (8): one select per blank */
+    function gradePredefined(q, doc) {
+        var sum = 0, blanks = q.blanks || [];
+        for (var k = 0; k < blanks.length; k++) {
+            var correct = blanks[k].correct;
+            if (correct !== null && correct !== undefined &&
+                    valueOf(doc, q.input + '_' + (k + 1), '') === String(correct)) {
+                sum += round2(blanks[k].weight);
+            }
+        }
+        return round2(sum);
+    }
+
     /* grader per question type */
     var graders = {
         1: gradeChoice,
@@ -283,7 +301,8 @@
         3: gradeFill,
         4: gradeMatching,
         5: gradeChoice,
-        7: gradeFill
+        7: gradeFill,
+        8: gradePredefined
     };
 
     /* grade the answers given in doc, returns the result passed to eclassQuizOnResult() */
