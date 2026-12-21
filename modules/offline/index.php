@@ -36,6 +36,7 @@ require_once 'modules/exercise/exercise.class.php';
 require_once 'modules/exercise/question.class.php';
 require_once 'modules/exercise/answer.class.php';
 require_once 'modules/exercise/exercise.lib.php';
+require_once 'modules/exercise/StandaloneQuizBuilder.php';
 require_once 'include/course_settings.php';
 require_once 'override_functions.php'; // overridden functions
 require_once 'offline_functions.php';

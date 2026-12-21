@@ -367,7 +367,7 @@ function offline_unit_resources($bladeData, $downloadDir) {
  **/
 function offline_exercises($bladeData)
 {
-     global $blade, $downloadDir, $course_id, $webDir, $langScore, $langExerciseDone, $theme_data;
+     global $blade, $downloadDir, $course_id, $theme_data;
 
     $bladeData['exercises'] = $exercises = Database::get()->queryArray("SELECT * FROM exercise WHERE course_id = ?d AND active = 1 ORDER BY start_date DESC", $course_id);
 
@@ -379,10 +379,6 @@ function offline_exercises($bladeData)
         if (!file_exists($downloadDir . '/modules/exercise/')) {
             mkdir($downloadDir . '/modules/exercise/');
         }
-
-        $basedir = $webDir . '/modules/learnPath/export/';
-        copy($basedir . 'scores.js', $downloadDir . '/modules/exercise/scores.js');
-        copy($basedir . 'APIWrapper.js', $downloadDir . '/modules/exercise/APIWrapper.js');
 
         foreach ($exercises as $e) {
             $bladeData['urlAppend'] = '../../';
@@ -400,22 +396,23 @@ function offline_exercises($bladeData)
             }
             $bladeData['toolArr'] = lessonToolsMenu_offline($bladeData['urlAppend']);
 
-            $quiz = new Exercise();
-            if (!$quiz->read($e->id)) {
+            // the quiz is the learning path export's page (StandaloneQuizBuilder), without LMS calls
+            // and with a pass mark logic. An unreadable exercise is left out.
+            $quiz = StandaloneQuizBuilder::build((int) $e->id, 50, 'none', ['assetDir' => 'img']);
+            if (!$quiz->ok) {
                 continue;
             }
-            $questionList = $quiz->selectQuestionList();
-            $questions = array();
-            foreach ($questionList as $questionId) {
-                $question = new Question();
-                if (!$question->read($questionId)) {
-                    continue;
+            $bladeData['quizTitle'] = $quiz->title;
+            $bladeData['quizHead'] = $quiz->head;
+            $bladeData['quizBody'] = $quiz->body;
+            // the engine and the question pictures, relative to the page's folder
+            foreach ($quiz->files as $file) {
+                $destination = $downloadDir . '/modules/exercise/' . $file['dest'];
+                if (!is_dir(dirname($destination))) {
+                    mkdir(dirname($destination), 0755, true);
                 }
-                $questions[] = $question;
+                copy($file['src'], $destination);
             }
-            $bladeData['questions'] = $questions;
-            $bladeData['langScore'] = $langScore;
-            $bladeData['langExerciseDone'] = $langExerciseDone;
 
             $out = $blade->make('modules.exercise.exer', $bladeData)->render();
             $fp = fopen($downloadDir . '/modules/exercise/' . $e->id . '.html', 'w');

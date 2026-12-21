@@ -21,7 +21,7 @@
 /**
  * @file StandaloneQuizBuilder.php
  * @brief Standalone quiz pages of an exercise, as used by the learning path exports
- *        (SCORM 2004, SCORM 1.2, IMS CP).
+ *        (SCORM 2004, SCORM 1.2, IMS CP) and the offline course.
  *
  * analyze() tells what such a page leaves out of an exercise, build() builds the page.
  * The page is graded in the browser by standalone_quiz.js (same folder), which build() lists in the
@@ -153,7 +153,8 @@ class StandaloneQuizBuilder {
      *
      * @param int $exerciseId
      * @param int $rawToPass score (percent) needed to pass, written into the page's data block
-     * @param string $flavor '2004' (SCORM 2004 calls, also used by IMS CP) or '1.2' (SCORM 1.2 calls)
+     * @param string $flavor '2004' (SCORM 2004 calls, also used by IMS CP), '1.2' (SCORM 1.2 calls)
+     *                       or 'none' (no LMS calls, as in the offline course: $head does not load APIWrapper.js)
      * @param array $options 'assetDir' => folder, relative to the page, that receives the question pictures
      *                       (default 'Exercises')
      * @return StandaloneQuizResult
@@ -162,7 +163,7 @@ class StandaloneQuizBuilder {
     public static function build(int $exerciseId, int $rawToPass, string $flavor, array $options = []): StandaloneQuizResult {
         global $langSubmit, $langScore, $langError, $charset, $langExerciseDone, $language, $langLpExportNoQuestionsOnPage;
 
-        if (!in_array($flavor, ['2004', '1.2'], true)) {
+        if (!in_array($flavor, ['2004', '1.2', 'none'], true)) {
             throw new InvalidArgumentException("Unknown standalone quiz flavor: $flavor");
         }
         $assetDir = trim((string) ($options['assetDir'] ?? 'Exercises'), '/');
@@ -243,10 +244,11 @@ class StandaloneQuizBuilder {
             return $result;
         }
 
-        // What the quiz itself needs in <head>: the engine, the SCORM wrapper it reports through, and its data.
+        // What the quiz itself needs in <head>: the SCORM wrapper it reports through (not for 'none',
+        // which reports nothing), the engine and its data.
         // The document shell, the stylesheet included, is StandaloneQuizResult::page()'s.
-        $result->head = '<script src="APIWrapper.js"></script>
-<script src="standalone_quiz.js"></script>
+        $result->head = ($flavor === 'none' ? '' : '<script src="APIWrapper.js"></script>
+') . '<script src="standalone_quiz.js"></script>
 <script>
 window.eclassQuiz = ' . $json . ';
 </script>
@@ -615,7 +617,8 @@ class StandaloneQuizResult {
     /**
      * @brief the whole page, as the learning path exports write it to quiz_<id>.html: a document of its own,
      *        styled by the package's bootstrap.min.css (Bootstrap 5, next to the page), with the exercise
-     *        title as title and heading, then $head and $body
+     *        title as title and heading, then $head and $body. For the flavors '2004' and '1.2' only: the body's
+     *        onload calls loadPage() of APIWrapper.js, which a 'none' page does not load.
      * @return string
      */
     public function page(): string {
