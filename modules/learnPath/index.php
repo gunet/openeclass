@@ -75,7 +75,125 @@ if (!add_units_navigation(TRUE)) {
     $toolName = $langLearningPaths;
 }
 
-if (isset($_GET['cmd']) and $_GET['cmd'] == 'export' and isset($_GET['path_id']) and is_numeric($_GET['path_id']) and $is_editor) {
+/**
+ * @brief what the export of a learning path leaves out of its exercises
+ * @param int $pathId
+ * @return array StandaloneQuizBuilder::analyze() results that have issues, in the order of the path
+ */
+function lp_export_preflight(int $pathId): array {
+    global $course_id;
+
+    require_once 'modules/exercise/StandaloneQuizBuilder.php';
+
+    // the exercise modules the export converts
+    $sql = 'SELECT A.`path`
+            FROM `lp_rel_learnPath_module` AS LPM
+            LEFT JOIN `lp_module` AS M
+                   ON LPM.`module_id` = M.`module_id`
+            LEFT JOIN `lp_asset` AS A
+                   ON M.`startAsset_id` = A.`asset_id`
+            WHERE LPM.`learnPath_id` = ?d
+            AND M.`course_id` = ?d
+            AND M.`contentType` = ?s
+            ORDER BY LPM.`parent`, LPM.`rank`';
+    $analyzed = [];
+    $result = [];
+    foreach (Database::get()->queryArray($sql, $pathId, $course_id, CTEXERCISE_) as $module) {
+        $exerciseId = intval($module->path);
+        if (isset($analyzed[$exerciseId])) {
+            continue;
+        }
+        $analyzed[$exerciseId] = true;
+        $analysis = StandaloneQuizBuilder::analyze($exerciseId);
+        if ($analysis and $analysis['issues']) {
+            $result[] = $analysis;
+        }
+    }
+    return $result;
+}
+
+/**
+ * @brief dialog listing what the export of a learning path leaves out, with a link that exports anyway
+ * @param array $exercises lp_export_preflight() result
+ * @param string $confirmUrl export URL that skips the check
+ * @return string HTML
+ */
+function lp_export_preflight_dialog(array $exercises, string $confirmUrl): string {
+    global $course_code, $langLpExportCheckIntro, $langLpExportUnsupportedQuestions,
+           $langLpExportMalformedQuestions, $langLpExportNoGradable, $langLpExportRandomCriteria,
+           $langLpExportRandomSubset, $langLpExportCertainty, $langLpExportDownloadAnyway, $langBack;
+
+    $questionList = function (array $questions): string {
+        $typeLegend = new Question();
+        $html = '<ul class="mb-0">';
+        foreach ($questions as $question) {
+            $html .= '<li>' . q($question['title']) . ' (' . q($typeLegend->selectTypeLegend($question['type'])) . ')</li>';
+        }
+        return $html . '</ul>';
+    };
+
+    $html = "<div class='col-12'><p>$langLpExportCheckIntro</p>";
+    foreach ($exercises as $exercise) {
+        $warnings = $notices = '';
+        foreach ($exercise['issues'] as $issue) {
+            switch ($issue['code']) {
+                case 'unsupported_type':
+                    $text = $langLpExportUnsupportedQuestions . $questionList($issue['questions']);
+                    break;
+                case 'malformed':
+                    $text = $langLpExportMalformedQuestions . $questionList($issue['questions']);
+                    break;
+                case 'no_gradable':
+                    $text = $langLpExportNoGradable;
+                    break;
+                case 'random_criteria':
+                    $text = sprintf($langLpExportRandomCriteria, $issue['questions']);
+                    break;
+                case 'random_subset':
+                    $text = sprintf($langLpExportRandomSubset, $issue['shown'], $issue['total']);
+                    break;
+                case 'certainty':
+                    $text = $langLpExportCertainty;
+                    break;
+                default:
+                    continue 2;
+            }
+            if ($issue['level'] == 'warning') {
+                $warnings .= "<div class='mb-1'>$text</div>";
+            } else {
+                $notices .= "<div class='mb-1'>$text</div>";
+            }
+        }
+        $html .= "<h3 class='mt-4'>" . q($exercise['title']) . "</h3>";
+        if ($warnings) {
+            $html .= "<div class='alert alert-warning'><i class='fa-solid fa-triangle-exclamation fa-lg'></i><div>$warnings</div></div>";
+        }
+        if ($notices) {
+            $html .= "<div class='alert alert-info'><i class='fa-solid fa-circle-info fa-lg'></i><div>$notices</div></div>";
+        }
+    }
+    $html .= "<div class='d-flex flex-wrap gap-2 mt-4'>
+                <a class='btn submitAdminBtn' href='$confirmUrl'>$langLpExportDownloadAnyway</a>
+                <a class='btn cancelAdminBtn' href='index.php?course=$course_code'>$langBack</a>
+              </div></div>";
+    return $html;
+}
+
+// Before an export, tell the teacher what the package leaves out of the path's exercises
+$lpExportHeld = false;
+if (isset($_GET['cmd']) and in_array($_GET['cmd'], ['export', 'export12', 'exportIMSCP'], true) and isset($_GET['path_id']) and is_numeric($_GET['path_id']) and $is_editor and !isset($_GET['confirm'])) {
+    $lpExportIssues = lp_export_preflight(intval($_GET['path_id']));
+    if ($lpExportIssues) {
+        $lpExportFormats = ['export' => $langExport2004, 'export12' => $langExport12, 'exportIMSCP' => $langExportIMSCP];
+        $navigation[] = array('url' => "index.php?course=$course_code", 'name' => $langLearningPaths);
+        $pageName = $lpExportFormats[$_GET['cmd']];
+        $dialogBox = lp_export_preflight_dialog($lpExportIssues, "index.php?course=$course_code&amp;cmd=$_GET[cmd]&amp;path_id=" . intval($_GET['path_id']) . '&amp;confirm=1');
+        $style = 'caution';
+        $lpExportHeld = true;
+    }
+}
+
+if (isset($_GET['cmd']) and $_GET['cmd'] == 'export' and isset($_GET['path_id']) and is_numeric($_GET['path_id']) and $is_editor and !$lpExportHeld) {
 
     require_once "include/scormExport.inc.php";
 
@@ -89,7 +207,7 @@ if (isset($_GET['cmd']) and $_GET['cmd'] == 'export' and isset($_GET['path_id'])
     }
 } // endif $cmd == export
 
-if (isset($_GET['cmd']) and $_GET['cmd'] == 'export12' and isset($_GET['path_id']) and is_numeric($_GET['path_id']) and $is_editor) {
+if (isset($_GET['cmd']) and $_GET['cmd'] == 'export12' and isset($_GET['path_id']) and is_numeric($_GET['path_id']) and $is_editor and !$lpExportHeld) {
 
     require_once "include/scormExport12.inc.php";
 
@@ -104,7 +222,7 @@ if (isset($_GET['cmd']) and $_GET['cmd'] == 'export12' and isset($_GET['path_id'
 } // endif $cmd == export12
 
 if (isset($_GET['cmd']) and $_GET['cmd'] == 'exportIMSCP'
-        and isset($_GET['path_id']) and is_numeric($_GET['path_id']) and $is_editor) {
+        and isset($_GET['path_id']) and is_numeric($_GET['path_id']) and $is_editor and !$lpExportHeld) {
 
     require_once "include/IMSCPExport.inc.php";
 
