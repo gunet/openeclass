@@ -25,7 +25,7 @@
  *
  * analyze() tells what such a page leaves out of an exercise, build() builds the page.
  * The page is graded in the browser by standalone_quiz.js (same folder), which build() lists in the
- * result's files.
+ * result's files, together with the pictures of its questions.
  */
 
 require_once __DIR__ . '/exercise.class.php';
@@ -58,7 +58,7 @@ class StandaloneQuizBuilder {
      *    'certainty':        certainty-based mode
      *
      * @param int $exerciseId
-     * @return array|null ['id', 'title', 'gradable', 'gradable_weight', 'issues' => [...]];
+     * @return array|null ['id', 'title', 'gradable', 'gradable_weight', 'issues' => [...]],
      *                    null if the exercise does not exist in the current course
      */
     public static function analyze(int $exerciseId): ?array {
@@ -148,24 +148,26 @@ class StandaloneQuizBuilder {
      * The page shows the questions of a supported type in the stored order, numbered 1, 2, ...
      * unsupported questions and random-criteria entries are left out (see $result->issues).
      * Its only generated script is the data block window.eclassQuiz (questions and answer key),
-     * standalone_quiz.js, delivered through $result->files, grades it as the platform does.
+     * standalone_quiz.js, delivered through $result->files, grades it as the platform does. A question's
+     * picture is shown under its description and also delivered through $result->files.
      *
      * @param int $exerciseId
      * @param int $rawToPass score (percent) needed to pass, written into the page's data block
      * @param string $flavor '2004' (SCORM 2004 calls, also used by IMS CP) or '1.2' (SCORM 1.2 calls)
-     * @param array $options 'assetDir' => folder of the package that holds the page's files (default 'Exercises')
+     * @param array $options 'assetDir' => folder, relative to the page, that receives the question pictures
+     *                       (default 'Exercises')
      * @return StandaloneQuizResult
      * @throws InvalidArgumentException on an unknown flavor
      */
     public static function build(int $exerciseId, int $rawToPass, string $flavor, array $options = []): StandaloneQuizResult {
-        global $langQuestion, $langSubmit, $langScore, $claro_stylesheet, $langError,
-                $charset, $langExerciseDone;
+        global $langSubmit, $langScore, $langError, $charset, $langExerciseDone, $language, $langLpExportNoQuestionsOnPage;
 
         if (!in_array($flavor, ['2004', '1.2'], true)) {
             throw new InvalidArgumentException("Unknown standalone quiz flavor: $flavor");
         }
+        $assetDir = trim((string) ($options['assetDir'] ?? 'Exercises'), '/');
 
-        $result = new StandaloneQuizResult((string) $charset);
+        $result = new StandaloneQuizResult((string) $charset, (string) $language);
 
         // read the exercise
         $quiz = new Exercise();
@@ -173,6 +175,7 @@ class StandaloneQuizBuilder {
             $result->errors[] = $langError;
             return $result;
         }
+        $result->title = (string) $quiz->selectTitle();
 
         $questions = [];        // data block entries
         $questionsHtml = '';
@@ -195,7 +198,7 @@ class StandaloneQuizBuilder {
                 $result->errors[] = $langError;
                 continue;
             }
-            $described = self::describeQuestion($question, $n + 1);
+            $described = self::describeQuestion($question, $n + 1, $assetDir);
             if (isset($described['unsupported'])) {
                 $unsupported[] = [
                     'id' => intval($entry),
@@ -207,6 +210,9 @@ class StandaloneQuizBuilder {
             $n++;
             $questions[] = $described['data'];
             $questionsHtml .= $described['html'];
+            foreach ($described['files'] as $file) {
+                $result->files[] = $file;
+            }
             $total += $described['data']['weight'];
         }
         $total = round($total, 2);
@@ -237,28 +243,29 @@ class StandaloneQuizBuilder {
             return $result;
         }
 
-        // Page header: what goes into <head> after the page's own meta tags (see StandaloneQuizResult::page())
-        $result->head = '<link rel="stylesheet" type="text/css" href="default.css" />
-<link rel="stylesheet" type="text/css" href="' . $claro_stylesheet . '" media="screen, projection, tv" />
-<script language="javascript" type="text/javascript" src="APIWrapper.js"></script>
-<script language="javascript" type="text/javascript" src="standalone_quiz.js"></script>
-<script type="text/javascript">
+        // What the quiz itself needs in <head>: the engine, the SCORM wrapper it reports through, and its data.
+        // The document shell, the stylesheet included, is StandaloneQuizResult::page()'s.
+        $result->head = '<script src="APIWrapper.js"></script>
+<script src="standalone_quiz.js"></script>
+<script>
 window.eclassQuiz = ' . $json . ';
 </script>
 ';
 
-        // Page body: what goes inside <body>
-        $result->body = '
-    <div id="claroBody"><form id="quiz">
-    <table class="table-default"><tr><td>' . "\n" . $questionsHtml . '</td></tr>
-            <tr>
-                <td align="center"><br><input class="btn submitAdminBtn" type="button" value="' . $langSubmit . '" onClick="eclassQuizSubmit()"></td>
-            </tr>
-            </table>
-            </form>
-            </div>';
+        // A page without questions (only unsupported types or random-pool entries) still has to be
+        // submitted for the module to complete, so it says so above the button.
+        if ($n == 0) {
+            $questionsHtml = '<div class="alert alert-info">' . q($langLpExportNoQuestionsOnPage) . "</div>\n";
+        }
 
-        $result->files[] = ['src' => __DIR__ . '/standalone_quiz.js', 'dest' => 'standalone_quiz.js'];
+        // The quiz markup: one card per question, then the submit button. The form is never sent
+        // (onsubmit): Enter in a lone text box would otherwise reload the page and lose the answers.
+        $result->body = '<form id="quiz" onsubmit="return false;">
+' . $questionsHtml . '<input type="button" class="btn btn-primary" value="' . q($langSubmit) . '" onclick="eclassQuizSubmit()">
+</form>
+';
+
+        array_unshift($result->files, ['src' => __DIR__ . '/standalone_quiz.js', 'dest' => 'standalone_quiz.js']);
         $result->totalWeight = $total;
         $result->ok = true;
         return $result;
@@ -276,12 +283,18 @@ window.eclassQuiz = ' . $json . ';
      * Texts are shown as the exercise module shows them to a student (title escaped, rich text purified),
      * except that math is shown as its source text and glossary terms are not expanded.
      *
+     * Markup: a card per question, named for screen readers by its heading and title, with the
+     * description, the picture and the answers in the order of the exercise module. Element ids start
+     * with the question's input name, so they are unique on the page.
+     *
      * @param Question $question
      * @param int $n number of the question on the page
-     * @return array ['data' => array, 'html' => string] or ['unsupported' => 'unsupported_type']
+     * @param string $assetDir folder of the question's picture, relative to the page ('' = the page's own)
+     * @return array ['data' => array, 'html' => string, 'files' => [['src', 'dest'], ...]]
+     *               or ['unsupported' => 'unsupported_type']
      */
-    private static function describeQuestion(Question $question, int $n): array {
-        global $langQuestion, $langSelect;
+    private static function describeQuestion(Question $question, int $n, string $assetDir): array {
+        global $langQuestion, $langAnswer, $langColumnA, $langColumnB;
 
         $type = intval($question->selectType());
         if (!in_array($type, self::supportedTypes(), true)) {
@@ -295,12 +308,23 @@ window.eclassQuiz = ' . $json . ';
             'weight' => self::points($question->selectWeighting()),
             'input' => $input,
         ];
+        $files = [];
 
-        $html = '<table class="table-default">
-                <tr><th valign="top" colspan="2">' . $langQuestion . ' ' . $n . '</th></tr>
-                <tfoot>
-                        <tr><td valign="top" colspan="2">' . q($question->selectTitle()) . '</td></tr>
-                        <tr><td valign="top" colspan="2"><i>' . self::richText($question->selectDescription()) . '</i></td></tr>' . "\n";
+        $html = '<div class="card mb-4" role="group" aria-labelledby="' . $input . '_head ' . $input . '_title">
+<div class="card-header"><h2 class="h6 mb-0" id="' . $input . '_head">' . q($langQuestion) . ' ' . $n . '</h2></div>
+<div class="card-body">
+<p class="fw-bold" id="' . $input . '_title">' . q($question->selectTitle()) . '</p>
+';
+        $description = self::richText($question->selectDescription());
+        if (trim($description) !== '') {
+            $html .= '<div class="mb-3">' . $description . "</div>\n";
+        }
+        $picture = self::picture($qid, $assetDir);
+        if ($picture) {
+            $files[] = $picture;
+            $url = implode('/', array_map('rawurlencode', explode('/', $picture['dest'])));
+            $html .= '<img class="img-fluid d-block mb-3" src="' . q($url) . '" alt="">' . "\n";
+        }
 
         $answer = new Answer($qid);
         $answerCount = $answer->selectNbrAnswers();
@@ -308,22 +332,13 @@ window.eclassQuiz = ' . $json . ';
         if ($type == UNIQUE_ANSWER or $type == TRUE_FALSE or $type == MULTIPLE_ANSWER) {
             // as MultipleChoiceUniqueAnswer / MultipleChoiceMultipleAnswer: the value is the answer id
             $data['answers'] = [];
+            $inputType = $type == MULTIPLE_ANSWER ? 'checkbox' : 'radio';
             for ($answerId = 1; $answerId <= $answerCount; $answerId++) {
                 $data['answers'][] = ['id' => $answerId, 'weight' => self::points($answer->getWeighting($answerId))];
                 $elementId = $input . '_' . $answerId;
-                if ($type == MULTIPLE_ANSWER) {
-                    $control = '<label class="label-container" aria-label="' . $langSelect . '"><input type="checkbox" name="' . $input . '"
-                        id="' . $elementId . '"
-                        value="' . $answerId . '"><span class="checkmark"></span></label>';
-                } else {
-                    $control = '<input type="radio" name="' . $input . '"
-                        id="' . $elementId . '"
-                        value="' . $answerId . '">';
-                }
-                $html .= '<tr><td width="5%" align="center">
-                        ' . $control . '</td>
-                    <td width="95%"><label for="' . $elementId . '">' . self::richText($answer->getTitle($answerId)) . '</label>
-                    </td></tr>';
+                $html .= '<div class="form-check">'
+                    . '<input class="form-check-input" type="' . $inputType . '" name="' . $input . '" id="' . $elementId . '" value="' . $answerId . '">'
+                    . '<label class="form-check-label" for="' . $elementId . '">' . self::richText($answer->getTitle($answerId)) . "</label></div>\n";
             }
         } elseif ($type == FILL_IN_BLANKS or $type == FILL_IN_BLANKS_TOLERANT) {
             // as FillInBlanksAnswer::AnswerQuestion() (display) and Exercise::insert_answer_records() (grading):
@@ -334,7 +349,7 @@ window.eclassQuiz = ' . $json . ';
             $options = json_decode($question->selectOptions() ?? '', true);
             $sized = !empty($options['blankWidthByAnswer']);
             $data['blanks'] = [];
-            $textHtml = self::richText($text, function ($m) use ($input, $sized, $type, $blanks, $weights, &$data) {
+            $textHtml = self::richText($text, function ($m) use ($input, $sized, $type, $blanks, $weights, &$data, $langAnswer) {
                 $k = count($data['blanks']) + 1;
                 $blank = $blanks[$k - 1] ?? '';
                 if ($type == FILL_IN_BLANKS_TOLERANT) {
@@ -349,9 +364,10 @@ window.eclassQuiz = ' . $json . ';
                     $length = Question::blankDisplayLength($m[0]);
                     $size = 'size="' . $length . '" maxlength="' . $length . '"';
                 }
-                return '<input type="text" name="' . $input . '_' . $k . '" ' . $size . '>';
+                return '<input type="text" class="form-control form-control-sm d-inline-block w-auto" name="' . $input . '_' . $k . '" '
+                    . $size . ' aria-label="' . q($langAnswer) . ' ' . $k . '">';
             });
-            $html .= '<tr><td colspan="2">' . $textHtml . '</td></tr>' . "\n";
+            $html .= '<div class="lh-lg">' . $textHtml . "</div>\n";
         } elseif ($type == MATCHING) {
             // as MatchingAnswer::AnswerQuestion(): answers with correct = 0 are the options (A, B, ...),
             // the others are the items to match, each pointing to its option, the value is the option id
@@ -359,6 +375,8 @@ window.eclassQuiz = ' . $json . ';
             $options = [];      // option id => [letter, text]
             $letter = 'A';
             $itemCounter = 1;
+            $itemsHtml = '';    // column A: the items, each labelling its select
+            $shown = [];        // column B: the options in the platform's right-hand column, in its order
             for ($answerId = 1; $answerId <= $answerCount; $answerId++) {
                 $answerText = $answer->getTitle($answerId);
                 $correct = $answer->isCorrect($answerId);
@@ -369,43 +387,79 @@ window.eclassQuiz = ' . $json . ';
                 }
                 $data['items'][] = ['id' => $answerId, 'correct' => intval($correct),
                                     'weight' => self::points($answer->getWeighting($answerId))];
-                $html .= '<tr><td colspan="2">
-                        <table border="0" cellpadding="0" cellspacing="0" width="99%">
-                        <tr>
-                            <td width="40%" valign="top"><b>' . $itemCounter . '.</b> ' . q($answerText) . '</td>
-                            <td width="20%" valign="center">&nbsp;<select name="' . $input . '_' . $answerId . '">
-                            <option value="0">--</option>';
+                $elementId = $input . '_' . $answerId;
+                $itemsHtml .= '<div class="row g-2 align-items-center mb-2">'
+                    . '<div class="col"><label for="' . $elementId . '"><strong>' . $itemCounter . '.</strong> ' . q($answerText) . '</label></div>'
+                    . '<div class="col-auto"><select class="form-select form-select-sm" name="' . $elementId . '" id="' . $elementId . '">'
+                    . '<option value="0">--</option>';
                 foreach ($options as $optionId => $option) {
-                    $html .= '<option value="' . $optionId . '">' . $option[0] . '</option>';
+                    $itemsHtml .= '<option value="' . $optionId . '">' . $option[0] . '</option>';
                 }
-                $html .= '</select></td><td width="40%" valign="top">';
+                $itemsHtml .= "</select></div></div>\n";
                 // the right column shows the option whose id is the item's number, as the platform does
                 if (isset($options[$itemCounter])) {
-                    $html .= '<b>' . $options[$itemCounter][0] . '.</b> ' . q($options[$itemCounter][1]);
+                    $shown[] = $options[$itemCounter];
                 }
-                $html .= '&nbsp;</td></tr></table></td></tr>' . "\n";
                 $itemCounter++;
 
                 // after the last answer, the options not shown yet
                 if ($answerId == $answerCount) {
                     while (isset($options[$itemCounter])) {
-                        $html .= '<tr><td colspan="2">
-                                <table border="0" cellpadding="0" cellspacing="0" width="99%">
-                                <tr>
-                                    <td width="40%">&nbsp;</td>
-                                    <td width="20%">&nbsp;</td>
-                                    <td width="40%"><b>' . $options[$itemCounter][0] . '.</b> ' . q($options[$itemCounter][1]) . '</td>
-                                </tr>
-                                </table>
-                                </td></tr>' . "\n";
+                        $shown[] = $options[$itemCounter];
                         $itemCounter++;
                     }
                 }
             }
+            // two columns side by side, stacked on a narrow screen
+            $html .= '<div class="row g-3">
+<div class="col-md-7"><p class="small text-muted mb-2">' . q($langColumnA) . "</p>\n" . $itemsHtml . "</div>\n";
+            if ($shown) {
+                $html .= '<div class="col-md-5"><p class="small text-muted mb-2">' . q($langColumnB) . '</p>
+<ul class="list-unstyled mb-0">' . "\n";
+                foreach ($shown as $option) {
+                    $html .= '<li class="mb-2"><strong>' . $option[0] . '.</strong> ' . q($option[1]) . "</li>\n";
+                }
+                $html .= "</ul></div>\n";
+            }
+            $html .= "</div>\n";
         }
-        $html .= '</tfoot></table>' . "\n\n";
+        $html .= "</div>\n</div>\n";
 
-        return ['data' => $data, 'html' => $html];
+        return ['data' => $data, 'html' => $html, 'files' => $files];
+    }
+
+    /**
+     * @brief the copy of a question's picture that goes with the page
+     *
+     * The platform stores the picture as courses/<course code>/image/quiz-<question id>, without an
+     * extension (Question::uploadPicture(), which saves JPEG). The copy gets the extension of its
+     * content, so that a web server, an LMS that checks extensions on import (eClass's own does) and
+     * a browser opening the page from disk all treat it as an image. A file that is not a JPEG, PNG
+     * or GIF image is left out, and the question is shown without a picture.
+     *
+     * @param int $questionId
+     * @param string $assetDir folder of the copy, relative to the page ('' = the page's own)
+     * @return array|null ['src' => absolute path, 'dest' => path relative to the page] or null if no picture
+     */
+    private static function picture(int $questionId, string $assetDir): ?array {
+        global $webDir, $course_code;
+
+        $path = "$webDir/courses/$course_code/image/quiz-$questionId";
+        if (!is_file($path) or !is_readable($path)) {
+            return null;
+        }
+        $magic = (string) file_get_contents($path, false, null, 0, 8);
+        if (str_starts_with($magic, "\xFF\xD8\xFF")) {
+            $extension = 'jpg';
+        } elseif (str_starts_with($magic, "\x89PNG\r\n\x1A\n")) {
+            $extension = 'png';
+        } elseif (str_starts_with($magic, 'GIF87a') or str_starts_with($magic, 'GIF89a')) {
+            $extension = 'gif';
+        } else {
+            return null;
+        }
+        $name = "quiz-$questionId.$extension";
+        return ['src' => $path, 'dest' => $assetDir === '' ? $name : "$assetDir/$name"];
     }
 
     /**
@@ -531,14 +585,17 @@ class StandaloneQuizResult {
 
     /** @var bool false if the page could not be built (then see $errors) */
     public bool $ok = false;
-    /** @var string[] error messages in the order they occurred; a question that cannot be read
+    /** @var string[] error messages in the order they occurred. A question that cannot be read
      *                adds one but does not stop the page, an exercise that cannot be read adds one and sets $ok false */
     public array $errors = [];
-    /** @var string what goes into the page's <head> after its meta tags: stylesheets and scripts */
+    /** @var string the exercise title, as stored (plain text, not escaped) */
+    public string $title = '';
+    /** @var string what the quiz needs in <head>: its scripts and data block (no stylesheet, see page()) */
     public string $head = '';
-    /** @var string what goes inside the page's <body> */
+    /** @var string the quiz markup (questions and submit button), styled with Bootstrap 5 classes */
     public string $body = '';
-    /** @var array files the page needs, [['src' => absolute path, 'dest' => path relative to the package root], ...] */
+    /** @var array files the page needs, [['src' => absolute path, 'dest' => path relative to the page's folder], ...]:
+     *             the engine, and the pictures of the questions under the 'assetDir' option of build() */
     public array $files = [];
     /** @var float sum of the weights of the questions on the page */
     public float $totalWeight = 0.0;
@@ -547,21 +604,38 @@ class StandaloneQuizResult {
     public array $issues = [];
     /** @var string charset of the page's meta tag */
     private string $charset;
+    /** @var string language code of the page's texts (the platform's interface language) */
+    private string $language;
 
-    public function __construct(string $charset) {
+    public function __construct(string $charset, string $language) {
         $this->charset = $charset;
+        $this->language = $language;
     }
 
     /**
-     * @brief the whole page, as the learning path exports write it to quiz_<id>.html
+     * @brief the whole page, as the learning path exports write it to quiz_<id>.html: a document of its own,
+     *        styled by the package's bootstrap.min.css (Bootstrap 5, next to the page), with the exercise
+     *        title as title and heading, then $head and $body
      * @return string
      */
     public function page(): string {
-        return '<html>
+        $lang = preg_match('/^[a-z]{2,3}$/', $this->language) ? ' lang="' . $this->language . '"' : '';
+        return '<!DOCTYPE html>
+<html' . $lang . '>
 <head>
-<meta http-equiv="Content-Type" content="text/html; charset=' . $this->charset . '">
+<meta charset="' . q($this->charset) . '">
 <meta http-equiv="expires" content="Tue, 05 DEC 2000 07:00:00 GMT">
 <meta http-equiv="Pragma" content="no-cache">
-' . $this->head . '<body onload="loadPage()">' . $this->body . '</body></html>' . "\n";
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>' . q($this->title) . '</title>
+<link rel="stylesheet" href="bootstrap.min.css">
+' . $this->head . '</head>
+<body onload="loadPage()">
+<main class="container py-4" style="max-width: 860px">
+<h1 class="h2 mb-4">' . q($this->title) . '</h1>
+' . $this->body . '</main>
+</body>
+</html>
+';
     }
 }

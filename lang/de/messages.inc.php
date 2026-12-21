@@ -2615,6 +2615,7 @@ $langLpExportRandomCriteria = "Questions drawn at random from the question pool 
 $langLpExportRandomSubset = "On the platform each attempt shows %d of the %d questions, chosen at random, while the exported package shows all of them.";
 $langLpExportCertainty = "The exercise asks for the degree of certainty of each answer, but the exported package has no certainty buttons.";
 $langLpExportDownloadAnyway = "Download anyway";
+$langLpExportNoQuestionsOnPage = "This exercise has no questions that can be answered here. Press Submit to complete it.";
 $langLostPassPending = "You've already attempted to recover the password within the last hour. Please try later.";
 $langToUser = "to user";
 $langGiveRightReviewer = "Add OpenCourses Reviewer right";
