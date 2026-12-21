@@ -38,7 +38,7 @@ class StandaloneQuizBuilder {
      */
     public static function supportedTypes(): array {
         return [UNIQUE_ANSWER, MULTIPLE_ANSWER, FILL_IN_BLANKS, MATCHING, TRUE_FALSE, FILL_IN_BLANKS_TOLERANT,
-                FILL_IN_FROM_PREDEFINED_ANSWERS, DRAG_AND_DROP_TEXT, CALCULATED];
+                FILL_IN_FROM_PREDEFINED_ANSWERS, DRAG_AND_DROP_TEXT, CALCULATED, ORDERING];
     }
 
     /**
@@ -162,7 +162,8 @@ class StandaloneQuizBuilder {
      * @throws InvalidArgumentException on an unknown flavor
      */
     public static function build(int $exerciseId, int $rawToPass, string $flavor, array $options = []): StandaloneQuizResult {
-        global $langSubmit, $langScore, $langError, $charset, $langExerciseDone, $language, $langLpExportNoQuestionsOnPage;
+        global $langSubmit, $langScore, $langError, $charset, $langExerciseDone, $language, $langLpExportNoQuestionsOnPage,
+               $langLpExportOrderPosition;
 
         if (!in_array($flavor, ['2004', '1.2', 'none'], true)) {
             throw new InvalidArgumentException("Unknown standalone quiz flavor: $flavor");
@@ -186,6 +187,7 @@ class StandaloneQuizBuilder {
         $criteriaEntries = 0;
         $criteriaQuestions = 0;
         $n = 0;                 // number shown on the page
+        $ordering = false;      // whether an ordering question is on the page
         foreach ($quiz->selectQuestionList() as $entry) {
             if (is_array($entry)) {
                 // random-pool entry: ['criteria' => kind, number => value], read as in analyze()
@@ -216,6 +218,7 @@ class StandaloneQuizBuilder {
                 $result->files[] = $file;
             }
             $total += $described['data']['weight'];
+            $ordering = $ordering || $described['data']['type'] == ORDERING;
         }
         $total = round($total, 2);
 
@@ -228,12 +231,17 @@ class StandaloneQuizBuilder {
                                  'entries' => $criteriaEntries, 'questions' => $criteriaQuestions];
         }
 
+        $lang = ['score' => (string) $langScore, 'done' => (string) $langExerciseDone];
+        if ($ordering) {
+            // what the ordering widget announces after a move, only on pages that have one
+            $lang['position'] = (string) $langLpExportOrderPosition;
+        }
         $data = [
             'version' => 1,
             'flavor' => $flavor,
             'rawToPass' => $rawToPass,
             'total' => $total,
-            'lang' => ['score' => (string) $langScore, 'done' => (string) $langExerciseDone],
+            'lang' => $lang,
             'questions' => $questions,
         ];
         // JSON_HEX_*: the block cannot close its <script> element or leave a string,
@@ -286,6 +294,8 @@ window.eclassQuiz = ' . $json . ';
      *   - DRAG_AND_DROP_TEXT: 'blanks' => [['number' (gap number), 'correct' => [option number, ...], 'weight'], ...]
      *   - CALCULATED: several stored answers 'answers' => [['id', 'weight' (points when chosen)], ...],
      *     one stored answer 'results' => [['kind', 'value', 'weight'], ...] (see calculatedQuestion())
+     *   - ORDERING: 'positions' => [['correct' => [item id, ...], 'weight'], ...],
+     *     'start' => ['mode' => 'all', 'random' or 'contiguous', 'size'] (see orderingQuestion())
      *
      * Texts are shown as the exercise module shows them to a student (title escaped, rich text purified),
      * except that math is shown as its source text and glossary terms are not expanded.
@@ -408,6 +418,11 @@ window.eclassQuiz = ' . $json . ';
                         . '<label class="form-check-label" for="' . $elementId . '">' . $choice['label'] . "</label></div>\n";
                 }
             }
+        } elseif ($type == ORDERING) {
+            $order = self::orderingQuestion($qid, $question->selectOptions());
+            $data['positions'] = $order['positions'];
+            $data['start'] = $order['start'];
+            $html .= self::orderingList($input, $order['items']);
         } elseif ($type == MATCHING) {
             // as MatchingAnswer::AnswerQuestion(): answers with correct = 0 are the options (A, B, ...),
             // the others are the items to match, each pointing to its option, the value is the option id
@@ -913,6 +928,126 @@ window.eclassQuiz = ' . $json . ';
     }
 
     /**
+     * @brief an "ordering" question as the platform shows, shuffles and grades it, from its stored data
+     *
+     * Stored by the editor (answer_admin.inc.php): one answer row, serialize([['index' => i, 'value' => text,
+     * 'grade' => grade], ...]) with i = 1, 2, ... in the right order, the whole string purified (so an item
+     * that the purifier changes, such as one with '<' or '&', leaves a row that no longer unserializes).
+     * Grades are stored as typed (zero and negative possible), the question weight is the sum of their abs().
+     * exercise_question.options: JSON ['layoutItems' => 'Vertical' or 'Horizontal', 'itemsSelectionType' =>
+     * 1 (all items), 2 (random subset) or 3 (contiguous subset), 'sizeOfSubset' => size of the subset, ...].
+     *
+     * Display (OrderingAnswer::AnswerQuestion()): the items of index 1 .. n (n = number of entries), in an
+     * order drawn anew on every display. Mode 1 shuffles them all. Mode 2 draws 'size' items and moves each of
+     * them to the place of another (a cycle), so none of them starts in its place. Mode 3 draws 'size'
+     * consecutive items and shuffles them among their places. In modes 2 and 3 the other items start in their
+     * places and have no buttons. A size below 2 or not a number draws all items. Without a mode the platform
+     * shows the items in the right order. The page draws its start in the browser (standalone_quiz.js), with
+     * the same rules, and treats a question without a mode as mode 1.
+     * Grading (Exercise::insert_answer_records()): the platform's page posts the text of the item at each
+     * place, read back from its unescaped data-value='...' attribute (see dragDropPosted()), and place k earns
+     * the grade of index k when that text == the value of index k, PHP's comparison. A negative grade counts
+     * when the item is right, there is no floor per question. Entries of another shape (on which the platform
+     * stops with an error) are left out.
+     *
+     * @param int $questionId
+     * @param string|null $options exercise_question.options
+     * @return array ['readable' => whether the stored answer could be read,
+     *                'items' => [['id' => index, 'html' => text as shown], ...] in the order of their index,
+     *                'positions' => [['correct' => [ids of the items that earn place k], 'weight' => points],
+     *                                ...] for k = 1 .. n,
+     *                'start' => ['mode' => 'all', 'random' or 'contiguous', 'size' => number of items drawn]]
+     */
+    private static function orderingQuestion(int $questionId, ?string $options): array {
+        $order = ['readable' => false, 'items' => [], 'positions' => [], 'start' => ['mode' => 'all', 'size' => 0]];
+        // the platform's own query: one answer row, without an order
+        $row = Database::get()->querySingle("SELECT answer FROM exercise_answer WHERE question_id = ?d", $questionId);
+        $stored = ($row and is_string($row->answer)) ? @unserialize($row->answer, ['allowed_classes' => false]) : false;
+        if (!is_array($stored)) {
+            return $order;
+        }
+        $order['readable'] = true;
+
+        // value and grade by index, read as Answer::get_ordering_answers() and get_ordering_answer_grade() do
+        $values = $grades = [];
+        foreach ($stored as $entry) {
+            if (!is_array($entry) or !isset($entry['index']) or !(is_int($entry['index']) or is_string($entry['index']))
+                    or !array_key_exists('value', $entry) or !(is_scalar($entry['value']) or $entry['value'] === null)) {
+                continue;
+            }
+            $values[$entry['index']] = $entry['value'];
+            $grades[$entry['index']] = $entry['grade'] ?? null;
+        }
+        $n = count($values);
+        $posted = [];   // item id => what the platform's page posts for it
+        for ($i = 1; $i <= $n; $i++) {
+            $text = self::calculatedString($values[$i] ?? null);
+            $order['items'][] = ['id' => $i, 'html' => self::richText($text)];
+            $posted[$i] = self::dragDropPosted($text);
+        }
+        for ($k = 1; $k <= $n; $k++) {
+            $right = $values[$k] ?? null;
+            $correct = [];
+            foreach ($posted as $id => $text) {
+                // NAN is equal to nothing (and PHP warns when it compares it with a string)
+                if (!(is_float($right) and is_nan($right)) and $text == $right) {
+                    $correct[] = $id;
+                }
+            }
+            $grade = $grades[$k] ?? null;
+            $order['positions'][] = ['correct' => $correct, 'weight' => is_object($grade) ? 0.0 : self::points($grade)];
+        }
+
+        // the start, drawn by the page as OrderingAnswer::AnswerQuestion() draws it
+        $settings = is_string($options) ? json_decode($options, true) : null;
+        $mode = is_array($settings) ? ($settings['itemsSelectionType'] ?? '') : '';
+        $size = is_array($settings) ? ($settings['sizeOfSubset'] ?? '') : '';
+        $order['start']['mode'] = $mode == 2 ? 'random' : ($mode == 3 ? 'contiguous' : 'all');
+        $order['start']['size'] = ($order['start']['mode'] != 'all' and is_numeric($size) and $size >= 2)
+            ? min((int) $size, $n) : $n;
+        return $order;
+    }
+
+    /**
+     * @brief the markup of an ordering question: the items as a numbered list, each with a "move up" and a
+     *        "move down" button, a polite live region and one hidden input per place
+     *
+     * The list is hidden and the inputs are empty until standalone_quiz.js has drawn the start order, filled
+     * the inputs and shown the list. Each button is named by its action and the text of its item.
+     * Element ids start with $input: $input . '_list', '_status', '_up', '_down', '_text_' . item id.
+     *
+     * @param string $input name of the question's inputs, place k is named $input . '_' . k
+     * @param array $items orderingQuestion()'s 'items'
+     * @return string
+     */
+    private static function orderingList(string $input, array $items): string {
+        global $langLpExportMoveUp, $langLpExportMoveDown;
+
+        if (!$items) {
+            return '';
+        }
+        $html = '<span hidden id="' . $input . '_up">' . q($langLpExportMoveUp) . '</span>'
+            . '<span hidden id="' . $input . '_down">' . q($langLpExportMoveDown) . "</span>\n"
+            . '<ol class="list-group list-group-numbered" id="' . $input . '_list" hidden>' . "\n";
+        foreach ($items as $item) {
+            $text = $input . '_text_' . $item['id'];
+            $html .= '<li class="list-group-item d-flex align-items-center gap-2" data-item="' . $item['id'] . '">'
+                . '<div class="flex-grow-1 text-break" id="' . $text . '">' . $item['html'] . '</div>'
+                . '<div class="d-flex gap-1">'
+                . '<button type="button" class="btn btn-sm btn-outline-secondary" data-move="up" aria-labelledby="'
+                . $input . '_up ' . $text . '"><span aria-hidden="true">&uarr;</span></button>'
+                . '<button type="button" class="btn btn-sm btn-outline-secondary" data-move="down" aria-labelledby="'
+                . $input . '_down ' . $text . '"><span aria-hidden="true">&darr;</span></button>'
+                . "</div></li>\n";
+        }
+        $html .= "</ol>\n" . '<div class="visually-hidden" aria-live="polite" id="' . $input . '_status"></div>' . "\n";
+        foreach ($items as $k => $item) {
+            $html .= '<input type="hidden" name="' . $input . '_' . ($k + 1) . '" value="">';
+        }
+        return $html . "\n";
+    }
+
+    /**
      * @brief the copy of a question's picture that goes with the page
      *
      * The platform stores the picture as courses/<course code>/image/quiz-<question id>, without an
@@ -1087,6 +1222,21 @@ window.eclassQuiz = ' . $json . ';
             }
             foreach ($calc['answers'] as $choice) {
                 if ($choice['weight'] > 0) {
+                    return null;
+                }
+            }
+            return 'no_correct';
+        }
+
+        if ($type == ORDERING) {
+            // judged on the list the page shows: a place earns points if some item is scored there and its
+            // weight is above 0
+            $order = self::orderingQuestion(intval($question->selectId()), $question->selectOptions());
+            if (!$order['items']) {
+                return 'no_answers';
+            }
+            foreach ($order['positions'] as $position) {
+                if ($position['correct'] and $position['weight'] > 0) {
                     return null;
                 }
             }

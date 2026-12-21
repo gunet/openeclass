@@ -30,7 +30,8 @@
  *    flavor: '2004' | '1.2' | anything else,  // LMS calls: SCORM 2004 (also IMS CP), SCORM 1.2, none
  *    rawToPass: 50,                           // percent needed to pass
  *    total: 19,                               // sum of the question weights (the maximum score)
- *    lang: {score: 'Score', done: 'Exercise done ...'},   // texts of the result alert
+ *    lang: {score: 'Score', done: 'Exercise done ...'},   // texts of the result alert, and with
+ *                                             // an ordering question position: '%s: position %s of %s'
  *    questions: [ question, ... ]             // in page order
  *  }
  *  question = {id: 12, type: T, weight: 2, input: 'q1', ...per type}, where id is any identifier
@@ -60,7 +61,13 @@
  *        'int' with its digits, 'float' with its shortest exact text or 'INF', '-INF', 'NAN', 'string'
  *        with the stored text, 'bool' with true or false, 'null' with null)
  *        inputs: one text box name=input
- *  Weights are points and may be negative for choices, drag and drop gaps and calculated answers.
+ *   T = 12 (ordering): positions: [{correct: [2], weight: 1}, {correct: [1, 3], weight: 0.5}, ...]
+ *        (one entry per place in the list, first place first, correct = the ids of the items that earn
+ *        the weight at that place, empty if none does), start: {mode: 'all', size: 4} (see THE ORDERING WIDGET)
+ *        inputs: one hidden input per place name=input + '_' + k, k = 1, 2, ..., value = id of the item at
+ *        that place ('' = no item)
+ *  Weights are points and may be negative for choices, drag and drop gaps, calculated answers and ordering
+ *  places.
  *  Accepted fill-in answers may be given as the teacher wrote the blank: 'colour | color' is split
  *  into alternatives as the platform splits it, and case, accents and spaces are handled by the
  *  comparison below.
@@ -83,7 +90,35 @@
  *    using PHP 8's == (calcEquals, numeric strings compare as numbers, NAN equals nothing), and the
  *    weight of the last equal result counts. So the platform's exact equality holds: 1,75 and 1.750
  *    equal 1.75, 0.333 does not equal 1/3,
+ *  - ordering: weight of each place whose input holds one of its correct ids, a negative sum is kept,
  *  - the total is the sum of the questions' points, a negative total counts as 0.
+ *
+ * THE ORDERING WIDGET (type 12) moves the items of the list, the grader only reads the hidden inputs.
+ *  Markup it needs, ids made from the question's input value, here 'q3':
+ *    <span hidden id="q3_up">Move up</span> <span hidden id="q3_down">Move down</span>
+ *    <ol id="q3_list" hidden>                         (one <li> per item, in the right order)
+ *      <li data-item="1"> <div id="q3_text_1">item text</div>
+ *        <button type="button" data-move="up" aria-labelledby="q3_up q3_text_1">...</button>
+ *        <button type="button" data-move="down" aria-labelledby="q3_down q3_text_1">...</button> </li> ...
+ *    </ol>
+ *    <div aria-live="polite" id="q3_status"></div>    (receives lang.position after each move)
+ *    <input type="hidden" name="q3_1" value=""> ...   (one per item)
+ *  When the document is loaded, for each type 12 question whose list is on the page, the widget draws the
+ *  start order with Math.random(), as the platform draws it on each display, by start.mode:
+ *    'all'         all items shuffled (the right order may come up),
+ *    'random'      start.size items drawn and each moved to the place of another (a cycle, so none of them
+ *                  starts in its place), the other items stay fixed in their places,
+ *    'contiguous'  start.size consecutive items shuffled among their places, the others stay fixed.
+ *  It then hides the buttons of fixed items, fills the inputs and shows the list. A button moves its item
+ *  to the previous or next place that is not fixed (fixed items never move), keeps the focus, writes
+ *  lang.position ('%s: position %s of %s', item text, place, number of places) into the live region and
+ *  updates the inputs. The first movable item's "up" and the last one's "down" are disabled (class
+ *  "disabled" and aria-disabled, so a focused button keeps the focus). eclassQuizEngine.setOrder(input,
+ *  ids[, movable]) puts the items in the order of ids (each item id once), movable = the ids that keep
+ *  their buttons (default: those that have them now), for tests and pages that restore an order.
+ *  A question whose list is not on the page is left alone: its inputs are graded as they are, so a page
+ *  without the widget must fill them itself, and empty inputs earn nothing (as the platform records a
+ *  question that was not answered).
  *
  * THE RESULT
  *  After grading and reporting to the LMS, the engine calls window.eclassQuizOnResult(result) if the
@@ -421,6 +456,21 @@
         return points;
     }
 
+    /* ordering (12): one hidden input per place, holding the id of the item at that place */
+    function gradeOrdering(q, doc) {
+        var sum = 0, positions = q.positions || [];
+        for (var k = 0; k < positions.length; k++) {
+            var chosen = valueOf(doc, q.input + '_' + (k + 1), ''), correct = positions[k].correct || [];
+            for (var i = 0; i < correct.length; i++) {
+                if (chosen !== '' && String(correct[i]) === chosen) {
+                    sum += round2(positions[k].weight);
+                    break;
+                }
+            }
+        }
+        return round2(sum);
+    }
+
     /* grader per question type */
     var graders = {
         1: gradeChoice,
@@ -431,7 +481,8 @@
         7: gradeFill,
         8: gradePredefined,
         9: gradeDragDrop,
-        11: gradeCalculated
+        11: gradeCalculated,
+        12: gradeOrdering
     };
 
     /* grade the answers given in doc, returns the result passed to eclassQuizOnResult() */
@@ -536,6 +587,214 @@
         }
     };
 
+    /* THE ORDERING WIDGET (see the header comment) */
+    var orderings = {};     // input => {input, list, items: <li> in place order, fixed: {item id: true}, flip}
+
+    function shuffle(a) {
+        for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1)), t = a[i];
+            a[i] = a[j];
+            a[j] = t;
+        }
+        return a;
+    }
+
+    /* the start order of n items as OrderingAnswer::AnswerQuestion() draws it: order[place] = index of the
+       item in the right order, movable = the places of the items that may move */
+    function drawStart(n, start) {
+        var mode = start ? start.mode : 'all', size = Math.floor(Number(start ? start.size : n));
+        var order = [], movable = [], keys, i;
+        if (!(size >= 1) || size > n) {
+            size = n;
+        }
+        for (i = 0; i < n; i++) {
+            order.push(i);
+        }
+        if (mode === 'random') {
+            // a random subset in random order, then the platform's chain of swaps, which makes a cycle
+            keys = shuffle(order.slice()).slice(0, size);
+            for (i = 0; i < keys.length - 1; i++) {
+                var a = order.indexOf(keys[i]), b = order.indexOf(keys[i + 1]), t = order[a];
+                order[a] = order[b];
+                order[b] = t;
+            }
+            movable = keys;
+        } else if (mode === 'contiguous') {
+            var first = Math.floor(Math.random() * (n - size + 1));
+            keys = shuffle(order.slice(first, first + size));
+            for (i = 0; i < size; i++) {
+                order[first + i] = keys[i];
+                movable.push(first + i);
+            }
+        } else {
+            shuffle(order);
+            movable = order.slice();
+        }
+        return {order: order, movable: movable};
+    }
+
+    function itemId(li) {
+        return String(li.getAttribute('data-item'));
+    }
+
+    /* the places whose items may move, in list order */
+    function movablePlaces(state) {
+        var places = [];
+        for (var i = 0; i < state.items.length; i++) {
+            if (!state.fixed[itemId(state.items[i])]) {
+                places.push(i);
+            }
+        }
+        return places;
+    }
+
+    /* puts the items in the DOM in state.items order without moving keep (so that its focused button keeps
+       the focus), then updates buttons and inputs */
+    function renderOrdering(state, keep) {
+        var items = state.items, at = keep ? items.indexOf(keep) : -1, places = movablePlaces(state), i, j;
+        for (i = 0; i < at; i++) {
+            state.list.insertBefore(items[i], keep);
+        }
+        for (i = at + 1; i < items.length; i++) {
+            state.list.appendChild(items[i]);
+        }
+        for (i = 0; i < items.length; i++) {
+            var fixed = !!state.fixed[itemId(items[i])], buttons = items[i].querySelectorAll('button[data-move]');
+            items[i].classList[fixed ? 'add' : 'remove']('bg-light', 'text-muted');
+            for (j = 0; j < buttons.length; j++) {
+                var up = buttons[j].getAttribute('data-move') === 'up';
+                var off = up ? i === places[0] : i === places[places.length - 1];
+                buttons[j].hidden = fixed;
+                buttons[j].classList[off ? 'add' : 'remove']('disabled');
+                if (off) {
+                    buttons[j].setAttribute('aria-disabled', 'true');
+                } else {
+                    buttons[j].removeAttribute('aria-disabled');
+                }
+            }
+            var input = elements(window.document, state.input + '_' + (i + 1))[0];
+            if (input) {
+                input.value = itemId(items[i]);
+            }
+        }
+    }
+
+    /* the live region's text after a move: lang.position with the item's text, its place and the number of places */
+    function announce(state, li) {
+        var status = window.document.getElementById(state.input + '_status');
+        var text = window.document.getElementById(state.input + '_text_' + itemId(li));
+        var lang = (window.eclassQuiz && window.eclassQuiz.lang) || {};
+        var args = [text ? text.textContent.replace(/\s+/g, ' ').replace(/^ | $/g, '') : '',
+                    state.items.indexOf(li) + 1, state.items.length], n = 0;
+        if (status) {
+            // a polite region announces a change of its text, so the same text twice needs a difference
+            state.flip = !state.flip;
+            status.textContent = String(lang.position || '%s: %s / %s').replace(/%s/g, function () {
+                return String(args[n++]);
+            }) + (state.flip ? ' ' : '');
+        }
+    }
+
+    /* a click on a button of the list: swap its item with the one of the previous or next movable place */
+    function onOrderingClick(state, event) {
+        var button = event.target;
+        while (button && button !== state.list && !(button.tagName === 'BUTTON' && button.getAttribute('data-move'))) {
+            button = button.parentNode;
+        }
+        if (!button || button === state.list || button.getAttribute('aria-disabled') === 'true') {
+            return;
+        }
+        var li = button;
+        while (li.parentNode !== state.list) {
+            li = li.parentNode;
+        }
+        var places = movablePlaces(state), at = state.items.indexOf(li), p = -1, i;
+        for (i = 0; i < places.length; i++) {
+            if (places[i] === at) {
+                p = i;
+            }
+        }
+        var to = places[p + (button.getAttribute('data-move') === 'up' ? -1 : 1)];
+        if (p < 0 || to === undefined) {
+            return;
+        }
+        state.items[at] = state.items[to];
+        state.items[to] = li;
+        renderOrdering(state, li);
+        announce(state, li);
+    }
+
+    /* draws the start order of each ordering question whose list is on the page and shows the list */
+    function initOrdering() {
+        var questions = (window.eclassQuiz && window.eclassQuiz.questions) || [];
+        for (var q = 0; q < questions.length; q++) {
+            var input = questions[q].input, list = window.document.getElementById(input + '_list');
+            if (Number(questions[q].type) !== 12 || !list || orderings.hasOwnProperty(input)) {
+                continue;
+            }
+            var items = [], i;
+            for (i = 0; i < list.children.length; i++) {
+                if (list.children[i].hasAttribute('data-item')) {
+                    items.push(list.children[i]);
+                }
+            }
+            var start = drawStart(items.length, questions[q].start);
+            var state = {input: input, list: list, items: [], fixed: {}, flip: false};
+            for (i = 0; i < start.order.length; i++) {
+                state.items.push(items[start.order[i]]);
+            }
+            for (i = 0; i < state.items.length; i++) {
+                if (start.movable.indexOf(i) < 0) {
+                    state.fixed[itemId(state.items[i])] = true;
+                }
+            }
+            renderOrdering(state, null);
+            list.hidden = false;
+            list.addEventListener('click', onOrderingClick.bind(null, state));
+            orderings[input] = state;
+        }
+    }
+
+    /* puts the items of an ordering question in the order of ids, movable = ids of the items that may move
+       (default: those that may move now). false if the list is not on the page or ids are not its items */
+    function setOrder(input, ids, movable) {
+        var state = orderings[input], byId = {}, items = [], fixed = {}, i;
+        if (!state || !ids || ids.length !== state.items.length) {
+            return false;
+        }
+        for (i = 0; i < state.items.length; i++) {
+            byId[itemId(state.items[i])] = state.items[i];
+        }
+        for (i = 0; i < ids.length; i++) {
+            var li = byId[String(ids[i])];
+            if (!li || items.indexOf(li) >= 0) {
+                return false;
+            }
+            items.push(li);
+        }
+        if (movable) {
+            var keep = {};
+            for (i = 0; i < movable.length; i++) {
+                keep[String(movable[i])] = true;
+            }
+            for (i = 0; i < items.length; i++) {
+                if (!keep[itemId(items[i])]) {
+                    fixed[itemId(items[i])] = true;
+                }
+            }
+            state.fixed = fixed;
+        }
+        state.items = items;
+        renderOrdering(state, null);
+        return true;
+    }
+
+    if (window.document.readyState === 'loading') {
+        window.document.addEventListener('DOMContentLoaded', initOrdering);
+    } else {
+        initOrdering();
+    }
+
     var submitted = false;
 
     /* the page's submit button: grade, report to the LMS, then hand over or show the result */
@@ -566,6 +825,7 @@
         looseEq: looseEq,
         round2: round2,
         fixFloat: fixFloat,
-        calcEquals: calcEquals
+        calcEquals: calcEquals,
+        setOrder: setOrder
     };
 })(window);
