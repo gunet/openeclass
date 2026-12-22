@@ -571,6 +571,55 @@ abstract class AbstractAIProvider implements AIProviderInterface {
     }
 
     /**
+     * Structured output schema for generated questions, as described in buildQuestionGenerationPrompt()
+     */
+    protected static function questionsSchema(): array {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'questions' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'question' => ['type' => 'string'],
+                            'type' => ['type' => 'string'],
+                            'difficulty' => ['type' => 'string'],
+                            'options' => ['type' => 'array', 'items' => ['type' => 'string']],
+                            'correct_answer' => ['type' => 'string'],
+                            'correct_answer_index' => ['type' => 'integer'],
+                            'explanation' => ['type' => 'string']
+                        ],
+                        'required' => ['question', 'type'],
+                        'additionalProperties' => false
+                    ]
+                ]
+            ],
+            'required' => ['questions'],
+            'additionalProperties' => false
+        ];
+    }
+
+    /**
+     * Adapt a JSON Schema to structured outputs: objects closed with additionalProperties false,
+     * and no numeric or string-length constraints, which structured outputs don't support
+     * (AICourseExtractionService validates and sanitizes those fields)
+     */
+    protected static function toStructuredOutputSchema(array $schema): array {
+        $schema = array_diff_key($schema, array_flip(['maxLength', 'minLength', 'pattern', 'minimum', 'maximum']));
+        if (($schema['type'] ?? '') === 'object') {
+            $schema['additionalProperties'] = false;
+            foreach ($schema['properties'] ?? [] as $name => $property) {
+                $schema['properties'][$name] = self::toStructuredOutputSchema($property);
+            }
+        }
+        if (isset($schema['items']) && is_array($schema['items'])) {
+            $schema['items'] = self::toStructuredOutputSchema($schema['items']);
+        }
+        return $schema;
+    }
+
+    /**
      * Format course data decoded from a model response according to OpenEclass requirements
      *
      * @param array $courseData Decoded course data

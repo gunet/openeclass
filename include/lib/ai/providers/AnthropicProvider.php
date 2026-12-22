@@ -248,36 +248,6 @@ class AnthropicProvider extends AbstractAIProvider {
     }
 
     /**
-     * Structured output schema for generated questions, as described in buildQuestionGenerationPrompt()
-     */
-    private static function questionsSchema(): array {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'questions' => [
-                    'type' => 'array',
-                    'items' => [
-                        'type' => 'object',
-                        'properties' => [
-                            'question' => ['type' => 'string'],
-                            'type' => ['type' => 'string'],
-                            'difficulty' => ['type' => 'string'],
-                            'options' => ['type' => 'array', 'items' => ['type' => 'string']],
-                            'correct_answer' => ['type' => 'string'],
-                            'correct_answer_index' => ['type' => 'integer'],
-                            'explanation' => ['type' => 'string']
-                        ],
-                        'required' => ['question', 'type'],
-                        'additionalProperties' => false
-                    ]
-                ]
-            ],
-            'required' => ['questions'],
-            'additionalProperties' => false
-        ];
-    }
-
-    /**
      * Evaluate a text response using AI
      *
      * The result is returned in the OpenAI response shape (choices[0].message.content
@@ -329,25 +299,6 @@ class AnthropicProvider extends AbstractAIProvider {
             throw new Exception("Invalid JSON format in Anthropic course data response");
         }
         return $this->formatCourseData($courseData);
-    }
-
-    /**
-     * Adapt a JSON Schema to structured outputs: objects closed with additionalProperties false,
-     * and no numeric or string-length constraints, which structured outputs don't support
-     * (AICourseExtractionService validates and sanitizes those fields)
-     */
-    private static function toStructuredOutputSchema(array $schema): array {
-        $schema = array_diff_key($schema, array_flip(['maxLength', 'minLength', 'pattern', 'minimum', 'maximum']));
-        if (($schema['type'] ?? '') === 'object') {
-            $schema['additionalProperties'] = false;
-            foreach ($schema['properties'] ?? [] as $name => $property) {
-                $schema['properties'][$name] = self::toStructuredOutputSchema($property);
-            }
-        }
-        if (isset($schema['items']) && is_array($schema['items'])) {
-            $schema['items'] = self::toStructuredOutputSchema($schema['items']);
-        }
-        return $schema;
     }
 
 }
