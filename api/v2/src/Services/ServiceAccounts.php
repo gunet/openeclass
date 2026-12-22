@@ -102,6 +102,8 @@ final class ServiceAccounts
         'departments:create' => 'langApiScopeDepartmentsCreate',
         'departments:update' => 'langApiScopeDepartmentsUpdate',
         'departments:delete' => 'langApiScopeDepartmentsDelete',
+        'scorms:read' => 'langApiScopeScormsRead',
+        'scormtracking:read' => 'langApiScopeScormtrackingRead',
         'system:read' => 'langApiScopeSystemRead',
         'ai:read' => 'langApiScopeAiRead',
     ];
@@ -148,6 +150,8 @@ final class ServiceAccounts
         'submissions' => 'langApiScopeGroupSubmissions',
         'enrollments' => 'langApiScopeGroupEnrollments',
         'departments' => 'langApiScopeGroupDepartments',
+        'scorms' => 'langApiScopeGroupScorms',
+        'scormtracking' => 'langApiScopeGroupScormtracking',
         'system' => 'langApiScopeGroupSystem',
     ];
 

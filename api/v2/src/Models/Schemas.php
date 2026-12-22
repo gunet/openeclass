@@ -315,6 +315,74 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: "Scorm",
+    title: "SCORM package",
+    description: "One SCORM learning path of a course. The `sco_id` is the identifier of the first item in the package's imsmanifest.xml, null when the manifest cannot be read.",
+    type: "object",
+    required: ["id", "name"],
+    properties: [
+        new OA\Property(property: "id", type: "integer", description: "Id of the learning path (`lp_learnPath.learnPath_id`)", example: 42),
+        new OA\Property(property: "name", type: "string", description: "Name of the SCORM package", example: "Introduction to Algorithms"),
+        new OA\Property(property: "summary", type: "string", nullable: true, description: "Description of the package", example: ""),
+        new OA\Property(property: "order", type: "integer", description: "Sort order within the course (or within the unit, when listed by unit)", example: 1),
+        new OA\Property(property: "sco_id", type: "string", nullable: true, description: "Identifier of the first SCO in the package manifest, null when the manifest cannot be read", example: "scorm1")
+    ]
+)]
+#[OA\Schema(
+    schema: "ScormTracking",
+    title: "SCORM tracking (aggregated)",
+    description: "One row per user and SCORM, aggregated over all attempts: the best attempt's score, the earliest start, the latest end and the summed duration. `group_id` is present only when the tracked user belongs to a course group (a single id, or an array when the user is in several), or when a `group_id` filter was given.",
+    type: "object",
+    required: ["user_id", "scorm_id", "attempts"],
+    properties: [
+        new OA\Property(property: "user_id", type: "integer", description: "Id of the tracked user", example: 789),
+        new OA\Property(property: "scorm_id", type: "integer", description: "Id of the SCORM (learning path)", example: 42),
+        new OA\Property(property: "sco_id", type: "string", nullable: true, description: "Identifier of the first SCO in the package manifest, null when the manifest cannot be read", example: "scorm1"),
+        new OA\Property(property: "start_time", type: "string", format: "date-time", nullable: true, description: "Earliest start across attempts", example: "2025-09-01T10:00:00+03:00"),
+        new OA\Property(property: "end_time", type: "string", format: "date-time", nullable: true, description: "Latest access across attempts", example: "2025-09-12T18:30:00+03:00"),
+        new OA\Property(property: "duration", type: "string", description: "Summed duration across attempts, as H:MM:SS", example: "02:14:05"),
+        new OA\Property(property: "attempts", type: "integer", description: "Number of attempts", example: 2),
+        new OA\Property(property: "score", type: "number", format: "float", nullable: true, description: "Best attempt's progress score, null when no score is recorded", example: 85.5),
+        new OA\Property(property: "status", type: "string", nullable: true, description: "Lesson status of the best attempt (e.g. completed, passed, failed, incomplete)", example: "completed"),
+        new OA\Property(
+            property: "group_id",
+            description: "Course group of the tracked user: one id, or an array of ids when the user is in several groups",
+            oneOf: [
+                new OA\Schema(type: "integer"),
+                new OA\Schema(type: "array", items: new OA\Items(type: "integer"))
+            ],
+            example: 7
+        )
+    ]
+)]
+#[OA\Schema(
+    schema: "ScormTrackingAttempt",
+    title: "SCORM tracking (per attempt)",
+    description: "One row per attempt of one user on one SCORM, as in the aggregated `ScormTracking` but for a single attempt; `attempt` is its 1-based number and `duration` is the time spent on that attempt.",
+    type: "object",
+    required: ["user_id", "scorm_id", "attempt"],
+    properties: [
+        new OA\Property(property: "user_id", type: "integer", description: "Id of the tracked user", example: 789),
+        new OA\Property(property: "scorm_id", type: "integer", description: "Id of the SCORM (learning path)", example: 42),
+        new OA\Property(property: "sco_id", type: "string", nullable: true, description: "Identifier of the first SCO in the package manifest, null when the manifest cannot be read", example: "scorm1"),
+        new OA\Property(property: "start_time", type: "string", format: "date-time", nullable: true, description: "When this attempt started", example: "2025-09-01T10:00:00+03:00"),
+        new OA\Property(property: "end_time", type: "string", format: "date-time", nullable: true, description: "Last access of this attempt", example: "2025-09-01T11:14:05+03:00"),
+        new OA\Property(property: "duration", type: "string", description: "Time spent on this attempt, as H:MM:SS", example: "01:14:05"),
+        new OA\Property(property: "attempt", type: "integer", description: "1-based attempt number", example: 1),
+        new OA\Property(property: "score", type: "number", format: "float", nullable: true, description: "This attempt's progress score, null when no score is recorded", example: 85.5),
+        new OA\Property(property: "status", type: "string", nullable: true, description: "Lesson status of this attempt (e.g. completed, passed, failed, incomplete)", example: "completed"),
+        new OA\Property(
+            property: "group_id",
+            description: "Course group of the tracked user: one id, or an array of ids when the user is in several groups",
+            oneOf: [
+                new OA\Schema(type: "integer"),
+                new OA\Schema(type: "array", items: new OA\Items(type: "integer"))
+            ],
+            example: 7
+        )
+    ]
+)]
+#[OA\Schema(
     schema: "Meta",
     title: "Meta Information",
     description: "Response metadata",
