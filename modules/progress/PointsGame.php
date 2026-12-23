@@ -32,7 +32,7 @@ class PointsGame {
                                         WHERE user = ?d AND points_game = ?d", $level->id, $uid, $gid);
                 if (!$is_editor && visible_module(MODULE_ID_PROGRESS,$course_id)) {
                     $points_game_title = Database::get()->querySingle("SELECT title FROM points_game WHERE id = ?d", $gid)->title;
-                    Session::Messages(sprintf($langLevelPromoted, $points_game_title, $level->friendly_name),'alert-success');
+                    Session::Messages(sprintf($langLevelPromoted, q($points_game_title), q($level->friendly_name)),'alert-success');
                 }
             }
         }

@@ -3465,7 +3465,7 @@ function display_points_game_settings($element_id): void
         <div class='row g-3'>";
 
     // ---- CARD 1: Game Info ----
-    $desc_html = !empty($description) ? "<p class='secondary-title' style='font-size:14px; margin-bottom:16px;'>$description</p>" : '';
+    $desc_html = !empty($description) ? "<p class='secondary-title' style='font-size:14px; margin-bottom:16px;'>".q($description)."</p>" : '';
     $tool_content .= "
                         <div class='$card1_col'>
                             <div class='card rounded-3 h-100'>
@@ -3475,7 +3475,7 @@ function display_points_game_settings($element_id): void
                                             <i class='fa fa-puzzle-piece'></i>
                                         </div>
                                         <div>
-                                            <div class='fw-bold text-heading-h3' style='font-size:17px;'>$title</div>
+                                            <div class='fw-bold text-heading-h3' style='font-size:17px;'>".q($title)."</div>
                                             <div class='text-muted' style='font-size:13px;'>$start_date &ndash; $end_date</div>
                                         </div>
                                     </div>
@@ -3618,7 +3618,7 @@ function display_points_game_settings($element_id): void
                                         <div class='d-flex flex-grow-1 align-items-center flex-wrap gap-2'>
                                             <div class='flex-fill text-center pg-stat-col'>
                                                 <div class='pg-stat-label'>Τρέχον Επίπεδο</div>
-                                                <div class='pg-stat-val'>$current_level_title</div>
+                                                <div class='pg-stat-val'>".q($current_level_title)."</div>
                                             </div>
                                             <div class='vr mx-1 d-none d-sm-block' style='height:36px;'></div>
                                             <div class='flex-fill text-center pg-stat-col'>
@@ -3909,13 +3909,13 @@ function points_game_settings($points_game_id = 0) {
                     <div class='form-group'>
                         <label for='title' class='col-sm-6 control-label-notes'>$langTitle</label>
                         <div class='col-sm-12'>
-                            <input id='title' class='form-control' type='text' placeholder='$langTitle' name='title' value='$title' required>
+                            <input id='title' class='form-control' type='text' placeholder='$langTitle' name='title' value='".q($title)."' required>
                         </div>
                     </div>
                     <div class='form-group mt-4'>
                         <label for='description' class='col-sm-6 control-label-notes'>$langDescription</label>
                         <div class='col-sm-12'>
-                            <textarea id='description' class='form-control' name='description' rows='6'>$description</textarea>
+                            <textarea id='description' class='form-control' name='description' rows='6'>".q($description)."</textarea>
                         </div>
                     </div>
 
@@ -3990,7 +3990,7 @@ function points_game_settings($points_game_id = 0) {
                                                 $icon_preview_style = $icon_preview_src ? 'width:32px;height:32px;object-fit:contain;' : 'width:32px;height:32px;object-fit:contain;display:none;';
                                                 $tool_content .= "<tr>
                                                     <td class='form-group'>
-                                                        <input aria-label='$langPointsGameLevelName' type='text' name='level_item_name[]' class='form-control' value='".$level->friendly_name."' $attr>
+                                                        <input aria-label='$langPointsGameLevelName' type='text' name='level_item_name[]' class='form-control' value='".q($level->friendly_name)."' $attr>
                                                     </td>
                                                     <td class='form-group'>
                                                         <input aria-label='$langPointsGameLevelRequiredPoints' type='number' name='level_item_req_points[]' class='form-control' value='".$level->required_points."' min='0' $attr>
@@ -5203,15 +5203,15 @@ function student_view_progress() {
 
             foreach ($points_games as $points_game) {
                 $user_progress = PointsGame::getNextLevelInfo($uid,$points_game->id);
-                $current_level = !is_null($user_progress['current_level_id']) ? $user_progress['current_level_title'] : 'N/A';
-                $next_level = !is_null($user_progress['next_level_id']) ? $user_progress['next_level_title'] : 'N/A';
+                $current_level = !is_null($user_progress['current_level_id']) ? q($user_progress['current_level_title']) : 'N/A';
+                $next_level = !is_null($user_progress['next_level_id']) ? q($user_progress['next_level_title']) : 'N/A';
                 $tool_content .= "<div class='res-table-wrapper'>
                                     <div class='row res-table-row border-0 p-3'>
                                         <div class='col-md-4 col-12 d-flex justify-content-center align-items-center'>
                                             $current_level
                                         </div>
                                         <div class='col-md-4 col-12 d-flex justify-content-center align-items-center mt-md-0 mt-3'>
-                                            <a href='index.php?course=$course_code&amp;points_game_id=$points_game->id&amp;u=$uid'>" . ellipsize($points_game->title, 40) . "</a>
+                                            <a href='index.php?course=$course_code&amp;points_game_id=$points_game->id&amp;u=$uid'>" . q(ellipsize($points_game->title, 40)) . "</a>
                                         </div>
                                         <div class='col-md-4 col-12 mt-md-0 mt-3'>
                                             <div class='small fw-semibold text-primary text-center'>
@@ -5395,7 +5395,7 @@ function display_leaderboard_accordion($points_game_id): void
                 </div>
                 <div class='lb-level-wrap'>
                     $badge_html
-                    <span class='lb-level-text'>$level_text</span>
+                    <span class='lb-level-text'>q($level_text)</span>
                 </div>
                 <div class='lb-points-wrap'>
                     <div class='lb-points-val'>$points_html</div>
@@ -5513,8 +5513,8 @@ function display_users_points_game_progress ($points_game_id): void
                 } else {
                     $points_str = $user_progress['current_points']." pts";
                 }
-                $current_level = !is_null($user_progress['current_level_id']) ? $user_progress['current_level_title'] : 'N/A';
-                $next_level = !is_null($user_progress['next_level_id']) ? $user_progress['next_level_title'] : 'N/A';
+                $current_level = !is_null($user_progress['current_level_id']) ? q($user_progress['current_level_title']) : 'N/A';
+                $next_level = !is_null($user_progress['next_level_id']) ? q($user_progress['next_level_title']) : 'N/A';
                 $info = "<div class='res-table-wrapper'>
                                     <div class='row res-table-row border-0'>
                                         <div style='width: 100%;'>
@@ -6110,7 +6110,7 @@ function display_user_points_game_details($points_game_id, $user_id) {
             <div class='col-12'>
                 <div class='card rounded-3 mb-3' style='background-color: #fdfdfd;'>
                     <div class='card-body p-3'>
-                        <h2 class='text-heading-h3 mb-3' style='color:#1f2937;'><i class='fa fa-info-circle me-2'></i>$element_title</h2>
+                        <h2 class='text-heading-h3 mb-3' style='color:#1f2937;'><i class='fa fa-info-circle me-2'></i>q($element_title)</h2>
                         <div class='d-flex justify-content-between align-items-center py-2'>
                             <div class='fw-bold' style='color: #4b5563;'><i class='fa-solid fa-star me-2' style='color: #2563eb;'></i>$langPoints</div>
                             <div style='color: #4b5563;'>".$user_progress['current_points']."</div>
@@ -6125,7 +6125,7 @@ function display_user_points_game_details($points_game_id, $user_id) {
                         <hr class='my-0' style='opacity:0.1;'>
                         <div class='py-2'>
                             <div class='fw-bold mb-1' style='color: #4b5563;'><i class='fa-regular fa-file-lines me-2' style='color: #2563eb;'></i>$langDescription</div>
-                            <div style='color: #4b5563;'>$cert_desc</div>
+                            <div style='color: #4b5563;'>".q($cert_desc)."</div>
                         </div>";
                         }
         $tool_content .= "

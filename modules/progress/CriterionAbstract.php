@@ -110,7 +110,7 @@ abstract class CriterionAbstract {
                     }
                     if (!$is_editor && visible_module(MODULE_ID_PROGRESS,$course_id)) {
                         $points_game_title = Database::get()->querySingle("SELECT title FROM points_game WHERE id = ?d", $this->points_game)->title;
-                        Session::Messages(sprintf($langPointsWon, $points_game_title, $points),'alert-success');
+                        Session::Messages(sprintf($langPointsWon, q($points_game_title), $points),'alert-success');
                     }
                     PointsGame::levelUpdate($uid, $this->points_game, $total_points, $current_level);
                 }
@@ -141,7 +141,7 @@ abstract class CriterionAbstract {
         }
         if (!$is_editor && visible_module(MODULE_ID_PROGRESS,$course_id)) {
             $points_game_title = Database::get()->querySingle("SELECT title FROM points_game WHERE id = ?d", $this->points_game)->title;
-            Session::Messages(sprintf($langPointsWon, $points_game_title, $this->points),'alert-success');
+            Session::Messages(sprintf($langPointsWon, q($points_game_title), $this->points),'alert-success');
         }
         PointsGame::levelUpdate($uid, $this->points_game, $total_points, $current_level);
     }
