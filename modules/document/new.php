@@ -66,7 +66,7 @@ if (isset($_GET['uploadPath'])) {
 }
 
 if (defined('EBOOK_DOCUMENTS')) {
-    $navigation[] = array('url' => 'edit.php?course=' . $course_code . '&amp;id=' . $ebook_id, 'name' => $langEBookEdit);
+    $navigation[] = array('url' => 'edit.php?course=' . $course_code . '&id=' . $ebook_id, 'name' => $langEBookEdit);
 }
 
 if (defined('EBOOK_DOCUMENTS') and isset($_GET['back']) and $_GET['back'] == 'edit') {

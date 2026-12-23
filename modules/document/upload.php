@@ -62,7 +62,7 @@ if (defined('COMMON_DOCUMENTS')) {
 enableCheckFileSize();
 
 if (defined('EBOOK_DOCUMENTS')) {
-    $navigation[] = array('url' => 'edit.php?course=' . $course_code . '&amp;id=' . $ebook_id, 'name' => $langEBookEdit);
+    $navigation[] = array('url' => 'edit.php?course=' . $course_code . '&id=' . $ebook_id, 'name' => $langEBookEdit);
 }
 
 if (isset($_GET['uploadPath'])) {
