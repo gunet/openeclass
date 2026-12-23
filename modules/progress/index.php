@@ -126,10 +126,19 @@ $tool_content .= "<div class='progress-module'>";
 $show_tabs = !isset($_GET['p']) && !isset($_GET['preview']) && !isset($_GET['progressall']);
 $tab_q = '';
 
+$allowed_tabs = [
+    'course_completion',
+    'badges',
+    'certificates',
+    'points',
+];
+$requested_tab = $_GET['tab'] ?? $_POST['tab'] ?? null;
+$requested_tab = in_array($requested_tab, $allowed_tabs, true) ? $requested_tab : null;
+
 if ($show_tabs) {
     // Determine active tab
-    if (isset($_REQUEST['tab'])) {
-        $active_tab = $_REQUEST['tab'];
+    if ($requested_tab !== null) {
+        $active_tab = $requested_tab;
     } elseif (isset($_REQUEST['points_game_id'])) {
         $active_tab = 'points';
     } elseif (isset($_REQUEST['certificate_id'])) {
@@ -152,10 +161,7 @@ if ($show_tabs) {
     if(!$is_editor && !is_course_completion_active()) {
         $course_completion_tab = "";
     } else {
-       $course_completion_tab = "
-    <button class='progress-nav-tab " . ($active_tab == 'course_completion' ? 'active' : '') . "' data-tab='course_completion'>
-     $langCourseCompletion 
-";
+       $course_completion_tab = "<button class='progress-nav-tab " . ($active_tab == 'course_completion' ? 'active' : '') . "' data-tab='course_completion'>$langCourseCompletion";
     }
 
     $tab_q = "&tab=".$active_tab;
@@ -177,55 +183,54 @@ if ($show_tabs) {
         </div>
     </div>
     ";
-}
 
 
+    // Add JavaScript for tab switching
+    $head_content .= "
+    <script>
+    $(document).ready(function() {
+        var currentTab = " . json_encode($active_tab) . ";
 
-// Add JavaScript for tab switching
-$head_content .= "
-<script>
-$(document).ready(function() {
-    var currentTab = '" . (isset($_GET['tab']) ? $_GET['tab'] : (isset($_GET['points_game_id']) ? 'points' : (isset($_GET['certificate_id']) ? 'certificates' : (isset($_GET['badge_id']) ? 'badges' : 'course_completion')))) . "';
-    
-    $('.progress-nav-tab').click(function(e) {
-        e.preventDefault();
-        var tab = $(this).data('tab');
+        $('.progress-nav-tab').click(function(e) {
+            e.preventDefault();
+            var tab = $(this).data('tab');
+            
+            // Navigate to URL with tab parameter
+            window.location.href = '$_SERVER[SCRIPT_NAME]?course=$course_code&tab=' + tab;
+        });
         
-        // Navigate to URL with tab parameter
-        window.location.href = '$_SERVER[SCRIPT_NAME]?course=$course_code&tab=' + tab;
-    });
-    
-    // Add tab parameter to ALL internal progress links
-    $('a[href*=\"progress/index.php\"], a[href*=\"progress?course\"], a[href^=\"?course=' + '$course_code' + '\"]').each(function() {
-        var href = $(this).attr('href');
-        if (href && !href.includes('&tab=') && !href.includes('?tab=')) {
-            var separator = href.includes('?') ? '&' : '?';
-            $(this).attr('href', href + separator + 'tab=' + currentTab);
-        }
-    });
-    
-    // Add tab parameter to ALL forms that submit to progress
-    $('form').each(function() {
-        var action = $(this).attr('action');
-        if (!action || action.includes('progress')) {
-            // Add hidden input with tab parameter
-            if ($(this).find('input[name=\"tab\"]').length === 0) {
-                $(this).append('<input type=\"hidden\" name=\"tab\" value=\"' + currentTab + '\">');
+        // Add tab parameter to ALL internal progress links
+        $('a[href*=\"progress/index.php\"], a[href*=\"progress?course\"], a[href^=\"?course=' + '$course_code' + '\"]').each(function() {
+            var href = $(this).attr('href');
+            if (href && !href.includes('&tab=') && !href.includes('?tab=')) {
+                var separator = href.includes('?') ? '&' : '?';
+                $(this).attr('href', href + separator + 'tab=' + currentTab);
             }
-        }
-    });
-    
-    // Leaderboard accordion toggle
-    $('.leaderboard-accordion-header').click(function() {
-        var content = $(this).next('.leaderboard-accordion-content');
-        var icon = $(this).find('.leaderboard-accordion-icon');
+        });
         
-        content.toggleClass('open');
-        icon.toggleClass('open');
+        // Add tab parameter to ALL forms that submit to progress
+        $('form').each(function() {
+            var action = $(this).attr('action');
+            if (!action || action.includes('progress')) {
+                // Add hidden input with tab parameter
+                if ($(this).find('input[name=\"tab\"]').length === 0) {
+                    $(this).append('<input type=\"hidden\" name=\"tab\" value=\"' + currentTab + '\">');
+                }
+            }
+        });
+        
+        // Leaderboard accordion toggle
+        $('.leaderboard-accordion-header').click(function() {
+            var content = $(this).next('.leaderboard-accordion-content');
+            var icon = $(this).find('.leaderboard-accordion-icon');
+            
+            content.toggleClass('open');
+            icon.toggleClass('open');
+        });
     });
-});
-</script>
-";
+    </script>
+    ";
+}
 
 $display = TRUE;
 if (isset($_REQUEST['certificate_id'])) {
