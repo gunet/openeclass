@@ -720,12 +720,12 @@ function u_point_game() {
                                                     <span style='background:#2ecc71'></span>
                                                     <span style='background:#f39c12'></span>
                                                 </div>
-                                                <h2 class='text-heading-h3'>$data->title</h2>
+                                                <h2 class='text-heading-h3'>".q($data->title)."</h2>
                                             </div>
                                             <div class='d-flex flex-grow-1 align-items-center flex-wrap gap-2'>
                                                 <div class='flex-fill text-center pg-stat-col'>
                                                     <div class='pg-stat-label'>Τρέχον Επίπεδο</div>
-                                                    <div class='pg-stat-val'>$current_level_title</div>
+                                                    <div class='pg-stat-val'>".q($current_level_title)."</div>
                                                 </div>
                                                 <div class='vr mx-1 d-none d-sm-block' style='height:36px;'></div>
                                                 <div class='flex-fill text-center pg-stat-col'>

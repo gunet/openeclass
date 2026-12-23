@@ -105,7 +105,7 @@ function course_points_game_widget($uid, $course_id) {
                         </div>
                     </div>
                     <div class='pg-line'></div>
-                    <div class='pg-footer'>{$footer_text}</div>
+                    <div class='pg-footer'>".q($footer_text)."</div>
                 </div>
             </div>";
     }
