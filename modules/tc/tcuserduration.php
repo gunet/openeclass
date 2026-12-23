@@ -65,6 +65,9 @@ if (!$is_course_reviewer and ($u != $uid or isset($_GET['per_user']) or isset($_
     redirect_to_home_page();
 }
 
+// in case a notification from Webex about the end of a meeting was missed
+finish_webex_attendance($course_id);
+
 if (isset($_GET['id'])) {
     $id = intval($_GET['id']);
     $meetingid = get_tc_meeting_id($id);

@@ -39,6 +39,10 @@ $head_content .= "
 
 $pageName = $langBBBRecordUserParticipation;
 
+if (defined('TC_CRON')) {
+    finish_webex_attendance();
+}
+
 // *** TO DO **** //
 $q = Database::get()->queryArray("SELECT server_key, api_url FROM tc_servers WHERE type='bbb' AND enabled = 'true'");
 if (empty($q)) {

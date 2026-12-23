@@ -31,6 +31,11 @@ require_once 'modules/tc/Zoom/User/ZoomUser.php';
 require_once 'modules/tc/Zoom/User/ZoomUserRepository.php';
 require_once 'modules/tc/Webex/Api/Repository.php';
 
+// seconds after the end of a Webex session during which its attendance is updated
+const WEBEX_ATTENDANCE_GRACE = 24 * 3600;
+// seconds within which Webex reports the participants of a meeting, as a rule
+const WEBEX_REPORT_DELAY = 10 * 60;
+
 
 /**
  * @brief choose tc server for session
@@ -1263,6 +1268,7 @@ function delete_webex_meeting($session): bool
     if (!$session || !is_webex_api_session($session)) {
         return true;
     }
+    delete_webex_attendance_webhook($session);
     $repository = new WebexRepository(new Client());
     try {
         $repository->deleteMeeting($session->meeting_id, webex_session_options($session)['webexHost']);
@@ -1320,6 +1326,253 @@ function webex_participant_email($user_id): string
 }
 
 /**
+ * @brief record the e-mail given to an external service for a user joining a session,
+ * so that the user can be identified in the attendance reported by the service
+ * @param object $session tc_session row
+ * @param int $user_id
+ * @param string $email
+ */
+function record_tc_join($session, $user_id, $email): void
+{
+    Database::get()->query("INSERT INTO tc_join (session_id, user_id, email) VALUES (?d, ?d, ?s)
+        ON DUPLICATE KEY UPDATE `date` = NOW()", $session->id, $user_id, $email);
+}
+
+/**
+ * @brief run a function while holding a lock on a session, so that changes of its options don't overwrite each other
+ * @param int $session_id
+ * @param callable $function called with the tc_session row, as read after acquiring the lock
+ * @throws Exception
+ */
+function with_tc_session_lock($session_id, callable $function): void
+{
+    Database::get()->withLock("tc_session_$session_id", 20, function () use ($session_id, $function) {
+        $session = Database::get()->querySingle("SELECT * FROM tc_session WHERE id = ?d", $session_id);
+        if ($session) {
+            $function($session);
+        }
+    });
+}
+
+/**
+ * @brief store the details of a meeting created via the Webex API
+ * @param object $session tc_session row
+ * @param array $options as returned by webex_session_options()
+ */
+function save_webex_session_options($session, array $options): void
+{
+    $session->options = serialize($options);
+    Database::get()->query("UPDATE tc_session SET options = ?s WHERE id = ?d", $session->options, $session->id);
+}
+
+/**
+ * @brief get the address to which Webex notifies the platform that the meeting of a session has ended.
+ * Its token is accepted until WEBEX_ATTENDANCE_GRACE after the end of the session.
+ * @param object $session tc_session row
+ * @return string
+ */
+function webex_webhook_url($session): string
+{
+    global $urlServer;
+
+    return "{$urlServer}modules/tc/webex_webhook.php?id=$session->id&token=" .
+        token_generate("webex webhook $session->id", true);
+}
+
+/**
+ * @brief check the token of a notification sent to webex_webhook_url()
+ * @param object $session tc_session row
+ * @param string $token
+ * @return bool
+ */
+function is_valid_webex_webhook_token($session, $token): bool
+{
+    $ts_valid_time = strtotime($session->end_date) + WEBEX_ATTENDANCE_GRACE - hexdec(explode('-', $token)[0]);
+    return $ts_valid_time > 0 && token_validate("webex webhook $session->id", $token, $ts_valid_time);
+}
+
+/**
+ * @brief get the key with which Webex signs the notifications about a session
+ * @param object $session tc_session row
+ * @return string
+ */
+function webex_webhook_secret($session): string
+{
+    return token_generate("webex webhook secret $session->id");
+}
+
+/**
+ * @brief have Webex notify the platform when the meeting of a session ends, to update its attendance.
+ * Does nothing if this has already been done. Failures are only logged.
+ * @param object $session tc_session row of a session created via the Webex API
+ */
+function create_webex_attendance_webhook($session): void
+{
+    if (isset(webex_session_options($session)['webexWebhook'])) {
+        return;
+    }
+    try {
+        with_tc_session_lock($session->id, function ($session) {
+            $options = webex_session_options($session);
+            if (isset($options['webexWebhook'])) { // created while waiting for the lock
+                return;
+            }
+            $repository = new WebexRepository(new Client());
+            $meeting = $repository->getMeeting($session->meeting_id, $options['webexHost']);
+            $options['webexMeetingNumber'] = (string) $meeting->meetingNumber;
+            $options['webexWebhook'] = $repository->createMeetingEndedWebhook($options['webexMeetingNumber'],
+                $options['webexHost'], webex_webhook_url($session), webex_webhook_secret($session));
+            save_webex_session_options($session, $options);
+        });
+    } catch (Exception $e) {
+        error_log("Webex API: creation of webhook for meeting $session->meeting_id failed: " . $e->getMessage());
+    }
+}
+
+/**
+ * @brief stop the notifications about the meeting of a session. Failures are only logged.
+ * @param object $session tc_session row, with the lock on it held if it continues to exist
+ * @return bool false if the webhook could not be deleted
+ */
+function delete_webex_attendance_webhook($session): bool
+{
+    $options = webex_session_options($session);
+    if (!isset($options['webexWebhook'])) {
+        return true;
+    }
+    try {
+        (new WebexRepository(new Client()))->deleteWebhook($options['webexWebhook']);
+    } catch (Exception $e) {
+        error_log("Webex API: deletion of webhook for meeting $session->meeting_id failed: " . $e->getMessage());
+        return false;
+    }
+    unset($options['webexWebhook']);
+    save_webex_session_options($session, $options);
+    return true;
+}
+
+/**
+ * @brief update the attendance of a session from the participants reported by Webex, replacing what was recorded
+ * before. Users are identified by the e-mail they were given when joining via the platform; the host also by their own.
+ * Participants who can't be identified are left out.
+ * @param object $session tc_session row of a session created via the Webex API
+ * @param string $instance_id an instance of the meeting to include, even if Webex doesn't list it yet
+ * @return bool true if no participant is still in the meeting
+ * @throws Exception
+ */
+function import_webex_attendance($session, $instance_id = ''): bool
+{
+    require_once 'modules/attendance/functions.php';
+
+    $options = webex_session_options($session);
+    $repository = new WebexRepository(new Client());
+    $instance_ids = array_column($repository->getMeetingInstances($session->meeting_id, $options['webexHost']), 'id');
+    if ($instance_id && !in_array($instance_id, $instance_ids)) {
+        $instance_ids[] = $instance_id;
+    }
+    $participants = [];
+    foreach ($instance_ids as $id) {
+        $participants = array_merge($participants, $repository->getMeetingParticipants($id, $options['webexHost']));
+    }
+
+    $user_ids = []; // e-mail => ids of the users who joined with it
+    foreach (Database::get()->queryArray("SELECT user_id, email FROM tc_join WHERE session_id = ?d", $session->id) as $row) {
+        $user_ids[mb_strtolower($row->email)][] = $row->user_id;
+    }
+    $host_email = mb_strtolower($options['webexHost']);
+    if (!isset($user_ids[$host_email])) { // the host may have started the meeting from Webex
+        $user_ids[$host_email][] = $options['webexHostUid'];
+    }
+
+    // a participant is listed once per connection
+    $all_left = true;
+    $connections = []; // user id => [[joined, left]...] as timestamps
+    foreach ($participants as $participant) {
+        $joined = strtotime($participant->joinedTime ?? '');
+        $left = isset($participant->leftTime) ? strtotime($participant->leftTime) : false;
+        if (!$left || ($participant->state ?? '') != 'end') {
+            $all_left = false;
+            $left = time();
+        }
+        foreach ($user_ids[mb_strtolower($participant->email ?? '')] ?? [] as $user_id) {
+            if ($joined) {
+                $connections[$user_id][] = [$joined, max($joined, $left)];
+            }
+        }
+    }
+
+    // total time of each user, without counting simultaneous connections twice
+    $attendance = []; // user id => [first joined, last left, seconds]
+    foreach ($connections as $user_id => $list) {
+        sort($list);
+        $seconds = 0;
+        [$start, $end] = $list[0];
+        foreach ($list as [$joined, $left]) {
+            if ($joined > $end) {
+                $seconds += $end - $start;
+                $start = $joined;
+            }
+            $end = max($end, $left);
+        }
+        $attendance[$user_id] = [$list[0][0], $end, $seconds + $end - $start];
+    }
+
+    Database::get()->transaction(function () use ($session, $attendance) {
+        Database::get()->query("DELETE FROM tc_attendance WHERE meetingid = ?s", $session->meeting_id);
+        Database::get()->query("DELETE FROM tc_log WHERE meetingid = ?s", $session->meeting_id);
+        foreach ($attendance as $user_id => [$joined, $left, $seconds]) {
+            $user = Database::get()->querySingle("SELECT username, CONCAT(surname, ' ', givenname) AS fullname
+                FROM user WHERE id = ?d", $user_id);
+            if (!$user) {
+                continue;
+            }
+            // as in BBB sessions, where each minute in which a user is present counts
+            Database::get()->query("INSERT INTO tc_attendance (meetingid, bbbuserid, totaltime, `date`) VALUES (?s, ?s, ?d, ?t)",
+                $session->meeting_id, $user->username, max(1, (int) ceil($seconds / 60)), date('Y-m-d H:i:s', $left));
+            Database::get()->query("INSERT INTO tc_log (`date`, meetingid, bbbuserid, fullName, `type`) VALUES (?t, ?s, ?s, ?s, 'webex')",
+                date('Y-m-d H:i:s', $joined), $session->meeting_id, $user->username, $user->fullname);
+        }
+        return Database::TRANSACTION_SUCCESS;
+    });
+    foreach (array_keys($attendance) as $user_id) {
+        update_attendance_book($user_id, $session->id, GRADEBOOK_ACTIVITY_TC);
+    }
+    return $all_left;
+}
+
+/**
+ * @brief update the attendance of the Webex sessions that have ended, in case a notification from Webex was missed
+ * or came before its reports were complete. Notifications are stopped once everyone has left a session, or
+ * WEBEX_ATTENDANCE_GRACE after its end. Failures are only logged.
+ * @param int $course_id 0 for the sessions of all courses
+ */
+function finish_webex_attendance($course_id = 0): void
+{
+    $sql = "SELECT id FROM tc_session WHERE options LIKE ?s AND end_date < NOW() - INTERVAL ?d SECOND";
+    $params = ['%"webexWebhook"%', WEBEX_REPORT_DELAY];
+    if ($course_id) {
+        $sql .= ' AND course_id = ?d';
+        $params[] = $course_id;
+    }
+    $sessions = Database::get()->queryArray($sql, $params);
+    foreach ($sessions as $row) {
+        try {
+            with_tc_session_lock($row->id, function ($session) {
+                if (!isset(webex_session_options($session)['webexWebhook'])) {
+                    return;
+                }
+                $all_left = import_webex_attendance($session);
+                if ($all_left || strtotime($session->end_date) + WEBEX_ATTENDANCE_GRACE < time()) {
+                    delete_webex_attendance_webhook($session);
+                }
+            });
+        } catch (Exception $e) {
+            error_log("Webex API: update of attendance in session $row->id failed: " . $e->getMessage());
+        }
+    }
+}
+
+/**
  * @brief join the Webex meeting of a session created via the API, as the current user.
  * Redirects to Webex, unless the user has to choose how to join.
  *
@@ -1371,12 +1624,15 @@ function join_webex_session($session): string
         } else {
             $as_host = true;
         }
-        $link = webex_join_link($session, webex_participant_email($uid), "$_SESSION[givenname] $_SESSION[surname]", $as_host);
+        $email = webex_participant_email($uid);
+        record_tc_join($session, $uid, $email);
+        $link = webex_join_link($session, $email, "$_SESSION[givenname] $_SESSION[surname]", $as_host);
     } catch (Exception $e) {
         error_log("Webex API: joining meeting $session->meeting_id failed: " . $e->getMessage());
         return "<div class='col-12'><div class='alert alert-warning'><i class='fa-solid fa-triangle-exclamation fa-lg'></i><span>" .
             webex_join_error_message($session) . "</span></div></div>";
     }
+    create_webex_attendance_webhook($session);
     redirect($link);
 }
 
@@ -2052,7 +2308,7 @@ function tc_session_details() {
                             array(  'title' => $langParticipate,
                                     'url' => "tcuserduration.php?course=$course_code&amp;id=$row->id",
                                     'icon' => "fa-clock",
-                                    'show' => $tc_type == 'bbb'),
+                                    'show' => $tc_type == 'bbb' || is_webex_api_session($row)),
                             array(  'title' => $row->active? $langDeactivate : $langActivate,
                                     'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;id=" . getIndirectReference($row->id) . "&amp;choice=do_".
                                              ($row->active? 'disable' : 'enable'),

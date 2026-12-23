@@ -41,6 +41,7 @@ CronUtil::imgOut();
 CronUtil::flush();
 monthlycronjob();
 renewWebexTokens();
+finish_webex_attendance();
 CronUtil::unlock();
 error_log("cron END");
 

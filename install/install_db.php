@@ -2095,7 +2095,6 @@ $db->query("CREATE TABLE IF NOT EXISTS `tc_servers` (
     UNIQUE KEY `hostname` (`hostname`),
     KEY `idx_tc_servers` (`hostname`)) $tbl_options");
 
-
 $db->query("CREATE TABLE `tc_attendance` (
     `id` INT NOT NULL AUTO_INCREMENT,
     `meetingid` varchar(42) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -2105,6 +2104,18 @@ $db->query("CREATE TABLE `tc_attendance` (
     PRIMARY KEY (`id`,`meetingid`),
     KEY `id` (`id`),
     KEY `meetingid` (`meetingid`)) $tbl_options");
+
+// e-mails given to external services (Webex) for users joining sessions, to identify them in attendance reports
+$db->query("CREATE TABLE `tc_join` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `session_id` INT NOT NULL,
+    `user_id` INT NOT NULL,
+    `email` varchar(255) NOT NULL,
+    `date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `session_user_email` (`session_id`, `user_id`, `email`),
+    CONSTRAINT `tc_join_session_fk` FOREIGN KEY (`session_id`) REFERENCES `tc_session` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `tc_join_user_fk` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE) $tbl_options");
 
 $db->query("CREATE TABLE `tc_log` (
     `id` INT NOT NULL AUTO_INCREMENT,

@@ -4443,6 +4443,19 @@ function upgrade_to_4_5($tbl_options) : void
         Database::get()->query("ALTER TABLE `mod_session_users` ADD `percentage` INT NOT NULL DEFAULT 0");
     }
 
+    if (!DBHelper::tableExists('tc_join')) {
+        Database::get()->query("CREATE TABLE `tc_join` (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `session_id` INT NOT NULL,
+            `user_id` INT NOT NULL,
+            `email` varchar(255) NOT NULL,
+            `date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `session_user_email` (`session_id`, `user_id`, `email`),
+            CONSTRAINT `tc_join_session_fk` FOREIGN KEY (`session_id`) REFERENCES `tc_session` (`id`) ON DELETE CASCADE,
+            CONSTRAINT `tc_join_user_fk` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE) $tbl_options");
+    }
+
     global $webDir;
     if (!is_dir("$webDir/courses/chatbot_context")) {
         make_dir("$webDir/courses/chatbot_context");

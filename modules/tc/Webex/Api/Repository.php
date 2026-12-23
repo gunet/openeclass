@@ -25,6 +25,7 @@ use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\RequestException;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * Webex API client, acting as a Webex Service App.
@@ -54,6 +55,9 @@ class Repository
      */
     private $client;
 
+    /**
+     * @param Client $client HTTP client for the requests to Webex
+     */
     public function __construct(Client $client)
     {
         $this->client = $client;
@@ -86,11 +90,7 @@ class Repository
         }
 
         // Renewal may replace the refresh token, so it must not run twice in parallel
-        $lock = Database::get()->querySingle("SELECT GET_LOCK(CONCAT(DATABASE(), '.webex_tokens'), ?d) AS acquired", self::LOCK_TIMEOUT);
-        if (!$lock || !$lock->acquired) {
-            throw new Exception('Timeout while waiting for access token renewal');
-        }
-        try {
+        return Database::get()->withLock('webex_tokens', self::LOCK_TIMEOUT, function () use ($min_validity) {
             $tokens = $this->getTokens(); // may have been renewed while waiting for the lock
             if (!$tokens) {
                 throw new Exception('No stored refresh token');
@@ -108,14 +108,15 @@ class Repository
                 }
             }
             return $tokens->access_token;
-        } finally {
-            Database::get()->querySingle("SELECT RELEASE_LOCK(CONCAT(DATABASE(), '.webex_tokens')) AS released");
-        }
+        });
     }
 
     /**
      * Request new tokens from Webex, without storing them
      *
+     * @param string $client_id client id of the Service App
+     * @param string $client_secret client secret of the Service App
+     * @param string $refresh_token refresh token, as given when the Service App was authorized or last renewed
      * @return object access_token, refresh_token and their expiration times
      * @throws Exception
      */
@@ -195,6 +196,8 @@ class Repository
     /**
      * Update a meeting. Not possible while it is in progress.
      *
+     * @param string $meeting_id id of the meeting, as returned by createMeeting()
+     * @param string $host_email e-mail of the host of the meeting
      * @param array $session as in createMeeting()
      * @throws Exception
      */
@@ -207,6 +210,8 @@ class Repository
      * Delete a meeting. Not possible while it is in progress.
      * A meeting that no longer exists in Webex is not an error.
      *
+     * @param string $meeting_id id of the meeting, as returned by createMeeting()
+     * @param string $host_email e-mail of the host of the meeting
      * @throws Exception
      */
     public function deleteMeeting(string $meeting_id, string $host_email) : void
@@ -225,6 +230,8 @@ class Repository
      * Check if a meeting is in progress. Webex keeps reporting it as such
      * for a few minutes after everyone has left.
      *
+     * @param string $meeting_id id of the meeting, as returned by createMeeting()
+     * @param string $host_email e-mail of the host of the meeting
      * @throws Exception
      */
     public function isMeetingInProgress(string $meeting_id, string $host_email) : bool
@@ -236,6 +243,9 @@ class Repository
     /**
      * Get a personal link for joining a meeting
      *
+     * @param string $meeting_id id of the meeting, as returned by createMeeting()
+     * @param string $host_email e-mail of the host of the meeting
+     * @param string $password password of the meeting, as returned by createMeeting()
      * @param string $email e-mail of the user joining, not necessarily known to Webex
      * @param string $name name displayed to the other participants
      * @param bool $as_host get a link that starts the meeting, or takes the host role from the current
@@ -263,7 +273,108 @@ class Repository
     }
 
     /**
+     * Get a meeting
+     *
+     * @param string $meeting_id id of the meeting, as returned by createMeeting()
+     * @param string $host_email e-mail of the host of the meeting
+     * @return object id, meetingNumber, state etc.
+     * @throws Exception
+     */
+    public function getMeeting(string $meeting_id, string $host_email) : object
+    {
+        return $this->request('GET', "/meetings/$meeting_id", ['query' => ['hostEmail' => $host_email]]);
+    }
+
+    /**
+     * Get the instances of a meeting: each time it was started is a separate instance
+     *
+     * @param string $meeting_id id of the meeting series, as returned by createMeeting()
+     * @param string $host_email e-mail of the host of the meeting
+     * @return array of objects: id, state, start, end etc.
+     * @throws Exception
+     */
+    public function getMeetingInstances(string $meeting_id, string $host_email) : array
+    {
+        return $this->getAllItems('/meetings',
+            ['meetingSeriesId' => $meeting_id, 'meetingType' => 'meeting', 'hostEmail' => $host_email]);
+    }
+
+    /**
+     * Get the participants of a meeting instance. A participant who reconnected is listed more than once.
+     * Webex may take a few minutes after the end of an instance to report them.
+     *
+     * @param string $instance_id as returned by getMeetingInstances()
+     * @param string $host_email e-mail of the host of the meeting
+     * @return array of objects: email, displayName, state, joinedTime, leftTime etc.
+     * @throws Exception
+     */
+    public function getMeetingParticipants(string $instance_id, string $host_email) : array
+    {
+        return $this->getAllItems('/meetingParticipants', ['meetingId' => $instance_id, 'hostEmail' => $host_email]);
+    }
+
+    /**
+     * Create a webhook that notifies the platform when a meeting ends
+     *
+     * @param string $meeting_number number of the meeting, the same for all its instances
+     * @param string $host_email e-mail of the host of the meeting
+     * @param string $target_url where Webex sends the notifications
+     * @param string $secret key with which Webex signs the notifications
+     * @return string id of the webhook
+     * @throws Exception
+     */
+    public function createMeetingEndedWebhook(string $meeting_number, string $host_email,
+                                              string $target_url, string $secret) : string
+    {
+        $webhook = $this->request('POST', '/webhooks', ['json' => [
+            'name' => "Open eClass meeting $meeting_number",
+            'targetUrl' => $target_url,
+            'resource' => 'meetings',
+            'event' => 'ended',
+            'filter' => "meetingNumber=$meeting_number&hostEmail=$host_email", // not URL-encoded, as Webex expects
+            'secret' => $secret,
+            'ownedBy' => 'org', // otherwise only meetings of the Service App itself are notified
+        ]]);
+        if (empty($webhook->id)) {
+            throw new Exception('No webhook id in Webex response');
+        }
+        return $webhook->id;
+    }
+
+    /**
+     * Delete a webhook. A webhook that no longer exists is not an error.
+     *
+     * @param string $webhook_id as returned by createMeetingEndedWebhook()
+     * @throws Exception
+     */
+    public function deleteWebhook(string $webhook_id) : void
+    {
+        try {
+            $this->request('DELETE', "/webhooks/$webhook_id", []);
+        } catch (Exception $e) {
+            if ($e->getCode() != 404) {
+                throw $e;
+            }
+        }
+    }
+
+    /**
+     * Check the signature of a webhook notification
+     *
+     * @param string $body the notification, as received
+     * @param string $signature the X-Spark-Signature header
+     * @param string $secret as given to createMeetingEndedWebhook()
+     */
+    public static function isValidWebhookSignature(string $body, string $signature, string $secret) : bool
+    {
+        return $signature !== '' && hash_equals(hash_hmac('sha1', $body, $secret), $signature);
+    }
+
+    /**
      * Convert tc_session fields to the corresponding Webex meeting fields
+     *
+     * @param string $host_email e-mail of the host of the meeting
+     * @param array $session as in createMeeting()
      */
     private function meetingFields(string $host_email, array $session) : array
     {
@@ -285,23 +396,58 @@ class Repository
     }
 
     /**
+     * @param string $method HTTP method
+     * @param string $path path of the resource, relative to API_URL
+     * @param array $options Guzzle request options
      * @throws Exception with the HTTP status as its code
      */
     private function request(string $method, string $path, array $options) : ?object
     {
+        return json_decode($this->rawRequest($method, self::API_URL . $path, $options)->getBody()->getContents());
+    }
+
+    /**
+     * Get all items of a list, following the links to its further pages
+     *
+     * @param string $path path of the list, relative to API_URL
+     * @param array $query query parameters
+     * @throws Exception with the HTTP status as its code
+     */
+    private function getAllItems(string $path, array $query) : array
+    {
+        $items = [];
+        $url = self::API_URL . $path . '?' . http_build_query($query + ['max' => 100]);
+        for ($pages = 0; $url && $pages < 100; $pages++) {
+            $response = $this->rawRequest('GET', $url, []);
+            $items = array_merge($items, json_decode($response->getBody()->getContents())->items ?? []);
+            // further pages are linked in the header: <url>; rel="next"
+            $url = preg_match('/<([^>]+)>;\s*rel="next"/', $response->getHeaderLine('Link'), $m) ? $m[1] : '';
+        }
+        return $items;
+    }
+
+    /**
+     * @param string $method HTTP method
+     * @param string $url full URL of the resource
+     * @param array $options Guzzle request options
+     * @throws Exception with the HTTP status as its code
+     */
+    private function rawRequest(string $method, string $url, array $options) : ResponseInterface
+    {
         $options['headers'] = ['Authorization' => 'Bearer ' . $this->getAccessToken()];
         $options['timeout'] = self::REQUEST_TIMEOUT;
         try {
-            $response = $this->client->request($method, self::API_URL . $path, $options);
+            return $this->client->request($method, $url, $options);
         } catch (GuzzleException $e) {
             throw $this->apiException($e);
         }
-        return json_decode($response->getBody()->getContents());
     }
 
     /**
      * Get an exception with a short description of a failed request, including the
      * tracking id needed by Webex support, and the HTTP status (0 if none) as its code
+     *
+     * @param GuzzleException $e as thrown by the HTTP client
      */
     private function apiException(GuzzleException $e) : Exception
     {
