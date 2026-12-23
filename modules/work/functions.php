@@ -3275,8 +3275,9 @@ function submit_grades($grades_id, $grades, $email = false) {
  * @brief submit grade and comment for student submission
  * @param type $args
  */
-function submit_grade_reviews($args) {
-    global $langGrades, $course_id, $course_code, $unit, $langFormErrors;
+function submit_grade_reviews($args): void
+{
+    global $langGrades, $course_id, $course_code, $unit, $langFormErrors, $uid;
 
     $id = $args['assignment'];//assignment=id_ergasias exei topotheththei ws pedio hidden sto grade_edit_review
     $rubric = Database::get()->querySingle("SELECT * FROM rubric as a JOIN assignment as b WHERE b.course_id = ?d AND a.id = b.grading_scale_id AND b.id = ?d", $course_id, $id);
@@ -3302,8 +3303,8 @@ function submit_grade_reviews($args) {
         $comment = $args['comments'];
         Database::get()->query("UPDATE assignment_grading_review
                                     SET grade = ?f, comments =?s, date_submit = " . DBHelper::timeAfter() . ", rubric_scales = ?s
-                                    WHERE id = ?d",
-                            $grade, $comment, $grade_rubric, $sid);
+                                    WHERE id = ?d AND users_id = ?d",
+                            $grade, $comment, $grade_rubric, $sid, $uid);
 
         Session::flash('message', $langGrades);
         Session::flash('alert-class', 'alert-success');
