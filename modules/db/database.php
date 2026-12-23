@@ -18,7 +18,7 @@
  *
  */
 
-define("DB_TYPE", "MYSQL");
+define('DB_TYPE', 'MYSQL');
 
 require_once 'dbhelper.php';
 require_once realpath(dirname(__FILE__)) . '/../admin/debug.php';
@@ -47,17 +47,17 @@ final class Database {
     private static $CORE_DB_TAG = "::CORE DB::";
 
     /**
-     *
-     * @var Hash map to store various databases
+     * @var Database[] Active database connections. Array key is database name
      */
     private static $dbs = array();
 
     /**
      * Get a database with a specific name. It might throw an exception, if the database does not exist.
-     * @param type $dbase The name of the database. Could be missing (or null) for the default database.
-     * @return Database|null The database object
+     * @param string|null $dbase The name of the database. Could be missing (or null) for the default database.
+     * @return Database The database object
+     * @throws Exception if the connection fails
      */
-    public static function get($dbase = null) {
+    public static function get($dbase = null): Database {
         global $mysqlServer, $mysqlUser, $mysqlPassword, $mysqlMainDb;
         if (is_null($dbase)) {
             $dbase = $mysqlMainDb;
@@ -78,18 +78,19 @@ final class Database {
      *
      * In case the database is needed again, a new conenction will be created, thus it is safe to
      * use this function.
-     * @param Database $dbase The name of the database
+     * @param string $dbase The name of the database
      */
-    public static function forget($dbase) {
+    public static function forget($dbase): void {
         unset(self::$dbs[$dbase]);
     }
 
     /**
      * Get a Database object which does not point to a specific database.
      * This is useful to perform DBMS queries, such as creating/destroying a database.
-     * @return Database|null The database object
+     * @return Database The database object
+     * @throws Exception if the connection fails
      */
-    public static function core() {
+    public static function core(): Database {
         return Database::get(Database::$CORE_DB_TAG);
     }
 
@@ -104,6 +105,7 @@ final class Database {
      * @param string $dbase
      * @param string $user
      * @param string $password
+     * @throws Exception if the connection fails
      */
     public function __construct($server, $dbase, $user, $password) {
         try {
@@ -134,29 +136,29 @@ final class Database {
     /** This is a transactional version of queryNT.
      *
      * @param string $statement a non-empty string forming the prepared function: use ? for variables bound to this statement
-     * @param function $callback_error An *optional* argument with a callback function in case error trapping is required.
+     * @param callable $callback_error An *optional* argument with a callback function in case error trapping is required.
      * If the second argument is a callable, then this argument is handled as an error callback. If it is any other type (including null), then it is passed as a binding argument.
-     * @param anytype $argument... A variable argument list of each binded argument
-     * @return DBResult Result of this query
+     * @param mixed ...$arguments A variable argument list of each binded argument
+     * @return DBResult|null Result of this query, null on error
      */
-    public function query($statement) {
+    public function query($statement): ?DBResult {
         return $this->queryI(func_get_args(), true);
     }
 
     /** This is a non-transactional version of query.
      *
      * @param string $statement a non-empty string forming the prepared function: use ? for variables bound to this statement
-     * @param function $callback_error An *optional* argument with a callback function in case error trapping is required.
+     * @param callable $callback_error An *optional* argument with a callback function in case error trapping is required.
      * If the second argument is a callable, then this argument is handled as an error callback. If it is any other type (including null), then it is passed as a binding argument.
-     * @param anytype $argument... A variable argument list of each binded argument
+     * @param mixed ...$arguments A variable argument list of each binded argument
      * @deprecated
-     * @return int Last inserted ID
+     * @return DBResult|null Result of this query, null on error
      */
-    private function queryNT($statement) {
+    private function queryNT($statement): ?DBResult {
         return $this->queryI(func_get_args(), false);
     }
 
-    private function queryI($args, $transactional) {
+    private function queryI($args, $transactional): ?DBResult {
         $statement = $args[0];
         $offset = 1;
         $callback_error = $this->findErrorCallback($args, $offset);
@@ -166,29 +168,32 @@ final class Database {
     /** This is a transactional version of queryFuncNT.
      *
      * @param string $statement a non-empty string forming the prepared function: use ? for variables bound to this statement
-     * @param function $callback_function A function which as first argument gets an object constructed by each row of the result set. Can be null
-     * @param function $callback_error An *optional* argument with a callback function in case error trapping is required.
+     * @param callable $callback_function A function which as first argument gets an object constructed by each row of the result set. Can be null
+     * @param callable $callback_error An *optional* argument with a callback function in case error trapping is required.
      * If the third argument is a callable, then this argument is handled as an error callback. If it is any other type (including null), then it is passed as a binding argument.
-     * @param anytype $argument... A variable argument list of each binded argument
+     * @param mixed ...$arguments A variable argument list of each binded argument
+     * @return DBResult|null affectedRows is the number of rows passed to the callback function before it returned
+     * true, if it did; null on error, or if there is no callback function
      */
-    public function queryFunc($statement, $callback_function) {
+    public function queryFunc($statement, $callback_function): ?DBResult {
         return $this->queryFuncI(func_get_args(), true);
     }
 
     /** This is a non-transactional version of queryFunc.
      *
      * @param string $statement a non-empty string forming the prepared function: use ? for variables bound to this statement
-     * @param function $callback_function A function which as first argument gets an object constructed by each row of the result set. Can be null
-     * @param function $callback_error An *optional* argument with a callback function in case error trapping is required.
+     * @param callable $callback_function A function which as first argument gets an object constructed by each row of the result set. Can be null
+     * @param callable $callback_error An *optional* argument with a callback function in case error trapping is required.
      * If the third argument is a callable, then this argument is handled as an error callback. If it is any other type (including null), then it is passed as a binding argument.
      * @deprecated
-     * @param anytype $argument... A variable argument list of each binded argument
+     * @param mixed ...$arguments A variable argument list of each binded argument
+     * @return DBResult|null as in queryFunc()
      */
-    private function queryFuncNT($statement, $callback_function) {
+    private function queryFuncNT($statement, $callback_function): ?DBResult {
         return $this->queryFuncI(func_get_args(), false);
     }
 
-    private function queryFuncI($args, $transactional) {
+    private function queryFuncI($args, $transactional): ?DBResult {
         $statement = $args[0];
         $callback_function = $args[1];
         $offset = 2;
@@ -199,29 +204,29 @@ final class Database {
     /** This is a transactional version of queryArrayNT.
      *
      * @param string $statement a non-empty string forming the prepared function: use ? for variables bound to this statement
-     * @param function $callback_error An *optional* argument with a callback function in case error trapping is required.
+     * @param callable $callback_error An *optional* argument with a callback function in case error trapping is required.
      * If the second argument is a callable, then this argument is handled as an error callback. If it is any other type (including null), then it is passed as a binding argument.
-     * @param anytype $argument... A variable argument list of each binded argument
-     * @return array An array of all objects as a result of this statement
+     * @param mixed ...$arguments A variable argument list of each binded argument
+     * @return array|null An array of all objects as a result of this statement, null on error
      */
-    public function queryArray($statement) {
+    public function queryArray($statement): ?array {
         return $this->queryArrayI(func_get_args(), true);
     }
 
     /** This is a non-transactional version of queryArray.
      *
      * @param string $statement a non-empty string forming the prepared function: use ? for variables bound to this statement
-     * @param function $callback_error An *optional* argument with a callback function in case error trapping is required.
+     * @param callable $callback_error An *optional* argument with a callback function in case error trapping is required.
      * If the second argument is a callable, then this argument is handled as an error callback. If it is any other type (including null), then it is passed as a binding argument.
-     * @param anytype $argument... A variable argument list of each binded argument
+     * @param mixed ...$arguments A variable argument list of each binded argument
      * @deprecated
-     * @return array An array of all objects as a result of this statement
+     * @return array|null An array of all objects as a result of this statement, null on error
      */
-    private function queryArrayNT($statement) {
+    private function queryArrayNT($statement): ?array {
         return $this->queryArrayI(func_get_args(), false);
     }
 
-    private function queryArrayI($args, $transactional) {
+    private function queryArrayI($args, $transactional): ?array {
         $statement = $args[0];
         $offset = 1;
         $callback_error = $this->findErrorCallback($args, $offset);
@@ -231,36 +236,36 @@ final class Database {
     /** This is a transactional version of querySingleNT.
      *
      * @param string $statement a non-empty string forming the prepared function: use ? for variables bound to this statement
-     * @param function $callback_error An *optional* argument with a callback function in case error trapping is required.
+     * @param callable $callback_error An *optional* argument with a callback function in case error trapping is required.
      * If the second argument is a callable, then this argument is handled as an error callback. If it is any other type (including null), then it is passed as a binding argument.
-     * @param anytype $argument... A variable argument list of each binded argument
-     * @return array A single object as a result of this statement
+     * @param mixed ...$arguments A variable argument list of each binded argument
+     * @return object|false|null The first row as an object, false if there is none, null on error
      */
-    public function querySingle($statement) {
+    public function querySingle($statement): object|false|null {
         return $this->querySingleI(func_get_args(), true);
     }
 
     /** This is a non-transactional version of querySingle.
      *
      * @param string $statement a non-empty string forming the prepared function: use ? for variables bound to this statement
-     * @param function $callback_error An *optional* argument with a callback function in case error trapping is required.
+     * @param callable $callback_error An *optional* argument with a callback function in case error trapping is required.
      * If the second argument is a callable, then this argument is handled as an error callback. If it is any other type (including null), then it is passed as a binding argument.
-     * @param anytype $argument... A variable argument list of each binded argument
+     * @param mixed ...$arguments A variable argument list of each binded argument
      * @deprecated
-     * @return array A single object as a result of this statement
+     * @return object|false|null as in querySingle()
      */
-    private function querySingleNT($statement) {
+    private function querySingleNT($statement): object|false|null {
         return $this->querySingleI(func_get_args(), false);
     }
 
-    private function querySingleI($args, $transactional) {
+    private function querySingleI($args, $transactional): object|false|null {
         $statement = $args[0];
         $offset = 1;
         $callback_error = $this->findErrorCallback($args, $offset);
         return $this->queryImpl($statement, $transactional, null, $callback_error, Database::$REQ_OBJECT, array_slice($args, $offset));
     }
 
-    private function findErrorCallback($arguments, &$offset) {
+    private function findErrorCallback($arguments, &$offset): ?callable {
         if ($arguments && count($arguments) > $offset) {
             $funcTest = $arguments[$offset];
             if (is_object($funcTest) && is_callable($funcTest)) {
@@ -271,12 +276,12 @@ final class Database {
         return null;
     }
 
-    private function queryImpl($statement, $isTransactional, $callback_fetch, $callback_error, $requestType, $variables) {
+    private function queryImpl($statement, $isTransactional, $callback_fetch, $callback_error, $requestType, $variables): array|object|false|null {
         $init_time = microtime(true);
         $backtrace_entry = debug_backtrace();
         $backtrace_info = $backtrace_entry[2];
 
-        $isTransactional &=!$this->dbh->inTransaction();
+        $isTransactional &= !$this->dbh->inTransaction();
         if (is_null($statement) || !is_string($statement) || empty($statement))
             return $this->errorFound($callback_error, $isTransactional, "First parameter of query should be a non-empty string; found " . gettype($statement), null, $statement, $init_time, $backtrace_info);
         if (!is_callable($callback_fetch) && !is_null($callback_fetch))
@@ -299,7 +304,7 @@ final class Database {
         /* Construct actual statement */
         $statement_parts = explode("?", $statement);
         $variable_size = count($statement_parts) - 1;   // Do not take into account first part
-        $variable_types = array($variable_size);
+        $variable_types = array();
         if ($variable_size < count($variables)) {
             Database::dbg("Provided variables are more than the required statement fields", $statement, $init_time, $backtrace_info, Debug::ERROR);
         } else if ($variable_size > count($variables)) {
@@ -365,7 +370,7 @@ final class Database {
         /* Bind values - with type safety and '?' notation  */
         for ($i = 0; $i < $variable_size; $i++) {
             if (!$stm->bindValue($i + 1, $variables[$i], $variable_types[$i]))
-                $this->errorFound($callback_error, $isTransactional, "Unable to bind boolean parameter'$variables[$i]' with type $variable_types[$i] at location #$i", $stm->errorInfo(), $statement, $init_time, $backtrace_info, false);
+                $this->errorFound($callback_error, $isTransactional, "Unable to bind boolean parameter '$variables[$i]' with type $variable_types[$i] at location #$i", $stm->errorInfo(), $statement, $init_time, $backtrace_info, false);
         }
 
         /* Execute statement */
@@ -412,11 +417,11 @@ final class Database {
      * @param callable $function The code inside this function will be called
      *  when the database is in transactional state. If this method returns
      * anything but 0, then the transaction is rollbacked.
-     * @return boolean true, if the transaction was successful
+     * @return bool true, if the transaction was successful
      * @throws Exception if an error occured while running; the transaction will
      *  be rolled back if required
      */
-    public function transaction($function) {
+    public function transaction($function): bool {
         $status = Database::TRANSACTION_ERROR;
         if (is_callable($function)) {
             $needsTransaction = !$this->dbh->inTransaction();
@@ -448,15 +453,15 @@ final class Database {
      * Run a function while holding a named lock, so that it doesn't run in parallel with
      * other code holding the same lock, in this or another request. The lock is released
      * when the function returns or throws, and anyway when the connection closes.
-     * @param string $name name of the lock, unique within this database (up to 64 characters
+     * @param string $name Name of the lock, unique within this database (up to 64 characters
      *  together with the database name)
-     * @param int $timeout seconds to wait for the lock
-     * @param callable $function the code to run while holding the lock
-     * @return mixed what the function returns
+     * @param int $timeout Seconds to wait for the lock
+     * @param callable $function The code to run while holding the lock
+     * @return mixed What the function returns
      * @throws Exception if the lock could not be acquired within the timeout, or what the
      *  function throws
      */
-    public function withLock(string $name, int $timeout, callable $function) {
+    public function withLock(string $name, int $timeout, callable $function): mixed {
         $lock = $this->querySingle("SELECT GET_LOCK(CONCAT(DATABASE(), '.', ?s), ?d) AS acquired", $name, $timeout);
         if (!$lock || !$lock->acquired) {
             throw new Exception("Timeout while waiting for lock $name");
@@ -472,14 +477,14 @@ final class Database {
      * Return an object with server information
      * @return DatabaseAttributes attributes object
      */
-    public function attributes() {
+    public function attributes(): DatabaseAttributes {
         if (!$this->attribute) {
             $this->attribute = new DatabaseAttributes($this->dbh);
         }
         return $this->attribute;
     }
 
-    private function errorFound($callback_error, $isTransactional, $error_msg, $pdo_error, $statement, $init_time, $backtrace_info, $close_transaction = true) {
+    private function errorFound($callback_error, $isTransactional, $error_msg, $pdo_error, $statement, $init_time, $backtrace_info, $close_transaction = true): null {
         if ($callback_error && is_callable($callback_error))
             $callback_error($error_msg);
         if ($close_transaction && $isTransactional && $this->dbh->inTransaction())
@@ -495,7 +500,7 @@ final class Database {
     /**
      * Private function to call master Debug object
      */
-    private static function dbg($message, $statement, $init_time, $backtrace_info, $level = Debug::ERROR) {
+    private static function dbg($message, $statement, $init_time, $backtrace_info, $level = Debug::ERROR): void {
         $statement_pure = str_replace(array("\n", "\r", "\t"), array("", "", ""), $statement);
         Debug::message($message . ", \tstatement:\"$statement_pure\", \telapsed:" . (microtime(true) - floatval($init_time)), $level, $backtrace_info['file'], $backtrace_info['line']);
     }
@@ -510,51 +515,51 @@ class DatabaseAttributes {
         $this->dbh = $dbh;
     }
 
-    function autocommit() {
+    function autocommit(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_AUTOCOMMIT);
     }
 
-    function textCase() {
+    function textCase(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_CASE);
     }
 
-    function clientVersion() {
+    function clientVersion(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_CLIENT_VERSION);
     }
 
-    function connectionStatus() {
+    function connectionStatus(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_CONNECTION_STATUS);
     }
 
-    function driverName() {
+    function driverName(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_DRIVER_NAME);
     }
 
-    function errorMode() {
+    function errorMode(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_ERRMODE);
     }
 
-    function oracleNulls() {
+    function oracleNulls(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_ORACLE_NULLS);
     }
 
-    function persistent() {
+    function persistent(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_PERSISTENT);
     }
 
-    function prefech() {
+    function prefetch(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_PREFETCH);
     }
 
-    function serverInfo() {
+    function serverInfo(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_SERVER_INFO);
     }
 
-    function serverVersion() {
+    function serverVersion(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_SERVER_VERSION);
     }
 
-    function timeout() {
+    function timeout(): mixed {
         return $this->dbh->getAttribute(PDO::ATTR_TIMEOUT);
     }
 
