@@ -5395,7 +5395,7 @@ function display_leaderboard_accordion($points_game_id): void
                 </div>
                 <div class='lb-level-wrap'>
                     $badge_html
-                    <span class='lb-level-text'>q($level_text)</span>
+                    <span class='lb-level-text'>".q($level_text)."</span>
                 </div>
                 <div class='lb-points-wrap'>
                     <div class='lb-points-val'>$points_html</div>
@@ -6016,82 +6016,6 @@ function criteria_with_operators() {
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function display_user_points_game_details($points_game_id, $user_id) {
     global $tool_content, $langNoUserActivity, $langPoints, $langDescription, $langLevel,
            $langAttendanceActivity, $langRubricCrit, $head_content;
@@ -6110,7 +6034,7 @@ function display_user_points_game_details($points_game_id, $user_id) {
             <div class='col-12'>
                 <div class='card rounded-3 mb-3' style='background-color: #fdfdfd;'>
                     <div class='card-body p-3'>
-                        <h2 class='text-heading-h3 mb-3' style='color:#1f2937;'><i class='fa fa-info-circle me-2'></i>q($element_title)</h2>
+                        <h2 class='text-heading-h3 mb-3' style='color:#1f2937;'><i class='fa fa-info-circle me-2'></i>".q($element_title)."</h2>
                         <div class='d-flex justify-content-between align-items-center py-2'>
                             <div class='fw-bold' style='color: #4b5563;'><i class='fa-solid fa-star me-2' style='color: #2563eb;'></i>$langPoints</div>
                             <div style='color: #4b5563;'>".$user_progress['current_points']."</div>
