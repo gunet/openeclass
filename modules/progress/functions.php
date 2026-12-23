@@ -6217,7 +6217,7 @@ function display_user_points_game_details($points_game_id, $user_id) {
                         }
                         $criteria_html = $criteria_text ? "<div class='progress-activity-criteria'>$criteria_text</div>" : "";
                         $date_str = format_locale_date(strtotime($user_criterion->created));
-                        $points_awarded = $user_criterion->points;
+                        $points_awarded = $user_criterion->points_awarded;
 
                         $tool_content .= "
                             <div class='col'>
