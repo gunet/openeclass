@@ -99,6 +99,8 @@ if ($q) {
     $data['privilege'] = $q->privilege;
 }
 
+$ai_modules = Database::get()->querySingle("SELECT COUNT(*) as cnt FROM ai_modules WHERE ai_provider_id = ?d", 0)->cnt;
+
 if ($data['userdata']) {
     $auth = array_search($data['userdata']->password, $auth_ids);
     if (!$auth) {
@@ -129,7 +131,7 @@ if ($data['userdata']) {
                     'url' => 'ai_provider.php',
                     'icon' => 'fa-solid fa-robot',
                     'level' => 'primary-label',
-                    'show' => $is_user_teacher && get_config('ai_user_keys', 1)),
+                    'show' => $is_user_teacher && get_config('ai_user_keys', 1) && $ai_modules >= 1),
                 array('title' => "$langNotifyActions $langsOfCourses",
                     'url' => "emailunsubscribe.php",
                     'icon' => 'fa-envelope',
