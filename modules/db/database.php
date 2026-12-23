@@ -445,6 +445,30 @@ final class Database {
     }
 
     /**
+     * Run a function while holding a named lock, so that it doesn't run in parallel with
+     * other code holding the same lock, in this or another request. The lock is released
+     * when the function returns or throws, and anyway when the connection closes.
+     * @param string $name name of the lock, unique within this database (up to 64 characters
+     *  together with the database name)
+     * @param int $timeout seconds to wait for the lock
+     * @param callable $function the code to run while holding the lock
+     * @return mixed what the function returns
+     * @throws Exception if the lock could not be acquired within the timeout, or what the
+     *  function throws
+     */
+    public function withLock(string $name, int $timeout, callable $function) {
+        $lock = $this->querySingle("SELECT GET_LOCK(CONCAT(DATABASE(), '.', ?s), ?d) AS acquired", $name, $timeout);
+        if (!$lock || !$lock->acquired) {
+            throw new Exception("Timeout while waiting for lock $name");
+        }
+        try {
+            return $function();
+        } finally {
+            $this->querySingle("SELECT RELEASE_LOCK(CONCAT(DATABASE(), '.', ?s)) AS released", $name);
+        }
+    }
+
+    /**
      * Return an object with server information
      * @return DatabaseAttributes attributes object
      */
