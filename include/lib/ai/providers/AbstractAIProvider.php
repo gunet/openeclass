@@ -74,6 +74,17 @@ abstract class AbstractAIProvider implements AIProviderInterface {
     abstract protected function formatQuestionsResponse(array $apiResponse, array $options): array;
 
     /**
+     * Get the models the configured API key can use, asking the provider's API
+     * where the provider supports it. Falls back to the built-in list.
+     *
+     * @return array Model ids mapped to display names
+     * @throws Exception On API errors
+     */
+    public function fetchAvailableModels(): array {
+        return $this->getAvailableModels();
+    }
+
+    /**
      * Generate questions from content
      *
      * @param string $content Source content

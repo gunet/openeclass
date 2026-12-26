@@ -53,7 +53,8 @@ if (isset($_POST['submit'])) {
 
         Session::flash('message', $langPassChanged);
         Session::flash('alert-class', 'alert-success');
-        redirect_to_home_page('main/portfolio.php');
+        // An app login waiting for this step continues (modules/auth/oauth_authorize.php).
+        redirect_to_home_page(\OpenEclass\Api\Services\AppSessions::pendingAuthorization() ?? 'main/portfolio.php');
     } else {
         Session::flashPost()->Messages($langFormErrors)->Errors($v->errors());
         redirect_to_home_page('modules/auth/password_change.php');

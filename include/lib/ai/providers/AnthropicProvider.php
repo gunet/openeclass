@@ -63,6 +63,24 @@ class AnthropicProvider extends AbstractAIProvider {
     }
 
     /**
+     * Get the models the configured API key can use, straight from the Models API
+     */
+    public function fetchAvailableModels(): array {
+        if (empty($this->apiKey)) {
+            return $this->getAvailableModels();
+        }
+
+        $response = $this->makeApiRequest($this->getModelsEndpoint() . '?limit=100', [], 'GET');
+        $models = [];
+        foreach ($response['data'] ?? [] as $model) {
+            if (!empty($model['id'])) {
+                $models[$model['id']] = $model['display_name'] ?? $model['id'];
+            }
+        }
+        return $models;
+    }
+
+    /**
      * Claude models read PDF files sent as a document content block
      */
     public function supportsDocumentInput(): bool {

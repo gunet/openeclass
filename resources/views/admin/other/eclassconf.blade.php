@@ -780,6 +780,12 @@
                                                         {{ trans('lang_enable_mobileapi') }}
                                                     </label>
                                                 </div>
+                                                <div class='form-group mt-3 mb-3'>
+                                                    <label for='api_session_idle_days' class='col-sm-12 control-label-notes'>{{ trans('langApiSessionIdleDays') }}:</label>
+                                                    <div class='col-sm-12'>
+                                                        <input class='form-control form-control-admin' type='number' min='1' name='api_session_idle_days' id='api_session_idle_days' value='{{ $api_session_idle_days }}'>
+                                                    </div>
+                                                </div>
                                                 <div class='checkbox'>
                                                     <label class='label-container' aria-label="{{ trans('langSelect') }}">
                                                         <input id='social_sharing_links' type='checkbox' name='enable_social_sharing_links' value='1' {{ $cbox_enable_social_sharing_links }}>

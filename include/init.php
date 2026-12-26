@@ -294,6 +294,18 @@ if ($uid and !isset($_GET['logout']) and !$is_power_user and get_config('double_
     }
 }
 
+// A WebView session opened from an API v2 app login (modules/auth/handoff.php)
+// ends with that login: logout, password change, expired account. The app
+// catches the session-expired page and asks for a fresh one.
+if ($uid and isset($_SESSION['api_app_session']) and !defined('API_HANDOFF')
+        and !OpenEclass\Api\Services\AppSessions::activeUser((int) $_SESSION['api_app_session'])) {
+    foreach (array_keys($_SESSION) as $key) {
+        unset($_SESSION[$key]);
+    }
+    session_regenerate_id(true);
+    redirect_to_home_page('modules/mobile/msession_expired.php?return=' . urlencode($urlServer . ltrim(substr($_SERVER['REQUEST_URI'], strlen($urlAppend)), '/')));
+}
+
 if (($upgrade_begin = get_config('upgrade_begin'))) {
     if (!defined('UPGRADE')) {
         Session::Messages(sprintf($langUpgradeInProgress, format_time_duration(time() - $upgrade_begin)), 'alert-warning');
@@ -321,7 +333,7 @@ if (isset($require_login) and $require_login and ! $uid) {
     // Mobile app WebView: a session that expired while a page was open would otherwise show the web
     // "session lost" message, unrelated to the app flow. Redirect to the session-expired sentinel so
     // the app can silently refresh the session and return the user to the same page.
-    if (isset($_SERVER['HTTP_USER_AGENT']) and str_contains($_SERVER['HTTP_USER_AGENT'], 'eClassMobileApp')) {
+    if (is_mobile_app_webview()) {
         redirect_to_home_page('modules/mobile/msession_expired.php?return=' . urlencode($urlServer . ltrim($_SERVER['REQUEST_URI'], '/')));
     }
     $toolContent_ErrorExists = $langSessionIsLost;

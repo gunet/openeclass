@@ -49,20 +49,32 @@ class AIService {
      * @brief Find the provider for an AI module in the current course.
      * The module must be enabled for the course. An institutional provider that
      * covers one of the course's hierarchy nodes is preferred; otherwise the
-     * current user's own provider is used, if they have one.
+     * current user's own provider is used, if they have one -- except for the
+     * AI assistants, whose requests come from no user (GET /api/v2/ai/providers).
      * @param int $ai_module_id
      * @return object|null ai_providers or ai_user_provider row
      */
     public function getModuleProviderConfig(int $ai_module_id): ?object {
+        return self::resolveModuleProvider($ai_module_id, $this->courseId, $this->userId);
+    }
+
+    /**
+     * @brief getModuleProviderConfig() for a given course and user, without
+     * building an AIService (which instantiates the enabled providers).
+     * @param int $ai_module_id
+     * @param int|null $course_id
+     * @param int|null $user_id
+     * @return object|null ai_providers or ai_user_provider row
+     */
+    public static function resolveModuleProvider(int $ai_module_id, ?int $course_id, ?int $user_id = null): ?object {
         $q = Database::get()->queryArray("SELECT ai_modules.id AS ai_module, all_courses, ai_providers.*
                     FROM ai_modules
                     LEFT JOIN ai_providers ON ai_modules.ai_provider_id = ai_providers.id
                     WHERE ai_module_id = ?d
                     ORDER BY ai_modules.id", $ai_module_id);
-
-        $q = array_filter($q, function ($row) {
+        $q = array_filter($q, function ($row) use ($course_id) {
             return $row->all_courses or
-                Database::get()->querySingle("SELECT 1 FROM ai_courses WHERE course_id = ?d AND ai_module = ?d", $this->courseId, $row->ai_module);
+                Database::get()->querySingle("SELECT 1 FROM ai_courses WHERE course_id = ?d AND ai_module = ?d", $course_id, $row->ai_module);
         });
 
         if (!$q) {
@@ -71,8 +83,11 @@ class AIService {
         $institutional = array_filter($q, function ($row) {
             return $row->id and $row->enabled;
         });
-        return self::selectProviderForCourse($institutional, $this->courseId)
-            ?? self::getUserProviderConfig($this->userId);
+        $config = self::selectProviderForCourse($institutional, $course_id);
+        if ($config or in_array($ai_module_id, AI_ASSISTANT_MODULES)) {
+            return $config;
+        }
+        return self::getUserProviderConfig($user_id);
     }
 
     /**
@@ -340,14 +355,16 @@ class AIService {
     public static function getAIServices(): array {
 
         global $langExercises, $langQuestionPool, $langEvaluationFreeText,
-               $langCourseCreate, $langSyllabus, $langQuestionnaire,
-               $langAITextGenerator, $langAiThemeCreator, $langAiImageGenerator,
+               $langCourseCreate, $langSyllabus, $langChatbotHomepage, $langChatbotCourse,
+               $langQuestionnaire, $langAITextGenerator, $langAiThemeCreator, $langAiImageGenerator,
                $langLearningPaths, $langAIScormGenerator;
 
         return [
             AI_MODULE_QUESTION_POOL => "$langExercises - $langQuestionPool",
             AI_MODULE_FREE_TEXT_EVALUATION => "$langExercises - $langEvaluationFreeText",
             AI_MODULE_CREATE_COURSE => "$langCourseCreate - $langSyllabus (syllabus)",
+            AI_MODULE_CHATBOT_HOMEPAGE => $langChatbotHomepage,
+            AI_MODULE_CHATBOT_COURSE => $langChatbotCourse,
             AI_MODULE_QUESTIONNAIRE => $langQuestionnaire,
             AI_MODULE_TEXT_GENERATOR => $langAITextGenerator,
             AI_MODULE_THEME_CREATOR => $langAiThemeCreator,

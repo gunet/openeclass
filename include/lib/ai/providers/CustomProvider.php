@@ -47,6 +47,13 @@ class CustomProvider extends OpenAIProvider {
     }
 
     /**
+     * Custom endpoints take the model name as typed by the administrator
+     */
+    public function fetchAvailableModels(): array {
+        return $this->getAvailableModels();
+    }
+
+    /**
      * Check if Custom AI service is healthy and reachable
      */
     public function isHealthy(): bool {

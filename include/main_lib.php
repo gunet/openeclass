@@ -1214,7 +1214,7 @@ function mailto($address, $alternative = '(e-mail address hidden)') {
     if (empty($address)) {
         return '&nbsp;';
     } else {
-        $prog = urlenc("var a='" . urlenc(str_replace('@', '&#64;', q($address))) .
+        $prog = urlenc("var a='" . urlenc(str_replace('@', '&#64;', $address)) .
                 "';document.write('<a href=\"mailto:'+unescape(a)+'\">'+unescape(a)+'</a>');");
         return "<script type='text/javascript'>eval(unescape('" .
                 q($prog) . "'));</script><noscript>" . q($alternative) . "</noscript>";
@@ -1292,6 +1292,20 @@ function format_bytesize($kbytes, $dec_places = 2) {
 
 function is_javascript_enabled() {
     return isset($_COOKIE['javascriptEnabled']) and $_COOKIE['javascriptEnabled'];
+}
+
+/**
+ * Whether the request comes from a mobile app WebView: its User-Agent carries
+ * the eClassMobileApp marker, or it was logged in through an API v2 hand-off
+ * (modules/auth/handoff.php), which leaves the eclass_app_webview cookie.
+ * Such a WebView whose session has expired is sent to the session-expired page
+ * the app catches, instead of the web login page.
+ *
+ * @return bool
+ */
+function is_mobile_app_webview() {
+    return str_contains($_SERVER['HTTP_USER_AGENT'] ?? '', 'eClassMobileApp')
+        || isset($_COOKIE['eclass_app_webview']);
 }
 
 // Check if we can display activation link (e.g. module_id is one of our modules)
@@ -5791,8 +5805,8 @@ function load_lang_strings(string $lang, array $strings) : array {
 
     //add global variables to suppress warnings for undefined variables in messages.inc.php files
     $siteName = $GLOBALS['siteName'];
-    $InstitutionUrl = $GLOBALS['InstitutionUrl'];
-    $Institution = $GLOBALS['Institution'];
+    $InstitutionUrl = $GLOBALS['InstitutionUrl']??'';
+    $Institution = $GLOBALS['Institution']??'';
 
     $arr = array();
 

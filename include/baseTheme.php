@@ -101,7 +101,7 @@ if (isset($toolContent_ErrorExists)) {
         // Mobile app WebView: a session that expired while a page was open would otherwise show the web
         // "session lost" message, unrelated to the app flow. Redirect to the session-expired sentinel so
         // the app can silently refresh the session and return the user to the same page.
-        if (isset($_SERVER['HTTP_USER_AGENT']) and str_contains($_SERVER['HTTP_USER_AGENT'], 'eClassMobileApp')) {
+        if (is_mobile_app_webview()) {
             redirect_to_home_page('modules/mobile/msession_expired.php?return=' . urlencode($urlServer . ltrim($_SERVER['REQUEST_URI'], '/')));
             exit();
         }
@@ -305,6 +305,18 @@ function view($view_file, $view_data = array())
         </script>
         ";
     }
+
+    // Chatbot embed: the course assistant where it is enabled for the course,
+    // otherwise the public general assistant (each renders only when configured).
+    require_once 'include/lib/ai/chatbotEmbed.php';
+    $chatbot_script = '';
+    if ($course_id and $uid) {
+        $chatbot_script = chatbot_course_embed_script($course_id, $uid, $currentCourseName ?? '');
+    }
+    if ($chatbot_script === '') {
+        $chatbot_script = chatbot_general_embed_script($language);
+    }
+    $head_content .= $chatbot_script;
 
     //Check if auth refers to cas or shibboleth and others available auth_ids are disabled.
     $authCase = 0;

@@ -200,7 +200,6 @@ function lessonToolsMenu(bool $rich=true): array
                     if ($new_msgs != 0) {
                         $sideMenuText[] = '<b>' . q($modules[$mid]['title']) .
                             " $mail_status<span tabindex='0' class='badge Neutral-900-bg new-badge-item rounded-circle float-end d-flex justify-content-center align-items-center'>$new_msgs</span></b>";
-
                     } else {
                         $sideMenuText[] = q($modules[$mid]['title']) . ' ' . $mail_status;
                     }

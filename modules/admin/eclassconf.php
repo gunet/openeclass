@@ -127,6 +127,7 @@ if (isset($_POST['submit'])) {
         'display_captcha' => true,
         'insert_xml_metadata' => true,
         'enable_mobileapi' => true,
+        'api_session_idle_days' => true,
         'doc_quota' => true,
         'bio_quota' => true,
         'group_quota' => true,
@@ -339,6 +340,7 @@ else {     // Display config.php edit form
     $data['cbox_dont_display_profile_email'] = get_config('dont_display_profile_email') ? 'checked' : '';
 
     $data['cbox_enable_mobileapi'] = get_config('enable_mobileapi') ? 'checked' : '';
+    $data['api_session_idle_days'] = \OpenEclass\Api\Services\AppSessions::idleDays();
     $data['max_glossary_terms'] = get_config('max_glossary_terms');
     $data['cbox_enable_indexing'] = get_config('enable_indexing') ? 'checked' : '';
     $data['cbox_enable_search'] = get_config('enable_search') ? 'checked' : '';
