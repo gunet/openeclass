@@ -28,11 +28,16 @@
  * @param  type  $vis
  * @param  type  $prof
  * @param  type  $password
+ * @param  string|null $preferred_code - internal code to use, if it is free, instead of generating a new one
  * @return boolean
  */
-function create_course($public_code, $lang, $title, $description, $departments, $vis, $prof, $password = '') {
+function create_course($public_code, $lang, $title, $description, $departments, $vis, $prof, $password = '', $preferred_code = null) {
 
-    $code = strtoupper(new_code($departments[0]));
+    if ($preferred_code && course_code_is_free($preferred_code)) {
+        $code = $preferred_code;
+    } else {
+        $code = strtoupper(new_code($departments[0]));
+    }
     if (!create_course_dirs($code)) {
         return false;
     }
@@ -64,6 +69,20 @@ function create_course($public_code, $lang, $title, $description, $departments, 
     $course->refresh($course_id, $departments);
 
     return array($code, $course_id);
+}
+
+/**
+ * @brief check that an internal course code is valid and not in use
+ * @param string $code
+ * @return boolean
+ */
+function course_code_is_free($code) {
+    global $webDir;
+
+    return preg_match('/^[A-Z0-9a-z_-]{1,40}$/D', $code)
+        && !file_exists("$webDir/courses/$code")
+        && !file_exists("$webDir/video/$code")
+        && !Database::get()->querySingle("SELECT id FROM course WHERE code = ?s", $code);
 }
 
 /**

@@ -103,7 +103,9 @@ function unpack_zip_inner($zipfile): array
         $retArr[] = [
             'path' => $folder['path'] . '/' . $folder['dir'],
             'file' => $folder['dir'],
-            'course' => preg_replace('|^.*/|', '', $folder['path'])
+            'course' => preg_replace('|^.*/|', '', $folder['path']),
+            // false for leftovers of previously unpacked archives
+            'current' => in_array(substr("$folder[path]/$folder[dir]/config_vars", strlen($destdir) + 1), $files_to_extract)
         ];
     }
 
@@ -124,6 +126,8 @@ function unpack_zip_show_files($zipfile): string
                              <ol>";
         $checked = ' checked';
 
+        // List the archive just unpacked first, so that it's the one preselected
+        usort($retArr, fn($a, $b) => $b['current'] <=> $a['current']);
         foreach ($retArr as $entry) {
             $path = $entry['path'];
             $file = q($entry['file']);
@@ -371,19 +375,24 @@ function get_option($options, $name) {
  * @param int $vis
  * @param string $desc
  * @param mixed $faculty - can be null
+ * @param array|null $allowables
+ * @param array $departments - ids of the initially selected departments
  */
-function course_details_form($code, $title, $prof, $lang, $type, $vis, $desc, $faculty, $allowables = null) {
+function course_details_form($code, $title, $prof, $lang, $type, $vis, $desc, $faculty, $allowables = null, $departments = []) {
     global $langInfo1, $langInfo2, $langCourseCode, $langLanguage, $langTitle,
     $langCourseDescription, $langFaculty, $langCourseVis, $langTeacher, $langUsersWillAdd,
-    $langRestore, $langAll, $langsTeachers,
+    $langRestore, $langRestoreCreateUsers, $langAll, $langsTeachers,
     $langNone, $langOldValue, $treeObj, $langImgFormsDes, $langSelect, $langForm, $head_content;
 
 
-    if (isset($allowables) and $allowables) {
-        list($tree_js, $tree_html) = $treeObj->buildCourseNodePicker(['allowables' => $allowables]);
-    } else {
-        list($tree_js, $tree_html) = $treeObj->buildCourseNodePicker();
+    $picker_options = [];
+    if ($allowables) {
+        $picker_options['allowables'] = $allowables;
     }
+    if ($departments) {
+        $picker_options['defaults'] = $departments;
+    }
+    list($tree_js, $tree_html) = $treeObj->buildCourseNodePicker($picker_options);
     $head_content .= $tree_js;
 
     if ($type) {
@@ -491,7 +500,7 @@ function course_details_form($code, $title, $prof, $lang, $type, $vis, $desc, $f
                                         <label class='label-container' aria-label='$langSelect'>
                                             <input type='checkbox' name='create_users' value='1' id='create_users' checked='checked'>
                                             <span class='checkmark'></span>
-                                            $langMultiRegType
+                                            $langRestoreCreateUsers
                                         </label>
                                     </div>
                                 </div>") . "
@@ -525,16 +534,17 @@ function course_details_form($code, $title, $prof, $lang, $type, $vis, $desc, $f
  * @param $course_prof
  * @param $clone_course
  * @param $fetch_course
+ * @param bool $keep_code - keep the internal course code of backups created on this platform, if it's free
  * @return void
  * @throws Exception
  */
-function create_restored_course(&$tool_content, $restoreThis, $course_code, $course_lang, $course_title, $course_desc, $course_vis, $course_prof, $clone_course = FALSE, $fetch_course = FALSE) {
+function create_restored_course(&$tool_content, $restoreThis, $course_code, $course_lang, $course_title, $course_desc, $course_vis, $course_prof, $clone_course = FALSE, $fetch_course = FALSE, $keep_code = FALSE) {
     global $webDir, $urlServer, $urlAppend, $langEnter, $langBack, $currentCourseCode, $langImportCourseCompleted;
 
     require_once 'modules/create_course/functions.php';
     require_once 'modules/course_info/restorehelper.class.php';
     require_once 'include/lib/fileManageLib.inc.php';
-    Database::get()->transaction(function() use (&$new_course_code, &$new_course_id, $restoreThis, $course_code, $course_lang, $course_title, $course_desc, $course_vis, $course_prof, $webDir, &$tool_content, $urlServer, $urlAppend, $clone_course, $fetch_course) {
+    Database::get()->transaction(function() use (&$new_course_code, &$new_course_id, $restoreThis, $course_code, $course_lang, $course_title, $course_desc, $course_vis, $course_prof, $webDir, &$tool_content, $urlServer, $urlAppend, $clone_course, $fetch_course, $keep_code) {
         if (!$fetch_course) {
             $departments = [];
             if (isset($_POST['department'])) {
@@ -548,7 +558,8 @@ function create_restored_course(&$tool_content, $restoreThis, $course_code, $cou
                 }
             }
 
-            list($new_course_code, $new_course_id) = create_course($course_code, $course_lang, $course_title, $course_desc, $departments, $course_vis, $course_prof);
+            $old_code = $keep_code ? local_backup_course_code($restoreThis) : null;
+            list($new_course_code, $new_course_id) = create_course($course_code, $course_lang, $course_title, $course_desc, $departments, $course_vis, $course_prof, '', $old_code);
             if (!$new_course_code) {
                 Session::flash('message', $GLOBALS['langGeneralError']);
                 Session::flash('alert-class', 'alert-danger');
@@ -1966,6 +1977,56 @@ function register_users($course_id, $userid_map, $cours_user, $restoreHelper) {
                     $document_timestamp[$old_id]);
         }
     }
+}
+
+/**
+ * @brief Check whether an unpacked backup was created on this platform
+ * @param mixed $config_data - contents of the backup's config_vars file
+ * @return bool
+ */
+function is_local_backup($config_data): bool {
+    global $urlServer;
+
+    return isset($config_data['urlServer']) && rtrim($config_data['urlServer'], '/') === rtrim($urlServer, '/');
+}
+
+/**
+ * @brief Get the internal course code in an unpacked backup, if it was created on this platform
+ * @param string $dir - directory of the unpacked backup
+ * @return string|null
+ */
+function local_backup_course_code($dir) {
+    $data = [];
+    foreach (['config_vars', 'course'] as $file) {
+        if (!file_exists("$dir/$file")) {
+            return null;
+        }
+        $data[$file] = unserialize(file_get_contents("$dir/$file"), [
+            'allowed_classes' => ['stdClass'],
+            'max_depth' => 0,
+        ]);
+    }
+    return is_local_backup($data['config_vars']) ? ($data['course'][0]['code'] ?? null) : null;
+}
+
+/**
+ * @brief Get the departments of a backup created on this platform which can still hold courses
+ * @param mixed $config_data - contents of the backup's config_vars file
+ * @param mixed $hierarchy - contents of the backup's hierarchy file
+ * @return array - department ids
+ */
+function local_backup_departments($config_data, $hierarchy): array {
+    if (!$hierarchy || !is_local_backup($config_data)) {
+        return [];
+    }
+    $ids = array_map('intval', array_column($hierarchy, 'id'));
+    if (!$ids) {
+        return [];
+    }
+    $placeholders = implode(', ', array_fill(0, count($ids), '?d'));
+    $departments = Database::get()->queryArray("SELECT id FROM hierarchy
+        WHERE allow_course = 1 AND id IN ($placeholders) ORDER BY id", $ids);
+    return array_column($departments ?: [], 'id');
 }
 
 function get_serialized_file($file) {

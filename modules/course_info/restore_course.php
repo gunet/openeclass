@@ -36,9 +36,6 @@ $courseObj = new Course();
 
 load_js('jstree');
 
-list($js, $html) = $treeObj->buildCourseNodePicker();
-$head_content .= $js;
-
 $toolName = $langAdmin;
 $pageName = $langRestoreCourse;
 $navigation[] = array('url' => '../admin/index.php', 'name' => $langAdmin);
@@ -61,9 +58,18 @@ if (isset($_FILES['archiveZipped']) and $_FILES['archiveZipped']['size'] > 0) {
         <div class='table-responsive mt-0'><table class='table-default'>
                     <tr><td>" . unpack_zip_show_files($_FILES['archiveZipped']['tmp_name']) . "</td></tr>
                 </table></div></fieldset>";
-} elseif (isset($_POST['send_path']) and isset($_POST['pathToArchive'])) {
+} elseif (isset($_POST['send_path']) and (isset($_POST['pathToArchive']) or isset($_POST['archiveRef']))) {
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
-    $pathToArchive = $_POST['pathToArchive'];
+    if (isset($_POST['archiveRef'])) {
+        // backup of a deleted course, from the platform actions log
+        $pathToArchive = getDirectReference($_POST['archiveRef']);
+        if (!$pathToArchive) {
+            Session::Messages($langFileNotFound, 'alert-danger');
+            redirect_to_home_page('modules/course_info/restore_course.php');
+        }
+    } else {
+        $pathToArchive = $_POST['pathToArchive'];
+    }
     validateUploadedFile(basename($pathToArchive), 3);
     if (get_file_extension($pathToArchive) !== 'zip') {
         $tool_content .= "<div class='alert alert-danger'><i class='fa-solid fa-circle-xmark fa-lg'></i><span>" . $langErrorFileMustBeZip . "</span></div>";
@@ -87,7 +93,7 @@ if (isset($_FILES['archiveZipped']) and $_FILES['archiveZipped']['size'] > 0) {
         'course_desc' => true,
         'course_vis' => true,
         'course_prof' => true), 'all');
-    create_restored_course($tool_content,  getDirectReference($restoreThis) , $course_code, $course_lang, $course_title, $course_desc, $course_vis, $course_prof);
+    create_restored_course($tool_content,  getDirectReference($restoreThis) , $course_code, $course_lang, $course_title, $course_desc, $course_vis, $course_prof, keep_code: true);
 } elseif (isset($_POST['do_restore'])) {
     if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
     $base = getDirectReference($_POST['restoreThis']);
@@ -114,7 +120,8 @@ if (isset($_FILES['archiveZipped']) and $_FILES['archiveZipped']['size'] > 0) {
         } else {
             $description = '';
         }
-        $tool_content = course_details_form($data['public_code'], $data['title'], $data['prof_names'], $data['lang'], null, $data['visible'], $description, $hierarchy);
+        $tool_content = course_details_form($data['public_code'], $data['title'], $data['prof_names'], $data['lang'], null, $data['visible'], $description, $hierarchy,
+            departments: local_backup_departments(get_serialized_file('config_vars'), $hierarchy));
     }
 } else {
 

@@ -249,7 +249,7 @@ class Log
                 }
                 $tool_content .= "<td class='text-nowrap'>" . $this->get_action_names($r->action_type) . "</td>";
                 if ($course_id == 0 or $module_id == 0) { // system logging
-                    $tool_content .= "<td>" . $this->other_action_details($r->action_type, $r->details) . "</td>";
+                    $tool_content .= "<td>" . $this->other_action_details($r->action_type, $r->details, $r->ts) . "</td>";
                 } else { // course logging
                     $tool_content .= "<td>" . $this->course_action_details($r->module_id, $r->details, $r->action_type) . "</td>";
                 }
@@ -464,7 +464,7 @@ class Log
 
                     if ($course_id == 0 || $module_id == 0) {
                         $tool_content .= "<td>" .
-                            $this->other_action_details($r->action_type, $details_str) .
+                            $this->other_action_details($r->action_type, $details_str, $r->ts) .
                             "</td>";
                     } else {
                         $tool_content .= "<td>" .
@@ -723,9 +723,10 @@ class Log
      * @brief drive to appropriate subsystems for displaying results
      * @param type $logtype
      * @param type $details
+     * @param string $ts - timestamp of the log entry
      * @return string
      */
-    private function other_action_details($logtype, $details)
+    private function other_action_details($logtype, $details, $ts)
     {
 
         global $langUnknownAction;
@@ -735,7 +736,7 @@ class Log
                 $content = $this->create_course_action_details($details);
                 break;
             case LOG_DELETE_COURSE:
-                $content = $this->delete_course_action_details($details);
+                $content = $this->delete_course_action_details($details, $ts);
                 break;
             case LOG_PROFILE:
                 $content = $this->profile_action_details($details);
@@ -790,19 +791,61 @@ class Log
     /**
      * display action details while deleting course
      * @param type $details
+     * @param string $ts - timestamp of the log entry
      * @return string
      */
-    private function delete_course_action_details($details)
+    private function delete_course_action_details($details, $ts)
     {
 
-        global $langTitle;
+        global $langTitle, $langRestoreCourse, $urlAppend, $is_power_user;
 
         $details = unserialize($details);
 
         $content = "$langTitle &laquo;" . q($details['title']) . "&raquo;";
         $content .= "&nbsp;(" . q($details['code']) . ")";
 
+        // Offer to restore the course if its backup is still available. The
+        // backup path contains the session token of the user who deleted the
+        // course, so only an indirect reference to it is sent to the browser.
+        if ($is_power_user && ($backup = $this->deleted_course_backup($details['code'], $ts))) {
+            $content .= "
+                <form class='mt-2' action='{$urlAppend}modules/course_info/restore_course.php' method='post'>
+                    <input type='hidden' name='archiveRef' value='" . q(getIndirectReference($backup)) . "'>
+                    <button class='btn submitAdminBtn' type='submit' name='send_path' value='1'>" . q($langRestoreCourse) . "</button>
+                    " . generate_csrf_token_form_field() . "
+                </form>";
+        }
+
         return $content;
+    }
+
+    /**
+     * @brief find the backup that was created when a course was deleted
+     * @param string $code - course code
+     * @param string $ts - timestamp of the deletion log entry
+     * @return string|null - full path of the backup, or null if there is none
+     */
+    private function deleted_course_backup($code, $ts)
+    {
+        global $webDir;
+
+        if (!preg_match('/^[A-Z0-9a-z_-]+$/', $code)) {
+            return null;
+        }
+
+        // The same code may have been deleted more than once: the backup of this
+        // deletion is the latest one created shortly before it was logged.
+        $deleted = strtotime($ts);
+        $backup = null;
+        $backup_time = $deleted - 3600;
+        foreach (glob("$webDir/courses/garbage/$code.*/$code.zip") ?: [] as $file) {
+            $time = filemtime($file);
+            if ($time >= $backup_time && $time <= $deleted + 5) {
+                $backup = $file;
+                $backup_time = $time;
+            }
+        }
+        return $backup;
     }
 
     /**
