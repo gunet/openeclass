@@ -21,6 +21,19 @@
 require_once 'modules/admin/extconfig/externals.php';
 require_once 'modules/admin/extconfig/colmoocapp.php';
 
+define('COLMOOC_JSON_HEAD', "Content-Type: application/json\r\n");
+$colmoocapp = ExtAppManager::getApp(strtolower(ColmoocApp::NAME));
+
+/**
+ * @brief checks if the colMOOC external application is enabled
+ * @return boolean
+ */
+function colmooc_enabled() {
+    global $colmoocapp;
+
+    return $colmoocapp && $colmoocapp->isEnabled();
+}
+
 /**
  * @brief checks if user has chat access permissions
  * @global type $is_editor
@@ -50,6 +63,16 @@ function is_valid_chat_user($uid, $conference_id, $conference_status) {
     }
 }
 
+/**
+ * @brief make text safe to store as part of a line in the chat file, which has one
+ * message per line and uses the '!@#$' marker to separate text from user id / system message
+ * @param string $text
+ * @return string
+ */
+function chat_line_text($text) {
+    return str_replace('!@#$', '!@# $', preg_replace('/[\r\n\t\f\v]+/', ' ', $text));
+}
+
 function is_valid_activity_user($conference_activity, $conference_agent) {
     global $is_editor;
 
@@ -71,7 +94,7 @@ function is_valid_activity_user($conference_activity, $conference_agent) {
 function colmooc_create_activity($activityId, $activityTitle) {
     global $colmoocapp, $uid, $course_id;
 
-    if (!ini_get('allow_url_fopen')) {
+    if (!colmooc_enabled() || !ini_get('allow_url_fopen')) {
         return false;
     }
 
@@ -97,7 +120,7 @@ function colmooc_create_activity($activityId, $activityTitle) {
 function colmooc_update_activity($activityId, $activityTitle, $agentId) {
     global $colmoocapp, $uid, $course_id;
 
-    if (!ini_get('allow_url_fopen')) {
+    if (!colmooc_enabled() || !ini_get('allow_url_fopen')) {
         return false;
     }
 
@@ -123,7 +146,7 @@ function colmooc_update_activity($activityId, $activityTitle, $agentId) {
 function colmooc_create_agent($conferenceId) {
     global $colmoocapp, $uid, $urlServer;
 
-    if (!ini_get('allow_url_fopen')) {
+    if (!colmooc_enabled() || !ini_get('allow_url_fopen')) {
         return false;
     }
 
@@ -148,7 +171,7 @@ function colmooc_create_agent($conferenceId) {
 function colmooc_register_student($conferenceId) {
     global $colmoocapp, $uid, $urlServer, $language;
 
-    if (!ini_get('allow_url_fopen')) {
+    if (!colmooc_enabled() || !ini_get('allow_url_fopen')) {
         return array(false, false);
     }
 
@@ -245,7 +268,7 @@ function colmooc_register_student($conferenceId) {
 function colmooc_add_teacher_lasession() {
     global $colmoocapp, $uid, $course_id;
 
-    if (!ini_get('allow_url_fopen')) {
+    if (!colmooc_enabled() || !ini_get('allow_url_fopen')) {
         return array(false, false);
     }
 
@@ -276,7 +299,7 @@ function colmooc_add_teacher_lasession() {
 function colmooc_add_student_lasession() {
     global $colmoocapp, $uid, $course_id;
 
-    if (!ini_get('allow_url_fopen')) {
+    if (!colmooc_enabled() || !ini_get('allow_url_fopen')) {
         return array(false, false);
     }
 

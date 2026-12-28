@@ -33,7 +33,7 @@ require_once 'functions.php';
 
 $unit = isset($_REQUEST['unit'])? intval($_REQUEST['unit']): null;
 $coursePath = $webDir . '/courses/';
-$conference_id = $_GET['conference_id'];
+$conference_id = intval($_GET['conference_id'] ?? 0);
 $conference_activity = false;
 $conference_agent = false;
 $agent_id = false;
@@ -60,6 +60,10 @@ if (!is_valid_activity_user($conference_activity, $conference_agent)) {
     Session::flash('message',$langForbidden);
     Session::flash('alert-class', 'alert-danger');
     redirect_to_home_page();
+}
+if ($conference_activity && !colmooc_enabled()) {
+    Session::Messages($langForbidden, 'alert-danger');
+    redirect_to_home_page("modules/chat/index.php?course=$course_code");
 }
 
 $fileChatName = $coursePath . $course_code . '/'. $conference_id. '_chat.txt';
@@ -94,15 +98,15 @@ $head_content .= '<script type="text/javascript">
     }
     setTimeout(function(){
         $( "#iframe" ).attr( "src", function ( i, val ) { return val; });
-    }, 2000);        
+    }, 2000);
 </script>';
 
 if (!$conference_activity) {
     $colmooc_url = $chatindex_url = '';
     if ($unit) {
-        $save_link = "../units/view.php?course=$course_code&amp;res_type=chat_actions&amp;unit=$_REQUEST[unit]&amp;store=true&amp;conference_id=$conference_id&amp;" . generate_csrf_token_link_parameter();
-        $back_link = "../units/index.php?course=$course_code&amp;id=$_REQUEST[unit]";
-        $wash_link = "../units/view.php?course=$course_code&amp;res_type=chat_actions&amp;unit=$_REQUEST[unit]&amp;reset=true&amp;conference_id=$conference_id&amp;" . generate_csrf_token_link_parameter();
+        $save_link = "../units/view.php?course=$course_code&amp;res_type=chat_actions&amp;unit=$unit&amp;store=true&amp;conference_id=$conference_id&amp;" . generate_csrf_token_link_parameter();
+        $back_link = "../units/index.php?course=$course_code&amp;id=$unit";
+        $wash_link = "../units/view.php?course=$course_code&amp;res_type=chat_actions&amp;unit=$unit&amp;reset=true&amp;conference_id=$conference_id&amp;" . generate_csrf_token_link_parameter();
     } else {
         $save_link = "messageList.php?course=$course_code&amp;store=true&amp;conference_id=$conference_id&amp;" . generate_csrf_token_link_parameter();
         $back_link = "index.php?course=$course_code";
@@ -132,8 +136,8 @@ if (!$conference_activity) {
     ));
 
     if ($unit) {
-        $action_form = "../units/view.php?course=$course_code&amp;res_type=chat_actions&amp;unit=$_REQUEST[unit]";
-        $iframe_file = "../units/view.php?course=$course_code&amp;res_type=chat_actions&amp;unit=$_REQUEST[unit]&amp;conference_id=$conference_id";
+        $action_form = "../units/view.php?course=$course_code&amp;res_type=chat_actions&amp;unit=$unit";
+        $iframe_file = "../units/view.php?course=$course_code&amp;res_type=chat_actions&amp;unit=$unit&amp;conference_id=$conference_id";
     } else {
         $action_form = "messageList.php";
         $iframe_file = "messageList.php?course=$course_code&amp;conference_id=$conference_id";
@@ -273,7 +277,7 @@ if (!$conference_activity) {
             $tool_content .= "<td class='count-col'>". $cnt++ . "</td>";
             $tool_content .= "<td>" . display_user($cpl->moderator_id) . "</td>";
             $tool_content .= "<td>" . display_user($cpl->partner_id) . "</td>";
-            $tool_content .= "<td'>" . display_session_status($cpl->session_status) . "</td>";
+            $tool_content .= "<td>" . display_session_status($cpl->session_status) . "</td>";
             $tool_content .= "<td>" . format_locale_date(strtotime($cpl->created), 'short') . "</td>";
             $tool_content .= "</tr>";
         }
@@ -311,7 +315,7 @@ if (!$conference_activity) {
             $tool_content .= "<td>" . display_user($cus->user_id) . "</td>";
             $tool_content .= "<td>" . display_session_status($cus->session_status) . "</td>";
             $tool_content .= "<td>" . format_locale_date(strtotime($cus->session_status_updated), 'short') . "</td>";
-            $tool_content .= "<td'>" . display_finished_count($cus->user_id) . "</td>";
+            $tool_content .= "<td>" . display_finished_count($cus->user_id) . "</td>";
             $tool_content .= "</tr>";
         }
         foreach ($q2 as $cus) {

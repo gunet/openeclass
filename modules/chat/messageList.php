@@ -28,6 +28,7 @@ $require_user_registration = TRUE;
 
 require_once '../../include/baseTheme.php';
 require_once 'modules/document/doc_init.php';
+require_once 'modules/chat/functions.php';
 
 $coursePath = $webDir . '/courses/';
 if (isset($_REQUEST['conference_id'])) {
@@ -36,11 +37,15 @@ if (isset($_REQUEST['conference_id'])) {
 if (!isset($conference_id) or !$conference_id) {
     forbidden();
 }
+$conference = Database::get()->querySingle("SELECT status FROM conference WHERE conf_id = ?d AND course_id = ?d", $conference_id, $course_id);
+if (!$conference or !is_valid_chat_user($uid, $conference_id, $conference->status)) {
+    forbidden();
+}
 
 $fileChatName = $coursePath . $course_code . '/' . $conference_id. '_chat.txt';
 $tmpArchiveFile = $coursePath . $course_code . '/' . $conference_id. '_tmpChatArchive.txt';
 
-$nick = uid_to_name($uid);
+$nick = chat_line_text(uid_to_name($uid));
 
 // How many lines to show on screen
 const MESSAGE_LINE_NB = 300;
@@ -122,12 +127,12 @@ if (isset($_GET['store']) && $is_editor) {
 // add new line
     if (isset($_POST['chatLine']) and trim($_POST['chatLine']) != '') {
         if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
-        $chatLine = purify($_POST['chatLine']);
+        $chatLine = chat_line_text(purify(stripslashes($_POST['chatLine'])));
         $fchat = fopen($fileChatName, 'a');
         if ($is_editor) {
             $nick = "<b>".q($nick)."</b>";
         }
-        fwrite($fchat, $timeNow . ' - ' . $nick . ' : ' . stripslashes($chatLine) . " !@#$ $uid       \n");
+        fwrite($fchat, $timeNow . ' - ' . $nick . ' : ' . $chatLine . " !@#$ $uid       \n");
         fclose($fchat);
         if (isset($_REQUEST['unit'])) {
             redirect_to_home_page("modules/units/view.php?course=$course_code&res_type=chat_actions&conference_id=$conference_id");
@@ -176,11 +181,15 @@ if (isset($_GET['store']) && $is_editor) {
 
     $fileReverse = array_reverse($fileContent);
     foreach ($fileReverse as $thisLine) {
-        $thisLine = preg_replace_callback('/\[m\].*?\[\/m\]/s', 'math_unescape', $thisLine);
-        $newline = mathfilter($thisLine, 12, '../../courses/mathimg/');
-        $str_1 = explode(' !@#$ ', $newline);
-        if (trim($str_1[1]) == "systemMsgClear" || trim($str_1[1]) == "systemMsgSave") {
-            if (trim($str_1[1]) == "systemMsgClear"){
+        // only the last marker is ours: older messages may contain others typed by users
+        $marker_pos = strrpos($thisLine, ' !@#$ ');
+        if ($marker_pos === false) {
+            continue;
+        }
+        $line_text = substr($thisLine, 0, $marker_pos);
+        $line_type = trim(substr($thisLine, $marker_pos + strlen(' !@#$ ')));
+        if ($line_type == "systemMsgClear" || $line_type == "systemMsgSave") {
+            if ($line_type == "systemMsgClear"){
                 $class = 'alert-success';
                 $alert_type_icon = 'fa-circle-check fa-lg';
             } else {
@@ -192,16 +201,16 @@ if (isset($_GET['store']) && $is_editor) {
                             <div class='alert $class text-center'>
                                 <i class='fa-solid $alert_type_icon'></i>
                                 <span>
-                                    $str_1[0]
+                                    " . q($line_text) . "
                                 </span>
                             </div>
                         </div>
                   </div>";
         } else {
-            $user_id = intval(trim($str_1[1]));
-            $str_2 = explode(' - ', $str_1[0], 2);
+            $user_id = intval($line_type);
+            $str_2 = explode(' - ', $line_text, 2);
             $datetime = $str_2[0];
-            $str_3 = explode(' : ', $str_2[1]);
+            $str_3 = explode(' : ', $str_2[1] ?? '', 2);
             $username = $str_3[0];
             if (isset($str_3[1])) {
                 $usertext = $str_3[1];
@@ -219,7 +228,7 @@ if (isset($_GET['store']) && $is_editor) {
             <div class='row m-auto d-flex $column_position align-items-center g-3'>
 
                     <div class='col-md-6 col-12'>
-                        <div class='text-heading-h6 mb-1' class='px-1'>$datetime</div>
+                        <div class='text-heading-h6 mb-1' class='px-1'>" . q($datetime) . "</div>
                         <div class='card panelCard card-default p-3' style='border-radius:10px;'>
                             <div class='card-header p-0 border-0 d-flex justify-content-start align-items-center'>
                                 <div class='d-flex justify-content-start align-items-center gap-2 flex-wrap'>
@@ -233,7 +242,7 @@ if (isset($_GET['store']) && $is_editor) {
 
                             </div>
                             <div class='card-body px-0 pt-3 pb-0'>
-                                <p>" . q($usertext) . "</p>
+                                <p>" . q_math($usertext) . "</p>
                             </div>
                         </div>
                     </div>

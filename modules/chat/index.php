@@ -33,8 +33,7 @@ $coursePath = $webDir . '/courses/';
 
 $toolName = $langChat;
 
-define('COLMOOC_JSON_HEAD', "Content-Type: application/json\r\n");
-$data['colmoocapp'] = $colmoocapp = ExtAppManager::getApp(strtolower(ColmoocApp::NAME));
+$data['colmooc_enabled'] = colmooc_enabled();
 
 load_js('tools.js');
 load_js('validation.js');
@@ -47,12 +46,13 @@ if ($is_editor) {
         } else {
             $status = 'inactive';
         }
-        $conf_id = $_GET['id'];
-        $conf_title = Database::get()->querySingle("SELECT conf_title FROM conference WHERE conf_id = ?d", $conf_id)->conf_title;
-        Database::get()->querySingle("UPDATE conference SET status = ?s WHERE conf_id =?d", $status, $conf_id);
-        Log::record($course_id, MODULE_ID_CHAT, LOG_MODIFY, array('id' => $conf_id,
-            'title' => $conf_title,
+        if (!isset($_GET['token']) || !validate_csrf_token($_GET['token'])) csrf_token_error();
+        $conf = get_course_chat($_GET['id'] ?? 0);
+        Database::get()->query("UPDATE conference SET status = ?s WHERE conf_id = ?d AND course_id = ?d", $status, $conf->conf_id, $course_id);
+        Log::record($course_id, MODULE_ID_CHAT, LOG_MODIFY, array('id' => $conf->conf_id,
+            'title' => $conf->conf_title,
             'status' => $status));
+        redirect_to_home_page("modules/chat/index.php?course=$course_code");
     }
 
     // add new conference
@@ -63,7 +63,7 @@ if ($is_editor) {
         $html_option = '';
         $data['chat_users'] = $chat_users = get_course_users($course_id);
         foreach ($chat_users as $chat_user_id) {
-            $html_option .= "<option value='$chat_user_id'>" . uid_to_name($chat_user_id) . " (" . uid_to_name($chat_user_id, 'username') . ")</option>";
+            $html_option .= "<option value='$chat_user_id'>" . q(uid_to_name($chat_user_id)) . " (" . q(uid_to_name($chat_user_id, 'username')) . ")</option>";
         }
         $data['html_option'] = $html_option;
         $data['rich_text_editor'] = rich_text_editor('description', 4, 20, '', options: array('id' => 'description'));
@@ -71,11 +71,12 @@ if ($is_editor) {
 
         view('modules.chat.edit', $data);
         exit;
-    } else if (isset($_GET['delete_conference'])) {
-        $id = $_GET['delete_conference'];
-        $conf_title = Database::get()->querySingle("SELECT conf_title FROM conference WHERE conf_id = ?d", $id)->conf_title;
-        Database::get()->querySingle("DELETE FROM conference WHERE conf_id=?d", $id);
-        Log::record($course_id, MODULE_ID_CHAT, LOG_DELETE, array('id' => $id, 'title' => $conf_title));
+    } else if (isset($_POST['delete_conference'])) {
+        if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
+        $conf = get_course_chat($_POST['delete_conference']);
+        $id = $conf->conf_id;
+        Database::get()->query("DELETE FROM conference WHERE conf_id = ?d AND course_id = ?d", $id, $course_id);
+        Log::record($course_id, MODULE_ID_CHAT, LOG_DELETE, array('id' => $id, 'title' => $conf->conf_title));
         $fileChatName = $coursePath . $course_code . '/' . $id . '_chat.txt';
         $tmpArchiveFile = $coursePath . $course_code . '/' . $id . '_tmpChatArchive.txt';
 
@@ -84,49 +85,54 @@ if ($is_editor) {
         if (file_exists($tmpArchiveFile))
             unlink($tmpArchiveFile);
 
-        Session::flash('message', $langChatDeleted);
-        Session::flash('alert-class', 'alert-success');
-        redirect_to_home_page("modules/chat/index.php");
+        Session::Messages($langChatDeleted, 'alert-success');
+        redirect_to_home_page("modules/chat/index.php?course=$course_code");
 
     } else if (isset($_POST['submit'])) {
+        if (!isset($_POST['token']) || !validate_csrf_token($_POST['token'])) csrf_token_error();
         $chat_user_id = $chat_group_id = 0; // default value
         $title = $_POST['title'];
         $description = purify($_POST['description']);
-        if (isset($_POST['chat_users']) and count($_POST['chat_users']) > 0) {
-            $chat_user_id = '';
-            foreach ($_POST['chat_users'] as $chatusers) {
-                $chat_user_id .= "$chatusers" . ",";
+        if (isset($_POST['chat_users']) and is_array($_POST['chat_users']) and count($_POST['chat_users']) > 0) {
+            // Store "0" (all users) if selected, otherwise only IDs of real users of this course
+            if (in_array('0', $_POST['chat_users'])) {
+                $chat_user_id = '0';
+            } else {
+                $chat_user_id = implode(',', array_filter(get_course_users($course_id),
+                    function ($user_id) {
+                        return in_array($user_id, $_POST['chat_users']);
+                    }));
             }
-            $chat_user_id = mb_substr($chat_user_id, 0, -1);
         }
         if (isset($_POST['status'])) {
             $status = 'active';
         } else {
             $status = 'inactive';
         }
-        if (isset($_POST['chat_activity'])) {
-            $chat_activity = true;
-        } else {
-            $chat_activity = false;
-        }
+        $chat_activity = colmooc_enabled() && isset($_POST['chat_activity']);
         $skipFlash = false;
         if (isset($_POST['conference_id'])) {
-            $conf_id = $_POST['conference_id'];
+            $conf = get_course_chat($_POST['conference_id']);
+            $conf_id = $conf->conf_id;
+            if (!colmooc_enabled()) {
+                // the option isn't shown in the form, so keep its stored value
+                $chat_activity = $conf->chat_activity;
+            }
             Database::get()->querySingle("UPDATE conference SET conf_title= ?s,conf_description = ?s, status = ?s, chat_activity = ?b, user_id = ?s, group_id = ?s
-                                            WHERE conf_id =?d", $title, $description, $status, $chat_activity, $chat_user_id, $chat_group_id, $conf_id);
+                                            WHERE conf_id = ?d AND course_id = ?d", $title, $description, $status, $chat_activity, $chat_user_id, $chat_group_id, $conf_id, $course_id);
 
-            Log::record($course_id, MODULE_ID_CHAT, LOG_MODIFY, array('id' => $id,
+            Log::record($course_id, MODULE_ID_CHAT, LOG_MODIFY, [
+                'id' => $conf_id,
                 'title' => $title,
-                'description' => $description));
+                'description' => $description]);
             // handle chat that was colmooc false and became true
-            if ($chat_activity) {
-                $colmooc_activity_id = Database::get()->querySingle("SELECT * FROM conference WHERE conf_id = ?d", $conf_id)->chat_activity_id;
+            if ($chat_activity && colmooc_enabled()) {
+                $colmooc_activity_id = $conf->chat_activity_id;
                 if ($colmooc_activity_id == null) {
                     $colmooc_activity_id = colmooc_create_activity($conf_id, $title);
                     if ($colmooc_activity_id) {
                         Database::get()->querySingle("UPDATE conference SET chat_activity_id = ?d WHERE conf_id = ?d", $colmooc_activity_id, $conf_id);
-                        Session::flash('message', $langQuotaSuccess . ". " . $langColMoocAgentNeeded);
-                        Session::flash('alert-class', 'alert-success');
+                        Session::Messages($langQuotaSuccess . '. ' . $langColMoocAgentNeeded, 'alert-success');
                         $skipFlash = true;
                     } else {
                         Database::get()->querySingle("UPDATE conference SET chat_activity = false WHERE conf_id = ?d", $conf_id);
@@ -144,8 +150,7 @@ if ($is_editor) {
                 $colmooc_activity_id = colmooc_create_activity($newChatId, $title);
                 if ($colmooc_activity_id) {
                     Database::get()->querySingle("UPDATE conference SET chat_activity_id = ?d WHERE conf_id = ?d", $colmooc_activity_id, $newChatId);
-                    Session::flash('message', $langQuotaSuccess . ". " . $langColMoocAgentNeeded);
-                    Session::flash('alert-class', 'alert-success');
+                    Session::Messages($langQuotaSuccess . '. ' . $langColMoocAgentNeeded, 'alert-success');
                     $skipFlash = true;
                 } else {
                     Database::get()->querySingle("UPDATE conference SET chat_activity = false WHERE conf_id = ?d", $newChatId);
@@ -154,16 +159,15 @@ if ($is_editor) {
         }
         // Display result message
         if (!$skipFlash) {
-            Session::flash('message', $langQuotaSuccess);
-            Session::flash('alert-class', 'alert-success');
+            Session::Messages($langQuotaSuccess, 'alert-success');
         }
-        redirect_to_home_page("modules/chat/index.php");
+        redirect_to_home_page("modules/chat/index.php?course=$course_code");
     } elseif (isset($_GET['edit_conference'])) {
         $pageName = $langEdit;
         $navigation[] = ['url' => "{$urlServer}modules/chat/index.php?course=$course_code", 'name' => $langChat];
 
-        $data['conf_id'] = $conf_id = $_GET['edit_conference'];
-        $conf = Database::get()->querySingle("SELECT * FROM conference WHERE conf_id = ?d", $conf_id);
+        $conf = get_course_chat($_GET['edit_conference']);
+        $data['conf_id'] = $conf->conf_id;
         $data['conf_title'] = $conf->conf_title;
         $data['rich_text_editor'] = rich_text_editor('description', 4, 20, $conf->conf_description, options: array('id' => 'description'));
         $data['aiTextGenerator'] = (new AITextGeneratorService($course_id, $uid))->isEnabledForCourse(AI_MODULE_TEXT_GENERATOR);
@@ -173,7 +177,7 @@ if ($is_editor) {
         $html_option = '';
         $chat_users = get_course_users($course_id);
 
-        if ($conf_user_id > 0) {
+        if (!empty($conf_user_id)) {
             $existing_chat_users = explode(',', $conf_user_id);
             foreach ($chat_users as $chat_user_id) {
                 if (in_array($chat_user_id, $existing_chat_users)) {
@@ -181,11 +185,11 @@ if ($is_editor) {
                 } else {
                     $selected = '';
                 }
-                $html_option .= "<option value='$chat_user_id' $selected>" . uid_to_name($chat_user_id) . " (" . uid_to_name($chat_user_id, 'username') . ")</option>";
+                $html_option .= "<option value='$chat_user_id' $selected>" . q(uid_to_name($chat_user_id)) . " (" . q(uid_to_name($chat_user_id, 'username')) . ")</option>";
             }
         } else {
             foreach ($chat_users as $chat_user_id) {
-                $html_option .= "<option value='$chat_user_id'>" . uid_to_name($chat_user_id) . " (" . uid_to_name($chat_user_id, 'username') . ")</option>";
+                $html_option .= "<option value='$chat_user_id'>" . q(uid_to_name($chat_user_id)) . " (" . q(uid_to_name($chat_user_id, 'username')) . ")</option>";
             }
         }
 
@@ -205,14 +209,31 @@ if ($is_editor) {
             'button-class' => 'btn-success')));
     $q = Database::get()->queryArray("SELECT * FROM conference WHERE course_id=?d ORDER BY conf_id DESC",$course_id);
 } else {
-    $q = Database::get()->queryArray("SELECT * FROM conference WHERE course_id=?d AND status = 'active' 
-        AND (chat_activity = false OR (chat_activity = true AND agent_created = TRUE AND chat_activity_id IS NOT NULL AND agent_id IS NOT NULL)) 
+    $colmooc_condition = colmooc_enabled()?
+        'OR (chat_activity = true AND agent_created = TRUE AND chat_activity_id IS NOT NULL AND agent_id IS NOT NULL)': '';
+    $q = Database::get()->queryArray("SELECT * FROM conference WHERE course_id=?d AND status = 'active'
+        AND (chat_activity = false $colmooc_condition)
         ORDER BY conf_id DESC", $course_id);
 }
 
 $data['q'] = $q;
 
 view('modules.chat.index', $data);
+
+/**
+ * @brief get a chat of the current course, or stop with 403 if it doesn't exist there
+ * @param $conf_id
+ * @return object
+ */
+function get_course_chat($conf_id) {
+    global $course_id;
+
+    $conf = Database::get()->querySingle("SELECT * FROM conference WHERE conf_id = ?d AND course_id = ?d", intval($conf_id), $course_id);
+    if (!$conf) {
+        forbidden();
+    }
+    return $conf;
+}
 
 /**
  * @brief display colmooc details (if any)
@@ -226,8 +247,8 @@ function colmooc_details($conf_id, $chat_activity_id) {
 
     $conf_details = '';
     if ($is_editor) {
-        $compl_cnt = Database::get()->querySingle("SELECT COUNT(cus.id) AS cnt FROM colmooc_user_session cus 
-                    JOIN conference c ON (c.chat_activity_id = cus.activity_id) 
+        $compl_cnt = Database::get()->querySingle("SELECT COUNT(cus.id) AS cnt FROM colmooc_user_session cus
+                    JOIN conference c ON (c.chat_activity_id = cus.activity_id)
                     WHERE c.course_id = ?d AND c.conf_id = ?d AND cus.session_status = 1", $course_id, $conf_id)->cnt;
         $conf_details .= "<br/><small>($langColMoocCompletions: $compl_cnt)</small>";
     } else {

@@ -1636,6 +1636,8 @@ if ($v==0)
 	ImagePNG($formula->image,$dirimg."/math_".$v."_".$nameimg);
 	}
 $valign=$v-1000;
+// $text may already contain HTML entities, so don't encode them again
+$text = htmlspecialchars($text, ENT_QUOTES, 'UTF-8', false);
 return '<img src="'.$pathtoimg."math_".$v."_".$nameimg.'" style="vertical-align:'.$valign.'px;'.' display: inline-block ;" alt="'.$text.'" title="'.$text.'"/>';
 }
 

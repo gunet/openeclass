@@ -23,6 +23,10 @@ $require_login = TRUE;
 require_once '../../include/baseTheme.php';
 require_once 'modules/chat/functions.php';
 
+if (!colmooc_enabled()) {
+    forbidden();
+}
+
 $actionBar .= action_bar(array(
     array('title' => $langBack,
         'url' => "index.php",
@@ -35,7 +39,7 @@ $tool_content = $actionBar . "<div class='col-sm-12'><div class='alert alert-dan
 
 if (isset($_GET['id']) && $is_editor) {
 
-    $conf = Database::get()->querySingle("SELECT * FROM conference WHERE conf_id = ?d", $_GET['id']);
+    $conf = Database::get()->querySingle("SELECT * FROM conference WHERE conf_id = ?d AND course_id = ?d", $_GET['id'], $course_id);
     if ($conf && $conf->conf_id && $conf->agent_id) {
         $success = colmooc_update_activity($conf->conf_id, $conf->conf_title, $conf->agent_id);
         if ($success) {

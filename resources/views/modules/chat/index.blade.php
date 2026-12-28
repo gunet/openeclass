@@ -46,7 +46,7 @@
                                             <div>
                                                 {{ $conf->conf_description }}
                                             </div>
-                                            @if ($conf->chat_activity && $conf->agent_created && $conf->chat_activity_id && $conf->agent_id)
+                                            @if ($colmooc_enabled && $conf->chat_activity && $conf->agent_created && $conf->chat_activity_id && $conf->agent_id)
                                                 {!! colmooc_details($conf->conf_id, $conf->chat_activity_id) !!}
                                             @endif
                                         </td>
@@ -73,10 +73,11 @@
                                                                 'url' => "$_SERVER[SCRIPT_NAME]?edit_conference=$conf->conf_id&amp;course=$course_code",
                                                                 'icon' => 'fa-edit'),
                                                         array('title' => ($conf->status=='active') ? trans('langViewHide') : trans('langViewShow'),
-                                                                'url' => "?course=$course_code&amp;id=$conf->conf_id" . (($conf->status == 'active') ? "&amp;visible=0" : "&amp;visible=1"),
+                                                                'url' => "?course=$course_code&amp;id=$conf->conf_id" . (($conf->status == 'active') ? "&amp;visible=0" : "&amp;visible=1") . "&amp;" . generate_csrf_token_link_parameter(),
                                                                 'icon' => ($conf->status == 'active') ? 'fa-eye-slash' : 'fa-eye'),
                                                         array('title' => trans('langDelete'),
-                                                                'url' => "$_SERVER[SCRIPT_NAME]?delete_conference=$conf->conf_id",
+                                                                'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code",
+                                                                'form-fields' => "<input type='hidden' name='delete_conference' value='$conf->conf_id'>" . generate_csrf_token_form_field(),
                                                                 'icon' => 'fa-xmark',
                                                                 'class' => 'delete',
                                                                 'confirm' => trans('langConfirmDelete'))

@@ -23,6 +23,10 @@ $require_login = TRUE;
 require_once '../../include/baseTheme.php';
 require_once 'modules/chat/functions.php';
 
+if (!colmooc_enabled()) {
+    forbidden();
+}
+
 $actionBar .= action_bar(array(
     array('title' => $langBack,
         'url' => "index.php",

@@ -56,12 +56,12 @@
                                             </div>
                                         </div>
                                     </div>
-                                    @if ($colmoocapp && $colmoocapp->isEnabled()) {
+                                    @if ($colmooc_enabled)
                                         <div class='form-group mt-4'>
                                             <div class='col-sm-10 col-sm-offset-2'>
                                                 <div class='checkbox'>
                                                     <label class='label-container' aria-label='{{ trans('langSelect') }}'>
-                                                        <input type='checkbox' name='chat_activity' @if ($conf_chat_activity) checked @endif>
+                                                        <input type='checkbox' name='chat_activity' @if (!empty($conf_chat_activity)) checked @endif>
                                                         <span class='checkmark'></span>
                                                         {{ trans('langChatActivity') }}
                                                     </label>
@@ -82,6 +82,7 @@
                                         </div>
                                     </div>
 
+                                    {!! generate_csrf_token_form_field() !!}
                                      @if (isset($conf_id))
                                         <input type='hidden' name='conference_id' value='{{ $conf_id }}'>
                                      @endif
