@@ -364,6 +364,11 @@ $blog = new Blog($course_id, $user_id);
 
 //delete post
 if ($action == "delPost") {
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+        csrf_token_error();
+    }
+
     $post = new BlogPost();
     if ($post->loadFromDB($pId)) {
         //different criteria regarding editing posts for different blog types
@@ -745,6 +750,7 @@ if ($action == "showPost") {
                                             'icon' => 'fa-xmark',
                                             'class' => 'delete',
                                             'confirm' => $langSureToDelBlogPost,
+                                            'form-fields' => generate_csrf_token_form_field(),
                                             'show' => $allow_to_edit
                                         ),
                                         array(
@@ -919,6 +925,7 @@ if ($action == "showBlog") {
                                                     'icon' => 'fa-xmark',
                                                     'class' => 'delete',
                                                     'confirm' => $langSureToDelBlogPost,
+                                                    'form-fields' => generate_csrf_token_form_field(),
                                                     'show' => $allow_to_edit
                                                 ),
                                                 array(
