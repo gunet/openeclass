@@ -630,7 +630,7 @@ function get_icon_badge($badgeId) {
 }
 
 function u_point_game() {
-    global $uid, $langPoints, $langForNextLevel, $tool_content, $langPointsGame, $langCompletion, $urlServer;
+    global $uid, $langPoints, $langForNextLevel, $tool_content, $langPointsGame, $langCompletion, $urlServer, $langMyPoints, $langMyRank, $langCurrentLevel;
 
     $user_point_games = Database::get()->queryArray("SELECT pg.id,pg.title,pg.course_id FROM points_game pg
                                                      JOIN user_points_game_points upg ON pg.id = upg.points_game
@@ -724,17 +724,17 @@ function u_point_game() {
                                             </div>
                                             <div class='d-flex flex-grow-1 align-items-center flex-wrap gap-2'>
                                                 <div class='flex-fill text-center pg-stat-col'>
-                                                    <div class='pg-stat-label'>Τρέχον Επίπεδο</div>
+                                                    <div class='pg-stat-label'>$langCurrentLevel</div>
                                                     <div class='pg-stat-val'>".q($current_level_title)."</div>
                                                 </div>
                                                 <div class='vr mx-1 d-none d-sm-block' style='height:36px;'></div>
                                                 <div class='flex-fill text-center pg-stat-col'>
-                                                    <div class='pg-stat-label'>Η θέση μου</div>
+                                                    <div class='pg-stat-label'>$langMyRank</div>
                                                     <div class='pg-stat-val'>#$user_rank</div>
                                                 </div>
                                                 <div class='vr mx-1 d-none d-sm-block' style='height:36px;'></div>
                                                 <div class='flex-fill text-center pg-stat-col'>
-                                                    <div class='pg-stat-label'>Οι πόντοι μου</div>
+                                                    <div class='pg-stat-label'>$langMyPoints</div>
                                                     <div class='pg-stat-val'>$points_display</div>
                                                 </div>
                                             </div>

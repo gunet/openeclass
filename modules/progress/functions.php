@@ -3407,8 +3407,8 @@ function display_points_game_settings($element_id): void
            $langLeaderboard, $langLeaderboardAnonymization,
            $is_editor, $langPointsGameLevels, $langPointsGameLevelRequiredPoints,
            $langIsActive, $langTypeInactive, $langPoints, $langLevel, $langForNextLevel, $langCompletion,
-           $langStart, $uid, $urlServer, 
-           $langActive, $langInactive, $langInProgress, $langHasExpired, $langHasNotStarted, $langStatus;
+           $langStart, $uid, $urlServer, $langActive, $langInactive, $langInProgress, $langHasExpired, 
+           $langHasNotStarted, $langStatus, $langProgressTowardsLevel, $langCurrentLevel, $langMyRank, $langMyPoints;
 
     $data = Database::get()->querySingle("SELECT title, description, active, starts, expires, config
                             FROM points_game WHERE id = ?d AND course_id = ?d", $element_id, $course_id);
@@ -3594,7 +3594,7 @@ function display_points_game_settings($element_id): void
             $next_level_req = $current_points + $pts_needed;
             $points_display = "$current_points/$next_level_req";
             $next_title = htmlspecialchars($user_progress['next_level_title']);
-            $progress_label = "Πρόοδος προς $next_title";
+            $progress_label = "$langProgressTowardsLevel $next_title";
             $progress_footer = "
                 <span class='pg-progress-text'>$pts_needed $langPoints $langForNextLevel</span>
                 <span class='pg-progress-pct'>{$pct}%</span>";
@@ -3617,7 +3617,7 @@ function display_points_game_settings($element_id): void
         $tool_content .= "
                                         <div class='d-flex flex-grow-1 align-items-center flex-wrap gap-2'>
                                             <div class='flex-fill text-center pg-stat-col'>
-                                                <div class='pg-stat-label'>Τρέχον Επίπεδο</div>
+                                                <div class='pg-stat-label'>".$langCurrentLevel."</div>
                                                 <div class='pg-stat-val'>".q($current_level_title)."</div>
                                             </div>
                                             <div class='vr mx-1 d-none d-sm-block' style='height:36px;'></div>
@@ -3776,7 +3776,7 @@ function points_game_settings($points_game_id = 0) {
         $langPointsGameLevelName, $langPointsGameLevelRequiredPoints,
         $language, $langTitle, $langDescription, $langSubmit, $langPointsGameLevels, $langSettingSelect,
         $langInsert, $langStartDate, $langEndDate, $langLeaderboard, $langLeaderboardAnonymization, $langDelete, $langImgFormsDes,
-        $langIcon, $urlServer, $langSelect, $langCancel;
+        $langIcon, $urlServer, $langSelect, $langCancel, $langSearch, $langClose, $langPreview, $langAllCategories;
 
     // Build level badge icon data for the picker
     $lbi_rows = Database::get()->queryArray(
@@ -4096,7 +4096,6 @@ function points_game_settings($points_game_id = 0) {
     </div>";
 
     $modal_content = "";
-    $lang_search_str = $GLOBALS['langSearch'] ?? 'Αναζήτηση...';
     $cats = get_badge_categories();
     $icon_cats = get_badge_icon_categories();
     $badges = get_badge_icons();
@@ -4108,23 +4107,23 @@ function points_game_settings($points_game_id = 0) {
             <div class='modal-content'>
                 <div class='modal-header'>
                     <h5 class='modal-title'>" . $langIcon . "</h5>
-                    <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='Close'></button>
+                    <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='".$langClose."'></button>
                 </div>
                 <div class='modal-body'>
                     <div id='icon_grid_modal' class='border rounded p-2'>
                         <div class='row p-2'>
                             <div class='d-flex align-items-center flex-row border-bottom pb-3'>
-                                <img id='modal_selected_badge_preview' src='' alt='Preview' style='max-height: 40px; display: none;'>
+                                <img id='modal_selected_badge_preview' src='' alt='".$langPreview."' style='max-height: 40px; display: none;'>
                                 <span id='modal_selected_badge_name' class='ms-2 fw-bold text-primary'></span>
                             </div>
                         </div>
                         <div class='row mb-3'>
                             <div class='col-md-6 mb-2 mb-md-0'>
-                                <input type='text' id='modalBadgeSearch' class='form-control' placeholder='" . q($lang_search_str) . "'>
+                                <input type='text' id='modalBadgeSearch' class='form-control' placeholder='" . $langSearch . "'>
                             </div>
                             <div class='col-md-6'>
                                 <select id='modalBadgeCategoryFilter' class='form-select form-control'>
-                                    <option value=''>Όλες οι κατηγορίες</option>";
+                                    <option value=''>".$langAllCategories."</option>";
                                     foreach ($cats as $cid => $cname) {
                                         $modal_content .= "<option value='$cid'>" . q($cname) . "</option>";
                                     }
@@ -4282,9 +4281,9 @@ function certificate_settings($element, $element_id = 0) {
            $langTemplate, $course_id, $language, $langMessage,
            $langTitle, $langSubmit, $langInsert, $langCertDeadlineHelp,
            $langDescription, $langpublisher, $langIcon, $langCertificateDeadline,
-           $urlServer, $langImgFormsDes, $langSelect,
+           $urlServer, $langImgFormsDes, $langSelect, $langSearch, $langClose,
            $langAllowBadgeExport, $langAllowBadgeExportHelp, $langLogo, $urlAppend, $langDelete, 
-           $webDir, $langSelect, $langChooseTemplate, $langSelectedTemplate,
+           $webDir, $langChooseTemplate, $langSelectedTemplate,
            $langSignature, $langSignatureDraw, $langSignatureUpload, $langSignatureClear,
            $langSignatureDrawHelp, $langSignatureUploadHelp, $langRequiredFields,
            $langCertFormBasic, $langCertFormBasicHelp, $langCertFormTemplateHelp, $langCertFormTemplateChoose,
@@ -4296,7 +4295,7 @@ function certificate_settings($element, $element_id = 0) {
            $langCertType, $langCertTypeHelp, $langCertTypeCertificate, $langCertTypeAttestation,
            $langCertTypeCustom, $langCertTypeCustomHelp, $langCertTypeCertificateDesc, $langCertTypeAttestationDesc,
            $langCertCustomNote, $langCertFormText, $langCertFormTextHelp, $langCertFormSignatureHelp,
-           $langCertFormOptionalDocHelp, $langCertIssuerHelp, $langCertFormIssuerSignature;
+           $langCertFormOptionalDocHelp, $langCertIssuerHelp, $langCertFormIssuerSignature, $langPreview, $langAllCategories;
 
     load_js('bootstrap-datetimepicker');
     // load_js('select2');
@@ -4636,24 +4635,23 @@ function certificate_settings($element, $element_id = 0) {
                                 </style>";
                                 $tool_content .= "<div id='icon_grid' class='border rounded p-2'>";
 
-                                $lang_search_str = $GLOBALS['langSearch'] ?? 'Αναζήτηση...';
                                 $cats = get_badge_categories();
                                 $icon_cats = get_badge_icon_categories();
 
                                 $tool_content .= "
                                 <div class='row p-2'>
                                     <div class='d-flex align-items-center flex-row border-bottom pb-3'>
-                                        <img id='selected_badge_preview' src='' alt='Preview' style='max-height: 40px; display: none;'>
+                                        <img id='selected_badge_preview' src='' alt='".$langPreview."' style='max-height: 40px; display: none;'>
                                         <span id='selected_badge_name' class='ms-2 fw-bold text-primary'></span>
                                     </div>
                                 </div>
                                 <div class='row mb-3'>
                                     <div class='col-md-6 mb-2 mb-md-0'>
-                                        <input type='text' id='badgeSearch' class='form-control' placeholder='" . q($lang_search_str) . "'>
+                                        <input type='text' id='badgeSearch' class='form-control' placeholder='" . $langSearch . "'>
                                     </div>
                                     <div class='col-md-6'>
                                         <select id='badgeCategoryFilter' class='form-select form-control'>
-                                            <option value=''>Όλες οι κατηγορίες</option>";
+                                            <option value=''>".$langAllCategories."</option>";
                                             foreach ($cats as $cid => $cname) {
                                                 $tool_content .= "<option value='$cid'>" . q($cname) . "</option>";
                                             }
@@ -4775,7 +4773,7 @@ function certificate_settings($element, $element_id = 0) {
                                             <div class='modal-content'>
                                                 <div class='modal-header'>
                                                     <h5 class='modal-title' id='openCertificateTemplateLabel'>$langChooseTemplate</h5>
-                                                    <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='Close'></button>
+                                                    <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='".$langClose."'></button>
                                                 </div>
                                                 <div class='modal-body'>
                                                     $cert_body
@@ -5004,7 +5002,7 @@ function student_view_progress() {
 
     global $uid, $course_id, $urlServer, $tool_content, $langNoCertBadge,
             $langBadges, $course_code, $langCertificates, $langPrintVers,
-           $langCourseCompletion, $head_content, $langPointsGames;
+           $langCourseCompletion, $head_content, $langPointsGames, $langPoints;
 
     require_once 'Game.php';
     require_once 'PointsGame.php';
@@ -5203,8 +5201,8 @@ function student_view_progress() {
 
             foreach ($points_games as $points_game) {
                 $user_progress = PointsGame::getNextLevelInfo($uid,$points_game->id);
-                $current_level = !is_null($user_progress['current_level_id']) ? q($user_progress['current_level_title']) : 'N/A';
-                $next_level = !is_null($user_progress['next_level_id']) ? q($user_progress['next_level_title']) : 'N/A';
+                $current_level = !is_null($user_progress['current_level_id']) ? q($user_progress['current_level_title']) : '-';
+                $next_level = !is_null($user_progress['next_level_id']) ? q($user_progress['next_level_title']) : '-';
                 $tool_content .= "<div class='res-table-wrapper'>
                                     <div class='row res-table-row border-0 p-3'>
                                         <div class='col-md-4 col-12 d-flex justify-content-center align-items-center'>
@@ -5215,7 +5213,7 @@ function student_view_progress() {
                                         </div>
                                         <div class='col-md-4 col-12 mt-md-0 mt-3'>
                                             <div class='small fw-semibold text-primary text-center'>
-                                            <a href='index.php?course=$course_code&amp;points_game_id=$points_game->id&amp;u=$uid'>".$user_progress['current_points']." pts</a>
+                                            <a href='index.php?course=$course_code&amp;points_game_id=$points_game->id&amp;u=$uid'>".$user_progress['current_points']." ".$langPoints."</a>
                                             </div>
                                             <div class='progress progress-line'>
                                                 <div class='progress-line-bar' role='progressbar' style='width: ".$user_progress['progress_percentage']."%' aria-valuenow='".$user_progress['progress_percentage']."' aria-valuemin='0' aria-valuemax='100'>".$user_progress['progress_percentage']."%</div>
@@ -5456,7 +5454,7 @@ function display_leaderboard_accordion($points_game_id): void
  */
 function display_users_points_game_progress ($points_game_id): void
 {
-    global $tool_content, $course_code, $course_id, $langNoUserList, $langSurnameName, $langID, $langProgress, $is_editor, $uid, $langAnonymous;
+    global $tool_content, $course_code, $course_id, $langNoUserList, $langSurnameName, $langID, $langProgress, $is_editor, $uid, $langAnonymous, $langPoints;
 
     $anon = false;
     if (!$is_editor) {
@@ -5501,20 +5499,20 @@ function display_users_points_game_progress ($points_game_id): void
                     <tbody>";
         $cnt = 1;
         foreach ($sql as $user_data) {
-            $info = 'N/A';
+            $info = '-';
             if ($user_data->total_points > 0) {
                 $user_progress = PointsGame::getNextLevelInfo($user_data->id,$points_game_id);
                 if ($user_progress['current_points'] > 0) {
                     if ($is_editor || $user_data->id == $uid) {
-                        $points_str = "<a href='index.php?course=$course_code&amp;points_game_id=$points_game_id&amp;u=$user_data->id'>".$user_progress['current_points']." pts</a>";
+                        $points_str = "<a href='index.php?course=$course_code&amp;points_game_id=$points_game_id&amp;u=$user_data->id'>".$user_progress['current_points']." ".$langPoints."</a>";
                     } else {
-                        $points_str = $user_progress['current_points']." pts";
+                        $points_str = $user_progress['current_points']." ".$langPoints;
                     }
                 } else {
-                    $points_str = $user_progress['current_points']." pts";
+                    $points_str = $user_progress['current_points']." ".$langPoints;
                 }
-                $current_level = !is_null($user_progress['current_level_id']) ? q($user_progress['current_level_title']) : 'N/A';
-                $next_level = !is_null($user_progress['next_level_id']) ? q($user_progress['next_level_title']) : 'N/A';
+                $current_level = !is_null($user_progress['current_level_id']) ? q($user_progress['current_level_title']) : '-';
+                $next_level = !is_null($user_progress['next_level_id']) ? q($user_progress['next_level_title']) : '-';
                 $info = "<div class='res-table-wrapper'>
                                     <div class='row res-table-row border-0'>
                                         <div style='width: 100%;'>
