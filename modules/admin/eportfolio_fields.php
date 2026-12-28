@@ -75,6 +75,11 @@ if (isset($_GET['add_cat'])) { //add a new category form
                         chkValidator.addValidation("catname_'.$default_lang.'","req","' . $langCPFCategoryNameAlert . '");
                     //]]></script>';
 } elseif (isset($_GET['del_cat'])) { //delete category
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+        csrf_token_error();
+    }
+
     $catid = intval(getDirectReference($_GET['del_cat']));
     //delete fields profile data
     Database::get()->query("DELETE eportfolio_fields_data FROM eportfolio_fields_data INNER JOIN eportfolio_fields
@@ -317,6 +322,11 @@ if (isset($_GET['add_cat'])) { //add a new category form
         }
     }
 } elseif (isset($_GET['del_field'])) { //delete fields
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+        csrf_token_error();
+    }
+
     $fieldid = intval(getDirectReference($_GET['del_field']));
     //delete fields profile data
     Database::get()->query("DELETE eportfolio_fields_data FROM eportfolio_fields_data INNER JOIN eportfolio_fields
@@ -525,7 +535,8 @@ if (isset($_GET['add_cat'])) { //add a new category form
                         'url' => "$_SERVER[SCRIPT_NAME]?del_cat=" . getIndirectReference($res->id),
                         'icon' => 'fa-xmark',
                         'class' => 'delete',
-                        'confirm' => $langEPFConfirmCatDelete
+                        'confirm' => $langEPFConfirmCatDelete,
+                        'form-fields' => generate_csrf_token_form_field()
                 )
             );
 
@@ -562,7 +573,8 @@ if (isset($_GET['add_cat'])) { //add a new category form
                               'url' => "$_SERVER[SCRIPT_NAME]?del_field=" . getIndirectReference($f->id),
                               'icon' => 'fa-xmark',
                               'class' => 'delete',
-                              'confirm' => $langEPFConfirmFieldDelete
+                              'confirm' => $langEPFConfirmFieldDelete,
+                              'form-fields' => generate_csrf_token_form_field()
                         )
                     );
 
