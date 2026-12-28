@@ -88,7 +88,6 @@ class RSSWidget extends Widget implements WidgetInterface {
 
         $url = $this->view_data['feed_url'] ?? "https://www.openeclass.org/feed/";
         $max = isset($this->view_data['feed_items']) && $this->view_data['feed_items'] ? $this->view_data['feed_items'] : 3;
-        //$url = "http://www.developphp.com/feed_all_vids.php";
         $xml = simplexml_load_file($url);
         $arr = array();
         for($i = 0; $i < $max; $i++){
@@ -99,9 +98,7 @@ class RSSWidget extends Widget implements WidgetInterface {
                 'pubDate' => (string)$xml->channel->item[$i]->pubDate,
             ];
         }
-        $this->view_data['feed_items'] = (array)$arr;
-
-        //var_dump($this->view_data['feed_items']);die();
+        $this->view_data['feed_items'] = $arr;
 
         /* END CUSTOM CODE */
         return widget_view("run", $this->view_data);

@@ -768,9 +768,9 @@
                                 </nav>
                             </div>
                         </div>
-                        @if($portfolio_page_main_widgets)
+                        @if ($portfolio_page_main_widgets)
                             <div class='col-12 mt-4'>
-                                {!! html_entity_decode($portfolio_page_main_widgets) !!}
+                                {!! $portfolio_page_main_widgets !!}
                             </div>
                         @endif
                     </div>
@@ -811,13 +811,13 @@
                         @endif
                     </div>
                 </div>
-                @if($portfolio_page_sidebar_widgets)
+                @if ($portfolio_page_sidebar_widgets)
                     <div class='card bg-transparent card-transparent border-0 mt-5 w-100'>
                         <div class='card-header border-0 bg-transparent d-flex justify-content-between align-items-center px-0 py-0'>
                             <h2 class='text-heading-h3'>{{ trans('langMyWidgets') }}</h2>
                         </div>
                         <div class='card-body px-0'>
-                            {!! html_entity_decode($portfolio_page_sidebar_widgets) !!}
+                            {!! $portfolio_page_sidebar_widgets !!}
                         </div>
                     </div>
                 @endif

@@ -29,6 +29,13 @@ require_once '../../include/baseTheme.php';
 
 if(!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
     $data = [];
+    // only the widgets of this course, and only in the areas of the course home page
+    if (isset($_POST['widget_area_id']) and !in_array(intval($_POST['widget_area_id']), [COURSE_HOME_PAGE_MAIN, COURSE_HOME_PAGE_SIDEBAR])) {
+        forbidden();
+    }
+    if (isset($_POST['widget_widget_area_id']) and !Database::get()->querySingle("SELECT id FROM widget_widget_area WHERE id = ?d AND course_id = ?d", $_POST['widget_widget_area_id'], $course_id)) {
+        forbidden();
+    }
     if ($_POST['action'] == 'add') {
         $widget_area_id = $_POST['widget_area_id'];
         $widget_id = $_POST['widget_id'];

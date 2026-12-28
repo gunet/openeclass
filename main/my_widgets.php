@@ -27,6 +27,12 @@ check_uid();
 
 if(!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
     $data = [];
+    if (isset($_POST['widget_area_id']) and !in_array(intval($_POST['widget_area_id']), [PORTFOLIO_PAGE_MAIN, PORTFOLIO_PAGE_SIDEBAR])) {
+        forbidden();
+    }
+    if (isset($_POST['widget_widget_area_id']) and !Database::get()->querySingle("SELECT id FROM widget_widget_area WHERE id = ?d AND user_id = ?d", $_POST['widget_widget_area_id'], $uid)) {
+        forbidden();
+    }
     if ($_POST['action'] == 'add') {
         $widget_area_id = $_POST['widget_area_id'];
         $widget_id = $_POST['widget_id'];
