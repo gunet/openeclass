@@ -280,6 +280,8 @@ if (count($courses) > 0) {
                                                             'url' => "$urlServer"."main/eportfolio/resources.php?action=remove&type=my_certificates&er_id=".($existsAseportfolioRes->id ?? 0)."&mycertsview=1",
                                                             'icon' => 'fa-solid fa-xmark',
                                                             'class' => 'Accent-200-cl delEportfolioResource',
+                                                            'confirm' => $langePortfolioSureToRemoveResource,
+                                                            'form-fields' => generate_csrf_token_form_field(),
                                                             'show' => (get_config('eportfolio_enable') && $existsAseportfolioRes)
                                                         ),
                                                         array(
@@ -487,6 +489,8 @@ if (count($courses) > 0) {
                                                                 'url' => "$urlServer"."main/eportfolio/resources.php?action=remove&type=my_badges&er_id=".($existsAseportfolioRes->id ?? 0)."&mycertsview=1",
                                                                 'icon' => 'fa-solid fa-xmark',
                                                                 'class' => 'Accent-200-cl delEportfolioResource',
+                                                                'confirm' => $langePortfolioSureToRemoveResource,
+                                                                'form-fields' => generate_csrf_token_form_field(),
                                                                 'show' => (get_config('eportfolio_enable') && $existsAseportfolioRes)
                                                             ),
                                                             array(

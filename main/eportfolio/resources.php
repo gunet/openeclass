@@ -462,6 +462,11 @@ if ($userdata) {
                 }
             }
         } elseif (isset($_GET['action']) && $_GET['action'] == 'remove' && isset($_GET['er_id'])) {
+
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+                csrf_token_error();
+            }
+
             $er_id = intval($_GET['er_id']);
             $info = Database::get()->querySingle("SELECT resource_type, data FROM eportfolio_resource WHERE user_id = ?d AND id = ?d", $uid, $er_id);
             if ($info) {
@@ -615,6 +620,7 @@ if ($userdata) {
                                                                             'icon' => 'fa-xmark',
                                                                             'class' => 'delete',
                                                                             'confirm' => $langePortfolioSureToRemoveResource,
+                                                                            'form-fields' => generate_csrf_token_form_field(),
                                                                             'show' => ($post->user_id == $uid)
                                                                     )))."
                                             </div>                                           
@@ -845,6 +851,7 @@ if ($userdata) {
                                     'icon' => 'fa-xmark',
                                     'class' => 'delete',
                                     'confirm' => $langePortfolioSureToRemoveResource,
+                                    'form-fields' => generate_csrf_token_form_field(),
                                     'show' => ($mycertificate->user_id == $uid)
                                 )))."
                             <a href='{$cert_url}' target='_blank' class='btn submitAdminBtn text-decoration-none text-nowrap'>$langSee</a>
@@ -971,6 +978,7 @@ if ($userdata) {
                                     'icon' => 'fa-xmark',
                                     'class' => 'delete',
                                     'confirm' => $langePortfolioSureToRemoveResource,
+                                    'form-fields' => generate_csrf_token_form_field(),
                                     'show' => ($mybadge->user_id == $uid)
                                 )))."
                         </div>
@@ -1087,6 +1095,7 @@ if ($userdata) {
                                                             'icon' => 'fa-xmark',
                                                             'class' => 'delete',
                                                             'confirm' => $langePortfolioSureToRemoveResource,
+                                                            'form-fields' => generate_csrf_token_form_field(),
                                                             'show' => ($ext_achieve->user_id == $uid)
                                                     )))."
                                     </td>
@@ -1219,6 +1228,7 @@ if ($userdata) {
                                                         'icon' => 'fa-xmark',
                                                         'class' => 'delete',
                                                         'confirm' => $langePortfolioSureToRemoveResource,
+                                                        'form-fields' => generate_csrf_token_form_field(),
                                                         'show' => ($submission->user_id == $uid)
                                                 )))."
                                             </div>
@@ -1337,6 +1347,7 @@ if ($userdata) {
                                                             'icon' => 'fa-xmark',
                                                             'class' => 'delete',
                                                             'confirm' => $langePortfolioSureToRemoveResource,
+                                                            'form-fields' => generate_csrf_token_form_field(),
                                                             'show' => ($doc->user_id == $uid)
                                                     )))."
                                     </td>
@@ -1421,6 +1432,7 @@ if ($userdata) {
                                                     'icon' => 'fa-xmark',
                                                     'class' => 'delete',
                                                     'confirm' => $langePortfolioSureToRemoveResource,
+                                                    'form-fields' => generate_csrf_token_form_field(),
                                                     'show' => ($post->user_id == $uid)
                                                 )))."
                                         </div>                                          
@@ -1516,6 +1528,7 @@ if ($userdata) {
                                                     'icon' => 'fa-xmark',
                                                     'class' => 'delete',
                                                     'confirm' => $langePortfolioSureToRemoveResource,
+                                                    'form-fields' => generate_csrf_token_form_field(),
                                                     'show' => ($note->user_id == $uid)
                                                 )))."
                                         </div>                                          
