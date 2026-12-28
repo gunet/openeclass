@@ -45,6 +45,10 @@ class Criterion extends CriterionAbstract {
 
     public function evaluate($context) {
         if($this->criterion_type == 'recurring') {
+            //do not earn points for deletion events
+            if (in_array($context['eventName'], ['blogpost-deleted','comment-deleted','forumpost-deleted','page-deleted'], true)) {
+                return false;
+            }
             if(is_null($this->max_points_from_criterion) && is_null($this->max_points_from_criterion_time_period)) { //no constraints, assign the points
                 $this->assignPointsRecurringAction($context['uid']);
                 return true;

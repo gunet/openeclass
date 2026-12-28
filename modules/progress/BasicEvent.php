@@ -36,10 +36,12 @@ class BasicEvent implements Sabre\Event\EmitterInterface {
     protected $badgeIds;
     protected $pointsgameIds;
     protected $criterionSet;
+    protected $eventName;
 
     public static function trigger($eventname, $eventdata) {
         $class = get_called_class();
         $event = new $class;
+        $event->eventName = $eventname;
         $event->emit($eventname, [$eventdata]);
         return $event->getContext();
     }
@@ -69,6 +71,7 @@ class BasicEvent implements Sabre\Event\EmitterInterface {
         }
         $context['courseId'] = $data->courseId;
         $context['uid'] = $data->uid;
+        $context['eventName'] = $this->eventName;
 
         $this->eventData = $data;
         $this->context = $context;
