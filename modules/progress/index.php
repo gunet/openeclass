@@ -259,6 +259,13 @@ if (isset($_REQUEST['points_game_id'])) {
 
 if ($is_editor) {
 
+    // CSRF protection for delete and reset actions
+    if (isset($_GET['del_cert_res']) || isset($_GET['del_cert']) || isset($_GET['del_badge']) || isset($_GET['reset_points_game']) || isset($_GET['purge_points_game'])) {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['token']) || !validate_csrf_token($_POST['token'])) {
+            csrf_token_error();
+        }
+    }
+
     // Top menu
     $tool_content .= "<div class='col-sm-12'>";
     if(isset($_GET['edit'])) {

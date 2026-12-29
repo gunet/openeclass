@@ -102,7 +102,8 @@ function display_certificates(): void
                         'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;del_cert=$data->id",
                         'icon' => 'fa-xmark',
                         'class' => 'delete',
-                        'confirm' => $langConfirmDelete
+                        'confirm' => $langConfirmDelete,
+                        'form-fields' => generate_csrf_token_form_field()
                     ),
                 ));
             }
@@ -215,7 +216,8 @@ function display_badges(): void
                         'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;del_badge=$data->id",
                         'icon' => 'fa-xmark',
                         'class' => 'delete',
-                        'confirm' => $langConfirmDelete
+                        'confirm' => $langConfirmDelete,
+                        'form-fields' => generate_csrf_token_form_field()
                     )
                 ));
             }
@@ -402,14 +404,16 @@ function display_points_games(): void
                         'title' => $langResetPointsGame,
                         'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;reset_points_game=$data->id",
                         'icon' => 'fa-arrows-rotate',
-                        'confirm' => $langConfirmResetPointsGame
+                        'confirm' => $langConfirmResetPointsGame,
+                        'form-fields' => generate_csrf_token_form_field()
                     ),
                     array(
                         'title' => $langPurge,
                         'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;purge_points_game=$data->id",
                         'icon' => 'fa-solid fa-xmark',
                         'class' => 'delete',
-                        'confirm' => $langConfirmPurgePointsGame
+                        'confirm' => $langConfirmPurgePointsGame,
+                        'form-fields' => generate_csrf_token_form_field()
                     )
                 ));
             }
@@ -488,7 +492,8 @@ function display_course_completion(): void
              'url' => "$_SERVER[SCRIPT_NAME]?course=$course_code&amp;del_badge=$data->id&amp;tab=course_completion",
              'icon' => 'fa-xmark',
              'class' => 'delete',
-             'confirm' => $langConfirmDelete
+             'confirm' => $langConfirmDelete,
+             'form-fields' => generate_csrf_token_form_field()
         ),
     ));
 
@@ -1004,7 +1009,7 @@ function display_activities($element, $id, $unit_id = 0) {
                                                     'show' => in_array($details->activity_type, criteria_with_operators())),
                                                 array('title' => $langDelete, 'icon' => 'fa-xmark',
                                                     'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;del_cert_res=$details->id",
-                                                    'confirm' => $langConfirmDelete, 'class' => 'delete'))) .
+                                                    'confirm' => $langConfirmDelete, 'form-fields' => generate_csrf_token_form_field(), 'class' => 'delete'))) .
                                             "</div>" : '';
                                         $tool_content .= "
                                             <div class='col'>
@@ -1132,7 +1137,7 @@ function display_activities($element, $id, $unit_id = 0) {
                                                     'show' => in_array($details->activity_type, criteria_with_operators())),
                                                 array('title' => $langDelete, 'icon' => 'fa-xmark',
                                                     'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;del_cert_res=$details->id",
-                                                    'confirm' => $langConfirmDelete, 'class' => 'delete'))) .
+                                                    'confirm' => $langConfirmDelete, 'form-fields' => generate_csrf_token_form_field(), 'class' => 'delete'))) .
                                             "</div>" : '';
                                         $tool_content .= "
                                             <div class='col'>
@@ -1227,7 +1232,7 @@ function display_activities($element, $id, $unit_id = 0) {
                                                 'show' => in_array($details->activity_type, criteria_with_operators())),
                                             array('title' => $langDelete, 'icon' => 'fa-xmark',
                                                 'url' => "$_SERVER[SCRIPT_NAME]?$link_id&amp;del_cert_res=$details->id",
-                                                'confirm' => $langConfirmDelete, 'class' => 'delete'))) .
+                                                'confirm' => $langConfirmDelete, 'form-fields' => generate_csrf_token_form_field(), 'class' => 'delete'))) .
                                         "</div>" : '';
 
                                     $act_url = $resource_data['url'] ?? null;
