@@ -248,12 +248,6 @@ if (count($courses) > 0) {
             // get cert icon
             $CertThumb = get_cert_template($data->template_id);
 
-            $existsAseportfolioRes = Database::get()->querySingle("SELECT er.id FROM eportfolio_resource er
-                                                                    JOIN certificate c ON c.course_id = er.course_id
-                                                                    WHERE er.user_id = ?d
-                                                                    AND er.resource_id = ?d
-                                                                    AND er.resource_type = ?s", $uid, $data->cert_id, 'my_certificates');
-
             $certificate_content .= "<div class='col'>";
                 $certificate_content .= "<div class='card reward-list-card h-100'>";
                     $certificate_content .=" 
@@ -273,16 +267,16 @@ if (count($courses) > 0) {
                                                             'title' => $langAddResePortfolio,
                                                             'url' => "$urlServer"."main/eportfolio/resources.php?action=add&amp;type=my_certificates&amp;rid=".$data->cert_id,
                                                             'icon' => 'fa-star',
-                                                            'show' => (get_config('eportfolio_enable') && !$existsAseportfolioRes)
+                                                            'show' => (get_config('eportfolio_enable') && !$ePortfolioExists)
                                                         ),
                                                         array(
                                                             'title' => $langDelResePortfolio,
-                                                            'url' => "$urlServer"."main/eportfolio/resources.php?action=remove&type=my_certificates&er_id=".($existsAseportfolioRes->id ?? 0)."&mycertsview=1",
+                                                            'url' => "$urlServer"."main/eportfolio/resources.php?action=remove&type=my_certificates&er_id=".($ePortfolioExists->id ?? 0)."&mycertsview=1",
                                                             'icon' => 'fa-solid fa-xmark',
                                                             'class' => 'Accent-200-cl delEportfolioResource',
                                                             'confirm' => $langePortfolioSureToRemoveResource,
                                                             'form-fields' => generate_csrf_token_form_field(),
-                                                            'show' => (get_config('eportfolio_enable') && $existsAseportfolioRes)
+                                                            'show' => (get_config('eportfolio_enable') && $ePortfolioExists)
                                                         ),
                                                         array(
                                                             'title' => $langAddToMyProfile,
@@ -453,13 +447,6 @@ if (count($courses) > 0) {
 
                 $iconBadge = get_icon_badge($badge->badge);
 
-                $existsAseportfolioRes = Database::get()->querySingle("SELECT er.id FROM eportfolio_resource er
-                                                                        JOIN badge b ON b.course_id = er.course_id
-                                                                        WHERE er.user_id = ?d
-                                                                        AND er.resource_id = ?d
-                                                                        AND er.resource_type = ?s", $uid, $badge->badge, 'my_badges');
-
-
                 $badge_content .= " <div class='col'>";
                     $badge_content .= " <div class='card reward-list-card h-100'>";
                         $badge_content .= " 
@@ -482,16 +469,16 @@ if (count($courses) > 0) {
                                                                 'title' => $langAddResePortfolio,
                                                                 'url' => "$urlServer"."main/eportfolio/resources.php?action=add&amp;type=my_badges&amp;rid=".$badge->badge,
                                                                 'icon' => 'fa-star',
-                                                                'show' => (get_config('eportfolio_enable') && !$existsAseportfolioRes)
+                                                                'show' => (get_config('eportfolio_enable') && !$ePortfolioExists)
                                                             ),
                                                             array(
                                                                 'title' => $langDelResePortfolio,
-                                                                'url' => "$urlServer"."main/eportfolio/resources.php?action=remove&type=my_badges&er_id=".($existsAseportfolioRes->id ?? 0)."&mycertsview=1",
+                                                                'url' => "$urlServer"."main/eportfolio/resources.php?action=remove&type=my_badges&er_id=".($ePortfolioExists->id ?? 0)."&mycertsview=1",
                                                                 'icon' => 'fa-solid fa-xmark',
                                                                 'class' => 'Accent-200-cl delEportfolioResource',
                                                                 'confirm' => $langePortfolioSureToRemoveResource,
                                                                 'form-fields' => generate_csrf_token_form_field(),
-                                                                'show' => (get_config('eportfolio_enable') && $existsAseportfolioRes)
+                                                                'show' => (get_config('eportfolio_enable') && $ePortfolioExists)
                                                             ),
                                                             array(
                                                                 'title' => $langAddToMyProfile,
