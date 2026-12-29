@@ -126,37 +126,6 @@ if (isset($_POST['submit'])) {
     }
 }
 
-$field = Session::get('type');
-if (!$field) {
-    $checked_uname = 'checked';
-    $checked_am = '';
-} else {
-    $checked_uname = ($field == 'uname')? 'checked': '';
-    $checked_am = ($field == 'am')? 'checked': '';
-}
-$tool_content .= "
-<div class='d-lg-flex gap-4 mt-4'>
-<div class='flex-grow-1'><div class='form-wrapper form-edit rounded'><p class='mb-4'>$langGroupManyUsers</p>
-        <form method='post' action='$_SERVER[SCRIPT_NAME]?course=$course_code&amp;group_id=$group_id'>
-        <fieldset>
-            <legend class='mb-0' aria-label='$langForm'></legend>
-            <div class='form-group'>
-               <div class='col-sm-12 radio mb-2'><label><input type='radio' name='type' value='uname' $checked_uname> $langUsername</label></div>
-               <div class='col-sm-12 radio'><label><input type='radio' name='type' value='am' $checked_am> $langAm</label></div>
-            </div>
-            <div class='form-group mt-4'>
-                <textarea aria-label='$langTypeOutMessage' class='form-control' name='user_info' rows='10'>" . q(Session::get('user_info')) . "</textarea>
-            </div>
-            <div class='form-group mt-5 d-flex justify-content-end align-items-center gap-2'>
-                <input class='btn submitAdminBtn' type='submit' name='submit' value='$langAdd'>
-                <a href='group_space.php?course=$course_code&amp;group_id=$group_id' class='btn cancelAdminBtn'>$langCancel</a>
-            </div>
-        </fieldset>
-        ". generate_csrf_token_form_field() ."
-        </form>
-    </div></div><div class='d-none d-lg-block'>
-    <img class='form-image-modules' src='".get_form_image()."' alt='$langImgFormsDes'>
-</div>
-</div>";
+$data['group_id'] = $group_id;
 
-draw($tool_content, 2);
+view('modules.group.group_mul_add_user', $data);

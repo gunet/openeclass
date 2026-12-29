@@ -349,17 +349,6 @@ function submit_group_category() {
     }
 }
 
-function category_form_defaults($id) {
-    global $course_id, $form_name, $form_description;
-
-    $myrow = Database::get()->querySingle("SELECT name,description FROM group_category WHERE course_id = ?d AND id = ?d", $course_id, $id);
-    if ($myrow) {
-        $form_name = ' value="' . q($myrow->name) . '"';
-        $form_description = q($myrow->description);
-    } else {
-        $form_name = $form_description = '';
-    }
-}
 
 function makedefaultviewcode($locatie, $aantalcategories) {
     $view = str_repeat('0', $aantalcategories);
