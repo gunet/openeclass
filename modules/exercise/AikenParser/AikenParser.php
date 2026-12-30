@@ -94,7 +94,7 @@ class AikenParser
      * @return TestItemCollection
      * @throws \Exception
      */
-    public function buildTestItemCollection($score = 1)
+    public function buildTestItemCollection($score = 1, $category = 0, $difficulty = 0)
     {
         if (!$this->testItemCollection) {
 
@@ -110,7 +110,7 @@ class AikenParser
                         $testItem->validateHasCorrectAnswer();
                         $this->testItemCollection->append($testItem);
                     }
-                    $testItem = new TestItem($line, $score);
+                    $testItem = new TestItem($line, $score, $category, $difficulty);
                     $lastitem = array("type" => 'q', "obj" => $testItem);
 
                 } elseif ($answer = $this->isDistractor($line)) {

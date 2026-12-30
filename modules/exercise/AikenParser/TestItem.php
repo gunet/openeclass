@@ -22,6 +22,8 @@ class TestItem implements Arrayable
     const CORRECT_ANSWER = 'correct';
     const DISTRACTORS = 'answers';
     const SCORE = 'score';
+    const CATEGORY = 'category';
+    const DIFFICULTY = 'difficulty';
 
     const QUESTION_LINE_DETECTOR_SLUG = '/^\s*(\d+)(?:[\)\.])\s+(.*)/ui';
     const SCORE_CAPTURE_SLUG = '/(?:\(\s*(?:score|μονάδες|βαθμός|points|weight):\s*(\d+|\d*\.\d+)\s*\)$)/ui';
@@ -57,6 +59,8 @@ class TestItem implements Arrayable
      * @var integer
      */
     protected $score;
+    protected $category;
+    protected $difficulty;
 
     /**
      * Test item distractor collection
@@ -77,10 +81,12 @@ class TestItem implements Arrayable
      *
      * @param $line
      */
-    public function __construct($line, $score =1)
+    public function __construct($line, $score = 1, $category = 0, $difficulty = 0)
     {
         $this->id = uniqid();
         $this->score = $score;
+        $this->category = $category;
+        $this->difficulty = $difficulty;
         preg_match(TestItem::QUESTION_LINE_DETECTOR_SLUG, $line, $match);
         if ($match) {
             $this->key = $match[1];
@@ -221,6 +227,8 @@ class TestItem implements Arrayable
             self::STEM => $this->stem,
             self::CORRECT_ANSWER => $this->correctAnswer,
             self::SCORE => $this->score,
+            self::CATEGORY => $this->category,
+            self::DIFFICULTY => $this->difficulty,
             self::TYPE => 1,
             self::DISTRACTORS => $this->getDistractorCollection()->toArray(),
         ];
@@ -234,35 +242,23 @@ class TestItem implements Arrayable
      */
     public function toHTML()
     {
+        global $langAnswers, $langQuestion, $langCorrectAnswer, $langScore;
+
         $this->validate();
-        return '<table width="100%" cellpadding="2" cellspacing="2">'.
-            "<tr><th width='10%'>".self::KEY."</th><td>{$this->key}</td></tr>".
-            "<tr><th>".self::ID."</th><td>{$this->id}</td></tr>".
-            "<tr><th>".self::CORRECT_ANSWER."</th><td>{$this->correctAnswer}</td></tr>".
-            "<tr><th>".self::SCORE."</th><td>{$this->score}</td></tr>".
-            "<tr><th>".self::TYPE."</th><td>1</td></tr>".
-            "<tr><th>".self::STEM."</th><td colspan='9'>".htmlentities($this->stem)."</td></tr>".
-            "<tr><td colspan='2' class='anstitle'>Answers</td></tr>".
-            "<tr><td colspan='2' style='/*border: 1px solid #bbbbbb;*/'>".$this->getDistractorCollection()->toHTML()."</td></tr>".
-            "</table>";
+        return '<div class="card mb-3 shadow-sm">' .
+                '<div class="card-header bg-light">' .
+                    '<h5 class="card-title mb-0">' . $langQuestion . ' ' . $this->key . ': ' . q($this->stem) . '</h5>' .
+                '</div>' .
+                '<div class="card-body">' .
+                    '<div class="row mb-2">' .
+                        '<div class="col-sm-3 fw-bold">' . $langCorrectAnswer . ':</div>' .
+                        '<div class="col-sm-9">' . $this->correctAnswer . '</div>' .
+                    '</div>' .
+                    '<div class="border-top pt-2 mt-2">' .
+                        '<h6 class="anstitle mb-0 fw-bold">' . $langAnswers . '</h6>' .
+                        '<div class="col-sm-9">' . $this->getDistractorCollection()->toHTML() . '</div>' .
+                    '</div>' .
+                '</div>' .
+            '</div>';
     }
 }
-/*
- *  ========================================================================
- *  * Open eClass
- *  * E-learning and Course Management System
- *  * ========================================================================
- *  * Copyright 2003-2024, Greek Universities Network - GUnet
- *  *
- *  * Open eClass is an open platform distributed in the hope that it will
- *  * be useful (without any warranty), under the terms of the GNU (General
- *  * Public License) as published by the Free Software Foundation.
- *  * The full license can be read in "/info/license/license_gpl.txt".
- *  *
- *  * Contact address: GUnet Asynchronous eLearning Group
- *  *                  e-mail: info@openeclass.org
- *  * ========================================================================
- *
- */
-
-

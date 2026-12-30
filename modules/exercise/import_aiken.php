@@ -37,17 +37,69 @@ use Aiken\Parser\AikenParser;
 
 $toolName = $langImportAiken;
 
+load_js('bootstrap-slider');
+
+$head_content .= "<script>
+    $(function() {
+        var diffArray = ['$langQuestionNotDefined','$langQuestionVeryEasy', '$langQuestionEasy', '$langQuestionModerate', '$langQuestionDifficult', '$langQuestionVeryDifficult']
+            $('#questionDifficulty').slider({
+                tooltip: 'hide',
+            formatter: function(value) {
+                    $('#questionDifficultyValue').text(diffArray[value]);
+                    removeLabel();
+                    addLabel(value);
+            }
+            });
+            $('#questionDifficulty').on('slide', function(slideEvt) {
+                $('#questionDifficultyValue').text(diffArray[slideEvt.value]);
+                removeLabel();
+                addLabel(slideEvt.value);
+            });
+            function removeLabel() {
+                $('#questionDifficultyValue').removeClass(function (index, css) {
+                    return (css.match (/\blabel-\S+/g) || []).join(' ');
+                });
+            }
+            function addLabel(value) {
+                if (value == 0) $('#questionDifficultyValue').addClass('label-default');
+                else if(value>0  && value < 3) $('#questionDifficultyValue').addClass('label-success');
+                else if (value == 3) $('#questionDifficultyValue').addClass('label-warning');
+                else if (value > 3 && value <= 5) $('#questionDifficultyValue').addClass('label-danger');
+            }
+    });
+</script> ";
+
+
 $html = $quiz = '';
 $weight = 1;
+
+
+// question difficulty
+$objQuestion = new Question();
+$difficulty = $objQuestion->selectDifficulty();
+$category = $objQuestion->selectCategory();
+// question categories
+$q_cats = Database::get()->queryArray("SELECT * FROM exercise_question_cats WHERE course_id = ?d ORDER BY question_cat_name", $course_id);
+$options = "<option value='0'>-- $langQuestionWithoutCat --</option>";
+foreach ($q_cats as $q_cat) {
+    $selected = '';
+    if (isset($_POST['validate']) && $_POST['category'] == $q_cat->question_cat_id) {
+        $selected = 'selected';
+    }
+    $options .= "<option value='{$q_cat->question_cat_id}' $selected>" . q($q_cat->question_cat_name) . "</option>";
+}
+
 if (isset($_POST['validate'])) {
     $quiz = $_POST['quiz'];
     $weight = $_POST['weight'];
+    $category = $_POST['category'];
+    $difficulty = $_POST['difficulty'];
     $aiken = new AikenParser();
     $aiken->setQuiz($quiz);
     try {
         $itemCollection = $aiken->buildTestItemCollection($weight);
         $html = $itemCollection->toHTML();
-    } catch (\Throwable | Exception $e) {
+    } catch (\Throwable $e) {
         $html = "<h4>$langDelTitle</h4>";
         $html .= $aiken->getWarnings();
         $html .= "<h4>$langErrors</h4>";
@@ -56,16 +108,18 @@ if (isset($_POST['validate'])) {
 } else if (isset($_POST['aiken_import'])) {
     $quiz = html_entity_decode($_POST['quiz'], ENT_QUOTES);
     $weight = $_POST['weight'];
+    $category = $_POST['category'];
+    $difficulty = $_POST['difficulty'];
     $aiken = new AikenParser();
     $aiken->setQuiz($quiz);
     try {
-        $itemCollection = $aiken->buildTestItemCollection($weight);
+        $itemCollection = $aiken->buildTestItemCollection($weight, $category, $difficulty);
         $res = $itemCollection->toArray();
         importToQuestionPool($res);
         Session::flash('message', $langImportWithSuccess);
         Session::flash('alert-class', 'alert-success');
         redirect_to_home_page("modules/exercise/question_pool.php?course=$course_code");
-    } catch (\Throwable | Exception $e) {
+    } catch (\Throwable $e) {
         $html = "<h4>$langDelTitle</h4>";
         $html .= $aiken->getWarnings();
         $html .= "<h4>$langErrors</h4>";
@@ -94,16 +148,39 @@ $tool_content .= "
                     </div>
                     <div class='form-group mt-4'>
                         <div class='col-12'>                            
-                            <label for='weight_id' class='col-12 control-label-notes mb-1'>$langGradebookGrade:</label>
-                            <input id='weight_id' class='form-control' type='number' style='width:70px' step='0.01' name='weight' value='$weight' />
+                            <label for='weight_id' class='col-12 control-label-notes mb-1'>$langGradePerQuestion:</label>
+                            <input id='weight_id' class='form-control' type='number' style='width:70px' step='0.01' name='weight' value='$weight'>
                             <span class='help-block'>($langAikenWithNoGrades)</span>
                         </div>
                     </div>
+                    
+                    <div class='row form-group mt-4'>
+                    <label for='questionCat' class='col-12 control-label-notes mb-1'>$langQuestionCat</label>
+                        <div class='col-12'>
+                            <select name='category' id='questionCat' class='form-control'>
+                                $options
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class='row form-group mt-4'>
+                        <label for='questionDifficulty' class='col-12 control-label-notes mb-1'>$langQuestionDiffGrade</label>
+                        <div class='col-12'>
+                            <div class='col-sm-2'>
+                                <input id='questionDifficulty' name='difficulty' data-slider-id='ex1Slider' type='text' data-slider-min='0' data-slider-max='5' data-slider-step='1' data-slider-value='$difficulty'/>
+                            </div>
+                            <div class='col-sm-10'>
+                                <span id='questionDifficultyValue' class='label label-default'></span>
+                            </div>
+                        </div>
+                    </div>                    
+                    
                     <div class='form-group mt-4'>
                         <div class='col-12'>
                             <input class='submitAdminBtn' type='submit' name='validate' value='$langCheck'>
                         </div>
                     </div>
+                    
                 </form>
             </div>
         </div>
@@ -132,6 +209,8 @@ $tool_content .= "
                             </div>
                             <input type='hidden' name='quiz' value='" . htmlentities($quiz, ENT_QUOTES) . "'>
                             <input type='hidden' name='weight' value='$weight'>
+                            <input type='hidden' name='difficulty' value='$difficulty'>
+                            <input type='hidden' name='category' value='$category'>
                         </form>
                     </div>
                 </div>
@@ -139,6 +218,7 @@ $tool_content .= "
         </div>
     </div>
 ";
+
 
 /**
  * @brief import questions in question pool
@@ -152,6 +232,8 @@ function importToQuestionPool($data): void
         $q->updateTitle($question_data['question']);
         $q->updateType(UNIQUE_ANSWER);
         $q->updateWeighting($question_data['score']);
+        $q->updateCategory($question_data['category']);
+        $q->updateDifficulty($question_data['difficulty']);
         $q->save();
         $qid = $q->selectId();
         $position = 0;

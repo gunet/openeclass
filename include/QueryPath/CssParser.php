@@ -456,7 +456,7 @@ class CssParser {
           }
           $op = CssEventHandler::containsInString;
           break;
-        case CssToken::dollar;
+        case CssToken::dollar:
           if ($this->scanner->nextToken() !== CssToken::eq) {
             $this->throwError(CssToken::eq, $this->scanner->token);
           }

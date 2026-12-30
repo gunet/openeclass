@@ -57,17 +57,18 @@ class DistractorCollection implements Arrayable
      */
     public function toHTML()
     {
-        $data = '<table width="100%">';
+        global $langInfoGrade;
+
+        $data = '<table>';
 
         foreach ($this->distractors as $distractor) {
-            $data .= '<tr style="border-bottom: 1px solid #d8d8d8;">'.
-                "<th>ix:</th><td>".($distractor->isCorrect?("<b>".$distractor->key."</b>"):$distractor->key)."</td>".
-                "<th>ans:</th><td width='80%'>".
-                    ($distractor->isCorrect?"<b>".htmlentities($distractor->value).
-                        "</b>":htmlentities($distractor->value))."</td>".
-                "<th>pt:</th><td style='text-align:right'>".($distractor->isCorrect?("<b>".$distractor->weight."</b>"):
+            $data .= '<tr>'.
+                "<td>".($distractor->isCorrect?("<strong>".$distractor->key."</strong>"):$distractor->key)."</td>".
+                "<td width='80%'>".
+                    ($distractor->isCorrect?"<span style='color: darkgreen; font-weight: bold;'>".htmlentities($distractor->value).
+                        "</span>":htmlentities($distractor->value))."</td>".
+                "<th>$langInfoGrade:</th><td style='text-align:right'>".($distractor->isCorrect?("<b>".$distractor->weight."</b>"):
                     $distractor->weight)."</td>".
-                /*"<th>correct:</th><td>".($distractor->isCorrect?'yes':'no')."</td>".*/
                 "</tr>";
         }
         $data .= '</table>';
